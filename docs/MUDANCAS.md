@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 29/11/2026 — Catálogos Netflix, Prime, Disney+, Max e Globoplay + guia do AIOStreams
+
+- **O que mudou:** instalado para todos o addon **Streaming Catalogs** (versão Brasil). A Home ganhou fileiras com o que está em alta na Netflix, Prime Video, Disney+, Max e Globoplay (filmes e séries), além do **Top 10 da Netflix no Brasil**. Novo guia `docs/AIOSTREAMS.md`: como montar o AIOStreams (vários buscadores de fontes juntos) sem perder o TorBox, o áudio em português, as dubladas e o Dub β.
+- **Como:** o addon foi instalado pelo perfil principal (vale para todos via Supabase); nada no código mudou.
+- **Precisa fazer:** para o AIOStreams, seguir o guia e mandar o link do manifest para testar antes de instalar.
+- **Testado:** no site local as 12 fileiras apareceram e abrir um título (The Empress, do Top 10) funcionou; no site, o `/__status` mostra 5 addons no Supabase.
+
 ## 29/11/2026 — Próximo episódio começa sozinho
 
 - **O que mudou:** nas séries, quando chegam os créditos, o próximo episódio começa sozinho (com contagem no cartão "Next Episode"), para todos os perfis.
