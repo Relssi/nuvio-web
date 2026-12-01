@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { attachProgressScrub } from "./progressScrub.js";
 
 export function createPlayerScreenMethods15() {
   const { PlayerController, PlayerSettingsStore, Environment, renderLoadingIndicator, t, escapeHtml, escapeAttribute } = internals;
@@ -219,24 +220,8 @@ export function createPlayerScreenMethods15() {
       this.cachePlayerUiRefs(root);
       const progressShellEl = root.querySelector("#playerProgressShell");
       if (progressShellEl) {
-        let draggingProgress = false;
-        const seekFromPointerEvent = (ev) => {
-          this.seekProgressFromPointer(ev, progressShellEl);
-        };
-        progressShellEl.addEventListener("mousedown", (ev) => {
-          if (ev.button !== 0) return;
-          draggingProgress = true;
-          seekFromPointerEvent(ev);
-        });
-        const onWindowMouseMove = (ev) => {
-          if (!draggingProgress) return;
-          seekFromPointerEvent(ev);
-        };
-        const onWindowMouseUp = () => {
-          draggingProgress = false;
-        };
-        window.addEventListener("mousemove", onWindowMouseMove);
-        window.addEventListener("mouseup", onWindowMouseUp);
+        // Mouse and finger: drag, see the time, jump on release (B52).
+        attachProgressScrub(this, progressShellEl);
       }
       this.syncPlayerOverlayLayoutState();
       this.bindLoadingLogoFallback();

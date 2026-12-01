@@ -800,10 +800,36 @@ async function main() {
     }
   );
 
+  await check(
+    "B52",
+    "the progress bar can be dragged like YouTube (finger and mouse)",
+    async () => {
+      const scrub = await source("js/ui/screens/player/progressScrub.js");
+      for (const needle of [
+        "setPointerCapture",
+        "pointermove",
+        "seekProgressToRatio",
+        "data-native-click"
+      ]) {
+        if (!scrub.includes(needle)) return `progress bar drag lost ${needle}`;
+      }
+      const mount = await source(
+        "js/ui/screens/player/playerScreenMethods-15-apply-manifest-track-selection.js"
+      );
+      if (!mount.includes("attachProgressScrub(this, progressShellEl)"))
+        return "the drag is not attached to the bar";
+      const css = await source("css/mobile.css");
+      if (!css.includes("padding: 42px 0 20px;"))
+        return "phone touch area of the bar changed (must not cover the buttons)";
+      return true;
+    }
+  );
+
   // ---- Unit tests --------------------------------------------------------
   const tests = await run(process.execPath, [
     "--test",
     "js/data/local/autoplayNextDefault.test.mjs",
+    "js/ui/screens/player/progressScrub.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",
     "js/ui/screens/player/playerDubAudio.test.mjs",
     "js/ui/screens/player/dubOffsetEstimator.test.mjs",

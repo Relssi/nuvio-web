@@ -369,6 +369,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Como:** o padrão de `autoplayNextEpisode` passou a ser ligado. Os perfis já tinham "desligado" salvo (no aparelho e na nuvem), mas era o padrão antigo, não uma escolha. Por isso um valor só vale se vier marcado como escolha (`autoplayNextEpisodeChosen` / `stream_auto_play_next_episode_chosen`), o que acontece quando alguém muda a opção nos ajustes. Quem desligar na mão continua desligado, inclusive nos outros aparelhos.
 - **Verificar:** checagem B51 e `autoplayNextDefault.test.mjs`.
 
+## B52 — Celular: difícil levar o vídeo ao ponto certo pela barra (ir para o fim quase nunca dava) [auto + manual]
+
+- **Sintoma:** no celular, a barra de progresso só reagia a um toque certeiro na linha fina; não dava para arrastar, e levar o vídeo ao fim quase nunca funcionava.
+- **Causa:** a barra só tratava clique (e arrasto só com mouse, pulando a cada movimento). Com o dedo não havia arrasto; a área de toque era pequena; e a posição era calculada com o retângulo da barra sem considerar o zoom de metade do player no celular (em alguns navegadores esse retângulo vem em pixels sem zoom).
+- **Correção (`js/ui/screens/player/progressScrub.js`):** arrasto igual ao YouTube, com dedo e mouse: encosta em qualquer ponto da área da barra, desliza vendo o tempo em cima do dedo (barra mais grossa), e o vídeo pula uma vez ao soltar. O dedo pode sair da barra (pointer capture): passar da ponta direita leva ao fim. Segurar o dedo parado não deixa os controles sumirem. Se o retângulo da barra vier maior que a tela, ele é reduzido pelo zoom. Área de toque no celular maior, crescendo para cima (embaixo ficam os botões, que continuam livres). O clique no computador continua igual; `data-native-click` evita pular duas vezes.
+- **Verificar:** checagem B52 e `progressScrub.test.mjs`. Manual (testado em 844×390, 390×844 e computador com vídeo de 6:39): arrastar até 3/4 mostrou "4:59" e pulou para 5:00 ao soltar; arrastar além da ponta levou ao fim; segurar 6 s manteve os controles; todos os botões do player continuam tocáveis.
+- **Limite:** testado com o motor do Chrome/Edge; não num iPhone de verdade.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

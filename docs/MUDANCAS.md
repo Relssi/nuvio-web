@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 01/12/2026 — Barra do vídeo: arrastar com o dedo, igual ao YouTube
+
+- **O que mudou:** no celular dá para **encostar na barra de progresso e arrastar**: o tempo aparece em cima do dedo e o vídeo pula quando você solta. Arrastar até a ponta leva ao fim. A área de toque ficou maior (dá para pegar um pouco acima da linha), sem atrapalhar os botões de baixo. No computador também dá para arrastar com o mouse.
+- **Precisa fazer:** nada.
+- **Não testado:** num iPhone de verdade (testado no tamanho de iPhone, deitado e em pé, e no computador).
+
 ## 29/11/2026 — Catálogos Netflix, Prime, Disney+, Max e Globoplay + guia do AIOStreams
 
 - **O que mudou:** instalado para todos o addon **Streaming Catalogs** (versão Brasil). A Home ganhou fileiras com o que está em alta na Netflix, Prime Video, Disney+, Max e Globoplay (filmes e séries), além do **Top 10 da Netflix no Brasil**. Novo guia `docs/AIOSTREAMS.md`: como montar o AIOStreams (vários buscadores de fontes juntos) sem perder o TorBox, o áudio em português, as dubladas e o Dub β.

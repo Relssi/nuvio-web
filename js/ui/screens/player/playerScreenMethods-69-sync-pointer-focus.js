@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { ratioForShell } from "./progressScrub.js";
 
 export function createPlayerScreenMethods69() {
   const { SUBTITLE_LANGUAGE_OFF_KEY, clamp } = internals;
@@ -156,16 +157,21 @@ export function createPlayerScreenMethods69() {
     seekProgressFromPointer(event, target) {
       if (!this.isSeekBarAvailable()) return false;
       const shell = target?.closest?.(".player-progress-shell") || this.uiRefs?.progressShell;
-      const rect = shell?.getBoundingClientRect?.();
-      const duration = this.getPlaybackDurationSeconds();
-      if (!rect || rect.width <= 0 || !Number.isFinite(duration) || duration <= 0) {
+      const ratio = ratioForShell(shell, event?.clientX);
+      if (ratio == null) {
         return false;
       }
-      const x = Number(event?.clientX ?? rect.left);
-      const ratio = clamp((x - rect.left) / rect.width, 0, 1);
+      return this.seekProgressToRatio(ratio);
+    },
+    seekProgressToRatio(ratio) {
+      if (!this.isSeekBarAvailable()) return false;
+      const duration = this.getPlaybackDurationSeconds();
+      if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(ratio)) {
+        return false;
+      }
       this.seekPreviewSeconds = null;
       this.seekRepeatCount = 0;
-      this.seekPlaybackSeconds(duration * ratio);
+      this.seekPlaybackSeconds(duration * clamp(ratio, 0, 1));
       this.resetControlsAutoHide();
       return true;
     },

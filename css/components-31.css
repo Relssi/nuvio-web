@@ -126,6 +126,40 @@
   margin-top: 8px;
   cursor: pointer;
   pointer-events: auto;
+  position: relative;
+  touch-action: none;
+}
+
+/* Dragging the bar (B52): thicker bar, no lag on the fill, time above the
+   finger / mouse. */
+.player-progress-shell.is-scrubbing .player-progress-track {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.player-progress-shell.is-scrubbing .player-progress-fill {
+  transition: none;
+}
+
+.player-progress-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -100%);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.player-progress-shell.is-scrubbing .player-progress-bubble {
+  opacity: 1;
 }
 
 .player-pause-overlay-top {

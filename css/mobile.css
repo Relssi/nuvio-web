@@ -782,16 +782,27 @@ html[data-layout="mobile"] #plugin .addons-installed-actions {
   flex-wrap: wrap;
 }
 
-/* The progress bar is 2px tall on a phone: give it an invisible ~26px tall
-   touch area (padding at half size) so a finger can tap or seek on it. */
+/* The progress bar is 2px tall on a phone: give it an invisible ~34px tall
+   touch area (padding at half size) so a finger can grab and slide it (B52).
+   It grows mostly upward: below the bar sit the control buttons, and the
+   area must stop before them (it is drawn on top of them). */
 html[data-layout="mobile"] #playerUiRoot .player-progress-shell {
-  padding: 24px 0;
-  margin: -24px 0;
+  padding: 42px 0 20px;
+  margin: -42px 0 -20px;
   box-sizing: content-box;
   background-clip: content-box;
   touch-action: none;
   /* The TV layout lets clicks pass through the bar; phones tap it to seek. */
   pointer-events: auto;
+}
+
+/* Time shown above the finger while sliding the bar (half size inside the
+   zoomed player: 30px here is 15px on screen). */
+html[data-layout="mobile"] #playerUiRoot .player-progress-bubble {
+  top: 12px;
+  padding: 8px 20px;
+  border-radius: 16px;
+  font-size: 30px;
 }
 
 /* ------------------------------------------------------------------ */
