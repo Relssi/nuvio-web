@@ -420,6 +420,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o filtro de ano (Descobrir, filtros de Rotten Tomatoes) agora é "a partir de": 2020+, 2010+, 2000+, 1990+, 1980+, 1970+ (mostra tudo daquele ano até hoje). "Antes de 1970" continua. O nome do filtro mudou de "Década" para "Ano" (`js/core/rt/rtFilters.js`).
 - **Verificar:** `rtFilters.test.mjs` (2010+ inclui 2020+). Filtros já salvos continuam valendo, agora como "a partir de".
 
+## B58 — Sinopses em inglês: traduzir para português do Brasil [auto]
+
+- **Sintoma:** sinopses (e títulos/logos) apareciam em inglês, porque o catálogo (Cinemeta) só vem em inglês.
+- **Causa:** a tradução do app é pelo TMDB, que vinha desligado (`enabled: false`) com idioma "en" e sem chave de API no servidor.
+- **Correção:** com a chave `TMDB_API_KEY` no servidor, o padrão passa a ser TMDB ligado em **pt-BR** (`tmdbSettingsStore.js`), e uma migração única por navegador (`applyPortugueseTmdbDefaultOnce`, chamada em `app.js`) liga o mesmo nos perfis que já tinham salvo o padrão antigo. Depois disso, mudar em Ajustes vale. O cartão de prévia da Home também busca a sinopse traduzida depois de abrir (`homeHoverCard.js`, com cache). Sem a chave nada muda.
+- **Precisa fazer:** criar a chave grátis no themoviedb.org (conta → Configurações → API) e colocar em `TMDB_API_KEY` no painel do Render (já está no `render.yaml`).
+- **Verificar:** manual no site, depois de colocar a chave: sinopse na página do filme e no cartão em português.
+- **Limite:** títulos sem tradução no TMDB continuam em inglês; a lista de filmes de cada fileira (nomes) pode continuar no idioma do catálogo.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

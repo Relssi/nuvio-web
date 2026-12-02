@@ -10,6 +10,7 @@
 // keep their own behavior, and the keyboard keeps the usual focus ring.
 
 import { buildModernHeroPresentation } from "./homeScreenHelpers-11-build-hero-display-model.js";
+import { fetchModernHeroTmdbEnrichment } from "./homeScreenHelpers-06-resolve-trailer-source.js";
 
 const SHOW_DELAY_MS = 450;
 const HIDE_DELAY_MS = 140;
@@ -91,6 +92,38 @@ export function readHoverCardData(cardNode, screen = null) {
     description: String(display?.description || "").trim(),
     badgeHtml: badge ? badge.outerHTML : ""
   };
+}
+
+// Portuguese synopsis and logo from TMDB (when it is on), loaded after the card
+// opens so the card never waits for the network. Cached per title.
+const translationCache = new Map();
+
+async function translateOf(node) {
+  const id = String(node?.dataset?.itemId || "");
+  if (!id) return null;
+  if (!translationCache.has(id)) {
+    const type = node.dataset.itemType || node.dataset.catalogType || "movie";
+    translationCache.set(
+      id,
+      fetchModernHeroTmdbEnrichment({ id }, type).catch(() => null)
+    );
+  }
+  return translationCache.get(id);
+}
+
+async function translateCard(el, node) {
+  const info = await translateOf(node);
+  if (!info || !el.isConnected) return;
+  const desc = String(info.description || "").trim();
+  const slot = el.querySelector(".hhc-desc");
+  if (desc && slot) {
+    slot.textContent = desc;
+  } else if (desc) {
+    const p = document.createElement("p");
+    p.className = "hhc-desc";
+    p.textContent = desc;
+    el.querySelector(".hhc-actions")?.before(p);
+  }
 }
 
 export function installHomeHoverCard(screen) {
@@ -197,6 +230,7 @@ export function installHomeHoverCard(screen) {
     // Grow out of the poster: start at its size, end at the full card.
     el.style.setProperty("--hhc-from", String(Math.min(1, target.width / width)));
     cardEl = el;
+    void translateCard(el, node);
     requestAnimationFrame(() => el.classList.add("is-in"));
 
     el.addEventListener("mouseenter", () => clearTimeout(hideTimer));

@@ -1,12 +1,15 @@
 import { createProfileScopedStore } from "./profileScopedStore.js";
+import { LocalStore } from "../../core/storage/localStore.js";
+import { TMDB_API_KEY } from "../../config.js";
 
 const KEY = "tmdbSettings";
 
 const DEFAULTS = {
-  enabled: false,
-  modernHomeEnabled: false,
+  // With a TMDB key on the server, titles come in Brazilian Portuguese by default (B58).
+  enabled: Boolean(TMDB_API_KEY),
+  modernHomeEnabled: Boolean(TMDB_API_KEY),
   enrichContinueWatching: true,
-  language: "en",
+  language: "pt-BR",
   useArtwork: true,
   useBasicInfo: true,
   useDetails: true,
@@ -19,6 +22,8 @@ const DEFAULTS = {
   useMoreLikeThis: true,
   useCollections: true
 };
+
+const PT_BR_APPLIED_KEY = "tmdbPtBrDefaultApplied";
 
 export function normalizeTmdbLanguageCode(value = DEFAULTS.language) {
   const normalized = String(value || DEFAULTS.language)
@@ -81,3 +86,23 @@ export const TmdbSettingsStore = {
     return store.set(partial, options);
   }
 };
+
+// One time per browser: profiles that saved the old English / disabled default
+// get Brazilian Portuguese too, so synopses, titles and logos are translated.
+// Only when the server has a TMDB key; later changes in Settings are kept.
+export function applyPortugueseTmdbDefaultOnce() {
+  if (!TMDB_API_KEY || LocalStore.get(PT_BR_APPLIED_KEY, false)) {
+    return false;
+  }
+  const saved = LocalStore.get(KEY, null);
+  const ids = new Set(["1", ...Object.keys(saved?.profiles || {})]);
+  ids.forEach((profileId) => {
+    TmdbSettingsStore.setForProfile(profileId, {
+      enabled: true,
+      modernHomeEnabled: true,
+      language: "pt-BR"
+    });
+  });
+  LocalStore.set(PT_BR_APPLIED_KEY, true);
+  return true;
+}

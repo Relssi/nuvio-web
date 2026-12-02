@@ -2,6 +2,7 @@ import "./ui/components/serverWatchedNotice.js";
 import { MediaServerSyncService } from "./core/profile/mediaServerSyncService.js";
 import { installCustomPosterFallback } from "./core/poster/customPoster.js";
 import { loadRtScores } from "./core/rt/rtScores.js";
+import { applyPortugueseTmdbDefaultOnce } from "./data/local/tmdbSettingsStore.js";
 import { watchForFirstVisit } from "./ui/onboarding/onboardingTour.js";
 import { loadRtLists } from "./core/rt/rtLists.js";
 import { installWebOsImgurImageFallback } from "./core/media/imageProxy.js";
@@ -835,6 +836,7 @@ async function bootstrapApp() {
 
   installCustomPosterFallback();
   // Rotten Tomatoes scores (CineRotten): cached copy renders at once, file refreshes daily.
+  applyPortugueseTmdbDefaultOnce();
   void loadRtScores();
   void loadRtLists();
   // First visit on this browser: a short animated tutorial on Home (B53).
