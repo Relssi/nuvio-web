@@ -1,5 +1,6 @@
 import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
+import { startOnboardingTour } from "../../onboarding/onboardingTour.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
@@ -119,6 +120,7 @@ export function createSettingsScreenMethods12() {
       this.actionMap.set("about:privacy", () => {
         window.open?.(PRIVACY_URL, "_blank");
       });
+      this.actionMap.set("about:tutorial", () => startOnboardingTour({ force: true }));
       this.actionMap.set("about:supporters", () => Router.navigate("supportersContributors"));
       this.actionMap.set("about:licenses", () => Router.navigate("licensesAttributions"));
       this.actionMap.set("about:checkUpdates", async () => {
@@ -149,6 +151,11 @@ export function createSettingsScreenMethods12() {
               <p class="settings-about-copy">${t("settings.about.portedBy")}</p>
             </div>
             <div class="settings-stack">
+              ${this.renderActionRow({
+                focusKey: "about:tutorial",
+                title: "Ver tutorial",
+                subtitle: "Reveja o passo a passo de como usar o Nuvio"
+              })}
               ${this.renderActionRow({
                 focusKey: "about:checkUpdates",
                 title: t("about_check_updates", {}, "Check for updates"),

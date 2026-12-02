@@ -825,11 +825,38 @@ async function main() {
     }
   );
 
+  await check(
+    "B53",
+    "first-visit tutorial: shown once on Home, replayable from Settings",
+    async () => {
+      for (const file of [
+        "js/ui/onboarding/onboardingTour.js",
+        "js/ui/onboarding/onboardingSteps.js",
+        "css/onboarding.css"
+      ]) {
+        if (!(await source(file)).length) return `${file} is empty`;
+      }
+      const app = await source("js/app.js");
+      if (!app.includes("watchForFirstVisit(Router)"))
+        return "app.js no longer starts the tutorial";
+      const tour = await source("js/ui/onboarding/onboardingTour.js");
+      if (!tour.includes("nuvioTutorialSeen"))
+        return "the tutorial no longer remembers it was seen";
+      if (!tour.includes("data-native-click")) return "the tutorial overlay lost data-native-click";
+      const settings = await source(
+        "js/ui/screens/settings/settingsScreenMethods-12-render-trakt-stats-strip.js"
+      );
+      if (!settings.includes("about:tutorial")) return "Settings > About lost 'Ver tutorial'";
+      return true;
+    }
+  );
+
   // ---- Unit tests --------------------------------------------------------
   const tests = await run(process.execPath, [
     "--test",
     "js/data/local/autoplayNextDefault.test.mjs",
     "js/ui/screens/player/progressScrub.test.mjs",
+    "js/ui/onboarding/onboardingTour.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",
     "js/ui/screens/player/playerDubAudio.test.mjs",
     "js/ui/screens/player/dubOffsetEstimator.test.mjs",

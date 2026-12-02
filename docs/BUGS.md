@@ -377,6 +377,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** checagem B52 e `progressScrub.test.mjs`. Manual (testado em 844×390, 390×844 e computador com vídeo de 6:39): arrastar até 3/4 mostrou "4:59" e pulou para 5:00 ao soltar; arrastar além da ponta levou ao fim; segurar 6 s manteve os controles; todos os botões do player continuam tocáveis.
 - **Limite:** testado com o motor do Chrome/Edge; não num iPhone de verdade.
 
+## B53 — Tutorial na primeira visita (novidade) [auto + manual]
+
+- **Pedido:** quando uma pessoa nova entra no site, mostrar um tutorial animado de como funciona, sem termos técnicos, com o que fazer se der problema, e só uma vez.
+- **Como funciona:** `js/ui/onboarding/` (`onboardingTour.js`, `onboardingSteps.js`) e `css/onboarding.css`. Passa a vigiar a Home (`watchForFirstVisit` em `app.js`): quando a Home está na tela, sem avisos abertos (nem na escolha de perfil), abre um cartão com 8 passos: boas-vindas, perfil, achar o que assistir, Play e lista de versões (dubladas no topo), controlar o vídeo (arrastar a barra, pular abertura, próximo episódio), áudio/legenda/Dub β, "Algo deu errado?" (5 problemas com a solução) e "Tudo pronto". As cenas são desenhos animados das telas reais (não fotos), então não ficam velhas. Marca `nuvioTutorialSeen` no navegador ao terminar, pular ou apertar Esc; não volta mais naquele navegador. Não aparece em TV. Para rever: Ajustes → Sobre → "Ver tutorial". Teclado: setas, Esc; no celular, deslizar para os lados.
+- **Verificar:** checagem B53 e `onboardingTour.test.mjs` (inclui um teste que proíbe palavras técnicas como TorBox, addon e torrent). Manual: testado em computador, celular em pé (390×844) e deitado (844×390): cartão cabe, botões com 42–44 px, a lista de problemas rola dentro do cartão; recarregar depois de fechar não mostra de novo.
+- **Limite:** é por navegador (limpar os dados do navegador mostra de novo); não testado num iPhone de verdade.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

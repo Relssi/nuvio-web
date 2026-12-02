@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 02/12/2026 — Tutorial animado na primeira visita
+
+- **O que mudou:** quem entra pela primeira vez num navegador vê um tutorial curto e animado (8 passos) assim que chega na Home: escolher o perfil, achar um filme, dar Play e escolher a versão (as dubladas ficam no topo), controlar o vídeo, trocar áudio/legenda e usar a dublagem, e uma lista de **"Algo deu errado?"** com a solução de cada problema. Aparece **uma vez só** por navegador (dá para pular ou fechar com Esc). Para rever: **Ajustes → Sobre → Ver tutorial**.
+- **Como:** as cenas são desenhos animados das telas reais, não fotos, para nunca ficarem desatualizadas.
+- **Precisa fazer:** nada.
+- **Não testado:** num iPhone de verdade (testado no tamanho de iPhone, em pé e deitado, e no computador).
+
 ## 01/12/2026 — Barra do vídeo: arrastar com o dedo, igual ao YouTube
 
 - **O que mudou:** no celular dá para **encostar na barra de progresso e arrastar**: o tempo aparece em cima do dedo e o vídeo pula quando você solta. Arrastar até a ponta leva ao fim. A área de toque ficou maior (dá para pegar um pouco acima da linha), sem atrapalhar os botões de baixo. No computador também dá para arrastar com o mouse.
