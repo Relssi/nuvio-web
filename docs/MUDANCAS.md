@@ -8,9 +8,16 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 02/12/2026 — Home no computador: cartão estilo Netflix ao passar o mouse
+
+- **O que mudou:** ao passar o mouse num pôster, ele agora **cresce num cartão pequeno** (imagem larga, nome, nota do Rotten Tomatoes, ano e "Ver detalhes"), em vez de abrir um destaque gigante que cobria os títulos das fileiras. Nada se mexe nem rola; o cartão some quando o mouse sai, e clicar abre o filme.
+- **Precisa fazer:** nada. Celular, TV e "Continuar assistindo" continuam como estavam.
+- **Obs.:** o cartão mostra só o que o pôster já traz (sem gêneros nem sinopse).
+- **Não testado:** no site de vocês com o TorBox (testado localmente no mesmo layout).
+
 ## 02/12/2026 — Tutorial animado na primeira visita
 
-- **O que mudou:** quem entra pela primeira vez num navegador vê um tutorial curto e animado (8 passos) assim que chega na Home: escolher o perfil, achar um filme, dar Play e escolher a versão (as dubladas ficam no topo), controlar o vídeo, trocar áudio/legenda e usar a dublagem, e uma lista de **"Algo deu errado?"** com a solução de cada problema. Aparece **uma vez só** por navegador (dá para pular ou fechar com Esc). Para rever: **Ajustes → Sobre → Ver tutorial**.
+- **O que mudou:** quem entra pela primeira vez num navegador vê um tutorial curto e animado (8 passos) assim que chega na Home: escolher o perfil, achar um filme, dar Play e escolher a versão (as dubladas ficam no topo), controlar o vídeo, trocar áudio/legenda e usar a dublagem, e uma lista de **"Algo deu errado?"** com a solução de cada problema. Aparece **uma vez só** por navegador (dá para pular ou fechar com Esc). Vale para **todo mundo**, mesmo quem já tem conta. Para rever: botão **Ver tutorial** na tela de perfis ("Quem está assistindo?") ou **Ajustes → Sobre → Ver tutorial**.
 - **Como:** as cenas são desenhos animados das telas reais, não fotos, para nunca ficarem desatualizadas.
 - **Precisa fazer:** nada.
 - **Não testado:** num iPhone de verdade (testado no tamanho de iPhone, em pé e deitado, e no computador).

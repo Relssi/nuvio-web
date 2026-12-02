@@ -827,7 +827,7 @@ async function main() {
 
   await check(
     "B53",
-    "first-visit tutorial: shown once on Home, replayable from Settings",
+    "first-visit tutorial: shown once on Home, replayable from Settings and the profile picker",
     async () => {
       for (const file of [
         "js/ui/onboarding/onboardingTour.js",
@@ -847,6 +847,30 @@ async function main() {
         "js/ui/screens/settings/settingsScreenMethods-12-render-trakt-stats-strip.js"
       );
       if (!settings.includes("about:tutorial")) return "Settings > About lost 'Ver tutorial'";
+      const picker = await source("js/core/profile/profileSelectionScreenMethods-01-mount.js");
+      if (!picker.includes("profile-tutorial-btn") || !picker.includes("startOnboardingTour"))
+        return "the profile picker lost its 'Ver tutorial' button";
+      return true;
+    }
+  );
+
+  await check(
+    "B54",
+    "desktop Home: pointing at a poster opens a small card, not a hero over the top of the page",
+    async () => {
+      const card = await source("js/ui/screens/home/homeHoverCard.js");
+      for (const needle of ["installHomeHoverCard", "placeHoverCard", "Ver detalhes"]) {
+        if (!card.includes(needle)) return `hover card lost ${needle}`;
+      }
+      const dpad = await source("js/ui/screens/home/homeScreenMethods-19-handle-home-dpad.js");
+      if (dpad.includes("this.scheduleHoverHeroVisible?.(target)"))
+        return "hovering a poster brings the big hero over the page again";
+      if (!dpad.includes("installHomeHoverCard(this)"))
+        return "the hover card is not installed on Home";
+      const css = await source("css/home-hover-card.css");
+      if (!css.includes(".home-hover-card")) return "hover card styles missing";
+      if (!css.includes("is-hover-hero-visible .home-hero-modern"))
+        return "the hover hero is no longer kept hidden";
       return true;
     }
   );
@@ -856,6 +880,7 @@ async function main() {
     "--test",
     "js/data/local/autoplayNextDefault.test.mjs",
     "js/ui/screens/player/progressScrub.test.mjs",
+    "js/ui/screens/home/homeHoverCard.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",
     "js/ui/screens/player/playerDubAudio.test.mjs",

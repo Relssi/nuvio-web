@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./profileSelectionScreen.js";
+import { startOnboardingTour } from "../../ui/onboarding/onboardingTour.js";
 
 export function createProfileSelectionScreenMethods01() {
   const {
@@ -270,6 +271,7 @@ export function createProfileSelectionScreenMethods01() {
               </div>
 
               <p class="profile-hint">${escapeHtml(hint)}</p>
+              <button type="button" class="profile-tutorial-btn" data-native-click>Ver tutorial</button>
             </div>
             ${this.renderPinOverlay()}
           </div>
@@ -278,6 +280,8 @@ export function createProfileSelectionScreenMethods01() {
         `;
 
       this.bindEvents();
+      // Anyone can replay the tutorial from here (B53); it opens above the picker.
+      this.container.querySelector(".profile-tutorial-btn")?.addEventListener("click", () => startOnboardingTour({ force: true }));
       if (renderedPinState) {
         const pinProfile = this.getPinOverlayProfile();
         if (pinProfile?.avatarColorHex) {

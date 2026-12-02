@@ -153,6 +153,8 @@ export function createHomeScreenMethods30() {
         this.boundHomeEventContainer.removeEventListener("wheel", this.boundHomeWheelHandler);
         this.boundHomeEventContainer = null;
       }
+      this.homeHoverCardDispose?.();
+      this.homeHoverCardDispose = null;
       this.lastHomePointerMoveAt = 0;
       this.cachedModernPortraitPosterMetrics = null;
       this.cachedModernLandscapePosterMetrics = null;

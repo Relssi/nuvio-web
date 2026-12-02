@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { installHomeHoverCard } from "./homeHoverCard.js";
 
 // A hover transition caused by a real pointer move is dispatched in the same
 // turn as its mousemove, so this only has to cover that pair.
@@ -316,9 +317,8 @@ export function createHomeScreenMethods19() {
           if (!target || !this.container?.contains(target)) {
             return;
           }
-          if (isDesktopWebLayout() && !this.sidebarExpanded && !this.isSidebarFocusActive()) {
-            this.scheduleHoverHeroVisible?.(target);
-          }
+          // Desktop: no big hero over the top of the page on hover (it hid the row
+          // titles). The poster grows into a small card instead (homeHoverCard.js, B54).
           if (target.classList.contains("focused")) {
             return;
           }
@@ -396,6 +396,8 @@ export function createHomeScreenMethods19() {
       this.container.addEventListener("mouseover", this.boundHomeMouseOverHandler);
       this.container.addEventListener("wheel", this.boundHomeWheelHandler, { passive: false });
       this.boundHomeEventContainer = this.container;
+      this.homeHoverCardDispose?.();
+      this.homeHoverCardDispose = installHomeHoverCard(this);
     },
     clearSidebarAutoCloseTimer() {
       if (this.sidebarAutoCloseTimer) {

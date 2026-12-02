@@ -1637,3 +1637,39 @@ html[data-layout="mobile"] .help-a p {
     font-size: 12px;
   }
 }
+
+/* "Ver tutorial" on the profile picker (B53). Not drawn on TVs: they are
+   driven by a remote and skip the tutorial. */
+.profile-tutorial-btn {
+  display: block;
+  min-height: 56px;
+  margin: 28px auto 0;
+  padding: 0 34px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.profile-tutorial-btn:hover,
+.profile-tutorial-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+}
+
+.tizen-tv .profile-tutorial-btn,
+.webos-tv .profile-tutorial-btn {
+  display: none;
+}
+
+html[data-layout="mobile"] .profile-tutorial-btn {
+  min-height: 46px;
+  margin-top: 20px;
+  padding: 0 26px;
+  font-size: 15px;
+}
