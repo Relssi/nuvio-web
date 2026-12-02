@@ -1,0 +1,278 @@
+// Netflix-style preview card on the desktop Home (B56).
+//
+// Pointing at a poster and pausing opens a card right where the poster is: a
+// wide picture with the logo, the score / year / length, the synopsis and the
+// buttons "Play" and "Mais informações". Nothing moves and the page does not
+// scroll: it floats above the rows, goes away when the mouse leaves, and a
+// click on the picture or the text opens the title's page.
+//
+// Only for a mouse on the desktop layout: phones (touch) and TVs (remote)
+// keep their own behavior, and the keyboard keeps the usual focus ring.
+
+import { buildModernHeroPresentation } from "./homeScreenHelpers-11-build-hero-display-model.js";
+
+const SHOW_DELAY_MS = 450;
+const HIDE_DELAY_MS = 140;
+// Posters only: Continue Watching cards are already wide pictures with the title.
+const CARD_SELECTOR = ".home-main .home-poster-card.focusable:not(.home-collection-card)";
+
+// Where the card goes, relative to its container, all in layout pixels. Pure,
+// unit tested: centered on the poster, never wider than the room there is and
+// never out of the visible area (left/right of the container, top/bottom of the
+// window).
+export function placeHoverCard({ card, bounds, view, width, height }) {
+  const cx = card.left + card.width / 2;
+  const cy = card.top + card.height / 2;
+  let left = cx - width / 2;
+  let top = cy - height / 2;
+  left = Math.min(
+    Math.max(left, bounds.left + 8),
+    Math.max(bounds.left + 8, bounds.right - width - 8)
+  );
+  const minTop = Math.max(bounds.top + 4, view.top + 8);
+  const maxTop = Math.max(minTop, Math.min(bounds.bottom, view.bottom) - height - 8);
+  top = Math.min(Math.max(top, minTop), maxTop);
+  return { left, top };
+}
+
+function textOf(node) {
+  return String(node?.textContent || "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function isDesktopWeb() {
+  const cl = globalThis.document?.documentElement?.classList;
+  const phone = globalThis.document?.documentElement?.getAttribute("data-layout") === "mobile";
+  return !phone && Boolean(cl?.contains("desktop-web"));
+}
+
+// The line under the picture: type, genre, length, year, IMDb. Pure, unit tested.
+export function buildHoverCardMeta({ leadingMeta = [], trailingMeta = [], imdbText = "" } = {}) {
+  return [...leadingMeta, ...trailingMeta, imdbText ? `IMDb ${imdbText}` : ""]
+    .map((part) => String(part || "").trim())
+    .filter(Boolean)
+    .join(" • ");
+}
+
+// What the card shows. It uses what the Home already knows about the title
+// (the same data as the highlight at the top), so no extra network calls.
+export function readHoverCardData(cardNode, screen = null) {
+  const ds = cardNode?.dataset || {};
+  const hero = screen?.getNodeHeroSource?.(cardNode) || null;
+  let display = null;
+  try {
+    display = hero ? buildModernHeroPresentation(hero) : null;
+  } catch (_) {
+    display = null;
+  }
+  const img = cardNode?.querySelector?.("img.content-poster");
+  const badge = cardNode?.querySelector?.(".rt-poster-badge");
+  const subtitle = textOf(cardNode?.querySelector?.(".home-poster-subtitle"));
+  return {
+    title:
+      display?.title ||
+      ds.itemTitle ||
+      textOf(cardNode?.querySelector?.(".home-poster-title")) ||
+      "",
+    picture:
+      ds.backdropSrc ||
+      display?.backdrop ||
+      ds.posterSrc ||
+      img?.currentSrc ||
+      img?.getAttribute?.("src") ||
+      "",
+    logo: display?.logo || ds.logoSrc || "",
+    meta: display ? buildHoverCardMeta(display) : subtitle,
+    description: String(display?.description || "").trim(),
+    badgeHtml: badge ? badge.outerHTML : ""
+  };
+}
+
+export function installHomeHoverCard(screen) {
+  const container = screen?.container;
+  if (!container || container.__homeHoverCardInstalled) return () => {};
+  container.__homeHoverCardInstalled = true;
+
+  let showTimer = null;
+  let hideTimer = null;
+  let cardEl = null;
+  let activeNode = null;
+  let lastMoveAt = 0;
+
+  const clearTimers = () => {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    showTimer = null;
+    hideTimer = null;
+  };
+
+  const hide = ({ immediate = false } = {}) => {
+    clearTimers();
+    activeNode = null;
+    if (!cardEl) return;
+    const el = cardEl;
+    cardEl = null;
+    el.classList.remove("is-in");
+    if (immediate) el.remove();
+    else setTimeout(() => el.remove(), 160);
+  };
+
+  const scheduleHide = () => {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => hide(), HIDE_DELAY_MS);
+  };
+
+  const show = (node) => {
+    if (!node?.isConnected || !isDesktopWeb()) return;
+    const host =
+      container.querySelector(".home-route-content") || container.querySelector(".home-main");
+    if (!host) return;
+    const data = readHoverCardData(node, screen);
+    if (!data.title) return;
+    hide({ immediate: true });
+    activeNode = node;
+
+    const el = document.createElement("div");
+    el.className = "home-hover-card";
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", data.title);
+    el.innerHTML = `
+      <div class="hhc-pic">
+        ${data.picture ? `<img src="${escapeHtml(data.picture)}" alt="" decoding="async" />` : ""}
+        <div class="hhc-shade"></div>
+        <div class="hhc-name">
+          ${data.logo ? `<img class="hhc-logo" src="${escapeHtml(data.logo)}" alt="${escapeHtml(data.title)}" />` : `<span class="hhc-title">${escapeHtml(data.title)}</span>`}
+        </div>
+      </div>
+      <div class="hhc-info">
+        <div class="hhc-meta">
+          ${data.badgeHtml}
+          ${data.meta ? `<span class="hhc-sub">${escapeHtml(data.meta)}</span>` : ""}
+        </div>
+        ${data.description ? `<p class="hhc-desc">${escapeHtml(data.description)}</p>` : ""}
+        <div class="hhc-actions">
+          <button type="button" class="hhc-btn hhc-btn-play" data-hhc="play"><span class="hhc-play" aria-hidden="true"></span>Play</button>
+          <button type="button" class="hhc-btn hhc-btn-info" data-hhc="info">Mais informações</button>
+        </div>
+      </div>`;
+    host.appendChild(el);
+
+    // Layout pixels: the whole page may be zoomed to fit the window, so the
+    // scale between screen pixels and layout pixels comes from the host itself.
+    const hostRect = host.getBoundingClientRect();
+    const scale =
+      host.offsetWidth > 0 && hostRect.width > 0 ? hostRect.width / host.offsetWidth : 1;
+    const cardRect = node.getBoundingClientRect();
+    const frameRect = (node.querySelector(".home-poster-frame") || node).getBoundingClientRect();
+    const rel = (rect) => ({
+      left: (rect.left - hostRect.left) / scale,
+      top: (rect.top - hostRect.top) / scale,
+      width: rect.width / scale,
+      height: rect.height / scale
+    });
+    const target = rel(frameRect.width > 0 ? frameRect : cardRect);
+    const width = Math.max(340, Math.round(target.width * 2.1));
+    // The real height, measured with the final width (the card is still hidden).
+    el.style.width = `${width}px`;
+    const height = el.offsetHeight || Math.round((width * 9) / 16 + 108);
+    const viewTop = (0 - hostRect.top) / scale;
+    const viewBottom = (window.innerHeight - hostRect.top) / scale;
+    // Sideways, stay inside the row (not over the side menu or off the page).
+    const row = rel((node.closest(".home-track") || host).getBoundingClientRect());
+    const pos = placeHoverCard({
+      card: target,
+      bounds: { left: row.left, right: row.left + row.width, top: -1e6, bottom: 1e6 },
+      view: { top: viewTop, bottom: viewBottom },
+      width,
+      height
+    });
+    el.style.width = `${width}px`;
+    el.style.left = `${pos.left}px`;
+    el.style.top = `${pos.top}px`;
+    // Grow out of the poster: start at its size, end at the full card.
+    el.style.setProperty("--hhc-from", String(Math.min(1, target.width / width)));
+    cardEl = el;
+    requestAnimationFrame(() => el.classList.add("is-in"));
+
+    el.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+    el.addEventListener("mouseleave", scheduleHide);
+    el.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const node2 = activeNode;
+      const play = Boolean(event.target?.closest?.('[data-hhc="play"]'));
+      hide({ immediate: true });
+      if (!node2?.isConnected) return;
+      screen.markUserInteractionSinceHomePaint?.();
+      if (play && node2.dataset?.action === "openDetail") {
+        // The details page opens and starts the title by itself.
+        screen.openDetailFromNode?.(node2, { playOnLoad: true });
+      } else if (node2.dataset?.action === "openDetail") {
+        screen.openDetailFromNode?.(node2);
+      } else {
+        node2.click?.();
+      }
+    });
+  };
+
+  const onMove = () => {
+    lastMoveAt = Date.now();
+  };
+
+  const onOver = (event) => {
+    if (!isDesktopWeb()) return;
+    const node = event.target?.closest?.(CARD_SELECTOR);
+    if (!node || !container.contains(node)) return;
+    if (node === activeNode && cardEl) {
+      clearTimeout(hideTimer);
+      return;
+    }
+    // Content that slides under a resting pointer fires mouseover too: only a
+    // pointer that really moved opens a card. The browser sends the mousemove
+    // right after the mouseover, so the move is checked when the timer ends.
+    const overAt = Date.now();
+    clearTimeout(hideTimer);
+    clearTimeout(showTimer);
+    if (cardEl) hide({ immediate: true });
+    showTimer = setTimeout(() => {
+      showTimer = null;
+      if (lastMoveAt < overAt - 30) return;
+      if (node.matches?.(":hover")) show(node);
+    }, SHOW_DELAY_MS);
+  };
+
+  const onOut = (event) => {
+    const from = event.target?.closest?.(CARD_SELECTOR);
+    if (!from) return;
+    const to = event.relatedTarget;
+    if (to && (from.contains(to) || cardEl?.contains?.(to))) return;
+    clearTimeout(showTimer);
+    showTimer = null;
+    scheduleHide();
+  };
+
+  const onScrollOrKey = () => hide({ immediate: true });
+
+  container.addEventListener("mouseover", onOver);
+  container.addEventListener("mouseout", onOut);
+  container.addEventListener("mousemove", onMove, { passive: true });
+  container.addEventListener("wheel", onScrollOrKey, { passive: true });
+  globalThis.addEventListener?.("keydown", onScrollOrKey, true);
+  globalThis.addEventListener?.("blur", onScrollOrKey);
+
+  return () => {
+    hide({ immediate: true });
+    container.removeEventListener("mouseover", onOver);
+    container.removeEventListener("mouseout", onOut);
+    container.removeEventListener("mousemove", onMove);
+    container.removeEventListener("wheel", onScrollOrKey);
+    globalThis.removeEventListener?.("keydown", onScrollOrKey, true);
+    globalThis.removeEventListener?.("blur", onScrollOrKey);
+    container.__homeHoverCardInstalled = false;
+  };
+}

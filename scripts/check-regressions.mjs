@@ -855,28 +855,31 @@ async function main() {
   );
 
   await check(
-    "B55",
-    "desktop Home: highlight at the top with Play, follows the mouse after a pause, scrolls away",
+    "B56",
+    "desktop Home: a preview card with synopsis and Play opens on the poster; the page does not scroll",
     async () => {
-      const actions = await source("js/ui/screens/home/homeHeroActions.js");
+      const card = await source("js/ui/screens/home/homeHoverCard.js");
       for (const needle of [
-        "clickShouldShowHero",
+        "installHomeHoverCard",
+        "placeHoverCard",
         "playOnLoad",
-        "HERO_DWELL_MS",
-        "installHomeHeroActions"
+        "hhc-desc",
+        "Mais informações"
       ]) {
-        if (!actions.includes(needle)) return `hero actions lost ${needle}`;
+        if (!card.includes(needle)) return `preview card lost ${needle}`;
       }
       const layout = await source("js/ui/screens/home/modernHomeLayout.js");
       if (!layout.includes('data-hero-action="play"')) return "the highlight has no Play button";
       const dpad = await source("js/ui/screens/home/homeScreenMethods-19-handle-home-dpad.js");
       if (dpad.includes("this.scheduleHoverHeroVisible?.(target)"))
         return "hovering a poster brings the fixed hero over the page again";
+      if (dpad.includes("showHeroForNode") || dpad.includes("shouldShowHeroFirst"))
+        return "a click scrolls the page back up to the highlight again";
       if (
-        !dpad.includes("installHomeHeroActions(this)") ||
-        !dpad.includes("shouldShowHeroFirst(this, target)")
+        !dpad.includes("installHomeHoverCard(this)") ||
+        !dpad.includes("installHomeHeroActions(this)")
       )
-        return "the highlight actions are not wired into Home";
+        return "the preview card / highlight buttons are not wired into Home";
       const css = await source("css/home-hero-desktop.css");
       if (!/home-hero-modern {[^}]*position: relative/s.test(css))
         return "the desktop highlight is no longer part of the page";
@@ -889,7 +892,7 @@ async function main() {
     "--test",
     "js/data/local/autoplayNextDefault.test.mjs",
     "js/ui/screens/player/progressScrub.test.mjs",
-    "js/ui/screens/home/homeHeroActions.test.mjs",
+    "js/ui/screens/home/homeHoverCard.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",
     "js/ui/screens/player/playerDubAudio.test.mjs",

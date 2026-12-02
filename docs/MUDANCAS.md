@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 02/12/2026 — Home no computador: sinopse e Play no próprio filme, sem rolar a página
+
+- **O que mudou:** ao **parar o mouse num filme** (meio segundo), abre ali mesmo um cartão com a imagem, a nota, o ano, a **sinopse** e os botões **Play** e **Mais informações**. A página **não rola nem sobe mais** ao clicar: clicar no filme abre a página dele como antes. O destaque grande do topo continua (com Play), mas agora sai da frente quando você rola.
+- **Precisa fazer:** nada. Celular e TV continuam como estavam.
+- **Obs.:** a sinopse vem do catálogo; alguns títulos não trazem.
+- **Não testado:** no site de vocês com o TorBox (testado localmente no mesmo layout).
+
 ## 02/12/2026 — Home no computador: destaque grande no topo, estilo Netflix, com Play
 
 - **O que mudou:** a Home do computador ganhou um **destaque grande no topo** (imagem, logo, nota, descrição) com os botões **Play** e **Mais informações**. Ele troca com suavidade para o filme em que você **parar o mouse**, **some quando você rola a página** (as fileiras ficam com a tela toda) e, se você **clicar num filme** com o destaque fora da tela, volta ao topo já mostrando esse filme com o Play. **Play** já abre a lista de versões; clicar de novo num filme que já está no destaque abre a página dele. Isso substitui o cartãozinho da versão anterior.

@@ -155,6 +155,8 @@ export function createHomeScreenMethods30() {
       }
       this.homeHeroActionsDispose?.();
       this.homeHeroActionsDispose = null;
+      this.homeHoverCardDispose?.();
+      this.homeHoverCardDispose = null;
       this.lastHomePointerMoveAt = 0;
       this.cachedModernPortraitPosterMetrics = null;
       this.cachedModernLandscapePosterMetrics = null;

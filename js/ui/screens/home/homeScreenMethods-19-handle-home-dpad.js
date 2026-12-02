@@ -1,5 +1,6 @@
 import * as internals from "./homeScreenContext.js";
-import { HERO_DWELL_MS, installHomeHeroActions, shouldShowHeroFirst, showHeroForNode } from "./homeHeroActions.js";
+import { installHomeHeroActions } from "./homeHeroActions.js";
+import { installHomeHoverCard } from "./homeHoverCard.js";
 
 // A hover transition caused by a real pointer move is dispatched in the same
 // turn as its mousemove, so this only has to cover that pair.
@@ -191,8 +192,11 @@ export function createHomeScreenMethods19() {
             this.lastMainFocus = target;
           }
           this.syncFocusedCollectionCardState();
-          // Desktop: the highlight follows the mouse after a short pause (B55).
-          this.scheduleModernHeroUpdate(target, isDesktopWebLayout() ? { dwellMs: HERO_DWELL_MS } : {});
+          // Desktop: the highlight at the top stays as it is; the preview card
+          // (homeHoverCard.js) shows the title under the mouse (B56).
+          if (!isDesktopWebLayout()) {
+            this.scheduleModernHeroUpdate(target);
+          }
           // Desktop: the highlight at the top replaces the card that grows in the row.
           if (!isDesktopWebLayout()) {
             this.scheduleFocusedPosterFlow(target);
@@ -227,11 +231,6 @@ export function createHomeScreenMethods19() {
           }
           this.markUserInteractionSinceHomePaint();
           const action = String(target.dataset.action || "");
-          // Desktop: a click first brings the highlight (with Play) for this title (B55).
-          if (action === "openDetail" && shouldShowHeroFirst(this, target)) {
-            showHeroForNode(this, target);
-            return;
-          }
           if (action === "openDetail" || action === "openCollectionFolder") {
             this.openDetailFromNode(target);
             return;
@@ -407,6 +406,8 @@ export function createHomeScreenMethods19() {
       this.boundHomeEventContainer = this.container;
       this.homeHeroActionsDispose?.();
       this.homeHeroActionsDispose = installHomeHeroActions(this);
+      this.homeHoverCardDispose?.();
+      this.homeHoverCardDispose = installHomeHoverCard(this);
     },
     clearSidebarAutoCloseTimer() {
       if (this.sidebarAutoCloseTimer) {

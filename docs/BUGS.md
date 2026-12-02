@@ -384,7 +384,7 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** checagem B53 e `onboardingTour.test.mjs` (inclui um teste que proíbe palavras técnicas como TorBox, addon e torrent). Manual: testado em computador, celular em pé (390×844) e deitado (844×390): cartão cabe, botões com 42–44 px, a lista de problemas rola dentro do cartão; recarregar depois de fechar não mostra de novo.
 - **Limite:** é por navegador (limpar os dados do navegador mostra de novo); não testado num iPhone de verdade.
 
-## B54 — Computador: passar o mouse no pôster cobria os títulos da Home [auto + manual] (cartão pequeno; substituído pelo B55)
+## B54 — Computador: passar o mouse no pôster cobria os títulos da Home [auto + manual] (cartão pequeno; refeito no B56)
 
 - **Sintoma:** no site, ao parar o mouse num pôster por um instante, aparecia um destaque enorme (imagem, logo, descrição) fixo na metade de cima da tela. Ele ficava por cima do título da fileira e das fileiras de cima, e o visual parecia quebrado.
 - **Causa:** no computador a Home esconde o destaque, mas `scheduleHoverHeroVisible` o mostrava depois de 0,7 s de mouse parado (`is-hover-hero-visible`, `position: fixed`, `z-index` acima das fileiras).
@@ -392,7 +392,7 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** checagem B54 e `homeHoverCard.test.mjs`. Manual (testado no navegador, layout moderno): o cartão abre com título, ano e nota; os pôsteres da ponta e da fileira de baixo ficam inteiros na tela; sair do pôster fecha; clicar abre os detalhes.
 - **Limite:** não mostra gêneros nem sinopse (o pôster não traz isso); o "Ver detalhes" abre a página do título, não já toca.
 
-## B55 — Computador: destaque grande no topo da Home, estilo Netflix, com Play [auto + manual]
+## B55 — Computador: destaque grande no topo da Home, estilo Netflix, com Play [auto + manual] (a parte "clicar rola a página" foi desfeita no B56)
 
 - **Pedido:** "algo estilo Netflix": destaque no topo que some ao rolar, carrega suave quando o mouse para ou ao clicar no filme, e que tenha o Play ali mesmo (sem uma segunda tela para apertar Play).
 - **Antes (B54):** o destaque era fixo e cobria o topo da tela ao parar o mouse (o B54 trocou por um cartão pequeno; este B55 o substitui, o cartão foi removido).
@@ -404,6 +404,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
   - Só no computador: celular e TV não mostram os botões nem mudam; o teclado continua como antes.
 - **Verificar:** checagem B55 e `homeHeroActions.test.mjs`. Manual (navegador, layout moderno): destaque no topo, parar o mouse troca o filme em ~2 s, rolar esconde, clicar com a página rolada volta ao topo com o filme, Play abre a lista de versões.
 - **Limite:** a troca do destaque demora cerca de 2 s porque carrega a imagem grande; depois do primeiro carregamento é mais rápida. Não testado no site de vocês com o TorBox.
+
+## B56 — Computador: informação do filme no próprio filme, sem rolar a página [auto + manual]
+
+- **Pedido:** "não está legal porque você está subindo a página toda quando eu aperto; o ideal é que aconteça logo quando o mouse para em cima ou quando seleciono o vídeo, dependendo da plataforma. Senão fica complicado ficar descendo a todo momento".
+- **Causa:** no B55 o destaque grande ficava só no topo da página: para ler a sinopse de um filme lá embaixo era preciso subir a página (o clique rolava tudo para o topo) e depois descer de novo.
+- **Correção:** o cartão no lugar do B54 voltou, agora completo (`homeHoverCard.js`): ao parar o mouse num pôster (450 ms) abre ali mesmo, sem rolar nada, um cartão com a imagem larga e o logo, a nota do Rotten Tomatoes, o tipo/gênero/duração/ano/IMDb, a **sinopse** (3 linhas) e os botões **Play** e **Mais informações**. Os dados são os que a Home já tem do título (os mesmos do destaque do topo, `buildModernHeroPresentation`), sem chamadas extras. Play abre a página do título já começando (`playOnLoad`) e vai para a lista de versões; Mais informações e o resto do cartão abrem a página. Clicar num pôster volta a abrir a página do título como antes (o clique não rola mais a página). O destaque do topo continua na página (com Play e Mais informações), some ao rolar, e o pôster não cresce mais na fileira com o mouse.
+- **Por plataforma:** computador (mouse): cartão ao parar o mouse; celular: toque abre o título (e o destaque acompanha o foco, como antes); TV: o destaque acompanha o foco, como antes. Só o computador mudou.
+- **Verificar:** checagem B56 e `homeHoverCard.test.mjs`. Manual (navegador, layout moderno, página rolada): parar o mouse abre o cartão com sinopse; Play abre a lista de versões; a página não se mexe.
+- **Limite:** a sinopse vem do catálogo (alguns títulos não trazem); o destaque do topo ainda troca de filme junto com o foco, em segundo plano.
 
 ## Teste que já falhava
 
