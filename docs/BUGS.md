@@ -384,13 +384,26 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** checagem B53 e `onboardingTour.test.mjs` (inclui um teste que proíbe palavras técnicas como TorBox, addon e torrent). Manual: testado em computador, celular em pé (390×844) e deitado (844×390): cartão cabe, botões com 42–44 px, a lista de problemas rola dentro do cartão; recarregar depois de fechar não mostra de novo.
 - **Limite:** é por navegador (limpar os dados do navegador mostra de novo); não testado num iPhone de verdade.
 
-## B54 — Computador: passar o mouse no pôster cobria os títulos da Home [auto + manual]
+## B54 — Computador: passar o mouse no pôster cobria os títulos da Home [auto + manual] (cartão pequeno; substituído pelo B55)
 
 - **Sintoma:** no site, ao parar o mouse num pôster por um instante, aparecia um destaque enorme (imagem, logo, descrição) fixo na metade de cima da tela. Ele ficava por cima do título da fileira e das fileiras de cima, e o visual parecia quebrado.
 - **Causa:** no computador a Home esconde o destaque, mas `scheduleHoverHeroVisible` o mostrava depois de 0,7 s de mouse parado (`is-hover-hero-visible`, `position: fixed`, `z-index` acima das fileiras).
 - **Correção:** o destaque não aparece mais ao passar o mouse. No lugar, o pôster cresce num cartão pequeno ali mesmo, estilo Netflix (`js/ui/screens/home/homeHoverCard.js`, `css/home-hover-card.css`): imagem larga com logo ou título, e embaixo a nota do Rotten Tomatoes, o ano e o botão "Ver detalhes". Aparece depois de uma pausa curta (só se o mouse se mexeu de verdade, para não abrir com a fileira rolando sob o mouse parado), flutua por cima sem mexer em nada, fica dentro da fileira e da janela (altura medida de verdade), some quando o mouse sai, e o clique abre o título como o pôster. Só pôsteres e só mouse no layout de computador: celular, TV e "Continuar assistindo" não mudam; o teclado continua com a moldura de foco.
 - **Verificar:** checagem B54 e `homeHoverCard.test.mjs`. Manual (testado no navegador, layout moderno): o cartão abre com título, ano e nota; os pôsteres da ponta e da fileira de baixo ficam inteiros na tela; sair do pôster fecha; clicar abre os detalhes.
 - **Limite:** não mostra gêneros nem sinopse (o pôster não traz isso); o "Ver detalhes" abre a página do título, não já toca.
+
+## B55 — Computador: destaque grande no topo da Home, estilo Netflix, com Play [auto + manual]
+
+- **Pedido:** "algo estilo Netflix": destaque no topo que some ao rolar, carrega suave quando o mouse para ou ao clicar no filme, e que tenha o Play ali mesmo (sem uma segunda tela para apertar Play).
+- **Antes (B54):** o destaque era fixo e cobria o topo da tela ao parar o mouse (o B54 trocou por um cartão pequeno; este B55 o substitui, o cartão foi removido).
+- **Como ficou:**
+  - O destaque agora faz parte da página, no topo (`css/home-hero-desktop.css`): logo, nota, descrição e os botões **Play** e **Mais informações**. As fileiras começam por cima da borda de baixo dele. Rolando a página para baixo ele sai da tela e as fileiras ficam com o espaço todo.
+  - Ele segue o filme sob o mouse depois de uma pausa de 450 ms (`HERO_DWELL_MS`), com a troca suave que a Home de TV já tinha. O pôster não cresce mais na fileira com o mouse parado (isso empurrava os vizinhos).
+  - Clicar num pôster: se o destaque não está na tela ou mostra outro filme, ele volta ao topo (rolagem suave) já com esse filme e o Play; se já está mostrando esse filme, o clique abre a página dele (`homeHeroActions.js`, `clickShouldShowHero`).
+  - **Play** abre o filme e já começa (a página do título abre com `playOnLoad` e vai direto para a lista de versões); **Mais informações** abre a página. Em "Continuar assistindo" o Play retoma de onde parou.
+  - Só no computador: celular e TV não mostram os botões nem mudam; o teclado continua como antes.
+- **Verificar:** checagem B55 e `homeHeroActions.test.mjs`. Manual (navegador, layout moderno): destaque no topo, parar o mouse troca o filme em ~2 s, rolar esconde, clicar com a página rolada volta ao topo com o filme, Play abre a lista de versões.
+- **Limite:** a troca do destaque demora cerca de 2 s porque carrega a imagem grande; depois do primeiro carregamento é mais rápida. Não testado no site de vocês com o TorBox.
 
 ## Teste que já falhava
 

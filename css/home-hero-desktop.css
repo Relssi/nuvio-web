@@ -1,0 +1,104 @@
+/* Desktop Home, Netflix-style (B55): js/ui/screens/home/homeHeroActions.js.
+   The highlight is part of the page at the top (it scrolls away with it), the
+   rows start over its lower edge, and it has Play / "Mais informações". */
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-modern {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  height: clamp(440px, 60vh, 760px);
+  min-height: 0;
+  z-index: 1;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: none;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern.is-hover-hero-visible .home-hero-modern {
+  opacity: 1;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-modern-hero-copy {
+  justify-content: flex-end;
+  padding-bottom: 150px;
+}
+
+/* The rows start over the lower edge of the highlight. */
+.desktop-web .home-screen-shell.home-layout-modern .home-modern-rows-viewport {
+  margin-top: -128px;
+  padding-top: 0;
+}
+
+/* Soft change when the highlight follows another title. */
+.desktop-web .home-screen-shell.home-layout-modern .home-modern-hero-copy {
+  transition: opacity 260ms ease;
+}
+
+.desktop-web
+  .home-screen-shell.home-layout-modern
+  .home-modern-hero-card.is-hero-focus-pending
+  .home-modern-hero-copy {
+  opacity: 0.55;
+}
+
+/* Buttons. Only on the desktop layout: phones and TVs do not show them. */
+.home-hero-actions {
+  display: none;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+  pointer-events: auto;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn:hover {
+  transform: scale(1.03);
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn-play {
+  background: #fff;
+  color: #101218;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn-play:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn-info {
+  background: rgba(109, 109, 110, 0.7);
+  color: #fff;
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn-info:hover {
+  background: rgba(109, 109, 110, 0.5);
+}
+
+.desktop-web .home-screen-shell.home-layout-modern .home-hero-btn-icon {
+  width: 0;
+  height: 0;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 18px solid #101218;
+}

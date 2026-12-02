@@ -263,7 +263,7 @@ export function createHomeScreenMethods27() {
         this.heroItem = hero;
       }
     },
-    openDetailFromNode(node) {
+    openDetailFromNode(node, extraParams = {}) {
       if (this.resolveCollectionFolderTargetFromNode(node)) {
         this.openCollectionFolderFromNode(node);
         return;
@@ -285,7 +285,8 @@ export function createHomeScreenMethods27() {
         addonId: node.dataset.addonId || "",
         addonName: node.dataset.addonName || "",
         catalogType: node.dataset.catalogType || node.dataset.itemType || "movie",
-        ...(trailerHandoff ? { trailerHandoff } : {})
+        ...(trailerHandoff ? { trailerHandoff } : {}),
+        ...extraParams
       });
     },
     openCollectionFolderFromNode(node) {

@@ -6,7 +6,7 @@ export function createHomeScreenMethods10() {
   const { MODERN_HOME_CONSTANTS, shouldEnrichModernHero, preloadHeroAssets, buildHeroIdentity } = internals;
 
   return {
-    scheduleModernHeroUpdate(node, { deferUntilVerticalSettle = false, immediate = false } = {}) {
+    scheduleModernHeroUpdate(node, { deferUntilVerticalSettle = false, immediate = false, dwellMs = null } = {}) {
       if (this.layoutMode !== "modern") {
         return;
       }
@@ -28,7 +28,7 @@ export function createHomeScreenMethods10() {
       const now = Date.now();
       const previous = Number(this.lastModernHeroNavAt || 0);
       const isRapidNav = previous > 0 && now - previous < MODERN_HOME_CONSTANTS.heroRapidNavThresholdMs;
-      const delay = immediate ? 0 : this.getHeroFocusDelay({ rapid: isRapidNav });
+      const delay = immediate ? 0 : dwellMs != null ? dwellMs : this.getHeroFocusDelay({ rapid: isRapidNav });
       this.lastModernHeroNavAt = now;
       if (isRapidNav || immediate) {
         this.container?.querySelector(".home-modern-hero-card")?.classList.add("is-hero-focus-pending");

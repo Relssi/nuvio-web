@@ -855,22 +855,31 @@ async function main() {
   );
 
   await check(
-    "B54",
-    "desktop Home: pointing at a poster opens a small card, not a hero over the top of the page",
+    "B55",
+    "desktop Home: highlight at the top with Play, follows the mouse after a pause, scrolls away",
     async () => {
-      const card = await source("js/ui/screens/home/homeHoverCard.js");
-      for (const needle of ["installHomeHoverCard", "placeHoverCard", "Ver detalhes"]) {
-        if (!card.includes(needle)) return `hover card lost ${needle}`;
+      const actions = await source("js/ui/screens/home/homeHeroActions.js");
+      for (const needle of [
+        "clickShouldShowHero",
+        "playOnLoad",
+        "HERO_DWELL_MS",
+        "installHomeHeroActions"
+      ]) {
+        if (!actions.includes(needle)) return `hero actions lost ${needle}`;
       }
+      const layout = await source("js/ui/screens/home/modernHomeLayout.js");
+      if (!layout.includes('data-hero-action="play"')) return "the highlight has no Play button";
       const dpad = await source("js/ui/screens/home/homeScreenMethods-19-handle-home-dpad.js");
       if (dpad.includes("this.scheduleHoverHeroVisible?.(target)"))
-        return "hovering a poster brings the big hero over the page again";
-      if (!dpad.includes("installHomeHoverCard(this)"))
-        return "the hover card is not installed on Home";
-      const css = await source("css/home-hover-card.css");
-      if (!css.includes(".home-hover-card")) return "hover card styles missing";
-      if (!css.includes("is-hover-hero-visible .home-hero-modern"))
-        return "the hover hero is no longer kept hidden";
+        return "hovering a poster brings the fixed hero over the page again";
+      if (
+        !dpad.includes("installHomeHeroActions(this)") ||
+        !dpad.includes("shouldShowHeroFirst(this, target)")
+      )
+        return "the highlight actions are not wired into Home";
+      const css = await source("css/home-hero-desktop.css");
+      if (!/home-hero-modern {[^}]*position: relative/s.test(css))
+        return "the desktop highlight is no longer part of the page";
       return true;
     }
   );
@@ -880,7 +889,7 @@ async function main() {
     "--test",
     "js/data/local/autoplayNextDefault.test.mjs",
     "js/ui/screens/player/progressScrub.test.mjs",
-    "js/ui/screens/home/homeHoverCard.test.mjs",
+    "js/ui/screens/home/homeHeroActions.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",
     "js/ui/screens/player/playerDubAudio.test.mjs",

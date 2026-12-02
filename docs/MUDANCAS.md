@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 02/12/2026 — Home no computador: destaque grande no topo, estilo Netflix, com Play
+
+- **O que mudou:** a Home do computador ganhou um **destaque grande no topo** (imagem, logo, nota, descrição) com os botões **Play** e **Mais informações**. Ele troca com suavidade para o filme em que você **parar o mouse**, **some quando você rola a página** (as fileiras ficam com a tela toda) e, se você **clicar num filme** com o destaque fora da tela, volta ao topo já mostrando esse filme com o Play. **Play** já abre a lista de versões; clicar de novo num filme que já está no destaque abre a página dele. Isso substitui o cartãozinho da versão anterior.
+- **Precisa fazer:** nada. Celular, TV e "Continuar assistindo" continuam como estavam.
+- **Obs.:** a troca do destaque leva uns 2 segundos na primeira vez (carrega a imagem grande).
+- **Não testado:** no site de vocês com o TorBox (testado localmente no mesmo layout).
+
 ## 02/12/2026 — Home no computador: cartão estilo Netflix ao passar o mouse
 
 - **O que mudou:** ao passar o mouse num pôster, ele agora **cresce num cartão pequeno** (imagem larga, nome, nota do Rotten Tomatoes, ano e "Ver detalhes"), em vez de abrir um destaque gigante que cobria os títulos das fileiras. Nada se mexe nem rola; o cartão some quando o mouse sai, e clicar abre o filme.

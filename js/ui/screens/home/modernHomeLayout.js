@@ -394,6 +394,10 @@ function renderModernHeroMarkup({
             ${secondaryParts.join('<span class="home-hero-dot">•</span>')}
           </div>
           <p class="home-hero-description${display.description ? "" : " is-empty"}">${escapeHtml(display.description)}</p>
+          <div class="home-hero-actions" data-native-click>
+            <button type="button" class="home-hero-btn home-hero-btn-play" data-hero-action="play" tabindex="-1"><span class="home-hero-btn-icon" aria-hidden="true"></span>Play</button>
+            <button type="button" class="home-hero-btn home-hero-btn-info" data-hero-action="info" tabindex="-1">Mais informações</button>
+          </div>
         </div>
         <div class="home-hero-indicators">${buildHeroIndicators(heroCandidates, heroItem)}</div>
       </article>
