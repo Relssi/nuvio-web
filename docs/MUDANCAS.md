@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 02/12/2026 — Filtro de ano: "2010+" em vez de só a década
+
+- **O que mudou:** no filtro de ano (Descobrir), as opções agora são "a partir de": **2020+, 2010+, 2000+, 1990+, 1980+, 1970+**. Por exemplo, 2010+ mostra de 2010 até o ano atual, e não só 2010 a 2019. "Antes de 1970" continua. O filtro agora se chama "Ano".
+- **Precisa fazer:** nada.
+
 ## 02/12/2026 — Home no computador: sinopse e Play no próprio filme, sem rolar a página
 
 - **O que mudou:** ao **parar o mouse num filme** (meio segundo), abre ali mesmo um cartão com a imagem, a nota, o ano, a **sinopse** e os botões **Play** e **Mais informações**. A página **não rola nem sobe mais** ao clicar: clicar no filme abre a página dele como antes. O destaque grande do topo continua (com Play), mas agora sai da frente quando você rola.

@@ -414,6 +414,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** checagem B56 e `homeHoverCard.test.mjs`. Manual (navegador, layout moderno, página rolada): parar o mouse abre o cartão com sinopse; Play abre a lista de versões; a página não se mexe.
 - **Limite:** a sinopse vem do catálogo (alguns títulos não trazem); o destaque do topo ainda troca de filme junto com o foco, em segundo plano.
 
+## B57 — Filtro de ano: "2010" mostrava só os anos 2010 a 2019 [auto]
+
+- **Pedido:** o filtro só separava por décadas; queria "2010+", de 2010 até o ano atual.
+- **Correção:** o filtro de ano (Descobrir, filtros de Rotten Tomatoes) agora é "a partir de": 2020+, 2010+, 2000+, 1990+, 1980+, 1970+ (mostra tudo daquele ano até hoje). "Antes de 1970" continua. O nome do filtro mudou de "Década" para "Ano" (`js/core/rt/rtFilters.js`).
+- **Verificar:** `rtFilters.test.mjs` (2010+ inclui 2020+). Filtros já salvos continuam valendo, agora como "a partir de".
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

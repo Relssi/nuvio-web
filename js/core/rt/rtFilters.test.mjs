@@ -48,10 +48,11 @@ test("minimum audience score", () => {
 });
 
 test("decade", () => {
-  assert.deepEqual(run({ decade: "2010" }), ["a"]);
+  // "2010" means 2010 and later (up to today), not only the 2010s.
+  assert.deepEqual(run({ decade: "2010" }), ["a", "d"]);
   assert.deepEqual(run({ decade: "2020" }), ["d"]);
   assert.deepEqual(run({ decade: "older" }), []);
-  assert.deepEqual(run({ decade: "1980" }), ["c"]);
+  assert.deepEqual(run({ decade: "1980" }), ["a", "b", "c", "d"]);
   assert.equal(matchesDecade(0, "2000"), false);
   assert.equal(matchesDecade(1965, "older"), true);
 });
@@ -66,7 +67,7 @@ test("sorting", () => {
 
 test("filters combine and count as active", () => {
   const filters = { minCritics: 60, minAudience: 60, decade: "2000", sort: "az" };
-  assert.deepEqual(run(filters), ["b"]);
+  assert.deepEqual(run(filters), ["b", "a"]);
   assert.equal(countActiveRtFilters(filters), 4);
   assert.equal(hasRtScoreFilter(filters), true);
   assert.equal(hasRtScoreFilter({ decade: "2000", sort: "az" }), false);
@@ -88,6 +89,6 @@ test("years and labels", () => {
   assert.equal(itemYear({}), 0);
   assert.equal(rtFilterLabel("minCritics", 0), "Qualquer");
   assert.equal(rtFilterLabel("minCritics", 80), "🍅 80%+");
-  assert.equal(rtFilterLabel("decade", "2010"), "Anos 2010");
+  assert.equal(rtFilterLabel("decade", "2010"), "2010+");
   assert.equal(rtFilterLabel("sort", "az"), "A–Z");
 });

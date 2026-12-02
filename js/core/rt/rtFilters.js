@@ -64,8 +64,8 @@ export function matchesDecade(year, decade) {
   if (!decade) return true;
   if (!year) return false;
   if (decade === "older") return year < 1970;
-  const start = Number(decade);
-  return year >= start && year < start + 10;
+  // "2010" means 2010 and later, up to the current year (not only the 2010s).
+  return year >= Number(decade);
 }
 
 function titleOf(item) {
@@ -114,7 +114,7 @@ const LABELS = {
   minCritics: (v) => (v ? `🍅 ${v}%+` : "Qualquer"),
   minReviews: (v) => (v ? `${v}+ críticas` : "Qualquer"),
   minAudience: (v) => (v ? `🍿 ${v}%+` : "Qualquer"),
-  decade: (v) => (!v ? "Todas" : v === "older" ? "Antes de 1970" : `Anos ${v}`),
+  decade: (v) => (!v ? "Todos" : v === "older" ? "Antes de 1970" : `${v}+`),
   sort: (v) =>
     ({
       default: "Padrão",
@@ -130,7 +130,7 @@ export const RT_FILTER_TITLES = Object.freeze({
   minCritics: "Crítica mín.",
   minReviews: "Nº de críticas",
   minAudience: "Público mín.",
-  decade: "Década",
+  decade: "Ano",
   sort: "Ordenar"
 });
 
