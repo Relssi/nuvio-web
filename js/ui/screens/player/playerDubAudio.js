@@ -294,17 +294,20 @@ export function stopDubAudio(screen, { notify = false } = {}) {
   }
 }
 
-export async function toggleDubAudio(screen, video) {
+export async function toggleDubAudio(screen, video, { source: chosen = null } = {}) {
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
     stopDubAudio(screen, { notify: true });
     return;
   }
   const current = screen?.getCurrentStreamCandidate?.() || null;
   const rejected = rejectedSet(screen);
-  const sources = findDubSources(current, screen?.streamCandidates || [], {
-    title: screen?.params?.playerTitle || "",
-    rejected
-  }).slice(0, MAX_DUB_TRIES);
+  // A source picked in the menu is the only one tried (B80).
+  const sources = chosen
+    ? [chosen]
+    : findDubSources(current, screen?.streamCandidates || [], {
+        title: screen?.params?.playerTitle || "",
+        rejected
+      }).slice(0, MAX_DUB_TRIES);
   if (!sources.length || !video) {
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
     return;

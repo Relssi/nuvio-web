@@ -1,3 +1,4 @@
+import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
@@ -202,6 +203,9 @@ export function createPlayerScreenMethods63() {
       const autoDub = autoDubTargetFor(this, filtered);
       // The names say nothing: ask TorBox for the real tracks first (B76).
       const searching = lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0]));
+      // Website: picture on the left, every usable sound on the right (B80).
+      const soundMenu = isAudioMenuOn();
+      const sounds = soundMenu ? audioRows(this) : [];
       const nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">Qualidade e idioma</div>
@@ -235,7 +239,8 @@ export function createPlayerScreenMethods63() {
               .join("")}
           </div>
 
-          <div class="player-sources-list">
+          <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
+            ${soundMenu ? audioColumnMarkup(sounds) : ""}
             ${
               this.sourcesLoading && !filtered.length
                 ? `<div class="player-sources-empty">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`
@@ -243,37 +248,39 @@ export function createPlayerScreenMethods63() {
             }
             ${this.sourcesError ? `<div class="player-sources-empty">${escapeHtml(this.sourcesError)}</div>` : ""}
             ${
-              !this.sourcesLoading && !filtered.length && !this.sourcesError
-                ? `<div class="player-sources-empty">${escapeHtml(t("sources_no_streams", {}, "No streams found"))}</div>`
-                : filtered
-                    .map((stream, index) => {
-                      const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
-                      const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
-                      const badges = renderPlayerSourceBadges(stream, badgeSettings);
-                      const topBadges = "";
-                      const bottomBadges = "";
-                      const addonLogoUrl = showAddonLogo
-                        ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender())
-                        : "";
-                      const playingMarker = isCurrent
-                        ? `<div class="player-source-playing">${escapeHtml(t("sources_playing", {}, "Playing"))}</div>`
-                        : "";
-                      const sourceLabel = languageLabel(stream);
-                      const sourceDescription = stream.addonName || "";
-                      const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
-                      const sourceTitle = `<div class="player-source-title" dir="${contentTextDirection(sourceLabel)}">${escapeHtml(sourceLabel)}</div>`;
-                      const mainTitle =
-                        !showAddonLogo && playingMarker
-                          ? `<div class="player-source-title-row">${sourceTitle}${playingMarker}</div>`
-                          : sourceTitle;
-                      const sourceSide = showAddonLogo
-                        ? `<div class="player-source-side">
+              soundMenu
+                ? ""
+                : !this.sourcesLoading && !filtered.length && !this.sourcesError
+                  ? `<div class="player-sources-empty">${escapeHtml(t("sources_no_streams", {}, "No streams found"))}</div>`
+                  : filtered
+                      .map((stream, index) => {
+                        const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
+                        const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
+                        const badges = renderPlayerSourceBadges(stream, badgeSettings);
+                        const topBadges = "";
+                        const bottomBadges = "";
+                        const addonLogoUrl = showAddonLogo
+                          ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender())
+                          : "";
+                        const playingMarker = isCurrent
+                          ? `<div class="player-source-playing">${escapeHtml(t("sources_playing", {}, "Playing"))}</div>`
+                          : "";
+                        const sourceLabel = languageLabel(stream);
+                        const sourceDescription = stream.addonName || "";
+                        const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
+                        const sourceTitle = `<div class="player-source-title" dir="${contentTextDirection(sourceLabel)}">${escapeHtml(sourceLabel)}</div>`;
+                        const mainTitle =
+                          !showAddonLogo && playingMarker
+                            ? `<div class="player-source-title-row">${sourceTitle}${playingMarker}</div>`
+                            : sourceTitle;
+                        const sourceSide = showAddonLogo
+                          ? `<div class="player-source-side">
                       ${addonLogoUrl ? `<img class="player-source-logo" src="${escapeAttribute(addonLogoUrl)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer" />` : ""}
                       <div class="player-source-addon" dir="${contentTextDirection(sourceAddonName)}">${escapeHtml(sourceAddonName)}</div>
                       ${playingMarker}
                     </div>`
-                        : "";
-                      return `
+                          : "";
+                        return `
                   <article class="player-source-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">
                     <div class="player-source-main">
                       ${topBadges}
@@ -284,11 +291,11 @@ export function createPlayerScreenMethods63() {
                     ${sourceSide}
                   </article>
                 `;
-                    })
-                    .join("")
+                      })
+                      .join("")
             }
-            ${lacksPortuguese(filtered) ? `<div class="player-no-ptbr">${searching ? "Procurando áudio em português…" : "Áudio PT-BR não disponível"}</div>` : ""}
-            ${autoDubButtonMarkup(this, autoDub)}
+            ${!soundMenu && lacksPortuguese(filtered) ? `<div class="player-no-ptbr">${searching ? "Procurando áudio em português…" : "Áudio PT-BR não disponível"}</div>` : ""}
+            ${soundMenu && searching ? `<div class="player-no-ptbr">Procurando áudio em português…</div>` : ""}
             ${
               this.sourcesLoading && filtered.length
                 ? `<div class="player-sources-empty player-sources-loading-more">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`
@@ -314,6 +321,13 @@ export function createPlayerScreenMethods63() {
           void startAutoDub(this, autoDub);
         };
       }
+
+      panel.querySelectorAll("[data-audio-row]").forEach((button) => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          void chooseAudioRow(this, sounds[Number(button.dataset.audioRow)]);
+        };
+      });
 
       const focusedCard = panel.querySelector(".player-source-card.focused");
       if (focusedCard) {

@@ -23,9 +23,12 @@ import { COMMON_SPEED_RATIOS, estimateDubAlignment } from "./dubOffsetEstimator.
 const TICK_MS = 250;
 const SAMPLE_MS = 50;
 const ESTIMATE_EVERY_MS = 5000;
+// Until the first match, check more often (B81). The amount of sound listened
+// to stays the same: less of it gave more false matches.
+const SEARCHING_EVERY_MS = 3000;
 const MIN_ANALYSIS_S = 20;
 const ANALYSIS_WINDOW_S = 45;
-const PRELOAD_AHEAD_S = 15;
+const PRELOAD_AHEAD_S = 10;
 const METADATA_TIMEOUT_MS = 30000;
 const PRELOAD_TIMEOUT_MS = 25000;
 const JUMP_THRESHOLD_S = 1;
@@ -488,8 +491,8 @@ export class DubAudioSync {
     while (this.mainSamples.length && this.mainSamples[0].t < keepFrom) this.mainSamples.shift();
     const keepDubFrom = Number(dub.currentTime) - ANALYSIS_WINDOW_S - WIDE_SEARCH_S;
     while (this.dubSamples.length && this.dubSamples[0].t < keepDubFrom) this.dubSamples.shift();
-    if (this.autoOffset && Date.now() - this.lastEstimateAt > ESTIMATE_EVERY_MS)
-      this.refineOffset();
+    const every = this.autoStatus === "synced" ? ESTIMATE_EVERY_MS : SEARCHING_EVERY_MS;
+    if (this.autoOffset && Date.now() - this.lastEstimateAt > every) this.refineOffset();
   }
 
   refineOffset() {

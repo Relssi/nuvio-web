@@ -629,7 +629,7 @@ async function main() {
     const panel63 = await source(
       "js/ui/screens/player/playerScreenMethods-63-get-source-request-key.js"
     );
-    if (!panel63.includes("data-auto-dub")) return "auto dub button missing from the gear menu";
+    if (!panel63.includes("data-audio-row")) return "sound choices missing from the gear menu";
     const actions = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
     if (!actions.includes("toggleDubAudio(")) return "Dub β action missing";
     const cleanup = await source("js/ui/screens/player/playerScreenMethods-73-cleanup.js");
@@ -913,6 +913,7 @@ async function main() {
     "js/core/streams/fakeVideo.test.mjs",
     "js/ui/screens/player/playableSources.test.mjs",
     "js/ui/screens/player/portugueseSearch.test.mjs",
+    "js/ui/screens/player/playerAudioMenu.test.mjs",
     "js/core/streams/linkCheck.test.mjs",
     "js/ui/screens/player/dubOffsetMemory.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",

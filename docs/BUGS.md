@@ -585,6 +585,21 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o botão aparece sempre (no site). Usa o que está tocando; sem fonte dublada para emprestar a voz, fica apagado com "sem fonte dublada"; com a dublagem ligada, vira "Desligar dublagem automática".
 - **Verificar:** `playerQualityMenu.test.mjs`; visto no navegador (apagado, sem TorBox).
 
+## B80 — Engrenagem: vídeo e áudio escolhidos separados [auto + manual]
+
+- **Pedido:** escolher a qualidade e, separadamente, a faixa de áudio, sincronizando como a dublagem automática.
+- **Como (`playerAudioMenu.js`):** à esquerda, "Vídeo" (resoluções; tocar já troca a imagem). À direita, "Áudio": as faixas do próprio arquivo e a voz de até 4 outras fontes dubladas, sincronizada sobre a imagem. Uma voz emprestada continua ao trocar a resolução. Substitui a lista de idiomas e o botão de dublagem automática; TVs como antes.
+- **Verificar:** `playerAudioMenu.test.mjs`; menu visto no navegador. A voz emprestada não foi testada com o TorBox.
+- **Limite:** link direto de addon só mostra "Áudio do vídeo" quando o navegador não informa as faixas; no iPhone a voz emprestada pode não funcionar.
+
+## B81 — Sincronia da dublagem um pouco mais rápida [auto]
+
+- **Pedido:** sincronizar mais rápido sem perder qualidade.
+- **Como (`dubAudioSync.js`):** até a primeira sincronia, confere a cada 3 s (era 5), o que também adianta a confirmação; pré-carrega 10 s da dublagem (era 15).
+- **O que não mudou:** os 20 s de som antes da primeira tentativa. Com 12 s, a medição em som artificial deu mais falsos acertos (98/200 contra 83/200).
+- **Estimativa:** alguns segundos mais rápido; não medido com filme real.
+- **Risco:** com internet lenta, 10 s de folga podem engasgar mais.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

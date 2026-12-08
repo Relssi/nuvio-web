@@ -44,12 +44,12 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-list {
 
 html.desktop-web #playerSourcesPanel .player-sources-filters::before,
 html[data-layout="mobile"] #playerSourcesPanel .player-sources-filters::before {
-  content: "Resolução";
+  content: "Vídeo";
 }
 
 html.desktop-web #playerSourcesPanel .player-sources-list::before,
 html[data-layout="mobile"] #playerSourcesPanel .player-sources-list::before {
-  content: "Idioma";
+  content: "Áudio";
   display: block;
   margin-bottom: 8px;
 }
@@ -127,4 +127,36 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   background: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.6);
   cursor: default;
+}
+
+.player-audio-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-audio-row.selected {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #101218;
+}
+
+.player-audio-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.player-audio-detail {
+  font-size: 12px;
+  opacity: 0.7;
 }

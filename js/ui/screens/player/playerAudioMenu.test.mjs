@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+
+const { audioColumnMarkup, buildAudioRows } = await import("./playerAudioMenu.js");
+
+const dub = {
+  infoHash: "abc",
+  addonName: "Torrentio",
+  name: "Show 1080p WEB-DL Dublado"
+};
+
+test("lists the video's own tracks and then the borrowed voices", () => {
+  const rows = buildAudioRows({
+    tracks: [{ label: "Inglês", selected: true }, { label: "Japonês" }],
+    sources: [dub]
+  });
+  assert.deepEqual(
+    rows.map((row) => [row.kind, row.title, row.selected]),
+    [
+      ["track", "Inglês", true],
+      ["track", "Japonês", false],
+      ["dub", "Dublado? (pelo nome)", false]
+    ]
+  );
+  assert.match(rows[2].detail, /Torrentio · 1080p · WEB-DL/);
+});
+
+test("a borrowed voice is the one marked while it plays", () => {
+  const rows = buildAudioRows({ sources: [dub], borrowedKey: "abc:*" });
+  assert.deepEqual(
+    rows.map((row) => row.selected),
+    [false, true]
+  );
+  assert.equal(rows[0].index, -1);
+});
+
+test("names from addons are escaped", () => {
+  const markup = audioColumnMarkup([{ title: "<img>", detail: '"x"' }]);
+  assert.ok(!markup.includes("<img>"));
+});

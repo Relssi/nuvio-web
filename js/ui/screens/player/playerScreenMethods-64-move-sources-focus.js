@@ -1,3 +1,4 @@
+import { choosePicture, isAudioMenuOn } from "./playerAudioMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -127,6 +128,7 @@ export function createPlayerScreenMethods64() {
         const selected = filters[clamp(index, 0, Math.max(0, filters.length - 1))] || "all";
         this.setSourceFilter(selected);
         this.renderSourcesPanel();
+        if (isAudioMenuOn()) await choosePicture(this, selected);
         return;
       }
 

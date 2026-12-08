@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Dublagem sincroniza mais rápido
+
+- **O que mudou:** a dublagem carrega mais cedo e o atraso é conferido mais vezes até acertar; o ganho é de alguns segundos.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com filme real.
+
+## 09/12/2026 — Vídeo e áudio separados na engrenagem
+
+- **O que mudou:** à esquerda se escolhe a qualidade do vídeo; à direita, o áudio (as faixas do arquivo ou a dublagem de outra fonte, sincronizada).
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** a dublagem emprestada com o TorBox.
+
 ## 09/12/2026 — Dublagem automática sempre na engrenagem
 
 - **O que mudou:** o botão fica sempre ali; apagado quando não há fonte dublada para usar.
