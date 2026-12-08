@@ -1,3 +1,4 @@
+import { judgeDubEstimate } from "./dubOffsetMemory.js";
 // Dubbed audio from another source (B37, beta, browser only).
 //
 // The main <video> keeps playing the best picture; a hidden second <video>
@@ -244,8 +245,10 @@ export class DubAudioSync {
     this.onStatus = null;
   }
 
-  async start(url, { onStatus = null, onProgress = null } = {}) {
+  async start(url, { onStatus = null, onProgress = null, remembered = null } = {}) {
     this.stop();
+    this.pendingEstimate = null;
+    this.autoOffset = true;
     this.onStatus = onStatus;
     const main = this.main;
     if (!main) throw new Error("no video");
@@ -285,6 +288,12 @@ export class DubAudioSync {
     }
     this.ratio = durationRatio(main.duration, dub.duration);
     this.durationGuess = this.ratio;
+    // What worked last time for this movie and dub (B62).
+    if (remembered) {
+      this.ratio = remembered.ratio;
+      this.offset = remembered.offset;
+      this.autoOffset = !remembered.manual;
+    }
     this.userRate = Number(main.playbackRate || 1);
     report({ percent: 40, etaSeconds: null });
 
@@ -345,7 +354,7 @@ export class DubAudioSync {
     this.listeningSince = Date.now();
     this.missedChecks = 0;
     if (this.graph) this.sampler = setInterval(() => this.sample(), SAMPLE_MS);
-    this.setStatus(this.graph ? "listening" : "manual-only");
+    this.setStatus(!this.graph ? "manual-only" : this.autoOffset ? "listening" : "manual");
     return {
       ratio: this.ratio,
       mainDuration: main.duration,
@@ -475,6 +484,10 @@ export class DubAudioSync {
       return;
     }
     this.missedChecks = 0;
+    // A big change waits for a second check that agrees (B62).
+    const verdict = judgeDubEstimate(result, this, this.pendingEstimate);
+    this.pendingEstimate = verdict.pending;
+    if (!verdict.accept) return;
     if (
       Math.abs(result.ratio - this.ratio) > 0.0005 ||
       Math.abs(result.offset - this.offset) >= 0.06

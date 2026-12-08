@@ -1,3 +1,4 @@
+import { presentStreamCategories, sortStreamsByCategory, streamCategoryId } from "../../../core/streams/streamCategories.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
@@ -270,7 +271,8 @@ export function createStreamScreenMethods05() {
       }, 1600);
     },
     getOrderedFilterNames() {
-      return getOrderedFilterNames(this.sourceChips, this.streams);
+      // Quality / dubbing categories instead of add-on names (B61).
+      return presentStreamCategories(this.streams || []);
     },
     // Background check (B35): ask TorBox for the real audio tracks of the
     // likely-dubbed sources (best first) until one is confirmed to have
@@ -317,7 +319,7 @@ export function createStreamScreenMethods05() {
       ) {
         return cache.result;
       }
-      const orderedStreams = sortStreamsByAddonOrder(this.streams, this.sourceChips);
+      const orderedStreams = sortStreamsByCategory(sortStreamsByAddonOrder(this.streams, this.sourceChips));
       const filtered =
         filter === "all"
           ? orderedStreams
@@ -325,7 +327,9 @@ export function createStreamScreenMethods05() {
             ? preferDubbedStreams(
                 sortStreamsBySizeDescending(orderedStreams.filter((stream) => isStreamPtBrAvailable(stream) && !isFrostStream(stream)))
               )
-            : orderedStreams.filter((stream) => stream.addonName === filter);
+            : filter.startsWith("__cat_")
+              ? orderedStreams.filter((stream) => streamCategoryId(stream) === filter)
+              : orderedStreams.filter((stream) => stream.addonName === filter);
       const result = shared ? [shared, ...filtered] : filtered;
       this._filteredStreamsCache = {
         streams: this.streams,
@@ -343,7 +347,7 @@ export function createStreamScreenMethods05() {
       if (!Array.isArray(this.sourceChips) || !this.sourceChips.length) {
         return false;
       }
-      if (filter === "all" || filter === PT_BR_FILTER_ID) {
+      if (filter === "all" || filter === PT_BR_FILTER_ID || filter.startsWith("__cat_")) {
         return this.sourceChips.some((chip) => chip.status === "loading");
       }
       return this.sourceChips.some((chip) => chip.name === filter && chip.status === "loading");
@@ -363,7 +367,7 @@ export function createStreamScreenMethods05() {
           action: "play"
         };
       } else {
-        const ordered = ["all", PT_BR_FILTER_ID, ...this.getOrderedFilterNames()];
+        const ordered = ["all", ...this.getOrderedFilterNames()];
         this.focusState = {
           zone: "filter",
           index: 1 + clamp(ordered.indexOf(targetFilter), 0, Math.max(0, ordered.length - 1))

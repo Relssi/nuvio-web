@@ -444,6 +444,20 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `brokenStreamStore.test.mjs`. Manual: abrir uma fonte quebrada, voltar à lista e conferir que ela sumiu.
 - **Limite:** o link só some depois de falhar uma vez; não é testado antes. Vale por navegador. Fonte sem som não conta como quebrada.
 
+## B61 — Lista de fontes por qualidade e dublagem, em vez de por addon [auto]
+
+- **Pedido:** em vez de um monte de addons na tela, mostrar 4K, 4K + dublagem, PT-BR 1080p.
+- **Correção (`streamCategories.js`, tela de fontes):** os botões do topo agora são "Todas", "4K Dublado", "1080p Dublado", "4K", "1080p", "Outras dubladas" e "Outras" (só os que têm fontes). Em "Todas" a lista vem agrupada nessa ordem, com o nome do grupo como título.
+- **Verificar:** `streamCategories.test.mjs`. Manual: abrir um filme com TorBox e trocar entre os botões.
+- **Limite:** a classificação vem do nome da fonte (e da checagem do TorBox quando existe). O painel de fontes dentro do player não mudou.
+
+## B62 — Dub β: sincronia mais estável e lembrada [auto]
+
+- **Pedido:** melhorar a dublagem com o que já temos (sem servidor novo).
+- **Correção (`dubOffsetMemory.js`):** o atraso que funcionou (automático ou pelos botões) é lembrado por filme + fonte dublada neste navegador, e a próxima vez começa nele. Uma mudança grande (0,3 s ou mais) só é aceita quando duas conferências seguidas concordam, para um palpite errado não desfazer uma sincronia boa.
+- **Efeito colateral:** a primeira sincronia de um atraso grande, e a reação a um corte diferente, levam uns 5 s a mais.
+- **Verificar:** `dubOffsetMemory.test.mjs`. Não testado com filme real.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

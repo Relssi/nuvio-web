@@ -1,3 +1,4 @@
+import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
 // The "Dub β" button shows when the playing source is not known to be dubbed
 // and the source list has a dubbed one. Pressing it plays the dubbed sound
@@ -365,9 +366,17 @@ async function tryDubSource(screen, video, source, { stillLoading, progress }) {
   if (resolved?.status !== "success") return "failed";
   const sync = new DubAudioSync(video);
   screen.dubAudio = sync;
+  const pairKey = dubPairKey(screen?.getCurrentStreamCandidate?.(), source);
   try {
     const info = await sync.start(resolved.url, {
-      onStatus: (state, value) => document.getElementById(PANEL_ID)?.__update?.(state, value),
+      remembered: recallDubOffset(pairKey),
+      onStatus: (state, value) => {
+        document.getElementById(PANEL_ID)?.__update?.(state, value);
+        if (state === "synced" || state === "manual") {
+          const manual = state === "manual";
+          rememberDubOffset(pairKey, { offset: sync.offset, ratio: sync.ratio, manual });
+        }
+      },
       onProgress: ({ percent, etaSeconds }) => {
         if (stillLoading()) progress(percent, etaSeconds);
       }

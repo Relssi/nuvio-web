@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Dublagem lembra o ajuste e se perde menos
+
+- **O que mudou:** o atraso que deu certo fica guardado para aquele filme e aquela dublagem; e o ajuste automático só faz uma mudança grande depois de confirmar duas vezes.
+- **Precisa fazer:** nada.
+- **Não testado:** com filme real.
+
+## 08/12/2026 — Fontes organizadas por qualidade e dublagem
+
+- **O que mudou:** a tela de fontes mostra os botões "4K Dublado", "1080p Dublado", "4K", "1080p" e "Outras" no lugar dos nomes dos addons.
+- **Precisa fazer:** nada.
+- **Obs.:** a lista dentro do player continua como antes.
+
 ## 08/12/2026 — Links quebrados somem da lista
 
 - **O que mudou:** quando uma fonte falha ao tocar, ela deixa de aparecer na lista por 3 dias naquele navegador. Se todas falharem, todas voltam.
