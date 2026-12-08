@@ -579,6 +579,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerQualityMenu.test.mjs`. Não testado com o TorBox.
 - **Limite:** link direto de addon não informa as faixas, então continua "pelo nome". Faixa com idioma marcado errado no próprio arquivo não dá para detectar.
 
+## B79 — Botão de dublagem automática sempre na engrenagem [auto + manual]
+
+- **Pedido:** deixar o botão de dublagem automática na engrenagem por precaução.
+- **Correção:** o botão aparece sempre (no site). Usa o que está tocando; sem fonte dublada para emprestar a voz, fica apagado com "sem fonte dublada"; com a dublagem ligada, vira "Desligar dublagem automática".
+- **Verificar:** `playerQualityMenu.test.mjs`; visto no navegador (apagado, sem TorBox).
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

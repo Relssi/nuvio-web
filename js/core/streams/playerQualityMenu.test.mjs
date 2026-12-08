@@ -31,7 +31,9 @@ test("auto dub is offered only without Portuguese and with a voice to borrow", a
   const { autoDubTarget } = await import("../../ui/screens/player/playerAutoDub.js");
   const voice = () => dub1080a;
   assert.equal(autoDubTarget([eng4k], voice), eng4k);
-  assert.equal(autoDubTarget([dub1080a, eng1080], voice), null);
+  // Offered even when a name promises Portuguese: names can be wrong.
+  assert.equal(autoDubTarget([dub1080a, eng1080], voice), eng1080);
+  assert.equal(autoDubTarget([dub1080a, eng1080], voice, dub1080a), dub1080a);
   assert.equal(
     autoDubTarget([eng4k], () => null),
     null

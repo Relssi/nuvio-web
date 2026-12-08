@@ -1,6 +1,6 @@
 import { searchPortuguese } from "./portugueseSearch.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
-import { autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
+import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -288,7 +288,7 @@ export function createPlayerScreenMethods63() {
                     .join("")
             }
             ${lacksPortuguese(filtered) ? `<div class="player-no-ptbr">${searching ? "Procurando áudio em português…" : "Áudio PT-BR não disponível"}</div>` : ""}
-            ${autoDub ? `<button type="button" class="player-auto-dub-btn" data-auto-dub data-native-click>Dublagem automática (β)</button>` : ""}
+            ${autoDubButtonMarkup(this, autoDub)}
             ${
               this.sourcesLoading && filtered.length
                 ? `<div class="player-sources-empty player-sources-loading-more">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`

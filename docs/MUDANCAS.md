@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Dublagem automática sempre na engrenagem
+
+- **O que mudou:** o botão fica sempre ali; apagado quando não há fonte dublada para usar.
+- **Precisa fazer:** atualizar a página.
+
 ## 09/12/2026 — O menu só afirma "Dublado" quando confirmado
 
 - **O que mudou:** pelo nome da fonte aparece "Dublado? (pelo nome)"; "Dublado (Português)" só quando o TorBox confirma a faixa.

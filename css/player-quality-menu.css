@@ -122,3 +122,9 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   font-weight: 600;
   text-align: center;
 }
+
+.player-auto-dub-btn:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: default;
+}
