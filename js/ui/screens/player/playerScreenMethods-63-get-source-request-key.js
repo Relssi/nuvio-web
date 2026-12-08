@@ -1,3 +1,5 @@
+import { searchPortuguese } from "./portugueseSearch.js";
+import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
@@ -198,6 +200,8 @@ export function createPlayerScreenMethods63() {
 
       // No Portuguese audio in this resolution: offer the borrowed voice (B69).
       const autoDub = autoDubTargetFor(this, filtered);
+      // The names say nothing: ask TorBox for the real tracks first (B76).
+      const searching = lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0]));
       const nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">Qualidade e idioma</div>
@@ -283,7 +287,7 @@ export function createPlayerScreenMethods63() {
                     })
                     .join("")
             }
-            ${lacksPortuguese(filtered) ? `<div class="player-no-ptbr">Áudio PT-BR não disponível</div>` : ""}
+            ${lacksPortuguese(filtered) ? `<div class="player-no-ptbr">${searching ? "Procurando áudio em português…" : "Áudio PT-BR não disponível"}</div>` : ""}
             ${autoDub ? `<button type="button" class="player-auto-dub-btn" data-auto-dub data-native-click>Dublagem automática (β)</button>` : ""}
             ${
               this.sourcesLoading && filtered.length

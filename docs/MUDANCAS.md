@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Engrenagem procura o áudio em português antes de dizer que não tem
+
+- **O que mudou:** quando o nome das fontes não fala em português, o site pergunta ao TorBox quais áudios o arquivo tem.
+- **Precisa fazer:** atualizar a página.
+- **Obs.:** as fontes verificadas aparecem na sua conta TorBox.
+- **Não testado:** com o TorBox.
+
 ## 09/12/2026 — Dublagem não fica mais presa em 35%
 
 - **O que mudou:** o carregamento da dublagem força o início e desiste rápido quando a fonte falha, tentando outra.

@@ -141,6 +141,7 @@ export function createPlayerScreenMethods01() {
       this.sourceFallbackTriedKeys = new Set();
       this.sourceFallbackInFlight = false;
       this.sourceFallbackExhausted = false;
+      this.portugueseSearch = {};
       if (!this.streamCandidates.length && initialStreamLocator) {
         this.streamCandidates = this.normalizeStreamCandidates([
           {

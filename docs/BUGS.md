@@ -554,6 +554,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `dubAudioSync.test.mjs` e um teste com HLS local no navegador. Não testado com TorBox nem iPhone.
 - **Limite:** no iPhone, mesmo carregando, o sistema pode não deixar a dublagem tocar junto com o filme.
 
+## B76 — "Áudio PT-BR não disponível" em série que tem português [auto]
+
+- **Sintoma:** The Hunting Wives mostrava que não havia PT-BR.
+- **Causa:** o idioma era decidido só pelo nome da fonte; lançamentos de streaming costumam trazer várias faixas sem dizer nada no nome.
+- **Correção (`portugueseSearch.js`):** quando a resolução escolhida parece não ter português, a engrenagem mostra "Procurando áudio em português…" e pergunta ao TorBox as faixas reais de até 8 fontes prontas (as "MULTi", "DUAL" e de streaming primeiro). Achando, a fonte passa a aparecer como "Dublado (Português)".
+- **Efeito colateral:** as fontes verificadas entram na lista da conta TorBox.
+- **Verificar:** `portugueseSearch.test.mjs`. Não testado com o TorBox.
+- **Limite:** links diretos de addons não podem ser verificados.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
