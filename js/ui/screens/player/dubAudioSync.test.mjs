@@ -60,3 +60,31 @@ test("dubDurationMatches: another film is refused, cuts and frame rates are kept
   assert.equal(dubDurationMatches(6350, 6350 * (23.976 / 25)), true); // PAL dub
   assert.equal(dubDurationMatches(6350, NaN), true); // unknown: give it a try
 });
+
+test("waiting for the dub ends on repeated fatal errors instead of hanging", async () => {
+  const { waitForDubMetadata } = await import("./dubAudioSync.js");
+  const video = new EventTarget();
+  const Hls = { Events: { ERROR: "e" }, ErrorTypes: { MEDIA_ERROR: "media" } };
+  let onError = null;
+  let reloads = 0;
+  const hls = {
+    url: "u",
+    on: (_, handler) => (onError = handler),
+    loadSource: () => {
+      reloads += 1;
+      onError("e", { fatal: true, details: "manifestLoadError" });
+    }
+  };
+  const waiting = waitForDubMetadata(video, hls, Hls, 20000);
+  onError("e", { fatal: true, details: "manifestLoadError" });
+  await assert.rejects(waiting, /manifestLoadError/);
+  assert.equal(reloads, 2);
+});
+
+test("waiting for the dub succeeds when the metadata arrives", async () => {
+  const { waitForDubMetadata } = await import("./dubAudioSync.js");
+  const video = new EventTarget();
+  const waiting = waitForDubMetadata(video, null, null, 5000);
+  video.dispatchEvent(new Event("loadedmetadata"));
+  await waiting;
+});

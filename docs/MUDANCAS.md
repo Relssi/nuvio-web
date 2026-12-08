@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Dublagem não fica mais presa em 35%
+
+- **O que mudou:** o carregamento da dublagem força o início e desiste rápido quando a fonte falha, tentando outra.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox e no iPhone.
+
 ## 09/12/2026 — Dublagem só pela engrenagem
 
 - **O que mudou:** saiu o botão "Dub β" da barra do player; use a engrenagem.

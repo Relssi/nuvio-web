@@ -546,6 +546,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** remover o botão de dublagem de fora da engrenagem.
 - **Correção:** o "Dub β" saiu da barra do player; a dublagem se liga em "Dublagem automática (β)", dentro da engrenagem. Os ajustes e o "Desligar" continuam no painel que aparece com a dublagem ligada.
 
+## B75 — Dublagem automática travava em 35% [auto + manual]
+
+- **Sintoma:** o carregamento da dublagem ficava parado em 35%.
+- **Causas prováveis (lidas no código, não reproduzidas com o TorBox):** o vídeo escondido da dublagem não era iniciado, e no iPhone ele não carrega sozinho; um erro do hls.js era ignorado e a tela esperava até 45 s.
+- **Correção (`dubAudioSync.js`):** o vídeo da dublagem começa mudo para o navegador carregá-lo; erro fatal é tentado de novo 2 vezes e depois desiste, passando para a próxima fonte dublada; limite de 30 s.
+- **Verificar:** `dubAudioSync.test.mjs` e um teste com HLS local no navegador. Não testado com TorBox nem iPhone.
+- **Limite:** no iPhone, mesmo carregando, o sistema pode não deixar a dublagem tocar junto com o filme.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

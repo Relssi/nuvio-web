@@ -26,6 +26,7 @@ const ESTIMATE_EVERY_MS = 5000;
 const MIN_ANALYSIS_S = 20;
 const ANALYSIS_WINDOW_S = 45;
 const PRELOAD_AHEAD_S = 15;
+const METADATA_TIMEOUT_MS = 30000;
 const PRELOAD_TIMEOUT_MS = 25000;
 const JUMP_THRESHOLD_S = 1;
 const START_NUDGE_S = 0.12;
@@ -120,6 +121,39 @@ function waitFor(target, eventName, timeoutMs) {
       resolve();
     }
     target.addEventListener(eventName, onEvent);
+  });
+}
+
+// Waits for the dubbed source to answer. A fatal error from hls.js ends the
+// wait at once (after two retries), instead of sitting at 35% (B75).
+export function waitForDubMetadata(video, hls, Hls, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let retries = 0;
+    const finish = (error) => {
+      clearTimeout(timer);
+      video.removeEventListener("loadedmetadata", onLoaded);
+      video.removeEventListener("error", onVideoError);
+      if (error) reject(error);
+      else resolve();
+    };
+    const onLoaded = () => finish();
+    const onVideoError = () => finish(new Error("dub video error"));
+    const timer = setTimeout(() => finish(new Error("timeout")), timeoutMs);
+    video.addEventListener("loadedmetadata", onLoaded);
+    video.addEventListener("error", onVideoError);
+    hls?.on?.(Hls?.Events?.ERROR, (_, data) => {
+      if (!data?.fatal) return;
+      if (retries < 2) {
+        retries += 1;
+        // TorBox may still be preparing the converted stream.
+        setTimeout(() => {
+          if (data.type === Hls.ErrorTypes?.MEDIA_ERROR) hls.recoverMediaError?.();
+          else hls.loadSource?.(hls.url);
+        }, 2000);
+        return;
+      }
+      finish(new Error(`dub stream error: ${data.details || data.type}`));
+    });
   });
 }
 
@@ -256,6 +290,11 @@ export class DubAudioSync {
     dub.playsInline = true;
     dub.preload = "auto";
     dub.muted = true;
+    // iPhone: a hidden video only loads when it is muted, inline and allowed
+    // to start; hls.js there also needs remote playback off (B75).
+    dub.setAttribute("muted", "");
+    dub.setAttribute("playsinline", "");
+    dub.disableRemotePlayback = true;
     dub.setAttribute("aria-hidden", "true");
     dub.style.cssText =
       "position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none;";
@@ -282,7 +321,12 @@ export class DubAudioSync {
       }
     };
     report({ percent: 35, etaSeconds: null });
-    await waitFor(dub, "loadedmetadata", 45000);
+    // Muted start so the browser really loads it; paused once it answered.
+    const loaded = waitForDubMetadata(dub, this.hls, Hls, METADATA_TIMEOUT_MS);
+    if (!this.hls) dub.load?.();
+    void Promise.resolve(dub.play?.()).catch(() => {});
+    await loaded;
+    dub.pause?.();
     if (!dubDurationMatches(main.duration, dub.duration)) {
       throw new DubDurationMismatch(main.duration, dub.duration);
     }
