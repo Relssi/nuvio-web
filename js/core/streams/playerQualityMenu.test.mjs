@@ -18,9 +18,7 @@ test("offers only the resolutions that exist", () => {
 
 test("one choice per language in the resolution", () => {
   assert.deepEqual(languageChoices(list, "res-1080"), [dub1080a, eng1080]);
-  assert.deepEqual(languageChoices(list, "res-2160").map(languageLabel), [
-    "Original (sem dublagem)"
-  ]);
+  assert.deepEqual(languageChoices(list, "res-2160").map(languageLabel), ["Original"]);
 });
 
 test("the source playing stands for its choice and opens its resolution", () => {
@@ -46,4 +44,10 @@ test("warns when the resolution has no Portuguese audio", async () => {
   assert.equal(lacksPortuguese([dub1080a, eng1080], true), false);
   assert.equal(lacksPortuguese([], true), false);
   assert.equal(lacksPortuguese([eng4k], false), false);
+});
+
+test("only a TorBox answer is stated as Portuguese", async () => {
+  const { languageLabel } = await import("./playerQualityMenu.js");
+  assert.equal(languageLabel(dub1080a), "Dublado? (pelo nome)");
+  assert.equal(languageLabel({ name: "Show 1080p Dual" }), "Dual (a conferir)");
 });

@@ -48,3 +48,12 @@ test("plays dubbed 1080p by itself, before 4K", async () => {
     old
   ]);
 });
+
+test("a source announcing only a foreign language is the last choice", async () => {
+  const { isForeignOnly, orderStreamsForAutoPlay } = await import("./streamCategories.js");
+  const japanese = { name: "Show 1080p JPN" };
+  assert.equal(isForeignOnly(japanese), true);
+  assert.equal(isForeignOnly({ name: "Show 1080p 🇯🇵 / 🇬🇧" }), false);
+  assert.equal(isForeignOnly({ name: "Show 1080p" }), false);
+  assert.deepEqual(orderStreamsForAutoPlay([japanese, old]), [old, japanese]);
+});

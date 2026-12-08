@@ -1,3 +1,4 @@
+import { setOriginalAudioLanguage } from "../../../core/debrid/torboxAudioChoice.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 /* eslint-disable no-unused-vars */
@@ -58,6 +59,8 @@ export function createStreamScreenMethods03() {
       // title again from Detail is a new stream search.
       const returningFromPlayer = Boolean(navigationContext?.isBackNavigation && navigationContext?.previousRoute === "player");
       this.autoResumeAttempted = returningFromPlayer;
+      // Fallback audio is the title's own language, not the file's first track (B77).
+      setOriginalAudioLanguage(this.params?.contentLanguage || this.params?.originalLanguage);
       const playerSettings = playSettings(PlayerSettingsStore.get());
       const reusableStream = playerSettings.streamReuseLastLinkEnabled
         ? StreamPreferencesStore.getValid(

@@ -131,21 +131,33 @@ export function pickTorboxAudioIndex(
   return -1;
 }
 
+// The language the title was made in, told by the screen that opens it (B77).
+let originalLanguage = "";
+
+export function setOriginalAudioLanguage(value) {
+  originalLanguage = String(value || "");
+}
+
 // Which audio track the converted TorBox stream starts on (B35): the track
 // whose language or title says it is the preferred one; otherwise the best
 // guess (for "Dual"/PT-BR sources, the untagged second track after an
-// English first one); otherwise the file's first track. "confident" tells
-// whether a track really said it was the preferred language.
+// English first one); otherwise the title's original language, then English
+// (B77: the file's first track can be a foreign dub); only then the first one.
+// "confident" tells whether a track really said it was the preferred language.
 export function decideTorboxAudio(
   audios = [],
   targets = [],
-  { preferSecondaryForDual = false } = {}
+  { preferSecondaryForDual = false, original = originalLanguage } = {}
 ) {
   const list = Array.isArray(audios) ? audios : [];
   const sure = pickTorboxAudioIndex(list, targets);
   if (sure >= 0) {
     return { index: sure, confident: true };
   }
-  const guessed = pickTorboxAudioIndex(list, targets, { preferSecondaryForDual });
+  let guessed = pickTorboxAudioIndex(list, targets, { preferSecondaryForDual });
+  if (guessed < 0) {
+    const fallbacks = [baseLanguage(original), "en"].filter(Boolean);
+    guessed = pickTorboxAudioIndex(list, fallbacks);
+  }
   return { index: guessed >= 0 ? guessed : 0, confident: false };
 }

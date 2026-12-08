@@ -573,6 +573,21 @@ function withResolvedUrl(stream = {}, result) {
   };
 }
 
+// The real tracks of the file being opened correct what its name claims
+// (B78). Only when every track says its language.
+function rememberRealAudio(stream, result) {
+  const audios = result?.torboxStreamMeta?.audios;
+  if (!Array.isArray(audios) || !audios.length) return;
+  const targets = preferredAudioTargets(PlayerSettingsStore.get(), browserLocale());
+  if (!targets.some((target) => target.startsWith("pt"))) return;
+  const has = pickTorboxAudioIndex(audios, targets) >= 0;
+  const allNamed = audios.every((audio) => {
+    const language = String(audio?.language || "").toLowerCase();
+    return language && language !== "und";
+  });
+  if (has || allNamed) setDubProbe(stream, has, { tracks: audios.length });
+}
+
 export const DirectDebridResolver = {
   canResolveStream(stream = {}, { season = null, episode = null } = {}) {
     const settings = DebridSettingsStore.get();
@@ -698,6 +713,7 @@ export const DirectDebridResolver = {
     }
     try {
       const result = await task;
+      rememberRealAudio(stream, result);
       if (key && result.status === "success") {
         rememberResolved(key, result);
       }

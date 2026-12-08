@@ -53,3 +53,12 @@ test("decideTorboxAudio: sure match, dual guess, else first track", async () => 
     confident: false
   });
 });
+
+test("without Portuguese, never starts on a foreign dub", async () => {
+  const { decideTorboxAudio } = await import("./torboxAudioChoice.js");
+  const audios = [{ language: "jpn" }, { language: "eng" }, { language: "fre" }];
+  assert.equal(decideTorboxAudio(audios, ["pt-br"]).index, 1);
+  assert.equal(decideTorboxAudio(audios, ["pt-br"], { original: "ja" }).index, 0);
+  assert.equal(decideTorboxAudio(audios, ["pt-br"], { original: "fr" }).index, 2);
+  assert.equal(decideTorboxAudio([{ language: "jpn" }], ["pt-br"]).index, 0);
+});

@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — O menu só afirma "Dublado" quando confirmado
+
+- **O que mudou:** pelo nome da fonte aparece "Dublado? (pelo nome)"; "Dublado (Português)" só quando o TorBox confirma a faixa.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox.
+
+## 09/12/2026 — Sem português, o áudio fica no idioma original
+
+- **O que mudou:** o site não pega mais a primeira faixa do arquivo (que podia ser japonês); usa o idioma original ou inglês.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox.
+
 ## 09/12/2026 — Engrenagem procura o áudio em português antes de dizer que não tem
 
 - **O que mudou:** quando o nome das fontes não fala em português, o site pergunta ao TorBox quais áudios o arquivo tem.

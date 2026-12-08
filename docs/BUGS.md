@@ -563,6 +563,22 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `portugueseSearch.test.mjs`. Não testado com o TorBox.
 - **Limite:** links diretos de addons não podem ser verificados.
 
+## B77 — Série americana tocando em japonês [auto]
+
+- **Sintoma:** The Hunting Wives tocou com áudio japonês.
+- **Causa (lida no código):** sem faixa em português, o site pedia ao TorBox a **primeira** faixa do arquivo, que em lançamentos com vários áudios pode ser uma dublagem estrangeira.
+- **Correção:** a ordem agora é português, idioma original do título, inglês e só então a primeira faixa. Fonte cujo nome anuncia só um idioma estrangeiro vira a última opção.
+- **Verificar:** `torboxAudioChoice.test.mjs` e `streamCategories.test.mjs`. Não testado com o TorBox.
+- **Limite:** vale para o áudio convertido pelo TorBox. Num link direto o navegador toca a primeira faixa do arquivo e não deixa trocar. Faixas sem idioma identificado não dão para escolher.
+
+## B78 — Menu dizia "Dublado (Português)" e o áudio era outro [auto]
+
+- **Sintoma:** o player mostrava dublagem em PT-BR, mas as falas eram em outra língua.
+- **Causa:** o rótulo vinha do nome da fonte, que pode estar errado.
+- **Correção:** "Dublado (Português)" só aparece quando o TorBox confirma a faixa. Pelo nome vira "Dublado? (pelo nome)" ou "Dual (a conferir)". Ao abrir um arquivo, as faixas reais são guardadas e corrigem o rótulo e a ordem; arquivo sem português perde a prioridade.
+- **Verificar:** `playerQualityMenu.test.mjs`. Não testado com o TorBox.
+- **Limite:** link direto de addon não informa as faixas, então continua "pelo nome". Faixa com idioma marcado errado no próprio arquivo não dá para detectar.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

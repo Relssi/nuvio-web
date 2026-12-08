@@ -54,7 +54,21 @@ const AUTO_PLAY_ORDER = [
   "__cat_other"
 ];
 
+const FOREIGN =
+  /🇯🇵|🇰🇷|🇨🇳|🇷🇺|🇮🇳|🇮🇹|🇫🇷|🇩🇪|🇪🇸|🇲🇽|\b(jpn|japanese|korean|chinese|rus|russian|hindi|tamil|telugu|italian|ita|french|truefrench|vostfr|german|latino|castellano)\b/i;
+const HOME_LANGUAGES = /🇧🇷|🇵🇹|🇺🇸|🇬🇧|\b(pt[\s._-]?br|dublado|dual|multi|eng|english)\b/i;
+
+// The name announces a foreign language and neither English nor Portuguese.
+export function isForeignOnly(stream = {}) {
+  const text = [stream.name, stream.title, stream.description, stream.behaviorHints?.filename]
+    .map((value) => String(value || ""))
+    .join(" ");
+  return FOREIGN.test(text) && !HOME_LANGUAGES.test(text);
+}
+
 export function orderStreamsForAutoPlay(streams = []) {
-  const position = (stream) => AUTO_PLAY_ORDER.indexOf(streamCategoryId(stream));
+  const position = (stream) =>
+    AUTO_PLAY_ORDER.indexOf(streamCategoryId(stream)) +
+    (isForeignOnly(stream) ? AUTO_PLAY_ORDER.length : 0);
   return [...streams].sort((left, right) => position(left) - position(right));
 }
