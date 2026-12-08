@@ -26,3 +26,9 @@ test("sources already answered are not asked again", () => {
     [plain]
   );
 });
+
+test("searches the resolution playing first, then the others", async () => {
+  const { searchOrder } = await import("./portugueseSearch.js");
+  const list = [other, plain, { name: "Show 2160p", infoHash: "f" }];
+  assert.deepEqual(searchOrder(list, plain), ["res-1080", "res-2160", "res-720"]);
+});

@@ -1,3 +1,4 @@
+import { startPortugueseSearch } from "./portugueseSearch.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
@@ -67,6 +68,8 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (!isFakeVideo({ duration: video?.duration, itemType: this.params?.itemType, url: this.activePlaybackUrl })) {
       forgetBrokenStream(this.getCurrentStreamCandidate());
     }
+    // Look for Portuguese audio as soon as the film plays (B84).
+    startPortugueseSearch(this);
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;
     this.beginPlaybackEngineValidation();

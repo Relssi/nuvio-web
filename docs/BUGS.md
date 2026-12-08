@@ -614,6 +614,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `audioDefault.test.mjs` e `playerAudioMenu.test.mjs`. Não testado com o TorBox.
 - **Limite:** sem nenhuma fonte dublada o filme abre no original (não liga dublagem emprestada sozinho). TVs como antes.
 
+## B84 — Procurar áudio em português já no Play [auto]
+
+- **Pedido:** procurar desde o início, sem abrir a engrenagem; só parar se sair.
+- **Como (`portugueseSearch.js`):** quando o vídeo começa a tocar, o site pergunta ao TorBox os áudios das fontes prontas da resolução em uso; sem achar, passa às outras. Para ao achar ou ao sair do player.
+- **Efeito colateral:** cada Play pode adicionar várias fontes à lista da conta TorBox (até 8 por resolução).
+- **Verificar:** `portugueseSearch.test.mjs`. Não testado com o TorBox.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

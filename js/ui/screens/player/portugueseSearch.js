@@ -4,7 +4,9 @@
 import { Environment } from "../../../platform/environment.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { dubProbeKey, getDubProbe } from "../../../core/debrid/torboxDubProbeStore.js";
-import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
+import { availableResolutions, resolutionId } from "../../../core/streams/playerQualityMenu.js";
+import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
+import { Router } from "../../navigation/routerState.js";
 
 const MAX_CHECKS = 8;
 
@@ -41,28 +43,70 @@ export function isSearchingPortuguese(screen, resolution) {
   return screen?.portugueseSearch?.[resolution] === "running";
 }
 
-// One search per resolution while the player is open; the panel redraws as
-// answers arrive and stops at the first source with Portuguese.
-export function searchPortuguese(screen, resolution) {
-  if (!Environment.isBrowser() || !resolution) return false;
-  const searches = (screen.portugueseSearch ||= {});
-  if (searches[resolution]) return searches[resolution] === "running";
-  const queue = sourcesToCheck(screen.streamCandidates || [], resolution);
-  if (!queue.length) return false;
-  searches[resolution] = "running";
-  const context = {
+function contextOf(screen) {
+  return {
     season: screen.params?.season == null ? null : Number(screen.params.season),
     episode: screen.params?.episode == null ? null : Number(screen.params.episode)
   };
-  void (async () => {
-    for (const stream of queue) {
-      const result = await DirectDebridResolver.probePreferredAudio(stream, context).catch(
-        () => null
-      );
-      if (result?.hasPreferred) break;
+}
+
+// Checks one resolution; stops at the first source with Portuguese or when the
+// player is left. Returns whether one was found.
+async function runSearch(screen, resolution, isStillOpen) {
+  const searches = (screen.portugueseSearch ||= {});
+  const queue = sourcesToCheck(screen.streamCandidates || [], resolution);
+  if (!queue.length) return false;
+  searches[resolution] = "running";
+  let found = false;
+  for (const stream of queue) {
+    if (!isStillOpen()) break;
+    const result = await DirectDebridResolver.probePreferredAudio(stream, contextOf(screen)).catch(
+      () => null
+    );
+    if (result?.hasPreferred) {
+      found = true;
+      break;
     }
-    searches[resolution] = "done";
-    screen.scheduleSourcesPanelRender?.();
-  })();
+  }
+  searches[resolution] = "done";
+  if (isStillOpen()) screen.scheduleSourcesPanelRender?.();
+  return found;
+}
+
+// The gear menu asks for a resolution not searched yet.
+export function searchPortuguese(screen, resolution) {
+  if (!Environment.isBrowser() || !resolution) return false;
+  const state = screen.portugueseSearch?.[resolution];
+  if (state) return state === "running";
+  if (!sourcesToCheck(screen.streamCandidates || [], resolution).length) return false;
+  void runSearch(screen, resolution, stillOpen(screen));
   return true;
+}
+
+function stillOpen(screen) {
+  const token = screen.playerMountToken;
+  return () => screen.playerMountToken === token && Router.getCurrent() === "player";
+}
+
+// Which resolutions to search, the one playing first.
+export function searchOrder(streams = [], playing = null) {
+  const first = playing ? [resolutionId(playing)] : [];
+  return [...new Set([...first, ...availableResolutions(streams)])];
+}
+
+// Starts with the film, without opening the menu (B84): the resolution playing
+// first, the others only while nothing was found. Leaving the player stops it.
+export function startPortugueseSearch(screen) {
+  if (!Environment.isBrowser() || !prefersPortugueseAudio()) return;
+  const playing = screen.getCurrentStreamCandidate?.() || null;
+  if (!playing || screen.portugueseAutoSearch === screen.playerMountToken) return;
+  screen.portugueseAutoSearch = screen.playerMountToken;
+  const isStillOpen = stillOpen(screen);
+  void (async () => {
+    for (const resolution of searchOrder(screen.streamCandidates || [], playing)) {
+      if (!isStillOpen()) return;
+      if (screen.portugueseSearch?.[resolution]) continue;
+      if (await runSearch(screen, resolution, isStillOpen)) return;
+    }
+  })();
 }

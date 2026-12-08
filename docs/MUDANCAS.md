@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Busca por português começa junto com o filme
+
+- **O que mudou:** não precisa mais abrir a engrenagem; a procura começa no Play e para se você sair.
+- **Precisa fazer:** atualizar a página.
+- **Obs.:** as fontes verificadas aparecem na sua conta TorBox.
+- **Não testado:** com o TorBox.
+
 ## 09/12/2026 — Dublado como padrão (menos anime)
 
 - **O que mudou:** os filmes e séries começam dublados quando há dublagem; anime começa em japonês. Na engrenagem, o áudio original aparece primeiro.
