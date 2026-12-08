@@ -516,6 +516,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** enquanto as fontes são procuradas, a tela usa o mesmo visual do carregamento do player (fundo do filme e logo), com o botão "Voltar".
 - **Verificar:** visto no navegador com um addon de teste lento.
 
+## B71 — "Playback Error" depois de trocar a qualidade [auto + manual]
+
+- **Sintoma (iPhone):** ao trocar a qualidade, tela "Playback Error" com um link do pixeldrain que o aparelho não abre.
+- **Causa:** a troca automática de fonte só valia para a fonte escolhida pelo app; a escolhida na engrenagem mostrava o erro.
+- **Correção:** no site, fonte que falha pula para outra sozinha (até 8), inclusive depois de uma escolha na engrenagem. A engrenagem só lista link direto que o aparelho conseguiu abrir (`playableSources.js`) e esconde as que já falharam. Se nada abrir, aparece uma frase simples, sem endereços nem códigos.
+- **Verificar:** `playableSources.test.mjs` e navegador com um addon de teste que tem um link quebrado. Não testado no iPhone nem com TorBox.
+- **Limite:** torrents do TorBox só se sabe se tocam ao tentar; nesse caso o app pula para a próxima.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

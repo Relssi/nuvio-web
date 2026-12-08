@@ -190,22 +190,28 @@ export function createPlayerScreenMethods17() {
       ) {
         return;
       }
-      this.startupErrorMessage = String(message || "").trim() || t("player_error_playback_fallback", {}, "Playback error");
+      // The website shows a plain sentence, never addresses or error codes (B71).
+      const plain = Environment.isBrowser();
+      this.startupErrorMessage = plain
+        ? "Não consegui abrir este filme agora. Volte e tente de novo."
+        : String(message || "").trim() || t("player_error_playback_fallback", {}, "Playback error");
       this.startupErrorMediaCode = Number(mediaErrorCode || 0);
       this.startupErrorFocusIndex = 0;
-      this.startupErrorDetails = Array.isArray(details)
-        ? details.map((line) => cleanPlaybackDiagnosticValue(line)).filter(Boolean)
-        : this.getPlaybackErrorDetailLines({
-            mediaErrorCode,
-            detail,
-            error,
-            eventDetail,
-            streamCandidate,
-            playbackUrl,
-            reason,
-            resolverStatus,
-            resolverDetail
-          });
+      this.startupErrorDetails = plain
+        ? []
+        : Array.isArray(details)
+          ? details.map((line) => cleanPlaybackDiagnosticValue(line)).filter(Boolean)
+          : this.getPlaybackErrorDetailLines({
+              mediaErrorCode,
+              detail,
+              error,
+              eventDetail,
+              streamCandidate,
+              playbackUrl,
+              reason,
+              resolverStatus,
+              resolverDetail
+            });
       this.lastPlaybackErrorAt = 0;
       this.loadingVisible = false;
       this.bufferingActive = false;

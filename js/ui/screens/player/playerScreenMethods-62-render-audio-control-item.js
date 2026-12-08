@@ -1,3 +1,5 @@
+import { offeredSources, probeSources } from "./playableSources.js";
+import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { availableResolutions, chosenResolution, languageChoices } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -235,9 +237,11 @@ export function createPlayerScreenMethods62() {
     },
     getOrderedStreamCandidates() {
       // Dubbed sources first when the preferred audio is Portuguese (B35).
+      const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
+      const usable = offeredSources(hideBrokenStreams(this.streamCandidates || []), playing);
       return preferDubbedStreams(
         sortStreamsBySizeAscending(
-          orderStreamsByAddonOrder(this.streamCandidates || [], [], {
+          orderStreamsByAddonOrder(usable, [], {
             isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
           })
         )
@@ -337,6 +341,11 @@ export function createPlayerScreenMethods62() {
       this.sourcePanelRenderFrameType = "timeout";
       this.sourcePanelRenderFrame = setTimeout(render, 0);
     },
+    checkListedSources() {
+      void probeSources(this.streamCandidates || [], {
+        onChange: () => this.scheduleSourcesPanelRender()
+      });
+    },
     openSourcesPanel({ forceReload = false } = {}) {
       streamRepository.setLocalPluginSearchPaused(false);
       this.cancelSeekPreview({ commit: false });
@@ -366,6 +375,7 @@ export function createPlayerScreenMethods62() {
       this.renderSourcesPanel();
       this.updateModalBackdrop();
       void this.preloadPlayerSourceLogos();
+      this.checkListedSources();
 
       const sourceRequestKey = this.getSourceRequestKey();
       // The candidates passed into the player are only a snapshot of the addons

@@ -13,6 +13,7 @@ export function playSettings(settings = {}, isBrowser = Environment.isBrowser())
     streamAutoPlaySource: "ALL_SOURCES",
     streamAutoPlaySelectedAddons: [],
     streamAutoPlaySelectedPlugins: [],
-    streamAutoPlayFallbackOnFailure: true
+    streamAutoPlayFallbackOnFailure: true,
+    streamAutoPlayFallbackMaxSources: 8
   };
 }

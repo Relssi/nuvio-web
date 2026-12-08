@@ -1,3 +1,6 @@
+import { Environment } from "../../../platform/environment.js";
+import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
+import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { markBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 import { newerServerResume } from "../../../data/mediaserver/mediaServerUserState.js";
@@ -423,6 +426,14 @@ export function createPlayerScreenMethods35() {
      * frame within the configured time counts as failed and falls back. The last source
      * allowed keeps loading, as it would without the fallback.
      */
+    // A new choice by the person gets its own set of retries (B71).
+    rearmSourceFallback(stream) {
+      if (!Environment.isBrowser()) return;
+      this.autoSelectedSourceKey = sourceFallbackKey(stream);
+      this.sourceFallbackAttempts = 0;
+      this.sourceFallbackTriedKeys = new Set();
+      this.sourceFallbackExhausted = false;
+    },
     scheduleSourceStartupTimeout() {
       clearTimeout(this.sourceStartupTimeoutTimer);
       this.sourceStartupTimeoutTimer = null;
@@ -498,7 +509,8 @@ export function createPlayerScreenMethods35() {
       };
       this.sourceFallbackInFlight = true;
       this.loadingVisible = true;
-      this.loadingTorrentStatus = t("player_finding_next_stream", {}, "Finding the next stream…");
+      // The website keeps the plain loading screen while it moves on (B71).
+      this.loadingTorrentStatus = Environment.isBrowser() ? "" : t("player_finding_next_stream", {}, "Finding the next stream…");
       this.updateLoadingVisibility?.();
       this.refreshLoadingOverlayPresentation?.();
       this.syncLoadingOverlayStatus?.();
@@ -524,7 +536,7 @@ export function createPlayerScreenMethods35() {
           }
           while (this.sourceFallbackAttempts < maxSources) {
             const next = nextSourceFallbackCandidate({
-              streams: this.streamCandidates,
+              streams: orderStreamsForAutoPlay(hideBrokenStreams(this.streamCandidates)),
               settings,
               installedAddonNames,
               triedKeys,
@@ -536,7 +548,10 @@ export function createPlayerScreenMethods35() {
             }
             triedKeys.add(sourceFallbackKey(next));
             this.sourceFallbackAttempts += 1;
-            this.loadingTorrentStatus = t("player_trying_next_stream", [this.sourceFallbackAttempts], `Trying next stream (attempt %1$d)…`);
+            // The website keeps the plain loading screen while it moves on (B71).
+            this.loadingTorrentStatus = Environment.isBrowser()
+              ? ""
+              : t("player_trying_next_stream", [this.sourceFallbackAttempts], `Trying next stream (attempt %1$d)…`);
             this.refreshLoadingOverlayPresentation?.();
             this.syncLoadingOverlayStatus?.();
             let playable = { ...next };

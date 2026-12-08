@@ -33,6 +33,7 @@ export async function startAutoDub(screen, target) {
   const current = screen.getCurrentStreamCandidate?.();
   const switching = current !== target && current?.url !== target.url;
   screen.closeSourcesPanel?.();
+  screen.rearmSourceFallback?.(target);
   if (switching) {
     await screen.playStreamCandidate(target, { preservePlaybackState: true });
   }

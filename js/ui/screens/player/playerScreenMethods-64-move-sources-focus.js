@@ -132,6 +132,7 @@ export function createPlayerScreenMethods64() {
 
       const selectedStream = list[clamp(index, 0, Math.max(0, list.length - 1))] || null;
       if (selectedStream) {
+        this.rearmSourceFallback?.(selectedStream);
         await this.playStreamCandidate(selectedStream, { preservePlaybackState: true });
       }
     },

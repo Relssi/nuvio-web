@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Fim da tela de "Playback Error"
+
+- **O que mudou:** quando uma fonte não abre, o site tenta outra sozinho, também depois de trocar a qualidade. A engrenagem não mostra mais link direto que o aparelho não abre.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** no iPhone.
+
 ## 09/12/2026 — Tela de carregamento do Nuvio ao abrir um filme
 
 - **O que mudou:** saiu a tela "Finding stream source"; agora aparece o fundo do filme com o logo.
