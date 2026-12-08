@@ -334,6 +334,12 @@ function serviceDegradedFailure(response = {}, providerName = "Debrid") {
   return failure("service_degraded", `${providerName} service returned HTTP ${status}.`);
 }
 
+// No answer, too many requests or a server error: try again later (B64).
+function isPassingFailure(response = {}) {
+  const status = Number(response?.status || 0);
+  return status === 0 || status === 429 || status >= 500;
+}
+
 async function resolveTorbox(
   resolve,
   apiKey,
@@ -352,6 +358,9 @@ async function resolveTorbox(
     if (degraded) {
       return degraded;
     }
+    if (isPassingFailure(create)) {
+      return failure("error");
+    }
     return create.status === 409
       ? failure("not_cached")
       : failure(create.status === 401 || create.status === 403 ? "error" : "stale");
@@ -362,6 +371,9 @@ async function resolveTorbox(
     const degraded = serviceDegradedFailure(torrent, "Torbox");
     if (degraded) {
       return degraded;
+    }
+    if (isPassingFailure(torrent)) {
+      return failure("error");
     }
     return failure("stale");
   }

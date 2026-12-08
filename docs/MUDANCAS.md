@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — O site testa os links antes de você escolher
+
+- **O que mudou:** ao abrir as fontes, as primeiras de cada grupo são testadas, e as que estiverem quebradas somem em alguns segundos.
+- **Precisa fazer:** nada.
+- **Obs.:** os torrents testados aparecem na lista da sua conta TorBox.
+- **Não testado:** com o TorBox de verdade.
+
 ## 08/12/2026 — Desligar addon agora funciona
 
 - **O que mudou:** a escolha de ligar ou desligar um addon passa a ser salva na conta; antes ele voltava ligado.

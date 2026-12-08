@@ -902,6 +902,7 @@ async function main() {
     "js/ui/screens/home/homeHoverCard.test.mjs",
     "js/core/streams/brokenStreamStore.test.mjs",
     "js/core/streams/streamCategories.test.mjs",
+    "js/core/streams/linkCheck.test.mjs",
     "js/ui/screens/player/dubOffsetMemory.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",

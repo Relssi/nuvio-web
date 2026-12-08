@@ -466,6 +466,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** checagem B63. Manual: no perfil principal, desligar um addon, esperar alguns segundos, recarregar o site e conferir que continua desligado.
 - **Limite:** só o perfil principal altera os addons (valem para todos os perfis).
 
+## B64 — Teste automático dos links antes de escolher [auto]
+
+- **Pedido:** testar os links antes de mostrar.
+- **Como (`linkCheck.js`):** depois que as fontes carregam, o site testa, uma de cada vez, as 2 primeiras de cada grupo (no máximo 8). Link direto: pede só o começo do arquivo pelo proxy. Torrent já pronto no TorBox: pede o link ao TorBox e testa. Some só o que é certamente quebrado (arquivo não existe mais, "não encontrado" ou página no lugar do vídeo); bloqueio, demora ou TorBox ocupado deixam a fonte na lista. A quebrada é lembrada por 3 dias (B60). Falha passageira do TorBox (sem resposta, 429, 5xx) agora é "erro", não "arquivo sumiu".
+- **Efeito colateral:** os torrents testados entram na lista da conta TorBox.
+- **Verificar:** `linkCheck.test.mjs`. Manual no site: abrir um filme e ver fontes sumirem em alguns segundos. Não testado com TorBox real.
+- **Limite:** só no navegador e na tela de fontes; um link pode passar no teste e travar ou vir sem som.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

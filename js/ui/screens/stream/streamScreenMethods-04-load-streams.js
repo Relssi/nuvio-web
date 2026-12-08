@@ -1,3 +1,6 @@
+import { Router } from "../../navigation/routerState.js";
+import { testSourceLinks } from "../../../core/streams/linkCheck.js";
+import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
@@ -314,6 +317,19 @@ export function createStreamScreenMethods04() {
         this.maybeAutoResumeStream({ allLoaded: true });
         this.maybeAutoPlayStream({ allLoaded: true });
         void this.checkDubbedSourcesInBackground(token);
+        // Hides sources found broken before the person picks one (B64).
+        void testSourceLinks(
+          this.getFilteredStreams("all").filter((stream) => !stream.partyShared),
+          { season: this.params?.season ?? null, episode: this.params?.episode ?? null },
+          {
+            isStillOpen: () => token === this.loadToken && Boolean(this.container) && Router.getCurrent() === "stream",
+            onBroken: () => {
+              this.streams = hideBrokenStreams(this.streams);
+              this._filteredStreamsCache = null;
+              this.requestRender();
+            }
+          }
+        );
       } catch (error) {
         if (token !== this.loadToken) {
           return;
