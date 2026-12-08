@@ -38,3 +38,13 @@ test("a title appears only where the category changes", () => {
   assert.equal(streamCategoryHeader(dubbed4k, dubbed4k), "");
   assert.equal(streamCategoryHeader(english4k, dubbed4k), "4K");
 });
+
+test("plays dubbed 1080p by itself, before 4K", async () => {
+  const { orderStreamsForAutoPlay } = await import("./streamCategories.js");
+  assert.deepEqual(orderStreamsForAutoPlay([old, english4k, dubbed4k, dubbed1080]), [
+    dubbed1080,
+    dubbed4k,
+    english4k,
+    old
+  ]);
+});

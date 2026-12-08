@@ -42,3 +42,19 @@ export function streamCategoryHeader(stream, previous = null) {
   const id = streamCategoryId(stream);
   return previous && streamCategoryId(previous) === id ? "" : streamCategoryLabel(id);
 }
+
+// Which source plays by itself (B65): dubbed 1080p first, the best balance of
+// picture and smooth playback; then dubbed 4K, then without dubbing.
+const AUTO_PLAY_ORDER = [
+  "__cat_1080_dub",
+  "__cat_4k_dub",
+  "__cat_other_dub",
+  "__cat_1080",
+  "__cat_4k",
+  "__cat_other"
+];
+
+export function orderStreamsForAutoPlay(streams = []) {
+  const position = (stream) => AUTO_PLAY_ORDER.indexOf(streamCategoryId(stream));
+  return [...streams].sort((left, right) => position(left) - position(right));
+}

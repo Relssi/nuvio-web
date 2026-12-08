@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Play em um clique
+
+- **O que mudou:** ao apertar Play, o filme começa sozinho na melhor fonte (1080p dublado quando houver). Se ela falhar, o app tenta a próxima. Para escolher na mão, volte uma vez no player.
+- **Precisa fazer:** nada.
+- **Não testado:** com o TorBox de verdade.
+
 ## 08/12/2026 — O site testa os links antes de você escolher
 
 - **O que mudou:** ao abrir as fontes, as primeiras de cada grupo são testadas, e as que estiverem quebradas somem em alguns segundos.

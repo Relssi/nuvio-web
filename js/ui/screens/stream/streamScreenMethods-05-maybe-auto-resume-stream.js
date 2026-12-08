@@ -1,3 +1,4 @@
+import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
 import { presentStreamCategories, sortStreamsByCategory, streamCategoryId } from "../../../core/streams/streamCategories.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
@@ -152,21 +153,18 @@ export function createStreamScreenMethods05() {
           .map((addon) => String(addon?.displayName || addon?.name || "").trim())
           .filter(Boolean)
       );
-      const selected = selectAutoPlayStream(
-        this.getFilteredStreams().filter((stream) => !stream.partyShared),
-        {
-          mode: settings.streamAutoPlayMode,
-          source: settings.streamAutoPlaySource,
-          regexPattern: settings.streamAutoPlayRegex,
-          installedAddonNames,
-          selectedAddons: settings.streamAutoPlaySelectedAddons,
-          selectedPlugins: settings.streamAutoPlaySelectedPlugins,
-          preferredBingeGroup,
-          preferredFilename: expectedEpisodeFilename(savedPreference?.filename, this.params?.season, this.params?.episode ?? 0),
-          preferredInfoHash: savedPreference?.infoHash,
-          preferBingeGroupInSelection: Boolean(preferredBingeGroup)
-        }
-      );
+      const selected = selectAutoPlayStream(orderStreamsForAutoPlay(this.getFilteredStreams().filter((stream) => !stream.partyShared)), {
+        mode: settings.streamAutoPlayMode,
+        source: settings.streamAutoPlaySource,
+        regexPattern: settings.streamAutoPlayRegex,
+        installedAddonNames,
+        selectedAddons: settings.streamAutoPlaySelectedAddons,
+        selectedPlugins: settings.streamAutoPlaySelectedPlugins,
+        preferredBingeGroup,
+        preferredFilename: expectedEpisodeFilename(savedPreference?.filename, this.params?.season, this.params?.episode ?? 0),
+        preferredInfoHash: savedPreference?.infoHash,
+        preferBingeGroupInSelection: Boolean(preferredBingeGroup)
+      });
       if (!selected?.id) {
         if (allLoaded) {
           this.autoPlayAttempted = true;

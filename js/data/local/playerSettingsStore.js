@@ -101,7 +101,8 @@ const DEFAULTS = {
   persistAudioAmplification: false,
   // Auto stream selection (matches the Android TV app). When the mode is not
   // MANUAL, pressing play auto-selects a stream and plays it after a countdown.
-  streamAutoPlayMode: "MANUAL",
+  // One click: Play starts the best source by itself (B65).
+  streamAutoPlayMode: "FIRST_STREAM",
   streamAutoPlaySource: "ALL_SOURCES",
   streamAutoPlaySelectedAddons: [],
   streamAutoPlaySelectedPlugins: [],
@@ -112,7 +113,7 @@ const DEFAULTS = {
   streamReuseLastLinkCacheHours: 24,
   streamAutoPlayTimeoutSeconds: 3,
   // Android "Fallback to next matching source on failure" (device-local, not synced).
-  streamAutoPlayFallbackOnFailure: false,
+  streamAutoPlayFallbackOnFailure: true,
   streamAutoPlayFallbackMaxSources: SOURCE_FALLBACK_MAX_SOURCES_DEFAULT,
   streamAutoPlayFallbackStartupTimeoutSeconds: SOURCE_STARTUP_TIMEOUT_SECONDS_DEFAULT
 };
@@ -410,7 +411,9 @@ export function normalizePlayerSettings(settings = {}) {
     streamReuseLastLinkCacheHours: normalizeReuseLastLinkCacheHours(
       persistentSettings.streamReuseLastLinkCacheHours
     ),
-    streamAutoPlayFallbackOnFailure: persistentSettings.streamAutoPlayFallbackOnFailure === true,
+    streamAutoPlayFallbackOnFailure:
+      (persistentSettings.streamAutoPlayFallbackOnFailure ??
+        DEFAULTS.streamAutoPlayFallbackOnFailure) === true,
     streamAutoPlayFallbackMaxSources: normalizeIntInRange(
       persistentSettings.streamAutoPlayFallbackMaxSources,
       SOURCE_FALLBACK_MAX_SOURCES_MIN,
@@ -563,3 +566,23 @@ export const PlayerSettingsStore = {
     return store.set(partial, options);
   }
 };
+
+// One time per browser: profiles that saved the old "choose a source" default
+// get one-click play too. Changing it back in Settings is kept.
+export function applyOneClickPlayDefaultOnce() {
+  const flag = "oneClickPlayDefaultApplied";
+  try {
+    if (localStorage.getItem(flag)) return false;
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    new Set(["1", ...Object.keys(saved?.profiles || {})]).forEach((profileId) => {
+      PlayerSettingsStore.setForProfile(profileId, {
+        streamAutoPlayMode: "FIRST_STREAM",
+        streamAutoPlayFallbackOnFailure: true
+      });
+    });
+    localStorage.setItem(flag, "1");
+    return true;
+  } catch (_) {
+    return false;
+  }
+}

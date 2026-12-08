@@ -474,6 +474,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `linkCheck.test.mjs`. Manual no site: abrir um filme e ver fontes sumirem em alguns segundos. Não testado com TorBox real.
 - **Limite:** só no navegador e na tela de fontes; um link pode passar no teste e travar ou vir sem som.
 
+## B65 — Play em um clique, sem escolher fonte [auto]
+
+- **Pedido:** apertar no filme e dar play, o mais simples possível.
+- **Correção:** a reprodução automática passa a vir ligada (`playerSettingsStore.js`), com uma migração única por navegador (`applyOneClickPlayDefaultOnce`), e a troca automática quando uma fonte falha também. A fonte escolhida é 1080p dublado; depois 4K dublado, outras dubladas, 1080p, 4K (`orderStreamsForAutoPlay`). "Voltar" no player mostra a lista de fontes para escolher na mão.
+- **Verificar:** `streamCategories.test.mjs`. Manual: abrir um filme, apertar Play e ele começar sozinho.
+- **Limite:** a lista aparece por alguns segundos enquanto as fontes carregam. Quem prefere escolher muda em Ajustes > Reprodução.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
