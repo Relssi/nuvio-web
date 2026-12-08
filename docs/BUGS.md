@@ -481,6 +481,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `streamCategories.test.mjs`. Manual: abrir um filme, apertar Play e ele começar sozinho.
 - **Limite:** a lista aparece por alguns segundos enquanto as fontes carregam. Quem prefere escolher muda em Ajustes > Reprodução.
 
+## B66 — Sem tela de addons: resolução e idioma escolhidos no player [auto]
+
+- **Pedido:** deixar tudo no player: escolher a resolução disponível e depois o idioma disponível, sem a tela de addons.
+- **Correção:** quando o filme começa sozinho, a lista de fontes fica coberta por "Procurando fonte" e não entra no histórico: "Voltar" leva à página do filme. O painel de fontes do player virou "Qualidade e idioma" (`playerQualityMenu.js`): botões das resoluções que existem e, abaixo, "Dublado (Português)" e/ou "Original (sem dublagem)".
+- **Verificar:** `playerQualityMenu.test.mjs`. Manual no site: Play, abrir o painel, trocar resolução e idioma, voltar.
+- **Limite:** o idioma vem do nome da fonte (e da checagem do TorBox). Se nenhuma fonte puder começar sozinha, a lista antiga aparece. Não foi visto na tela com fontes reais.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

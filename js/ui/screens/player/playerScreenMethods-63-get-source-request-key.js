@@ -1,3 +1,4 @@
+import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -196,7 +197,7 @@ export function createPlayerScreenMethods63() {
 
       const nextMarkup = `
           <div class="player-sources-header">
-            <div class="player-sources-title">${escapeHtml(t("sources_title", {}, "Sources"))}</div>
+            <div class="player-sources-title">Qualidade e idioma</div>
             <div class="player-sources-actions">
               <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 0 ? " focused" : ""}" data-top-action="reload" data-sources-zone="top" data-sources-index="0">${escapeHtml(t("sources_reload", {}, "Reload"))}</button>
               <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 1 ? " focused" : ""}" data-top-action="close" data-sources-zone="top" data-sources-index="1">${escapeHtml(t("sources_close", {}, "Close"))}</button>
@@ -214,11 +215,12 @@ export function createPlayerScreenMethods63() {
           <div class="player-sources-filters">
             ${filters
               .map((filter, index) => {
-                const selected = this.sourceFilter === filter;
+                const selected =
+                  chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex]) === filter;
                 const focused = this.sourcesFocus.zone === "filter" && this.sourcesFocus.index === index;
                 return `
                 <div class="player-sources-filter focusable${selected ? " selected" : ""}${focused ? " focused" : ""}" data-sources-zone="filter" data-sources-index="${index}">
-                  ${escapeHtml(filter === "all" ? t("subtitle_all", {}, "All") : filter)}
+                  ${escapeHtml(resolutionLabel(filter))}
                 </div>
               `;
               })
@@ -240,16 +242,16 @@ export function createPlayerScreenMethods63() {
                       const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
                       const badges = renderPlayerSourceBadges(stream, badgeSettings);
-                      const topBadges = badgePlacement === "TOP" ? badges : "";
-                      const bottomBadges = badgePlacement === "BOTTOM" ? badges : "";
+                      const topBadges = "";
+                      const bottomBadges = "";
                       const addonLogoUrl = showAddonLogo
                         ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender())
                         : "";
                       const playingMarker = isCurrent
                         ? `<div class="player-source-playing">${escapeHtml(t("sources_playing", {}, "Playing"))}</div>`
                         : "";
-                      const sourceLabel = stream.label || "Stream";
-                      const sourceDescription = stream.description || stream.addonName || "";
+                      const sourceLabel = languageLabel(stream);
+                      const sourceDescription = stream.addonName || "";
                       const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
                       const sourceTitle = `<div class="player-source-title" dir="${contentTextDirection(sourceLabel)}">${escapeHtml(sourceLabel)}</div>`;
                       const mainTitle =

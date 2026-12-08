@@ -239,8 +239,17 @@ export function createStreamScreenMethods05() {
             </div>
           </div>`;
     },
+    // While the film is about to start by itself, the list stays covered (B66).
+    isStartingByItself() {
+      return Boolean(
+        !this.autoPlayAttempted &&
+        !this.streamSearchCompleted &&
+        !this.params?.manualSelection &&
+        PlayerSettingsStore.get().streamAutoPlayMode === "FIRST_STREAM"
+      );
+    },
     renderContinueWatchingResumeOverlay() {
-      if (!this.autoResumeUiActive) {
+      if (!this.autoResumeUiActive && !this.isStartingByItself()) {
         return "";
       }
       const title = String(this.params?.episodeTitle || this.params?.itemTitle || this.params?.playerTitle || "").trim();

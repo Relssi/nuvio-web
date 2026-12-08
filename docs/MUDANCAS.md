@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Qualidade e idioma dentro do player
+
+- **O que mudou:** o Play vai direto ao filme. Para trocar, use no player "Qualidade e idioma": primeiro a resolução, depois dublado ou original. "Voltar" leva à página do filme.
+- **Precisa fazer:** nada.
+- **Não testado:** na tela com fontes reais.
+
 ## 08/12/2026 — Play em um clique
 
 - **O que mudou:** ao apertar Play, o filme começa sozinho na melhor fonte (1080p dublado quando houver). Se ela falhar, o app tenta a próxima. Para escolher na mão, volte uma vez no player.

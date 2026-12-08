@@ -1,3 +1,4 @@
+import { availableResolutions, chosenResolution, languageChoices } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
@@ -215,15 +216,9 @@ export function createPlayerScreenMethods62() {
       }
       return keyCode === 37 || keyCode === 38 || keyCode === 39 || keyCode === 40 || isSelectKeyCode(keyCode);
     },
+    // Resolutions instead of add-on names (B66).
     getSourceFilters(orderedStreams = this.getOrderedStreamCandidates()) {
-      const addons = [];
-      orderedStreams.forEach((stream) => {
-        const addonName = String(stream?.addonName || "").trim();
-        if (addonName && !addons.includes(addonName)) {
-          addons.push(addonName);
-        }
-      });
-      return ["all", ...addons];
+      return availableResolutions(orderedStreams);
     },
     getOrderedStreamCandidates() {
       // Dubbed sources first when the preferred audio is Portuguese (B35).
@@ -235,11 +230,11 @@ export function createPlayerScreenMethods62() {
         )
       );
     },
+    // One source per language of the chosen resolution (B66).
     getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {
-      if (this.sourceFilter === "all") {
-        return orderedStreams;
-      }
-      return orderedStreams.filter((stream) => stream.addonName === this.sourceFilter);
+      const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
+      const resolution = chosenResolution(this.sourceFilter, orderedStreams, playing);
+      return languageChoices(orderedStreams, resolution, playing);
     },
     focusPlayingSourceIfUntouched({ allowFirstResult = false } = {}) {
       if (!this.sourcesPanelVisible || this.sourcesUserMoved) {
@@ -285,7 +280,7 @@ export function createPlayerScreenMethods62() {
     setSourceFilter(filter) {
       const available = this.getSourceFilters();
       if (!available.includes(filter)) {
-        this.sourceFilter = "all";
+        this.sourceFilter = available[0] || "all";
         return;
       }
       this.sourceFilter = filter;
@@ -341,6 +336,8 @@ export function createPlayerScreenMethods62() {
       this.moreActionsVisible = false;
 
       const filters = this.getSourceFilters();
+      this.sourceFilter =
+        chosenResolution(this.sourceFilter, this.getOrderedStreamCandidates(), this.streamCandidates?.[this.currentStreamIndex]) || "all";
       this.sourcesFocus = {
         zone: "filter",
         index: clamp(filters.indexOf(this.sourceFilter), 0, Math.max(0, filters.length - 1))
