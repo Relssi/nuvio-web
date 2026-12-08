@@ -1,0 +1,48 @@
+// "Dublagem automática" in the gear menu (B69): when the chosen resolution has
+// no Portuguese audio, play its original picture and borrow the voice from a
+// dubbed source (the same Dub β as the player's button).
+import { Environment } from "../../../platform/environment.js";
+import { PlayerController } from "../../../core/player/playerController.js";
+import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
+import { isDubbedChoice } from "../../../core/streams/playerQualityMenu.js";
+import { findDubSource, toggleDubAudio } from "./playerDubAudio.js";
+import { getDubAudioContext } from "./dubAudioSync.js";
+
+const WAIT_MS = 45000;
+const STEP_MS = 500;
+
+// The source the button would use, or null when the button must not show.
+export function autoDubTarget(choices = [], findSource = () => null) {
+  if (!choices.length || choices.some(isDubbedChoice)) return null;
+  return findSource(choices[0]) ? choices[0] : null;
+}
+
+export function autoDubTargetFor(screen, choices) {
+  if (!Environment.isBrowser() || !prefersPortugueseAudio()) return null;
+  return autoDubTarget(choices, (target) =>
+    findDubSource(target, screen?.streamCandidates || [], {
+      title: screen?.params?.playerTitle || "",
+      rejected: screen?.dubRejected || null
+    })
+  );
+}
+
+export async function startAutoDub(screen, target) {
+  // Inside the click, so the browser lets the audio engine start.
+  void getDubAudioContext()?.resume?.();
+  const current = screen.getCurrentStreamCandidate?.();
+  const switching = current !== target && current?.url !== target.url;
+  screen.closeSourcesPanel?.();
+  if (switching) {
+    await screen.playStreamCandidate(target, { preservePlaybackState: true });
+  }
+  // Wait for the picture to be playing before adding the voice.
+  const deadline = Date.now() + WAIT_MS;
+  const video = () => PlayerController.video;
+  while (Date.now() < deadline && !(video()?.readyState >= 3 && video()?.currentTime > 0)) {
+    await new Promise((resolve) => setTimeout(resolve, STEP_MS));
+  }
+  if (!screen.dubAudio && video()?.readyState >= 3) {
+    await toggleDubAudio(screen, video());
+  }
+}

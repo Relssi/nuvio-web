@@ -28,3 +28,14 @@ test("the source playing stands for its choice and opens its resolution", () => 
   assert.equal(chosenResolution("all", list, dub1080b), "res-1080");
   assert.equal(chosenResolution("res-2160", list, dub1080b), "res-2160");
 });
+
+test("auto dub is offered only without Portuguese and with a voice to borrow", async () => {
+  const { autoDubTarget } = await import("../../ui/screens/player/playerAutoDub.js");
+  const voice = () => dub1080a;
+  assert.equal(autoDubTarget([eng4k], voice), eng4k);
+  assert.equal(autoDubTarget([dub1080a, eng1080], voice), null);
+  assert.equal(
+    autoDubTarget([eng4k], () => null),
+    null
+  );
+});

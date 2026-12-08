@@ -1,3 +1,4 @@
+import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { markBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 import { newerServerResume } from "../../../data/mediaserver/mediaServerUserState.js";
 import { WatchProgressStore } from "../../../data/local/watchProgressStore.js";
@@ -425,7 +426,7 @@ export function createPlayerScreenMethods35() {
     scheduleSourceStartupTimeout() {
       clearTimeout(this.sourceStartupTimeoutTimer);
       this.sourceStartupTimeoutTimer = null;
-      const settings = PlayerSettingsStore.get();
+      const settings = playSettings(PlayerSettingsStore.get());
       if (!isSourceFallbackActive(settings) || !this.autoSelectedSourceKey) {
         return;
       }
@@ -462,7 +463,7 @@ export function createPlayerScreenMethods35() {
       if (this.sourceFallbackInFlight) {
         return true;
       }
-      const settings = PlayerSettingsStore.get();
+      const settings = playSettings(PlayerSettingsStore.get());
       if (
         this.sourceFallbackExhausted ||
         !isSourceFallbackActive(settings) ||

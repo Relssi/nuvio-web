@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Play direto de verdade e dublagem automática na engrenagem
+
+- **O que mudou:** o Play agora começa o filme sem pedir a fonte (a versão anterior não funcionava). Na engrenagem, quando a resolução não tem dublagem, aparece "Dublagem automática (β)".
+- **Precisa fazer:** atualizar a página com Ctrl+Shift+R.
+- **Não testado:** a dublagem automática com o TorBox.
+
 ## 08/12/2026 — Nuvio atualizado para a versão 1.5.5
 
 - **O que mudou:** o site passou a usar a versão oficial 1.5.5 do Nuvio, mantendo as nossas funções.

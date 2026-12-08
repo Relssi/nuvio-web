@@ -502,6 +502,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Testes oficiais que falham aqui:** 8 por causa de acréscimos nossos (dublagem no fechamento do player, clique/toque na imagem, barra de progresso sempre clicável), além dos que já falham no projeto oficial puro.
 - **Não testado:** reprodução com TorBox; TVs.
 
+## B69 — Play ainda pedia para escolher a fonte; dublagem automática na engrenagem [auto + manual]
+
+- **Sintoma:** o Play continuava parando na lista de fontes.
+- **Causa (reproduzida no navegador):** o B65 ligava a reprodução automática no navegador, mas essa opção é sincronizada com a conta, que guardava "manual" e sobrescrevia. Foi publicado sem apertar Play numa tela com fontes.
+- **Correção (`oneClickPlay.js`):** no site, o Play sempre começa sozinho, sem depender da opção sincronizada; TVs continuam como estavam.
+- **Novidade:** na engrenagem, resolução sem áudio em português mostra "Dublagem automática (β)" (`playerAutoDub.js`): toca a imagem dessa resolução e pega a voz de uma fonte dublada pelo TorBox.
+- **Verificar:** `oneClickPlay.test.mjs`. Testado no navegador com um addon de teste e a opção em "manual": Play abriu o player em 1080p dublado; a engrenagem trocou para 720p no mesmo ponto. O botão de dublagem automática não foi testado com o TorBox.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

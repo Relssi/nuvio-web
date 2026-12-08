@@ -1,3 +1,4 @@
+import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
 import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -195,6 +196,8 @@ export function createPlayerScreenMethods63() {
       }
       this.ensureSourcesFocus(filters, filtered);
 
+      // No Portuguese audio in this resolution: offer the borrowed voice (B69).
+      const autoDub = autoDubTargetFor(this, filtered);
       const nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">Qualidade e idioma</div>
@@ -280,6 +283,7 @@ export function createPlayerScreenMethods63() {
                     })
                     .join("")
             }
+            ${autoDub ? `<button type="button" class="player-auto-dub-btn" data-auto-dub data-native-click>Dublagem automática (β)</button>` : ""}
             ${
               this.sourcesLoading && filtered.length
                 ? `<div class="player-sources-empty player-sources-loading-more">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`
@@ -296,6 +300,14 @@ export function createPlayerScreenMethods63() {
       if (!markupUnchanged) {
         panel.innerHTML = nextMarkup;
         this.renderedSourcesMarkup = nextMarkup;
+      }
+
+      const autoDubButton = panel.querySelector("[data-auto-dub]");
+      if (autoDubButton) {
+        autoDubButton.onclick = (event) => {
+          event.stopPropagation();
+          void startAutoDub(this, autoDub);
+        };
       }
 
       const focusedCard = panel.querySelector(".player-source-card.focused");

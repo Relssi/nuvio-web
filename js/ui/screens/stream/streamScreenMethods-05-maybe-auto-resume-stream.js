@@ -1,3 +1,4 @@
+import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
 import { presentStreamCategories, sortStreamsByCategory, streamCategoryId } from "../../../core/streams/streamCategories.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
@@ -134,7 +135,7 @@ export function createStreamScreenMethods05() {
       if (Router.getCurrent() !== "stream" || !this.streams.length) {
         return;
       }
-      const settings = PlayerSettingsStore.get();
+      const settings = playSettings(PlayerSettingsStore.get());
       if (this.params?.manualSelection) {
         return;
       }
@@ -245,7 +246,7 @@ export function createStreamScreenMethods05() {
         !this.autoPlayAttempted &&
         !this.streamSearchCompleted &&
         !this.params?.manualSelection &&
-        PlayerSettingsStore.get().streamAutoPlayMode === "FIRST_STREAM"
+        playSettings(PlayerSettingsStore.get()).streamAutoPlayMode === "FIRST_STREAM"
       );
     },
     renderContinueWatchingResumeOverlay() {

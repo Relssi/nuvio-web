@@ -1,3 +1,4 @@
+import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
@@ -57,7 +58,7 @@ export function createStreamScreenMethods03() {
       // title again from Detail is a new stream search.
       const returningFromPlayer = Boolean(navigationContext?.isBackNavigation && navigationContext?.previousRoute === "player");
       this.autoResumeAttempted = returningFromPlayer;
-      const playerSettings = PlayerSettingsStore.get();
+      const playerSettings = playSettings(PlayerSettingsStore.get());
       const reusableStream = playerSettings.streamReuseLastLinkEnabled
         ? StreamPreferencesStore.getValid(
             this.params?.itemId,

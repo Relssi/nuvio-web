@@ -83,3 +83,17 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   color: #101218;
   font-weight: 700;
 }
+
+.player-auto-dub-btn {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #101218;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
