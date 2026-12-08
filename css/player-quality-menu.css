@@ -97,3 +97,11 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Loading screen shown while the film is about to start by itself (B70). */
+.player-loading-overlay.stream-route-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: #000000;
+}

@@ -249,17 +249,29 @@ export function createStreamScreenMethods05() {
         playSettings(PlayerSettingsStore.get()).streamAutoPlayMode === "FIRST_STREAM"
       );
     },
+    // Same look as the player's loading screen, so opening a film is one
+    // continuous screen (B70).
     renderContinueWatchingResumeOverlay() {
       if (!this.autoResumeUiActive && !this.isStartingByItself()) {
         return "";
       }
-      const title = String(this.params?.episodeTitle || this.params?.itemTitle || this.params?.playerTitle || "").trim();
+      const title = String(this.params?.itemTitle || this.params?.playerTitle || "").trim();
+      const logo = String(this.params?.logo || "").trim();
+      const backdrop = String(this.getBackdropUrl() || "").replace(/'/g, "%27");
       return `
-          <div class="stream-route-autoplay">
-            <div class="stream-route-autoplay-card">
-              <div class="stream-route-autoplay-title">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>
-              ${title ? `<div class="stream-route-autoplay-name">${escapeHtml(title)}</div>` : ""}
+          <div class="player-loading-overlay stream-route-opening">
+            <div class="player-loading-backdrop"${backdrop ? ` style="background-image:url('${escapeHtml(backdrop)}')"` : ""}></div>
+            <div class="player-loading-gradient"></div>
+            <div class="player-loading-center">
+              <div class="player-loading-identity${logo ? " has-logo" : ""}">
+                ${
+                  logo
+                    ? `<div class="player-loading-logo-stack"><img class="player-loading-logo player-loading-logo-base" src="${escapeHtml(logo)}" alt="${escapeHtml(title)}" /></div>`
+                    : `<div class="player-loading-title">${escapeHtml(title || "Nuvio")}</div>`
+                }
+              </div>
             </div>
+            <button type="button" class="nuvio-web-back-btn" data-action="navigateBack" aria-label="Voltar">&#8592; Voltar</button>
           </div>`;
     },
     scheduleErrorChipCleanup() {

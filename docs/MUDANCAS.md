@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Tela de carregamento do Nuvio ao abrir um filme
+
+- **O que mudou:** saiu a tela "Finding stream source"; agora aparece o fundo do filme com o logo.
+- **Precisa fazer:** nada.
+
 ## 09/12/2026 — Play direto de verdade e dublagem automática na engrenagem
 
 - **O que mudou:** o Play agora começa o filme sem pedir a fonte (a versão anterior não funcionava). Na engrenagem, quando a resolução não tem dublagem, aparece "Dublagem automática (β)".
