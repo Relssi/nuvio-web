@@ -623,7 +623,13 @@ async function main() {
     const controls = await source(
       "js/ui/screens/player/playerScreenMethods-28-unbind-video-events.js"
     );
-    if (!controls.includes('action: "dubAudio"')) return "Dub β button missing";
+    // The entry point is inside the gear menu now (B74).
+    if (controls.includes('action: "dubAudio"'))
+      return "the Dub β button is back on the player bar";
+    const panel63 = await source(
+      "js/ui/screens/player/playerScreenMethods-63-get-source-request-key.js"
+    );
+    if (!panel63.includes("data-auto-dub")) return "auto dub button missing from the gear menu";
     const actions = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
     if (!actions.includes("toggleDubAudio(")) return "Dub β action missing";
     const cleanup = await source("js/ui/screens/player/playerScreenMethods-73-cleanup.js");

@@ -541,6 +541,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerQualityMenu.test.mjs`; aviso visto no navegador. O botão não foi testado com o TorBox.
 - **Limite:** o idioma vem do nome da fonte.
 
+## B74 — Botão "Dub β" fora da engrenagem removido [auto]
+
+- **Pedido:** remover o botão de dublagem de fora da engrenagem.
+- **Correção:** o "Dub β" saiu da barra do player; a dublagem se liga em "Dublagem automática (β)", dentro da engrenagem. Os ajustes e o "Desligar" continuam no painel que aparece com a dublagem ligada.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

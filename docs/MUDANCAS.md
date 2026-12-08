@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Dublagem só pela engrenagem
+
+- **O que mudou:** saiu o botão "Dub β" da barra do player; use a engrenagem.
+- **Precisa fazer:** atualizar a página.
+
 ## 09/12/2026 — Aviso de "Áudio PT-BR não disponível"
 
 - **O que mudou:** a engrenagem avisa quando a resolução não tem português e mostra a dublagem automática quando é possível.
