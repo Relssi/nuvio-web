@@ -114,3 +114,11 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
 .desktop-web .player-control-btn.player-quality-btn + .player-fullscreen-btn {
   margin-left: 0;
 }
+
+.player-no-ptbr {
+  margin-top: 10px;
+  color: #ffd27a;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}

@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Aviso de "Áudio PT-BR não disponível"
+
+- **O que mudou:** a engrenagem avisa quando a resolução não tem português e mostra a dublagem automática quando é possível.
+- **Precisa fazer:** atualizar a página.
+
 ## 09/12/2026 — Vinheta no lugar do filme é pulada
 
 - **O que mudou:** quando a fonte entrega um vídeo curtinho em vez do filme, o site passa para outra. O ícone da engrenagem voltou a aparecer.

@@ -17,6 +17,11 @@ export function autoDubTarget(choices = [], findSource = () => null) {
   return findSource(choices[0]) ? choices[0] : null;
 }
 
+// The chosen resolution has sources, but none with Portuguese audio (B73).
+export function lacksPortuguese(choices = [], wantsPortuguese = prefersPortugueseAudio()) {
+  return wantsPortuguese && choices.length > 0 && !choices.some(isDubbedChoice);
+}
+
 export function autoDubTargetFor(screen, choices) {
   if (!Environment.isBrowser() || !prefersPortugueseAudio()) return null;
   return autoDubTarget(choices, (target) =>

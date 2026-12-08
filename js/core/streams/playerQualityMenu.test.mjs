@@ -39,3 +39,11 @@ test("auto dub is offered only without Portuguese and with a voice to borrow", a
     null
   );
 });
+
+test("warns when the resolution has no Portuguese audio", async () => {
+  const { lacksPortuguese } = await import("../../ui/screens/player/playerAutoDub.js");
+  assert.equal(lacksPortuguese([eng4k], true), true);
+  assert.equal(lacksPortuguese([dub1080a, eng1080], true), false);
+  assert.equal(lacksPortuguese([], true), false);
+  assert.equal(lacksPortuguese([eng4k], false), false);
+});

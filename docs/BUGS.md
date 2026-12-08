@@ -534,6 +534,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `fakeVideo.test.mjs` e navegador com uma fonte de 15 s. Não testado no iPhone.
 - **Limite:** streams convertidos (HLS) não são avaliados; um filme falso longo não é detectado.
 
+## B73 — Engrenagem avisa quando não há áudio em português [auto + manual]
+
+- **Pedido:** sem áudio PT-BR, mostrar a mensagem e, se der para dublar, o botão de dublagem automática.
+- **Correção:** resolução sem português mostra "Áudio PT-BR não disponível"; o botão "Dublagem automática (β)" aparece embaixo quando existe uma fonte dublada no TorBox para emprestar a voz.
+- **Verificar:** `playerQualityMenu.test.mjs`; aviso visto no navegador. O botão não foi testado com o TorBox.
+- **Limite:** o idioma vem do nome da fonte.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
