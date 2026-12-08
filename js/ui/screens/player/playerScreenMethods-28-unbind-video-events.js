@@ -82,8 +82,8 @@ export function createPlayerScreenMethods28() {
 
       base.push({
         action: "source",
-        icon: "assets/icons/ic_player_source.svg",
-        title: t("sources_title", {}, "Sources")
+        icon: "assets/icons/ic_player_quality.svg",
+        title: "Qualidade e idioma"
       });
 
       if (Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {

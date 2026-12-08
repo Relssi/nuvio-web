@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Engrenagem no player
+
+- **O que mudou:** a engrenagem do player abre "Qualidade e idioma": resoluções à esquerda e idiomas à direita.
+- **Precisa fazer:** nada.
+- **Não testado:** no player com um filme de verdade.
+
 ## 08/12/2026 — Qualidade e idioma dentro do player
 
 - **O que mudou:** o Play vai direto ao filme. Para trocar, use no player "Qualidade e idioma": primeiro a resolução, depois dublado ou original. "Voltar" leva à página do filme.

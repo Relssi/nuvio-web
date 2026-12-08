@@ -488,6 +488,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerQualityMenu.test.mjs`. Manual no site: Play, abrir o painel, trocar resolução e idioma, voltar.
 - **Limite:** o idioma vem do nome da fonte (e da checagem do TorBox). Se nenhuma fonte puder começar sozinha, a lista antiga aparece. Não foi visto na tela com fontes reais.
 
+## B67 — Engrenagem no player: resolução de um lado, idioma do outro [auto + manual]
+
+- **Pedido:** abrir na engrenagem e ter a resolução lá, e logo do lado o idioma para selecionar.
+- **Correção:** o botão de fontes do player virou uma engrenagem (`ic_player_quality.svg`) e, no computador e no celular, o painel é uma caixa com duas colunas (`css/player-quality-menu.css`): resoluções à esquerda, idiomas à direita. TVs continuam com o painel lateral.
+- **Verificar:** visto numa página de teste no Edge; falta ver no player com fontes reais.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
