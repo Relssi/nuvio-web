@@ -1,3 +1,4 @@
+import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -53,6 +54,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       }
       this.loadingVisible = true;
     }
+    forgetBrokenStream(this.getCurrentStreamCandidate());
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;
     this.beginPlaybackEngineValidation();

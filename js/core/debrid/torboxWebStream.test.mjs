@@ -8,7 +8,7 @@ globalThis.localStorage = {
 };
 
 const { DebridApi } = await import("../../data/remote/api/debridApi.js");
-const { requestTorboxWebStream, resetTorboxWebStreamAvailability } =
+const { hasUnplayableAudio, requestTorboxWebStream, resetTorboxWebStreamAvailability } =
   await import("./directDebridResolver.js");
 
 function fakeCreateStream(response) {
@@ -100,4 +100,62 @@ test("asks TorBox for the Portuguese track when it is not the first one", async 
   assert.equal(url, "https://cdn.example/hls/audio-1");
   assert.equal(calls.length, 2);
   assert.equal(calls[1].audioIndex, 1);
+});
+
+test("converts anyway when TorBox says it plays but the sound is DTS", async () => {
+  resetTorboxWebStreamAvailability();
+  fakeCreateStream({
+    ok: true,
+    status: 200,
+    data: {
+      data: {
+        hls_url: "https://cdn.example/x",
+        needs_transcoding: false,
+        metadata: { audios: [{ codec: "dts", language: "eng" }] }
+      }
+    }
+  });
+  assert.equal(
+    await requestTorboxWebStream("key", 12, 3, { enabled: true }),
+    "https://cdn.example/x"
+  );
+});
+
+test("Dolby is converted only where the browser cannot play it", () => {
+  assert.equal(
+    hasUnplayableAudio({ codec: "eac3" }, () => false),
+    true
+  );
+  assert.equal(
+    hasUnplayableAudio({ codec: "eac3" }, () => true),
+    false
+  );
+  assert.equal(
+    hasUnplayableAudio({ codec: "ac3" }, () => false),
+    true
+  );
+  assert.equal(
+    hasUnplayableAudio({ codec: "aac" }, () => false),
+    false
+  );
+  assert.equal(
+    hasUnplayableAudio(undefined, () => false),
+    false
+  );
+});
+
+test("tries once more when TorBox fails to answer", async () => {
+  resetTorboxWebStreamAvailability();
+  let calls = 0;
+  DebridApi.torboxCreateStream = async () => {
+    calls += 1;
+    return calls === 1
+      ? { ok: false, status: 500, data: {} }
+      : { ok: true, status: 200, data: { data: { hls_url: "https://cdn.example/y" } } };
+  };
+  assert.equal(
+    await requestTorboxWebStream("key", 4, 4, { enabled: true }),
+    "https://cdn.example/y"
+  );
+  assert.equal(calls, 2);
 });

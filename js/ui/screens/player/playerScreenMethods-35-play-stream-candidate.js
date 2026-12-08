@@ -1,3 +1,4 @@
+import { markBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 import { newerServerResume } from "../../../data/mediaserver/mediaServerUserState.js";
 import { WatchProgressStore } from "../../../data/local/watchProgressStore.js";
 import { MediaServerRepository, canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
@@ -610,6 +611,8 @@ export function createPlayerScreenMethods35() {
         (this.failedPlaybackUrls || (this.failedPlaybackUrls = new Set())).add(normalizedUrl);
       }
       const currentCandidate = streamCandidate || this.getCurrentStreamCandidate?.();
+      // Hidden from the source lists next time (B60).
+      markBrokenStream(currentCandidate);
       const currentId = String(currentCandidate?.id || "").trim();
       if (currentId) {
         (this.failedPlaybackStreamIds || (this.failedPlaybackStreamIds = new Set())).add(currentId);

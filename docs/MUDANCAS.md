@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Links quebrados somem da lista
+
+- **O que mudou:** quando uma fonte falha ao tocar, ela deixa de aparecer na lista por 3 dias naquele navegador. Se todas falharem, todas voltam.
+- **Precisa fazer:** nada.
+- **Obs.:** o link só some depois de falhar a primeira vez.
+
+## 08/12/2026 — Menos filmes sem som no navegador
+
+- **O que mudou:** o site passa a pedir o áudio convertido do TorBox também quando o filme tem som Dolby/DTS e o TorBox dizia que não precisava, e tenta de novo quando o pedido falha.
+- **Precisa fazer:** nada. Se um filme continuar mudo, avise o nome dele e o da fonte.
+- **Não testado:** com um filme real do TorBox.
+
 ## 02/12/2026 — Sinopses em português do Brasil (precisa de uma chave grátis)
 
 - **O que mudou:** o app agora usa o TMDB para traduzir sinopses, títulos e logos para **português do Brasil**, na página do filme, no destaque do topo e no cartão que abre ao parar o mouse. Vale para todos os perfis, uma vez por navegador; depois dá para mudar em Ajustes.

@@ -1,3 +1,4 @@
+import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 
@@ -295,7 +296,7 @@ export function flattenStreamGroups(streamResult) {
       }
     });
   });
-  return flattened;
+  return hideBrokenStreams(flattened);
 }
 
 export function mergeStreamItems(existing = [], incoming = []) {

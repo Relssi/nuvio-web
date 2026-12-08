@@ -24,6 +24,21 @@ let torboxWebStreamUnavailable = false;
 const torboxStreamMetaCache = new Map();
 let pendingPreferSecondaryForDual = false;
 
+// Dolby / DTS sound the browser would drop. Edge and Safari play Dolby.
+export function hasUnplayableAudio(audio, canPlayType = browserCanPlayType) {
+  const text = [audio?.codec, audio?.codec_name, audio?.format, audio?.title]
+    .map((value) => String(value || "").toLowerCase())
+    .join(" ");
+  if (/\b(dts|truehd)/.test(text)) return true;
+  if (/\b(e-?ac-?3|ec-3|dd\+|ddp)/.test(text)) return !canPlayType('audio/mp4; codecs="ec-3"');
+  if (/\b(ac-?3|dolby)/.test(text)) return !canPlayType('audio/mp4; codecs="ac-3"');
+  return false;
+}
+
+function browserCanPlayType(type) {
+  return Boolean(globalThis.document?.createElement?.("video")?.canPlayType?.(type));
+}
+
 // Browser only (TV apps decode Dolby/DTS themselves): ask TorBox for its
 // converted HLS stream, which plays everywhere, iPhone included (B25).
 // Returns null when it is not available, so the caller uses the direct link.
@@ -38,7 +53,13 @@ export async function requestTorboxWebStream(
   if (!enabled || torboxWebStreamUnavailable || torrentId == null || fileId == null) {
     return null;
   }
-  const response = await DebridApi.torboxCreateStream(apiKey, { id: torrentId, fileId });
+  const askStream = () => DebridApi.torboxCreateStream(apiKey, { id: torrentId, fileId });
+  let response = await askStream().catch(() => null);
+  // One more try: a passing failure would silently play the original file,
+  // which is mute in Chrome when its sound is Dolby/DTS (B59).
+  if (!response?.ok && response?.status !== 403) {
+    response = await askStream();
+  }
   const data = response?.data?.data || null;
   if (!response?.ok || !data) {
     const error = String(response?.data?.error || "");
@@ -83,8 +104,9 @@ export async function requestTorboxWebStream(
     audios,
     selectedAudioIndex
   });
-  // TorBox says the original file already plays in browsers: keep it direct.
-  if (!resolvedHlsUrl || data.needs_transcoding === false) {
+  // TorBox says the original file already plays in browsers: keep it direct,
+  // unless its sound is one this browser cannot play (B59).
+  if (!resolvedHlsUrl || (data.needs_transcoding === false && !hasUnplayableAudio(audios[0]))) {
     return null;
   }
   return resolvedHlsUrl;

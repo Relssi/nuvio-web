@@ -1,3 +1,4 @@
+import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
@@ -185,7 +186,7 @@ export function createPlayerScreenMethods09() {
       return true;
     },
     normalizeStreamCandidates(streams = []) {
-      return (streams || [])
+      const candidates = (streams || [])
         .map((stream, index) => {
           const streamUrl = stream?.url || stream?.externalUrl || "";
           const streamOrigin = {
@@ -263,6 +264,7 @@ export function createPlayerScreenMethods09() {
             : null;
         })
         .filter(Boolean);
+      return hideBrokenStreams(candidates);
     },
     getCurrentStreamCandidate() {
       if (!this.streamCandidates.length) {

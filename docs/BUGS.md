@@ -429,6 +429,21 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** manual no site, depois de colocar a chave: sinopse na página do filme e no cartão em português.
 - **Limite:** títulos sem tradução no TMDB continuam em inglês; a lista de filmes de cada fileira (nomes) pode continuar no idioma do catálogo.
 
+## B59 — Filmes do TorBox sem som mesmo no plano Pro [auto]
+
+- **Sintoma:** vários filmes tocam sem som, com TorBox no plano mais caro.
+- **Causas possíveis (lidas no código, não confirmadas com um filme real):** se o TorBox respondia `needs_transcoding: false`, o site tocava o original mesmo com áudio Dolby/DTS; se o pedido de conversão falhava uma vez, caía no original sem aviso.
+- **Correção (`directDebridResolver.js`):** converte mesmo assim quando o primeiro áudio é DTS/TrueHD, ou Dolby que o navegador não toca (`hasUnplayableAudio`); tenta o pedido de conversão uma segunda vez (menos quando o plano recusa).
+- **Verificar:** `torboxWebStream.test.mjs`. Manual: um filme que ficava mudo deve ter som.
+- **Limite:** não cobre fontes que já chegam como link pronto do addon (não passam pelo TorBox do site). O nome do campo de codec na resposta do TorBox não foi conferido com uma resposta real.
+
+## B60 — Links quebrados continuavam aparecendo na lista de fontes [auto + manual]
+
+- **Pedido:** esconder os links quando estiverem quebrados.
+- **Correção (`js/core/streams/brokenStreamStore.js`):** quando uma fonte falha ao tocar (`markPlaybackSourceFailed`), ela é lembrada neste navegador por 3 dias e sai das listas de fontes (tela de fontes e player). Se voltar a tocar, é esquecida. Se todas as fontes do título falharam, todas voltam a aparecer. Sem internet nada é lembrado.
+- **Verificar:** `brokenStreamStore.test.mjs`. Manual: abrir uma fonte quebrada, voltar à lista e conferir que ela sumiu.
+- **Limite:** o link só some depois de falhar uma vez; não é testado antes. Vale por navegador. Fonte sem som não conta como quebrada.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

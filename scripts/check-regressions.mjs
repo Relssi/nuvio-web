@@ -893,6 +893,7 @@ async function main() {
     "js/data/local/autoplayNextDefault.test.mjs",
     "js/ui/screens/player/progressScrub.test.mjs",
     "js/ui/screens/home/homeHoverCard.test.mjs",
+    "js/core/streams/brokenStreamStore.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",
     "js/ui/screens/player/silentAudioWatch.test.mjs",
     "js/ui/screens/player/playerDubAudio.test.mjs",
