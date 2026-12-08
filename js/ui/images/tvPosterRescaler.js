@@ -325,7 +325,7 @@ self.onmessage = async (event) => {
           return;
         }
         sniffed = true;
-        const head = concatChunks(chunks, total);
+        const head = chunks[0]?.byteLength >= 30 ? chunks[0] : concatChunks(chunks, total);
         const jpeg = isJpeg(head);
         const webp = jpeg ? null : webpInfo(head);
         if (!jpeg && !webp) {
@@ -366,6 +366,10 @@ self.onmessage = async (event) => {
       throw new Error("animated webp");
     }
     const dimensions = jpeg ? jpegSize(view) : webp;
+    if (dimensions && dimensions.width <= width && dimensions.height <= height) {
+      // Already no larger than the card. Skip decoding before touching a bitmap.
+      throw new Error("already small");
+    }
     const resize = dimensions ? resizeTarget(dimensions.width, dimensions.height, 1280) : null;
     full = await createImageBitmap(
       new Blob([view]),
@@ -800,6 +804,12 @@ function rescaleWithPool(state, url, { width, height, fit, priority = 2, isStale
         resolve(null);
         return;
       }
+      if (job.waiters === 1 && job.isStale?.()) {
+        // Drop completed worker output when its only requester has scrolled off-screen
+        // instead of creating and caching an unused object URL.
+        resolve(null);
+        return;
+      }
       const objectUrl = URL.createObjectURL(blob);
       const entry = { objectUrl, uses: job.waiters };
       state.cache.set(key, entry);
@@ -910,6 +920,17 @@ export function rescaleHomeLogoBlob(url, { width, height, timeoutMs = 1500 } = {
 /** Whether `url` already failed a Home worker check for URL-wide reasons. */
 export function isKnownUnrescalableHomeArtwork(url) {
   return Boolean(url && pool && !pool.disposed && pool.failedUrls?.has(String(url)));
+}
+
+/**
+ * Read-only counters for the Console debug screen. Does not create the pool:
+ * a TV that never rescaled artwork reports zero without spawning a worker.
+ */
+export function getHomeArtworkJobStats() {
+  return {
+    queued: Number(pool?.queue?.length || 0),
+    active: Number(pool?.jobs?.size || 0)
+  };
 }
 
 /** Same contract as rescaleHomeArtwork, with its own pool for non-Home screens. */

@@ -494,6 +494,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o botão de fontes do player virou uma engrenagem (`ic_player_quality.svg`) e, no computador e no celular, o painel é uma caixa com duas colunas (`css/player-quality-menu.css`): resoluções à esquerda, idiomas à direita. TVs continuam com o painel lateral.
 - **Verificar:** visto numa página de teste no Edge; falta ver no player com fontes reais.
 
+## B68 — Atualização para o Nuvio oficial 1.5.5 [auto + manual]
+
+- **Pedido:** atualizar o Nuvio.
+- **Como:** junção do projeto oficial (NuvioMedia/NuvioTVSmart, 1.4.9 → 1.5.5) com as mudanças deste site. O ponto de partida da nossa cópia é o commit oficial `dcf165db`; foi publicada como um commit único (o acesso ao GitHub não permite enviar os arquivos de automação do projeto oficial, mantidos como estavam). Para a próxima atualização: `git replace --graft <esse commit> <pai> 66214886` e depois `git merge origin/main`. 12 conflitos resolvidos mantendo as duas funções.
+- **Verificar:** 62 checagens e build; a Home carregou sem erros no Edge. Manual: tocar um filme, abrir a engrenagem, pular a abertura, arrastar a barra.
+- **Testes oficiais que falham aqui:** 8 por causa de acréscimos nossos (dublagem no fechamento do player, clique/toque na imagem, barra de progresso sempre clicável), além dos que já falham no projeto oficial puro.
+- **Não testado:** reprodução com TorBox; TVs.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

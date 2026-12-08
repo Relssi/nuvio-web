@@ -56,6 +56,7 @@ export function createPlayerScreenMethods01() {
       this.container.classList.toggle("player-platform-webos", Environment.isWebOS());
       const mountToken = Number(this.playerMountToken || 0) + 1;
       this.playerMountToken = mountToken;
+      this.playerMountStartedAt = Date.now();
       this.shuffleNextCache = null;
       this.shuffleRemoteWatched = new Set();
       this.playerRouteActive = true;
@@ -114,7 +115,14 @@ export function createPlayerScreenMethods01() {
         void ensureWebOsImageProxyReady();
       }
 
-      this.aspectModes = ASPECT_MODE_DEFINITIONS.map((definition) => ({
+      // TV players only scale the picture safely without zooming the element:
+      // a zoom also enlarges or pushes off screen the cues the engine draws.
+      // Samsung documents letter-box and full-screen only; LG offers web apps no
+      // picture format at all (object-fit is ignored there).
+      const platformAspectModes = Environment.isWebOS() ? ["ORIGINAL"] : Environment.isTizen() ? ["ORIGINAL", "STRETCH"] : null;
+      this.aspectModes = ASPECT_MODE_DEFINITIONS.filter(
+        (definition) => !platformAspectModes || platformAspectModes.includes(definition.id)
+      ).map((definition) => ({
         ...definition,
         label: t(definition.labelKey, {}, definition.fallbackLabel)
       }));
@@ -221,62 +229,88 @@ export function createPlayerScreenMethods01() {
       if (initialStreamUrl && !this.isExternalFrameMode()) {
         const sourceCandidate = this.getStreamCandidateByUrl(initialStreamUrl) || this.getCurrentStreamCandidate();
         this.activePlaybackUrl = initialStreamUrl;
-        // First source of the title: also watched for missing sound (B49).
-        startSilentAudioWatch(this);
-        this.currentEngineFsStream = this.getEngineFsStateForStream(sourceCandidate);
-        const prioritizeWebOsRemoteMkvPlayback =
-          Environment.isWebOS() && !this.currentEngineFsStream && this.isCurrentSourceLikelyMkv(initialStreamUrl, sourceCandidate);
-        const allowNativePlaybackDuringStartupAudioGate = shouldAllowNativePlaybackDuringStartupAudioGate({
-          isHlsPlayback: this.isCurrentSourceLikelyHls(initialStreamUrl, sourceCandidate),
-          isPrioritizedWebOsRemoteMkvPlayback: prioritizeWebOsRemoteMkvPlayback
-        });
-        if (prioritizeWebOsRemoteMkvPlayback) {
-          // The probe must start only after webOS has accepted the media request,
-          // but startup preference checks must already know discovery is pending.
-          this.trackDiscoveryInProgress = true;
-        }
-        if (this.currentEngineFsStream) {
-          this.engineFsPlaybackToken = claimEngineFsPlayback(this.currentEngineFsStream);
-          this.releaseStartupAudioGate({ resume: false });
-          this.startEngineFsKeepAlive(this.currentEngineFsStream);
-        } else {
-          this.engineFsPlaybackToken = "";
-          this.enableStartupAudioGate({
-            allowNativePlayback: allowNativePlaybackDuringStartupAudioGate,
-            maxWaitMs: prioritizeWebOsRemoteMkvPlayback ? WEBOS_REMOTE_MKV_AUDIO_GATE_MAX_WAIT_MS : 0
+        const awaitingStreamStartToken = Number(this.hdrAwaitingStreamStartToken || 0) + 1;
+        this.hdrAwaitingStreamStartToken = awaitingStreamStartToken;
+        this.hdrAwaitingStreamStart = "pending-bootstrap";
+        let streamStartHandedOff = false;
+        const clearAwaitingStreamStart = () => {
+          if (this.hdrAwaitingStreamStartToken === awaitingStreamStartToken) {
+            this.hdrAwaitingStreamStart = false;
+          }
+        };
+        try {
+          // First source of the title: also watched for missing sound (B49).
+          startSilentAudioWatch(this);
+          this.currentEngineFsStream = this.getEngineFsStateForStream(sourceCandidate);
+          const prioritizeWebOsRemoteMkvPlayback =
+            Environment.isWebOS() && !this.currentEngineFsStream && this.isCurrentSourceLikelyMkv(initialStreamUrl, sourceCandidate);
+          const allowNativePlaybackDuringStartupAudioGate = shouldAllowNativePlaybackDuringStartupAudioGate({
+            isHlsPlayback: this.isCurrentSourceLikelyHls(initialStreamUrl, sourceCandidate),
+            isPrioritizedWebOsRemoteMkvPlayback: prioritizeWebOsRemoteMkvPlayback
           });
-        }
-        if (!this.currentEngineFsStream) {
-          this.prefetchTizenEmbeddedAudioTracks(initialStreamUrl, sourceCandidate);
-        }
-        this.scheduleSourceStartupTimeout?.();
-        const playbackStartPromise = this.startPlayerControllerPlayback(
-          this.activePlaybackUrl,
-          this.buildPlaybackContext(sourceCandidate),
-          { mountToken, sourceCandidate }
-        );
-        if (prioritizeWebOsRemoteMkvPlayback) {
-          await playbackStartPromise;
-          if (!this.isActiveMountToken(mountToken)) {
-            return;
+          if (prioritizeWebOsRemoteMkvPlayback) {
+            // The probe must start only after webOS has accepted the media request,
+            // but startup preference checks must already know discovery is pending.
+            this.trackDiscoveryInProgress = true;
+          }
+          if (this.currentEngineFsStream) {
+            this.engineFsPlaybackToken = claimEngineFsPlayback(this.currentEngineFsStream);
+            this.releaseStartupAudioGate({ resume: false });
+            this.startEngineFsKeepAlive(this.currentEngineFsStream);
+          } else {
+            this.engineFsPlaybackToken = "";
+            this.enableStartupAudioGate({
+              allowNativePlayback: allowNativePlaybackDuringStartupAudioGate,
+              maxWaitMs: prioritizeWebOsRemoteMkvPlayback ? WEBOS_REMOTE_MKV_AUDIO_GATE_MAX_WAIT_MS : 0
+            });
+          }
+          if (!this.currentEngineFsStream) {
+            this.prefetchTizenEmbeddedAudioTracks(initialStreamUrl, sourceCandidate);
+          }
+          this.scheduleSourceStartupTimeout?.();
+          const playbackContext = this.buildPlaybackContext(sourceCandidate);
+          if (this.hdrAwaitingStreamStartToken === awaitingStreamStartToken) {
+            this.hdrAwaitingStreamStart = "starting";
+          }
+          streamStartHandedOff = true;
+          let playbackStartPromise;
+          try {
+            playbackStartPromise = this.startPlayerControllerPlayback(this.activePlaybackUrl, playbackContext, {
+              mountToken,
+              sourceCandidate
+            });
+          } catch (error) {
+            clearAwaitingStreamStart();
+            throw error;
+          }
+          Promise.resolve(playbackStartPromise).then(clearAwaitingStreamStart, clearAwaitingStreamStart);
+          if (prioritizeWebOsRemoteMkvPlayback) {
+            await playbackStartPromise;
+            if (!this.isActiveMountToken(mountToken)) {
+              return;
+            }
+          }
+          if (prioritizeWebOsRemoteMkvPlayback) {
+            this.loadManifestTrackDataForCurrentStream(this.activePlaybackUrl);
+          } else {
+            // The player must issue the first manifest request: some live
+            // providers limit concurrent connections and reject a probe.
+            const loadTrackDataAfterPlayback = () => {
+              if (this.isActiveMountToken(mountToken) && this.activePlaybackUrl === initialStreamUrl) {
+                this.loadManifestTrackDataForCurrentStream(this.activePlaybackUrl);
+              }
+            };
+            void playbackStartPromise.then(loadTrackDataAfterPlayback, loadTrackDataAfterPlayback);
+          }
+          this.startTrackDiscoveryWindow({
+            durationMs: prioritizeWebOsRemoteMkvPlayback ? WEBOS_REMOTE_MKV_AUDIO_GATE_MAX_WAIT_MS : 7000
+          });
+          this.schedulePlaybackStallGuard();
+        } finally {
+          if (!streamStartHandedOff) {
+            clearAwaitingStreamStart();
           }
         }
-        if (prioritizeWebOsRemoteMkvPlayback) {
-          this.loadManifestTrackDataForCurrentStream(this.activePlaybackUrl);
-        } else {
-          // The player must issue the first manifest request: some live
-          // providers limit concurrent connections and reject a probe.
-          const loadTrackDataAfterPlayback = () => {
-            if (this.isActiveMountToken(mountToken) && this.activePlaybackUrl === initialStreamUrl) {
-              this.loadManifestTrackDataForCurrentStream(this.activePlaybackUrl);
-            }
-          };
-          void playbackStartPromise.then(loadTrackDataAfterPlayback, loadTrackDataAfterPlayback);
-        }
-        this.startTrackDiscoveryWindow({
-          durationMs: prioritizeWebOsRemoteMkvPlayback ? WEBOS_REMOTE_MKV_AUDIO_GATE_MAX_WAIT_MS : 7000
-        });
-        this.schedulePlaybackStallGuard();
       } else if (!this.isExternalFrameMode()) {
         const sourceCandidate = initialStreamCandidate || this.getCurrentStreamCandidate();
         if (

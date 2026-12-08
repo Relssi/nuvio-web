@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Nuvio atualizado para a versão 1.5.5
+
+- **O que mudou:** o site passou a usar a versão oficial 1.5.5 do Nuvio, mantendo as nossas funções.
+- **Precisa fazer:** atualizar a página com Ctrl+Shift+R.
+- **Não testado:** reprodução com o TorBox e TVs.
+
 ## 08/12/2026 — Engrenagem no player
 
 - **O que mudou:** a engrenagem do player abre "Qualidade e idioma": resoluções à esquerda e idiomas à direita.

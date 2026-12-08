@@ -1,4 +1,29 @@
 import * as internals from "./homeScreenContext.js";
+import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
+import { attachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
+
+// YouTube draws its own startup chrome (title, share, transport controls) even
+// with controls=0 and only hides it a few seconds after playback starts. Keep
+// the layer covered by the backdrop until then so Home previews stay as clean
+// as Android's chromeless trailer player.
+const YOUTUBE_TRAILER_CHROME_SETTLE_MS = 4500;
+// The raw fallback embed has no API signal: its window starts at the iframe
+// load state, which arrives before the player paints.
+const YOUTUBE_FALLBACK_CHROME_SETTLE_MS = 5000;
+
+function setTrailerFrameMuted(frame, muted) {
+  try {
+    frame.contentWindow?.postMessage(
+      {
+        source: "nuvio-detail-trailer",
+        type: "command",
+        command: "setMuted",
+        payload: { muted: Boolean(muted) }
+      },
+      "*"
+    );
+  } catch (_) {}
+}
 
 export function createHomeScreenMethods13() {
   const {
@@ -7,7 +32,9 @@ export function createHomeScreenMethods13() {
     resolveTrailerSource,
     withTimeout,
     resolveTrailerMetaWithTmdbFallback,
-    LayoutPreferences
+    extractYear,
+    LayoutPreferences,
+    applyTrailerAudioPreferences
   } = internals;
 
   return {
@@ -38,6 +65,11 @@ export function createHomeScreenMethods13() {
               "*"
             );
           } catch (_) {}
+          // The proxy holds audio until a reveal; a re-focused trailer has
+          // already been revealed once, so restore its sound here.
+          if (source.muted === false) {
+            setTrailerFrameMuted(existingFrame, false);
+          }
           container.classList.add("is-active");
           (this.mountedHomeTrailerLayers ||= new Set()).add(container);
           onReady?.();
@@ -89,7 +121,29 @@ export function createHomeScreenMethods13() {
             }
           }, 0);
         };
+        const tryNextTrailerCandidate = () => {
+          const candidates = Array.isArray(source.candidates) ? source.candidates.filter(Boolean) : [];
+          const nextId = candidates[0];
+          if (!nextId) {
+            return false;
+          }
+          const nextSource = applyTrailerAudioPreferences(
+            { kind: "youtube", ytId: nextId, candidates: candidates.slice(1) },
+            this.layoutPrefs || {}
+          );
+          if (!nextSource?.embedUrl) {
+            return false;
+          }
+          if (this.heroTrailerPlaybackState && container.classList?.contains?.("home-hero-trailer-layer")) {
+            this.heroTrailerPlaybackState.source = nextSource;
+          }
+          this.mountTrailerLayer(container, nextSource, onReady);
+          return true;
+        };
         const abortFailedTrailer = () => {
+          if (tryNextTrailerCandidate()) {
+            return;
+          }
           frame.dataset.ambientTrailerPlaying = "false";
           if (container.classList?.contains?.("home-hero-trailer-layer")) {
             this.setHeroTrailerActive?.(false);
@@ -108,6 +162,11 @@ export function createHomeScreenMethods13() {
             if (revealed || !frame.isConnected || frame.parentElement !== container) {
               return;
             }
+            // Focus moved away while the startup chrome was settling: the layer
+            // was paused and hidden, so a late reveal would bring back a still.
+            if (frame.dataset.ambientTrailerPlaying === "false") {
+              return;
+            }
             revealed = true;
             frame.dataset.trailerRevealed = "true";
             if (fallbackTimer) {
@@ -115,6 +174,11 @@ export function createHomeScreenMethods13() {
               fallbackTimer = 0;
             }
             container.classList.add("is-active");
+            // Home keeps the layer covered until YouTube's startup chrome
+            // settles, so the proxy holds its audio until this reveal.
+            if (source.muted === false) {
+              setTrailerFrameMuted(frame, false);
+            }
             onReady?.();
           }, delayMs);
         };
@@ -140,7 +204,7 @@ export function createHomeScreenMethods13() {
           }
           if (data.type === "firstFrame") {
             frame.dataset.ambientTrailerPlaying = String(frame.dataset.ambientTrailerLooped !== "true");
-            reveal(150);
+            reveal(YOUTUBE_TRAILER_CHROME_SETTLE_MS);
             return;
           }
           const state = data.type === "state" && data.state && typeof data.state === "object" ? data.state : null;
@@ -162,9 +226,9 @@ export function createHomeScreenMethods13() {
             );
           }
           if (state && Number(state.currentTime || 0) > 0 && state.paused === false) {
-            reveal(150);
+            reveal(YOUTUBE_TRAILER_CHROME_SETTLE_MS);
           } else if (state && state.controllable === false && state.loading === false) {
-            reveal(1200);
+            reveal(YOUTUBE_FALLBACK_CHROME_SETTLE_MS);
           }
         };
         const cleanup = () => {
@@ -207,43 +271,84 @@ export function createHomeScreenMethods13() {
         video.autoplay = true;
         video.loop = true;
         video.playsInline = true;
-        video.defaultMuted = shouldMute;
-        video.muted = shouldMute;
+        video.defaultMuted = true;
+        video.muted = true;
         video.preload = "auto";
         video.setAttribute("autoplay", "");
         video.setAttribute("loop", "");
         video.setAttribute("playsinline", "");
         video.setAttribute("webkit-playsinline", "");
-        if (shouldMute) {
-          video.setAttribute("muted", "");
-        } else {
-          video.removeAttribute("muted");
-        }
-        try {
-          video.volume = shouldMute ? 0 : 1;
-        } catch (_) {}
+        video.setAttribute("muted", "");
         try {
           video.disableRemotePlayback = true;
         } catch (_) {}
 
         let didActivate = false;
         const activate = () => {
-          if (didActivate) {
+          if (didActivate || video.isConnected === false || (video.parentElement && video.parentElement !== container)) {
             return;
           }
           didActivate = true;
           container.classList.add("is-active");
+          if (!shouldMute) {
+            const settleUnmute = () => {
+              if (video.muted || video.isConnected === false || !container.classList?.contains?.("is-active")) {
+                return;
+              }
+              // Autoplay policy paused the unmuted trailer: resume it muted so
+              // the reveal never lands on a frozen frame.
+              if (!video.paused) {
+                return;
+              }
+              video.muted = true;
+              video.setAttribute?.("muted", "");
+              const retryPlay = video.play?.();
+              if (retryPlay?.catch) {
+                retryPlay.catch(() => {});
+              }
+            };
+            video.muted = false;
+            video.removeAttribute?.("muted");
+            if (video.paused) {
+              settleUnmute();
+            } else {
+              setTimeout(settleUnmute, 120);
+            }
+          }
           onReady?.();
         };
-        ["playing", "canplay", "loadeddata", "loadedmetadata", "timeupdate"].forEach((eventName) => {
-          video.addEventListener(eventName, activate, { once: true });
-        });
+        const tryActivateOnPlaybackFrame = () => {
+          if (didActivate) {
+            return;
+          }
+          if (Number(video.readyState || 0) >= 2 && !video.paused) {
+            activate();
+          }
+        };
+        if (typeof video.requestVideoFrameCallback === "function") {
+          video.requestVideoFrameCallback(() => {
+            activate();
+          });
+        } else {
+          video.addEventListener("playing", tryActivateOnPlaybackFrame);
+        }
         let lastVideoTime = 0;
-        video.addEventListener("timeupdate", () => {
+        const syncTrailerState = () => {
+          if (Number(video.currentTime || 0) > 0) {
+            tryActivateOnPlaybackFrame();
+          }
           if (video.currentTime + 1 < lastVideoTime) {
             video.dataset.ambientTrailerLooped = "true";
           }
           lastVideoTime = video.currentTime;
+          this.trackHomeTrailerHandoff?.(container, source, {
+            currentTime: Number(video.currentTime || 0),
+            muted: shouldMute || Boolean(video.muted),
+            paused: Boolean(video.paused)
+          });
+        };
+        ["timeupdate", "play", "pause"].forEach((eventName) => {
+          video.addEventListener(eventName, syncTrailerState);
         });
         video.addEventListener(
           "error",
@@ -258,23 +363,39 @@ export function createHomeScreenMethods13() {
         );
         container.appendChild(video);
         (this.mountedHomeTrailerLayers ||= new Set()).add(container);
-        video.setAttribute("src", String(source.url || ""));
-        try {
-          video.load?.();
-        } catch (_) {}
+        attachTrailerVideoSource(video, String(source.url || ""));
         const playAttempt = video.play?.();
-        if (playAttempt?.then) {
-          playAttempt.then(activate).catch((error) => {
+        if (playAttempt?.catch) {
+          playAttempt.catch((error) => {
             console.warn("Home inline MP4 hero video autoplay failed", error);
           });
         } else {
           setTimeout(() => {
-            if (video.isConnected && !didActivate && Number(video.readyState || 0) >= 2) {
+            if (video.isConnected && !didActivate && Number(video.readyState || 0) >= 2 && !video.paused) {
               activate();
             }
           }, 500);
         }
       }
+    },
+    releaseFocusedPosterArtwork(target) {
+      if (!(target instanceof HTMLElement)) {
+        return;
+      }
+      target.querySelectorAll?.(".home-poster-expanded-backdrop, .home-poster-expanded-logo").forEach((image) => {
+        if (!image || typeof image.getAttribute !== "function") {
+          return;
+        }
+        const source = String(image.dataset?.src || image.getAttribute("src") || "").trim();
+        if (source) {
+          image.dataset.src = source;
+        }
+        image.removeAttribute("src");
+        if (image.dataset) {
+          delete image.dataset.loadState;
+          delete image.dataset.loadBound;
+        }
+      });
     },
     collapseFocusedPoster(node = this.expandedPosterNode, options = {}) {
       // Avoid overlapping flex-size transitions that leave stale poster layers on
@@ -304,6 +425,7 @@ export function createHomeScreenMethods13() {
           frame.style.setProperty("transition", "none", "important");
         }
         target.classList.remove("is-expanded", "is-trailer-active", "is-expanded-backdrop-ready");
+        this.releaseFocusedPosterArtwork(target);
         const trailerLayer = target.querySelector(".home-poster-trailer-layer");
         // Tearing down a YouTube frame blocks the main thread for ~0.4s on TVs;
         // pause and hide now, destroy after the collapse/sidebar animation.
@@ -399,13 +521,14 @@ export function createHomeScreenMethods13() {
           withTimeout(resolveTrailerMetaWithTmdbFallback(itemMeta, itemType), 2200, null),
           addonMetaPromise
         ]);
-        if (inlineSource) {
-          return inlineSource;
-        }
-        if (inlineFallbackSource) {
-          return inlineFallbackSource;
-        }
-        return result?.status === "success" ? resolveTrailerSource({ ...(result?.data || {}), id: itemId, type: itemType }) : null;
+        const source =
+          inlineSource ||
+          inlineFallbackSource ||
+          (result?.status === "success" ? resolveTrailerSource({ ...(result?.data || {}), id: itemId, type: itemType }) : null);
+        return withResolvedTrailerSource(source, {
+          title: String(itemMeta.name || "").trim(),
+          year: extractYear(itemMeta)
+        });
       } catch (error) {
         console.warn("Home trailer preview lookup failed", error);
         return null;
@@ -442,7 +565,9 @@ export function createHomeScreenMethods13() {
       const card = container?.closest?.(".home-poster-card") || null;
       const heroState = this.heroTrailerPlaybackState;
       const itemKey = card ? this.getFocusedPosterFlowKey(card) : String(heroState?.key || "");
-      if (!itemKey || !source?.ytId) {
+      if (!itemKey || (!source?.ytId && !source?.url)) {
+        // Direct <video> trailers have no YouTube id, but their progress feeds
+        // the same Home-to-detail handoff.
         return;
       }
       this.homeTrailerHandoff = {

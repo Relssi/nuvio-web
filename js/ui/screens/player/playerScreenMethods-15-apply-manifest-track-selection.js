@@ -223,6 +223,9 @@ export function createPlayerScreenMethods15() {
         // Mouse and finger: drag, see the time, jump on release (B52).
         attachProgressScrub(this, progressShellEl);
       }
+      if (!this.isExternalFrameMode()) {
+        this.syncHdrPresentation?.();
+      }
       this.syncPlayerOverlayLayoutState();
       this.bindLoadingLogoFallback();
       if (!this.isExternalFrameMode()) {

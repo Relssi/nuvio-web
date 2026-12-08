@@ -73,12 +73,14 @@ export function createMetaDetailsScreenMethods02() {
       this.isTrailerPlaying = false;
       this.trailerPlaybackMode = null;
       this.trailerVisualReady = false;
+      this.trailerUnmuteFallbackTimer = null;
       this.trailerHasAutoplayed = false;
       this.trailerMuted = false;
       this.trailerSubtitlesEnabled = false;
       this.trailerHandoff =
         !this.isBackNavigation && params?.trailerHandoff && typeof params.trailerHandoff === "object" ? { ...params.trailerHandoff } : null;
       this.trailerPendingSeekSeconds = 0;
+      this.trailerPendingRevealSeekSeconds = 0;
       this.trailerMediaListeners = [];
       this.trailerUiRefs = null;
       this.trailerProgressTimer = null;
