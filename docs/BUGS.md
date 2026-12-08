@@ -524,6 +524,16 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playableSources.test.mjs` e navegador com um addon de teste que tem um link quebrado. Não testado no iPhone nem com TorBox.
 - **Limite:** torrents do TorBox só se sabe se tocam ao tentar; nesse caso o app pula para a próxima.
 
+## B72 — Fonte tocava uma vinheta de 15 s no lugar do filme; engrenagem virava bola branca [auto + manual]
+
+- **Sintoma (iPhone, Norbit):** tocou um vídeo de 15 s ("Lapumia Filmes") em vez do filme.
+- **Correção (`fakeVideo.js`):** no site, arquivo direto curto demais (filme com menos de 10 min, episódio com menos de 3 min) é tratado como falso: é pausado, lembrado como ruim e o app passa para a próxima fonte; a engrenagem não o oferece.
+- **Engrenagem:** o ícone era branco e ficava invisível no botão em foco; agora é preto como os outros (o app o inverte).
+- **Também:** a fonte seguinte, depois de um pulo automático, carregava pausada; agora começa tocando.
+- **Posição:** a engrenagem passou a ficar ao lado do botão de tela cheia.
+- **Verificar:** `fakeVideo.test.mjs` e navegador com uma fonte de 15 s. Não testado no iPhone.
+- **Limite:** streams convertidos (HLS) não são avaliados; um filme falso longo não é detectado.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

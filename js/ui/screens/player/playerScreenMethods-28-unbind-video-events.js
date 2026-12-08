@@ -91,11 +91,14 @@ export function createPlayerScreenMethods28() {
         });
       }
 
-      base.push({
+      const qualityControl = {
         action: "source",
         icon: "assets/icons/ic_player_quality.svg",
+        className: "player-quality-btn",
         title: "Qualidade e idioma"
-      });
+      };
+      // In the browser the gear sits next to full screen, below (B72).
+      if (!Environment.isBrowser()) base.push(qualityControl);
 
       if (Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {
         base.push({
@@ -143,6 +146,7 @@ export function createPlayerScreenMethods28() {
       }
 
       if (Environment.isBrowser() && !this.moreActionsVisible) {
+        base.push(qualityControl);
         base.push({
           action: "fullscreen",
           className: "player-fullscreen-btn",

@@ -105,3 +105,12 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   z-index: 60;
   background-color: #000000;
 }
+
+/* Gear and full screen stay together at the right end (B72). */
+.desktop-web .player-control-btn.player-quality-btn {
+  margin-left: auto;
+}
+
+.desktop-web .player-control-btn.player-quality-btn + .player-fullscreen-btn {
+  margin-left: 0;
+}

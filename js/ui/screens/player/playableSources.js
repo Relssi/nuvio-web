@@ -1,3 +1,4 @@
+import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 // The website's gear menu only offers sources this device can really open
 // (B71). A direct file link is opened in a hidden video first: an iPhone, for
 // example, cannot open some files that a computer can. Torrent sources go
@@ -43,7 +44,9 @@ function probe(url) {
     video.muted = true;
     video.preload = "metadata";
     video.playsInline = true;
-    video.onloadedmetadata = () => finish("ok");
+    // A clip of a few minutes is not a film (B72).
+    video.onloadedmetadata = () =>
+      finish(isFakeVideo({ duration: video.duration, itemType: "series", url }) ? "broken" : "ok");
     video.onerror = () => finish("broken");
     video.src = url;
     video.load();

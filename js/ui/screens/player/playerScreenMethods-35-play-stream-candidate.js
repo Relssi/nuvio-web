@@ -1,3 +1,5 @@
+import { PlayerController } from "../../../core/player/playerController.js";
+import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { Environment } from "../../../platform/environment.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
@@ -434,6 +436,19 @@ export function createPlayerScreenMethods35() {
       this.sourceFallbackTriedKeys = new Set();
       this.sourceFallbackExhausted = false;
     },
+    rejectFakeVideo(duration) {
+      const url = this.activePlaybackUrl;
+      if (!Environment.isBrowser() || !isFakeVideo({ duration, itemType: this.params?.itemType, url })) {
+        return false;
+      }
+      const candidate = this.getCurrentStreamCandidate?.();
+      this.markPlaybackSourceFailed(url, candidate);
+      this.hasPresentedPlaybackFrame = false;
+      if (candidate) this.autoSelectedSourceKey = sourceFallbackKey(candidate);
+      PlayerController.video?.pause?.();
+      this.showStartupError("fake-video", { streamCandidate: candidate, playbackUrl: url, reason: "fake-video" });
+      return true;
+    },
     scheduleSourceStartupTimeout() {
       clearTimeout(this.sourceStartupTimeoutTimer);
       this.sourceStartupTimeoutTimer = null;
@@ -582,7 +597,13 @@ export function createPlayerScreenMethods35() {
             this.autoSelectedSourceKey = sourceFallbackKey(playable);
             triedKeys.add(`url:${url}`);
             this.loadingTorrentStatus = "";
-            await this.playStreamCandidate(playable, { preservePlaybackState: true, mountToken });
+            // The failed video is stopped: the next one must not start paused
+            // (B72). The resume position, if any, is kept.
+            if (Environment.isBrowser()) this.paused = false;
+            await this.playStreamCandidate(
+              playable,
+              Environment.isBrowser() ? { preservePendingRestore: true, mountToken } : { preservePlaybackState: true, mountToken }
+            );
             return;
           }
           // The last source that failed may have been saved for reuse.
