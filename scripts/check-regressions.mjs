@@ -914,6 +914,7 @@ async function main() {
     "js/ui/screens/player/playableSources.test.mjs",
     "js/ui/screens/player/portugueseSearch.test.mjs",
     "js/ui/screens/player/playerAudioMenu.test.mjs",
+    "js/core/streams/audioDefault.test.mjs",
     "js/core/streams/linkCheck.test.mjs",
     "js/ui/screens/player/dubOffsetMemory.test.mjs",
     "js/ui/onboarding/onboardingTour.test.mjs",

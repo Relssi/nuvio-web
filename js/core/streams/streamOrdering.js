@@ -1,3 +1,5 @@
+import { Environment } from "../../platform/environment.js";
+import { isAnimeContext } from "./audioDefault.js";
 import { sizeBytesFromStreamText, sizeBytesFromText } from "../debrid/streamTextSizeParser.js";
 import { getDubProbe } from "../debrid/torboxDubProbeStore.js";
 import { PlayerSettingsStore } from "../../data/local/playerSettingsStore.js";
@@ -393,6 +395,8 @@ export function dubRank(stream = {}) {
 }
 
 export function prefersPortugueseAudio(settings = null) {
+  // Website: dubbing is the default for everything but anime (B83).
+  if (!settings && Environment.isBrowser()) return !isAnimeContext();
   try {
     const value = String((settings || PlayerSettingsStore.get())?.preferredAudioLanguage || "")
       .trim()

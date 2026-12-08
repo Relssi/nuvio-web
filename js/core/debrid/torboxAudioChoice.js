@@ -134,6 +134,10 @@ export function pickTorboxAudioIndex(
 // The language the title was made in, told by the screen that opens it (B77).
 let originalLanguage = "";
 
+export function getOriginalAudioLanguage() {
+  return originalLanguage;
+}
+
 export function setOriginalAudioLanguage(value) {
   originalLanguage = String(value || "");
 }

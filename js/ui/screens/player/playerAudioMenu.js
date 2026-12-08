@@ -1,3 +1,7 @@
+import {
+  getOriginalAudioLanguage,
+  pickTorboxAudioIndex
+} from "../../../core/debrid/torboxAudioChoice.js";
 // The gear menu on the website: picture and sound are chosen separately (B80).
 // Left: the resolution (the picture). Right: every sound that can be used —
 // the playing file's own tracks, and the voice of other dubbed sources played
@@ -32,10 +36,35 @@ export function workingSources(sources = [], failed = null) {
   return failed ? sources.filter((source) => !failed.has(brokenStreamKey(source))) : sources;
 }
 
+// The title's original sound first, then Portuguese, then the others (B83).
+// Each keeps its real position, which is what switching the track needs.
+function orderTracks(tracks, original) {
+  const says = (track, language) =>
+    pickTorboxAudioIndex(
+      [
+        {
+          language: track.track?.language || track.languageText || "",
+          title: track.label || ""
+        }
+      ],
+      [language]
+    ) >= 0;
+  const rank = (track) =>
+    says(track, String(original || "en").slice(0, 2)) ? 0 : says(track, "pt") ? 1 : 2;
+  return tracks
+    .map((track, index) => ({ track, index }))
+    .sort((left, right) => rank(left.track) - rank(right.track) || left.index - right.index);
+}
+
 // Pure, for the tests: the rows of the sound column.
-export function buildAudioRows({ tracks = [], sources = [], borrowedKey = "" } = {}) {
+export function buildAudioRows({
+  tracks = [],
+  sources = [],
+  borrowedKey = "",
+  original = "en"
+} = {}) {
   const own = tracks.length
-    ? tracks.map((track, index) => ({
+    ? orderTracks(tracks, original).map(({ track, index }) => ({
         kind: "track",
         index,
         title: track.label || `Faixa ${index + 1}`,
@@ -74,6 +103,7 @@ export function audioRows(screen) {
   return buildAudioRows({
     tracks: screen.getAudioEntries?.() || [],
     sources,
+    original: getOriginalAudioLanguage() || "en",
     borrowedKey: screen.dubAudio || screen.dubAudioLoading ? screen.borrowedAudioKey || "" : ""
   });
 }

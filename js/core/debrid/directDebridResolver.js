@@ -1,3 +1,4 @@
+import { audioSettings } from "../streams/audioDefault.js";
 import { DebridSettingsStore } from "../../data/local/debridSettingsStore.js";
 import { DebridApi } from "../../data/remote/api/debridApi.js";
 import { DEBRID_CAPABILITIES, DEBRID_PROVIDER_IDS, DebridProviders } from "./debridProviders.js";
@@ -73,7 +74,12 @@ export async function requestTorboxWebStream(
   // so when the preferred language is another track, ask for that one (B26).
   // Fully automatic (B35): the best guess plays; the player's audio menu can
   // still switch tracks.
-  const targets = audioTargets || preferredAudioTargets(PlayerSettingsStore.get(), browserLocale());
+  const targets =
+    audioTargets ||
+    preferredAudioTargets(
+      audioSettings(PlayerSettingsStore.get(), Environment.isBrowser()),
+      browserLocale()
+    );
   const decision = decideTorboxAudio(audios, targets, { preferSecondaryForDual: useDualFallback });
   const audioIndex = decision.index;
   let selectedAudioIndex = 0;
@@ -578,7 +584,10 @@ function withResolvedUrl(stream = {}, result) {
 function rememberRealAudio(stream, result) {
   const audios = result?.torboxStreamMeta?.audios;
   if (!Array.isArray(audios) || !audios.length) return;
-  const targets = preferredAudioTargets(PlayerSettingsStore.get(), browserLocale());
+  const targets = preferredAudioTargets(
+    audioSettings(PlayerSettingsStore.get(), Environment.isBrowser()),
+    browserLocale()
+  );
   if (!targets.some((target) => target.startsWith("pt"))) return;
   const has = pickTorboxAudioIndex(audios, targets) >= 0;
   const allNamed = audios.every((audio) => {
@@ -810,7 +819,10 @@ export const DirectDebridResolver = {
     const response = await DebridApi.torboxCreateStream(apiKey, { id: torrentId, fileId: file.id });
     const audios = response?.data?.data?.metadata?.audios;
     if (!response?.ok || !Array.isArray(audios) || !audios.length) return { status: "failed" };
-    const targets = preferredAudioTargets(PlayerSettingsStore.get(), browserLocale());
+    const targets = preferredAudioTargets(
+      audioSettings(PlayerSettingsStore.get(), Environment.isBrowser()),
+      browserLocale()
+    );
     const index = pickTorboxAudioIndex(audios, targets);
     setDubProbe(stream, index >= 0, { tracks: audios.length });
     return { status: "checked", hasPreferred: index >= 0 };
@@ -843,7 +855,10 @@ export const DirectDebridResolver = {
     });
     const audios = first?.data?.data?.metadata?.audios;
     if (!first?.ok) return failure("error");
-    const targets = preferredAudioTargets(PlayerSettingsStore.get(), browserLocale());
+    const targets = preferredAudioTargets(
+      audioSettings(PlayerSettingsStore.get(), Environment.isBrowser()),
+      browserLocale()
+    );
     const decision = decideTorboxAudio(Array.isArray(audios) ? audios : [], targets, {
       preferSecondaryForDual: true
     });

@@ -1,3 +1,4 @@
+import { isAnimeContext } from "./audioDefault.js";
 // The source screen is organised by what the person wants to watch (4K,
 // 1080p, dubbed or not) instead of by add-on (B61).
 import { dubRank, streamResolutionScore } from "./streamOrdering.js";
@@ -67,8 +68,11 @@ export function isForeignOnly(stream = {}) {
 }
 
 export function orderStreamsForAutoPlay(streams = []) {
+  // Anime: the versions without dubbing first (B83).
+  const order = isAnimeContext()
+    ? [...AUTO_PLAY_ORDER].sort((a, b) => Number(a.endsWith("_dub")) - Number(b.endsWith("_dub")))
+    : AUTO_PLAY_ORDER;
   const position = (stream) =>
-    AUTO_PLAY_ORDER.indexOf(streamCategoryId(stream)) +
-    (isForeignOnly(stream) ? AUTO_PLAY_ORDER.length : 0);
+    order.indexOf(streamCategoryId(stream)) + (isForeignOnly(stream) ? AUTO_PLAY_ORDER.length : 0);
   return [...streams].sort((left, right) => position(left) - position(right));
 }

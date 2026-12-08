@@ -1,3 +1,4 @@
+import { isAnimeTitle } from "../../../core/streams/audioDefault.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
@@ -167,6 +168,7 @@ export function createMetaDetailsScreenMethods21() {
           returnToSearchOnBack: Boolean(this.params?.returnToSearchOnBack),
           returnToDetail: true,
           fromDetailRoute: true,
+          isAnime: isAnimeTitle(this.meta, this.params),
           itemTitle: this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Untitled",
           year: releaseYear,
           backdrop: streamBackdrop,
@@ -217,6 +219,7 @@ export function createMetaDetailsScreenMethods21() {
           returnToSearchOnBack: Boolean(this.params?.returnToSearchOnBack),
           returnToDetail: true,
           fromDetailRoute: true,
+          isAnime: isAnimeTitle(this.meta, this.params),
           itemTitle: this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Untitled",
           itemSubtitle: "",
           genres: Array.isArray(this.meta?.genres) ? this.meta.genres.join(" • ") : "",

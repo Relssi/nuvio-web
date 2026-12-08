@@ -1,3 +1,4 @@
+import { isAnimeTitle, setAnimeContext } from "../../../core/streams/audioDefault.js";
 import { setOriginalAudioLanguage } from "../../../core/debrid/torboxAudioChoice.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
@@ -60,7 +61,10 @@ export function createStreamScreenMethods03() {
       const returningFromPlayer = Boolean(navigationContext?.isBackNavigation && navigationContext?.previousRoute === "player");
       this.autoResumeAttempted = returningFromPlayer;
       // Fallback audio is the title's own language, not the file's first track (B77).
-      setOriginalAudioLanguage(this.params?.contentLanguage || this.params?.originalLanguage);
+      // Anime starts in Japanese; everything else dubbed (B83).
+      const anime = Boolean(this.params?.isAnime) || isAnimeTitle({}, this.params);
+      setAnimeContext(anime);
+      setOriginalAudioLanguage(anime ? "ja" : this.params?.contentLanguage || this.params?.originalLanguage);
       const playerSettings = playSettings(PlayerSettingsStore.get());
       const reusableStream = playerSettings.streamReuseLastLinkEnabled
         ? StreamPreferencesStore.getValid(

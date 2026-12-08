@@ -607,6 +607,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerAudioMenu.test.mjs`. Não testado com o TorBox.
 - **Limite:** só se sabe que falha depois de tentar uma vez.
 
+## B83 — Original no topo da lista; dublado como padrão, menos em anime [auto]
+
+- **Pedido:** faixa original no topo e dublagem em seguida; dublado sempre como padrão, exceto animes.
+- **Como (`audioDefault.js`):** na coluna de áudio, a faixa no idioma original vem primeiro, depois português, depois as outras, depois as dublagens de outras fontes. No site, todo título começa dublado (não depende da configuração sincronizada); anime começa em japonês, preferindo versões sem dublagem. Anime = id kitsu/mal/anilist, gênero "Anime", ou animação feita no Japão.
+- **Verificar:** `audioDefault.test.mjs` e `playerAudioMenu.test.mjs`. Não testado com o TorBox.
+- **Limite:** sem nenhuma fonte dublada o filme abre no original (não liga dublagem emprestada sozinho). TVs como antes.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

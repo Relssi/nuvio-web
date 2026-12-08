@@ -46,3 +46,22 @@ test("a voice that failed to load leaves the list", async () => {
   assert.deepEqual(workingSources([dub], new Set(["abc:*"])), []);
   assert.deepEqual(workingSources([dub], null), [dub]);
 });
+
+test("the original sound comes first, then Portuguese", () => {
+  const rows = buildAudioRows({
+    tracks: [
+      { label: "Português" },
+      { label: "Japonês", languageText: "jpn" },
+      { label: "English" }
+    ],
+    original: "en"
+  });
+  assert.deepEqual(
+    rows.map((row) => [row.title, row.index]),
+    [
+      ["English", 2],
+      ["Português", 0],
+      ["Japonês", 1]
+    ]
+  );
+});

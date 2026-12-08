@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Dublado como padrão (menos anime)
+
+- **O que mudou:** os filmes e séries começam dublados quando há dublagem; anime começa em japonês. Na engrenagem, o áudio original aparece primeiro.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox.
+
 ## 09/12/2026 — Dublagem que não carrega sai da lista
 
 - **O que mudou:** se uma dublagem falhar, o app tenta a próxima e tira a ruim da lista.
