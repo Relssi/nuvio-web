@@ -142,6 +142,7 @@ export function createPlayerScreenMethods01() {
       this.sourceFallbackInFlight = false;
       this.sourceFallbackExhausted = false;
       this.portugueseSearch = {};
+      this.dubFailed = new Set();
       if (!this.streamCandidates.length && initialStreamLocator) {
         this.streamCandidates = this.normalizeStreamCandidates([
           {

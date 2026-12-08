@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Dublagem que não carrega sai da lista
+
+- **O que mudou:** se uma dublagem falhar, o app tenta a próxima e tira a ruim da lista.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox.
+
 ## 09/12/2026 — Dublagem sincroniza mais rápido
 
 - **O que mudou:** a dublagem carrega mais cedo e o atraso é conferido mais vezes até acertar; o ganho é de alguns segundos.

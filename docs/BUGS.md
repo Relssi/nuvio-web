@@ -600,6 +600,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Estimativa:** alguns segundos mais rápido; não medido com filme real.
 - **Risco:** com internet lenta, 10 s de folga podem engasgar mais.
 
+## B82 — Algumas dublagens da lista davam erro ao carregar [auto]
+
+- **Sintoma:** algumas opções de áudio falhavam ao carregar e continuavam na lista.
+- **Correção:** a que falha sai da lista enquanto o player está aberto e o app tenta a próxima sozinho.
+- **Verificar:** `playerAudioMenu.test.mjs`. Não testado com o TorBox.
+- **Limite:** só se sabe que falha depois de tentar uma vez.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

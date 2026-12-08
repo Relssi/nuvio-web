@@ -40,3 +40,9 @@ test("names from addons are escaped", () => {
   const markup = audioColumnMarkup([{ title: "<img>", detail: '"x"' }]);
   assert.ok(!markup.includes("<img>"));
 });
+
+test("a voice that failed to load leaves the list", async () => {
+  const { workingSources } = await import("./playerAudioMenu.js");
+  assert.deepEqual(workingSources([dub], new Set(["abc:*"])), []);
+  assert.deepEqual(workingSources([dub], null), [dub]);
+});

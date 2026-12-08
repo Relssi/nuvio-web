@@ -12,6 +12,7 @@ import {
   prefersPortugueseAudio
 } from "../../../core/streams/streamOrdering.js";
 import { DubAudioSync, getDubAudioContext } from "./dubAudioSync.js";
+import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 
 const MAX_DUB_TRIES = 4;
 
@@ -326,6 +327,9 @@ export async function toggleDubAudio(screen, video, { source: chosen = null } = 
     if (!stillLoading()) return;
     const outcome = await tryDubSource(screen, video, source, { stillLoading, progress });
     if (outcome === "done" || outcome === "cancelled") return;
+    // Never offered again while the player is open (B82). Kept apart from the
+    // "other cut" list, which a change of picture clears.
+    (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
     if (outcome === "mismatch") {
       // Another film or cut (B43): never offer it again, try the next one.
       rejected.add(streamKey(source));

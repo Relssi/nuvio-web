@@ -28,6 +28,10 @@ function releaseHint(stream = {}) {
   return [stream.addonName, ...parts].filter(Boolean).join(" · ");
 }
 
+export function workingSources(sources = [], failed = null) {
+  return failed ? sources.filter((source) => !failed.has(brokenStreamKey(source))) : sources;
+}
+
 // Pure, for the tests: the rows of the sound column.
 export function buildAudioRows({ tracks = [], sources = [], borrowedKey = "" } = {}) {
   const own = tracks.length
@@ -60,10 +64,13 @@ export function buildAudioRows({ tracks = [], sources = [], borrowedKey = "" } =
 
 export function audioRows(screen) {
   const current = screen.getCurrentStreamCandidate?.() || null;
-  const sources = findDubSources(current, screen.streamCandidates || [], {
-    title: screen.params?.playerTitle || "",
-    rejected: screen.dubRejected || null
-  }).slice(0, MAX_BORROWED);
+  const sources = workingSources(
+    findDubSources(current, screen.streamCandidates || [], {
+      title: screen.params?.playerTitle || "",
+      rejected: screen.dubRejected || null
+    }),
+    screen.dubFailed
+  ).slice(0, MAX_BORROWED);
   return buildAudioRows({
     tracks: screen.getAudioEntries?.() || [],
     sources,
@@ -93,11 +100,21 @@ async function waitForPicture() {
   return video()?.readyState >= 3 ? video() : null;
 }
 
+// The chosen voice first; when it cannot be loaded, the next ones (B82).
 async function borrow(screen, source) {
   const video = await waitForPicture();
   if (!video) return;
-  screen.borrowedAudioKey = brokenStreamKey(source);
-  await toggleDubAudio(screen, video, { source });
+  const others = audioRows(screen)
+    .filter((row) => row.kind === "dub" && row.key !== brokenStreamKey(source))
+    .map((row) => row.source);
+  for (const candidate of [source, ...others]) {
+    const key = brokenStreamKey(candidate);
+    screen.borrowedAudioKey = key;
+    await toggleDubAudio(screen, video, { source: candidate });
+    // Stop when it works, or when the person cancelled (it did not fail).
+    if (screen.dubAudio || !screen.dubFailed?.has(key)) return;
+  }
+  screen.borrowedAudioKey = "";
 }
 
 export async function chooseAudioRow(screen, row) {
