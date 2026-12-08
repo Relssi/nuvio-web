@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 08/12/2026 — Desligar addon agora funciona
+
+- **O que mudou:** a escolha de ligar ou desligar um addon passa a ser salva na conta; antes ele voltava ligado.
+- **Precisa fazer:** desligar de novo, no perfil principal, os addons que não quer.
+
 ## 08/12/2026 — Dublagem lembra o ajuste e se perde menos
 
 - **O que mudou:** o atraso que deu certo fica guardado para aquele filme e aquela dublagem; e o ajuste automático só faz uma mudança grande depois de confirmar duas vezes.

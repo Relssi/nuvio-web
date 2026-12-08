@@ -887,6 +887,13 @@ async function main() {
     }
   );
 
+  await check("B63", "addons: turning one on or off is sent to the account", async () => {
+    const screen = await source("js/ui/screens/plugin/pluginScreen.js");
+    if (!screen.includes('notifyAddonsChanged("toggle")'))
+      return "the on/off button no longer syncs, so the addon comes back";
+    return true;
+  });
+
   // ---- Unit tests --------------------------------------------------------
   const tests = await run(process.execPath, [
     "--test",

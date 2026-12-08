@@ -230,6 +230,9 @@ export const PluginScreen = {
       addonRepository.setAddonEnabledStates([{ url: addon.url, enabled: nextEnabled }], {
         replace: false
       });
+      // Sends the change to the account; without it the next sync turned the
+      // add-on back on (B63).
+      addonRepository.notifyAddonsChanged("toggle");
       catalogRepository.clearCache();
       this.installSuccess = `${addon.name} ${nextEnabled ? "enabled" : "disabled"}.`;
     } finally {

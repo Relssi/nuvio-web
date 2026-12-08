@@ -458,6 +458,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Efeito colateral:** a primeira sincronia de um atraso grande, e a reação a um corte diferente, levam uns 5 s a mais.
 - **Verificar:** `dubOffsetMemory.test.mjs`. Não testado com filme real.
 
+## B63 — Desligar um addon não adiantava: ele voltava [auto + manual]
+
+- **Sintoma:** ativar ou desativar addons não mudava nada; eles continuavam aparecendo.
+- **Causa:** o botão (`toggleInstalledAddon`) gravava só no navegador e não avisava a mudança (adicionar, remover e reordenar avisavam). Nada era enviado à conta, e a sincronização seguinte trazia o addon ligado de novo.
+- **Correção:** o botão chama `addonRepository.notifyAddonsChanged("toggle")`, que dispara o envio para a conta e atualiza a Home.
+- **Verificar:** checagem B63. Manual: no perfil principal, desligar um addon, esperar alguns segundos, recarregar o site e conferir que continua desligado.
+- **Limite:** só o perfil principal altera os addons (valem para todos os perfis).
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
