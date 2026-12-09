@@ -53,3 +53,11 @@ test("only a TorBox answer is stated as Portuguese", async () => {
   assert.equal(languageLabel(dub1080a), "Dublado? (pelo nome)");
   assert.equal(languageLabel({ name: "Show 1080p Dual" }), "Dual (a conferir)");
 });
+
+test("an explicit 1080p is not turned into 4K by the word 4K", () => {
+  assert.deepEqual(availableResolutions([{ name: "Movie 4K Remaster 1080p BluRay" }]), [
+    "res-1080"
+  ]);
+  assert.deepEqual(availableResolutions([{ name: "Movie UHD 2160p HDR" }]), ["res-2160"]);
+  assert.deepEqual(availableResolutions([{ name: "Movie 4K HDR" }]), ["res-2160"]);
+});

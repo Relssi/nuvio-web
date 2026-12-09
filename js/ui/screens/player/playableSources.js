@@ -18,14 +18,25 @@ export function needsProbe(stream = {}) {
   return !(stream.infoHash || stream.raw?.infoHash || stream.clientResolve);
 }
 
+// A torrent source is offered only when TorBox has it ready (B86).
+export function isReadyOnDebrid(stream = {}) {
+  const torrent = Boolean((stream.infoHash || stream.raw?.infoHash) && !stream.url);
+  if (!torrent) return true;
+  return String(stream.debridCacheStatus?.state || "").toUpperCase() === "CACHED";
+}
+
 export function isOffered(stream, playingUrl = "", known = verdicts) {
+  if (stream.url && stream.url === playingUrl) return true;
+  if (!isReadyOnDebrid(stream)) return false;
   if (!needsProbe(stream)) return true;
-  return stream.url === playingUrl || known.get(stream.url) === "ok";
+  return known.get(stream.url) === "ok";
 }
 
 export function offeredSources(streams = [], playing = null, isBrowser = Environment.isBrowser()) {
   if (!isBrowser) return streams;
-  return streams.filter((stream) => isOffered(stream, playing?.url || ""));
+  const offered = streams.filter((stream) => isOffered(stream, playing?.url || ""));
+  // Never an empty menu, even if TorBox could not confirm anything.
+  return offered.length ? offered : streams;
 }
 
 function probe(url) {

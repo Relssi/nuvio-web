@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 09/12/2026 — Só as qualidades que existem
+
+- **O que mudou:** a engrenagem só mostra resoluções com fonte pronta e confirmada; "4K" no título de um arquivo 1080p não conta mais como 4K.
+- **Precisa fazer:** atualizar a página.
+- **Obs.:** a qualidade pode ser de outra língua; a dublagem entra sincronizada.
+- **Não testado:** com o TorBox.
+
 ## 09/12/2026 — Qualidade e áudio independentes
 
 - **O que mudou:** trocar a qualidade mantém o áudio que você estava usando (português, original ou dublagem de outra fonte), e trocar o áudio mantém a qualidade.

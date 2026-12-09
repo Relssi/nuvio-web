@@ -421,6 +421,12 @@ export function streamResolutionScore(stream = {}) {
   ]
     .map((value) => String(value || "").toLowerCase())
     .join(" ");
+  // A number with "p" is the file's real size; "4K" or "UHD" alone is only a
+  // word that titles also use ("4K remaster of a 1080p file", B86).
+  const explicit = [...fields.matchAll(/\b(2160|1440|1080|720|576|480)p\b/g)].map((m) =>
+    Number(m[1])
+  );
+  if (explicit.length) return Math.max(...explicit);
   if (/\b(2160p?|4k|uhd)\b/.test(fields)) return 2160;
   if (/\b(1440p?|2k|qhd)\b/.test(fields)) return 1440;
   if (/\b(1080p?|fhd|full\s?hd)\b/.test(fields)) return 1080;

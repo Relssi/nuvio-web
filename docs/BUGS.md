@@ -629,6 +629,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerAudioMenu.test.mjs`. Não testado com o TorBox.
 - **Limite:** a voz emprestada leva uns segundos para sincronizar depois da troca.
 
+## B86 — 4K aparecia em todo filme; só o que existe pode ser oferecido [auto]
+
+- **Pedido:** não mostrar 4K (nem outra resolução) que não esteja disponível; a qualidade pode ser de outra língua, porque a dublagem entra sincronizada.
+- **Causas prováveis (lidas no código):** a resolução vinha de qualquer "4K"/"UHD" no texto, mesmo quando o arquivo dizia "1080p"; e torrents que o TorBox não confirmou entravam na lista.
+- **Correção:** número com "p" (2160p, 1080p…) vale mais que a palavra "4K"; a engrenagem só oferece torrent que o TorBox tem pronto e link direto que abriu (se nada passar, mostra tudo para o menu não ficar vazio). As qualidades listadas são só as que sobram.
+- **Qualidade x idioma:** qualquer fonte conta como qualidade, em qualquer língua; sem português na resolução escolhida, a imagem dela toca com a voz emprestada (B85).
+- **Verificar:** `playerQualityMenu.test.mjs`, `playableSources.test.mjs`. Não testado com o TorBox.
+- **Limite:** o tamanho vem do nome; o app não mede o arquivo.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
