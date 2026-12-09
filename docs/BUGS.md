@@ -621,6 +621,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Efeito colateral:** cada Play pode adicionar várias fontes à lista da conta TorBox (até 8 por resolução).
 - **Verificar:** `portugueseSearch.test.mjs`. Não testado com o TorBox.
 
+## B85 — Trocar a qualidade não pode mudar o áudio [auto]
+
+- **Sintoma:** com o áudio certo em PT-BR, trocar a qualidade obrigava a escolher o áudio de novo.
+- **Causa:** a qualidade escolhia uma fonte nova e o áudio voltava ao que ela trazia.
+- **Correção (`playerAudioMenu.js`):** o app guarda o que você escolheu ou está ouvindo (português, original ou voz emprestada). Ao trocar a qualidade, usa a fonte da nova resolução que tem esse áudio; se não tiver português, toca a imagem dela e empresta a voz de uma fonte dublada. Trocar o áudio não mexe na qualidade.
+- **Verificar:** `playerAudioMenu.test.mjs`. Não testado com o TorBox.
+- **Limite:** a voz emprestada leva uns segundos para sincronizar depois da troca.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

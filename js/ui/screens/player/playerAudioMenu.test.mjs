@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const { audioColumnMarkup, buildAudioRows } = await import("./playerAudioMenu.js");
+const { audioColumnMarkup, buildAudioRows, planPicture } = await import("./playerAudioMenu.js");
 
 const dub = {
   infoHash: "abc",
@@ -64,4 +64,37 @@ test("the original sound comes first, then Portuguese", () => {
       ["Japonês", 1]
     ]
   );
+});
+
+const dubbed1080 = { name: "Show 1080p Dublado PT-BR", url: "d" };
+const original1080 = { name: "Show 1080p WEB-DL", url: "o" };
+const original4k = { name: "Show 2160p WEB-DL", url: "k" };
+
+test("changing quality keeps Portuguese when the new resolution has it", () => {
+  const plan = planPicture({ intent: { kind: "pt" }, choices: [dubbed1080, original1080] });
+  assert.equal(plan.target, dubbed1080);
+  assert.equal(plan.voice, null);
+});
+
+test("changing quality keeps Portuguese by borrowing a voice when it has none", () => {
+  const plan = planPicture({
+    intent: { kind: "pt" },
+    choices: [original4k],
+    findVoice: () => dubbed1080
+  });
+  assert.equal(plan.target, original4k);
+  assert.equal(plan.voice, dubbed1080);
+});
+
+test("changing quality keeps the original sound, and a borrowed voice", () => {
+  assert.equal(
+    planPicture({ intent: { kind: "original" }, choices: [dubbed1080, original1080] }).target,
+    original1080
+  );
+  const plan = planPicture({
+    intent: { kind: "borrowed" },
+    choices: [dubbed1080, original1080],
+    borrowed: dubbed1080
+  });
+  assert.deepEqual([plan.target, plan.voice], [original1080, dubbed1080]);
 });

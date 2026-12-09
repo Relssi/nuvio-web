@@ -9,7 +9,11 @@ import {
 import { Environment } from "../../../platform/environment.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
-import { languageLabel, languageChoices } from "../../../core/streams/playerQualityMenu.js";
+import {
+  isDubbedChoice,
+  languageChoices,
+  languageLabel
+} from "../../../core/streams/playerQualityMenu.js";
 import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
 import { getDubAudioContext } from "./dubAudioSync.js";
 
@@ -38,8 +42,8 @@ export function workingSources(sources = [], failed = null) {
 
 // The title's original sound first, then Portuguese, then the others (B83).
 // Each keeps its real position, which is what switching the track needs.
-function orderTracks(tracks, original) {
-  const says = (track, language) =>
+function trackSays(track, language) {
+  return (
     pickTorboxAudioIndex(
       [
         {
@@ -48,7 +52,12 @@ function orderTracks(tracks, original) {
         }
       ],
       [language]
-    ) >= 0;
+    ) >= 0
+  );
+}
+
+function orderTracks(tracks, original) {
+  const says = trackSays;
   const rank = (track) =>
     says(track, String(original || "en").slice(0, 2)) ? 0 : says(track, "pt") ? 1 : 2;
   return tracks
@@ -69,6 +78,7 @@ export function buildAudioRows({
         index,
         title: track.label || `Faixa ${index + 1}`,
         detail: "deste vídeo",
+        portuguese: trackSays(track, "pt"),
         selected: !borrowedKey && Boolean(track.selected)
       }))
     : [
@@ -131,6 +141,30 @@ async function waitForPicture() {
 }
 
 // The chosen voice first; when it cannot be loaded, the next ones (B82).
+// What the person is listening to, kept when the picture changes (B85):
+// "pt" (Portuguese in the file), "original", or "borrowed" (a voice from another
+// source). Set by their choices; otherwise read from what is playing.
+export function currentAudioIntent(screen) {
+  if (screen.audioIntent) return screen.audioIntent;
+  if (screen.dubAudio?.active) return { kind: "borrowed", key: screen.borrowedAudioKey || "" };
+  const selected = (screen.getAudioEntries?.() || []).find((entry) => entry.selected);
+  if (selected) return { kind: trackSays(selected, "pt") ? "pt" : "original" };
+  const playing = screen.getCurrentStreamCandidate?.() || null;
+  return { kind: playing && isDubbedChoice(playing) ? "pt" : "original" };
+}
+
+// Pure, for the tests: which source to play for a resolution so that the sound
+// stays as chosen, and which voice to borrow when the file cannot give it.
+export function planPicture({ intent, choices = [], findVoice = () => null, borrowed = null }) {
+  const dubbed = choices.find(isDubbedChoice) || null;
+  const original = choices.find((choice) => !isDubbedChoice(choice)) || null;
+  if (intent?.kind === "original") return { target: original || dubbed, voice: null };
+  if (intent?.kind === "borrowed") return { target: original || dubbed, voice: borrowed };
+  if (dubbed) return { target: dubbed, voice: null };
+  // Portuguese wanted, none in this resolution: its picture with a borrowed voice.
+  return { target: original, voice: original ? findVoice(original) : null };
+}
+
 async function borrow(screen, source) {
   const video = await waitForPicture();
   if (!video) return;
@@ -154,27 +188,44 @@ export async function chooseAudioRow(screen, row) {
     // Inside the click, so the browser lets the audio engine start.
     void getDubAudioContext()?.resume?.();
     if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen);
+    screen.audioIntent = { kind: "borrowed", key: row.key };
     await borrow(screen, row.source);
     return;
   }
   screen.borrowedAudioKey = "";
   screen.borrowedAudioSource = null;
+  screen.audioIntent = { kind: row.portuguese ? "pt" : "original" };
   if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen, { notify: true });
   if (row.index >= 0) screen.applyAudioTrack?.(row.index, { rememberSelection: true });
 }
 
-// A new resolution changes the picture only: a borrowed voice is put back.
+// A new resolution changes the picture only: the sound stays as chosen (B85).
 export async function choosePicture(screen, resolution) {
   const playing = screen.getCurrentStreamCandidate?.() || null;
-  const target = languageChoices(screen.getOrderedStreamCandidates(), resolution, playing)[0];
+  const intent = currentAudioIntent(screen);
+  const candidates = screen.streamCandidates || [];
+  const borrowed =
+    intent.kind === "borrowed" && intent.key
+      ? candidates.find((source) => brokenStreamKey(source) === intent.key) || null
+      : null;
+  const { target, voice } = planPicture({
+    intent,
+    choices: languageChoices(screen.getOrderedStreamCandidates(), resolution, playing),
+    borrowed,
+    findVoice: (picture) =>
+      workingSources(
+        findDubSources(picture, candidates, {
+          title: screen.params?.playerTitle || "",
+          rejected: screen.dubRejected || null
+        }),
+        screen.dubFailed
+      )[0] || null
+  });
   if (!target || target === playing || (playing?.url && target.url === playing.url)) return;
   void getDubAudioContext()?.resume?.();
-  const borrowedKey = screen.dubAudio ? screen.borrowedAudioKey : "";
-  const borrowed = borrowedKey
-    ? (screen.streamCandidates || []).find((s) => brokenStreamKey(s) === borrowedKey)
-    : null;
+  screen.audioIntent = intent;
   screen.closeSourcesPanel?.();
   screen.rearmSourceFallback?.(target);
   await screen.playStreamCandidate(target, { preservePlaybackState: true });
-  if (borrowed) await borrow(screen, borrowed);
+  if (voice) await borrow(screen, voice);
 }
