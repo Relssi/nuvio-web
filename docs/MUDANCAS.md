@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 10/12/2026 — Dublagem de outra fonte só toca quando está sincronizada
+
+- **O que mudou:** quando o filme não tem português e o app pega a voz de outra fonte, o áudio original continua até a dublagem estar alinhada (uns 20 a 30 s), e só então troca. Se não alinhar, a dublagem é descartada, o áudio original fica e o app tenta outra fonte. A imagem não pula mais ao sincronizar.
+- **Como:** o app só ouve a dublagem por dentro até achar o atraso. Filmes que vinham como arquivo direto do TorBox passam para a versão convertida do TorBox, que deixa o app comparar os dois sons.
+- **Precisa fazer:** atualizar a página.
+- **iPhone:** a dublagem de outra fonte não liga (lá não dá para sincronizar); fica o áudio original.
+- **Não testado:** com o TorBox e no iPhone (só com som de teste no navegador).
+
 ## 09/12/2026 — Só as qualidades que existem
 
 - **O que mudou:** a engrenagem só mostra resoluções com fonte pronta e confirmada; "4K" no título de um arquivo 1080p não conta mais como 4K.

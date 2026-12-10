@@ -15,7 +15,8 @@ import {
   languageLabel
 } from "../../../core/streams/playerQualityMenu.js";
 import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
-import { getDubAudioContext } from "./dubAudioSync.js";
+import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
+import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
 const MAX_BORROWED = 4;
 const WAIT_MS = 45000;
@@ -165,16 +166,51 @@ export function planPicture({ intent, choices = [], findVoice = () => null, borr
   return { target: original, voice: original ? findVoice(original) : null };
 }
 
+// The dub syncs by listening to the picture's sound, which the page may only
+// read when it comes through TorBox's converted stream (B87). A direct TorBox
+// file is switched to that stream first, at the same moment.
+async function listenablePicture(screen, video) {
+  if (canAnalyse(video)) return video;
+  const candidate = screen.getCurrentStreamCandidate?.() || null;
+  const meta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;
+  if (!candidate || !meta || typeof screen.playStreamByUrl !== "function") return video;
+  const result = await DirectDebridResolver.switchTorboxAudioTrack(
+    meta,
+    Number(meta.selectedAudioIndex) || 0
+  ).catch(() => null);
+  if (result?.status !== "success" || !result.url) return video;
+  candidate.url = result.url;
+  candidate.mimeType = result.mimeType;
+  await screen.playStreamByUrl(result.url, {
+    preservePlaybackState: true,
+    sourceCandidate: candidate
+  });
+  const deadline = Date.now() + WAIT_MS;
+  while (Date.now() < deadline && !canAnalyse(PlayerController.video)) {
+    await new Promise((resolve) => setTimeout(resolve, STEP_MS));
+  }
+  return (await waitForPicture()) || video;
+}
+
 async function borrow(screen, source) {
-  const video = await waitForPicture();
-  if (!video) return;
+  const picture = await waitForPicture();
+  if (!picture) return;
+  const video = await listenablePicture(screen, picture);
   const others = audioRows(screen)
     .filter((row) => row.kind === "dub" && row.key !== brokenStreamKey(source))
     .map((row) => row.source);
   for (const candidate of [source, ...others]) {
     const key = brokenStreamKey(candidate);
     screen.borrowedAudioKey = key;
-    await toggleDubAudio(screen, video, { source: candidate });
+    await toggleDubAudio(screen, video, {
+      source: candidate,
+      // It never synced: the next voice that still may (B87).
+      onGiveUp: () => {
+        const next = audioRows(screen).find((row) => row.kind === "dub");
+        if (next) void borrow(screen, next.source);
+        else screen.borrowedAudioKey = "";
+      }
+    });
     // Stop when it works, or when the person cancelled (it did not fail).
     if (screen.dubAudio || !screen.dubFailed?.has(key)) return;
   }

@@ -638,6 +638,22 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerQualityMenu.test.mjs`, `playableSources.test.mjs`. Não testado com o TorBox.
 - **Limite:** o tamanho vem do nome; o app não mede o arquivo.
 
+## B87 — Dublagem emprestada tocava fora de sincronia e com som ruim [auto + manual]
+
+- **Sintoma:** em _As Ovelhas Detetives_ o áudio ficou "todo zoado" e não sincronizava nunca.
+- **Causas (lidas no código e reproduzidas no navegador com som de teste):**
+  - a dublagem começava a tocar com atraso zero e ficava assim enquanto procurava o atraso certo, às vezes para sempre;
+  - quando o TorBox entrega o filme como arquivo direto (não convertido), o navegador não deixa a página ouvir o som do filme, então a sincronia automática nem começava e a dublagem tocava fora de sincronia;
+  - no iPhone a sincronia automática nunca funcionou, e a dublagem tocava igual;
+  - uma dublagem de outra versão do filme nunca era descartada.
+- **Correção:**
+  - `dubAudioSync.js`: o som original continua até a dublagem estar alinhada; só então troca (com uma transição curta). Se perde a sincronia, volta ao original enquanto procura de novo. Depois de ~75 s ouvindo sem achar, desiste;
+  - `playerDubAudio.js`: onde não dá para sincronizar sozinho (iPhone, som do filme inacessível), não liga a dublagem e avisa; ao desistir, descarta essa fonte e tenta a próxima;
+  - `playerAudioMenu.js`: filme em arquivo direto do TorBox passa para a versão convertida do TorBox (mesmo arquivo, mesmo ponto) antes de pegar a dublagem, para a sincronia poder ouvir os dois sons;
+  - ao achar o atraso, quem se move é a dublagem (muda); a imagem não pula mais.
+- **Verificar:** `dubAudioSync.test.mjs`, checagem B87. No navegador (Edge mudo), com som de teste: dublagem igual com 3 s de atraso → original até ~25 s, atraso achado 3,05 s, depois só a dublagem e a imagem sem pulos; dublagem sem relação → nunca tocou, desistiu aos 80 s. Não testado com o TorBox nem no iPhone.
+- **Limite:** a dublagem demora uns 20 a 30 s para entrar (antes entrava na hora, mas errada). No iPhone não há dublagem emprestada.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

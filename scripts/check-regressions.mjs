@@ -619,6 +619,18 @@ async function main() {
     return true;
   });
 
+  await check("B87", "a borrowed dub is only heard once it is in sync", async () => {
+    const sync = await source("js/ui/screens/player/dubAudioSync.js");
+    if (!sync.includes("dubOut.gain.value = 0"))
+      return "the dub is heard before it is in sync again";
+    if (!sync.includes('error.code = "cannot-sync"'))
+      return "a dub that cannot be synced is played anyway";
+    const menu = await source("js/ui/screens/player/playerAudioMenu.js");
+    if (!menu.includes("listenablePicture("))
+      return "direct TorBox pictures are no longer switched to the stream that can be synced";
+    return true;
+  });
+
   await check("B37", "beta: dubbed audio from another source plays in sync", async () => {
     const controls = await source(
       "js/ui/screens/player/playerScreenMethods-28-unbind-video-events.js"

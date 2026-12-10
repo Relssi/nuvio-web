@@ -38,8 +38,14 @@ const MAX_NUDGE = 0.03;
 const RATE_CHANGE_GAP_MS = 1000;
 const SETTLE_AFTER_JUMP_MS = 2000;
 const WIDE_SEARCH_S = 20;
-const GIVE_UP_HINT_MS = 60000;
 const DRIFT_SMOOTHING = 0.3;
+// The dub is only heard once it is in sync (B87); until then the original
+// sound plays. Sync lost for this many checks in a row: back to the original
+// sound while it searches again. Listened this long without a match: give up.
+const LOST_AFTER_MISSES = 6;
+const GIVE_UP_AFTER_MS = 75000;
+const HEAR_WHEN_DRIFT_BELOW_S = 0.15;
+const FADE_S = 0.12;
 
 // What to do about the (averaged) drift, seen from the dub (positive = the
 // dub is ahead of the picture): "jump", change the picture "rate", or "none".
@@ -234,7 +240,7 @@ function sourceFor(context, media) {
 
 // The picture's sound can only be listened to when the browser is allowed to
 // read it: hls.js (blob:) or this site. Otherwise the engine would silence it.
-function canAnalyse(media) {
+export function canAnalyse(media) {
   const src = String(media?.currentSrc || media?.src || "");
   if (!src) return false;
   if (src.startsWith("blob:")) return true;
@@ -243,6 +249,13 @@ function canAnalyse(media) {
   } catch (_) {
     return false;
   }
+}
+
+// Can the dub be synced automatically here (B87)? Needs the audio engine,
+// a picture whose sound the page may read, and not iPhone/iPad.
+export function canAutoSyncDub(media) {
+  const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
+  return Boolean(AudioContextClass) && !isAppleMobile() && canAnalyse(media);
 }
 
 function rms(analyser, buffer) {
@@ -280,12 +293,16 @@ export class DubAudioSync {
     this.autoOffset = true;
     this.autoStatus = "listening";
     this.onStatus = null;
+    this.heard = false;
+    this.listenedMs = 0;
   }
 
   async start(url, { onStatus = null, onProgress = null, remembered = null } = {}) {
     this.stop();
     this.pendingEstimate = null;
     this.autoOffset = true;
+    this.heard = false;
+    this.listenedMs = 0;
     this.onStatus = onStatus;
     const main = this.main;
     if (!main) throw new Error("no video");
@@ -370,6 +387,12 @@ export class DubAudioSync {
 
     this.mainWasMuted = main.muted;
     await this.setupGraph();
+    if (!this.graph && !remembered?.manual) {
+      // Without listening to both sounds the dub would play out of sync (B87).
+      const error = new Error("cannot sync here");
+      error.code = "cannot-sync";
+      throw error;
+    }
     dub.muted = false;
     dub.volume = Math.max(0, Math.min(1, Number(main.volume ?? 1)));
     this.active = true;
@@ -429,18 +452,22 @@ export class DubAudioSync {
       const dubAnalyser = context.createAnalyser();
       mainAnalyser.fftSize = 2048;
       dubAnalyser.fftSize = 2048;
-      const silent = context.createGain();
-      silent.gain.value = 0;
+      // Original sound heard while the dub is not in sync, the dub after (B87).
+      const mainOut = context.createGain();
+      const dubOut = context.createGain();
+      mainOut.gain.value = 1;
+      dubOut.gain.value = 0;
       try {
         mainSource.disconnect();
       } catch (_) {
         // Not connected yet.
       }
       mainSource.connect(mainAnalyser);
-      mainAnalyser.connect(silent);
-      silent.connect(context.destination);
+      mainAnalyser.connect(mainOut);
+      mainOut.connect(context.destination);
       dubSource.connect(dubAnalyser);
-      dubAnalyser.connect(context.destination);
+      dubAnalyser.connect(dubOut);
+      dubOut.connect(context.destination);
       main.muted = false;
       this.graph = {
         context,
@@ -448,7 +475,8 @@ export class DubAudioSync {
         dubSource,
         mainAnalyser,
         dubAnalyser,
-        silent,
+        mainOut,
+        dubOut,
         buffer: new Float32Array(mainAnalyser.fftSize)
       };
     } catch (_) {
@@ -459,10 +487,32 @@ export class DubAudioSync {
 
   setStatus(status) {
     this.autoStatus = status;
+    if (status === "manual" || status === "manual-only") this.setHeard(true);
+    else if (status === "listening" || status === "unsure") this.setHeard(false);
+    // "synced": heard once the dub really plays at the matching moment (tick).
     try {
       this.onStatus?.(status, this.offset);
     } catch (_) {
       // The panel may be gone.
+    }
+  }
+
+  // Which sound the speakers get: the dub (true) or the original (false).
+  setHeard(heard) {
+    this.heard = Boolean(heard);
+    const graph = this.graph;
+    if (!graph?.mainOut || !graph?.dubOut) return;
+    const now = graph.context.currentTime || 0;
+    for (const [node, value] of [
+      [graph.mainOut, this.heard ? 0 : 1],
+      [graph.dubOut, this.heard ? 1 : 0]
+    ]) {
+      try {
+        node.gain.cancelScheduledValues?.(now);
+        node.gain.setTargetAtTime(value, now, FADE_S / 3);
+      } catch (_) {
+        node.gain.value = value;
+      }
     }
   }
 
@@ -482,6 +532,7 @@ export class DubAudioSync {
     )
       return;
     if (dub.readyState < 3 || main.readyState < 3) return;
+    if (this.autoOffset && this.autoStatus !== "synced") this.listenedMs += SAMPLE_MS;
     this.mainSamples.push({
       t: Number(main.currentTime),
       v: rms(graph.mainAnalyser, graph.buffer)
@@ -520,12 +571,14 @@ export class DubAudioSync {
     });
     if (!result.confident) {
       this.missedChecks = (this.missedChecks || 0) + 1;
-      // A minute without any match: most likely two different versions.
-      if (
-        !synced &&
-        Date.now() - this.listeningSince > GIVE_UP_HINT_MS &&
-        this.autoStatus !== "unsure"
-      ) {
+      // In sync before, no match for a while now (another cut?): original
+      // sound again while it searches (B87).
+      if (synced && this.missedChecks >= LOST_AFTER_MISSES) {
+        this.setStatus("listening");
+        return;
+      }
+      // Long enough without any match: most likely two different versions.
+      if (!synced && this.listenedMs > GIVE_UP_AFTER_MS && this.autoStatus !== "unsure") {
         this.setStatus("unsure");
       }
       return;
@@ -557,7 +610,9 @@ export class DubAudioSync {
       const mainTime = Number(this.main.currentTime || 0);
       const pictureTime = (Number(this.dub.currentTime || 0) - offset) / ratio;
       const gap = Math.abs(pictureTime - mainTime);
-      if (wasSynced && gap >= 1) this.jumpDubTo(mainTime * ratio + offset);
+      // Not heard yet: move the silent dub, so the picture never jumps (B87).
+      if (!this.heard && gap >= 0.06) this.jumpDubTo(mainTime * ratio + offset);
+      else if (wasSynced && gap >= 1) this.jumpDubTo(mainTime * ratio + offset);
       else if (gap >= 0.06) this.seekPicture(pictureTime);
     }
     this.setStatus(this.autoOffset ? "synced" : "manual");
@@ -621,10 +676,15 @@ export class DubAudioSync {
     const context = this.graph?.context;
     if (context && context.state !== "running" && context.state !== "closed") {
       void Promise.resolve(context.resume?.()).catch(() => {});
-      if (this.autoStatus !== "tap") this.setStatus("tap");
+      if (this.autoStatus !== "tap") {
+        this.statusBeforeTap = this.autoStatus;
+        this.setStatus("tap");
+      }
       return;
     }
-    if (this.autoStatus === "tap") this.setStatus(this.autoOffset ? "listening" : "manual");
+    if (this.autoStatus === "tap") {
+      this.setStatus(this.statusBeforeTap || (this.autoOffset ? "listening" : "manual"));
+    }
     const target = Number(main.currentTime || 0) * this.ratio + this.offset;
     const now = Date.now();
     if (main.paused || main.seeking || main.readyState < 3 || target < 0) {
@@ -644,6 +704,13 @@ export class DubAudioSync {
       this.smoothDrift == null
         ? drift
         : this.smoothDrift * (1 - DRIFT_SMOOTHING) + drift * DRIFT_SMOOTHING;
+    if (
+      !this.heard &&
+      this.autoStatus === "synced" &&
+      Math.abs(this.smoothDrift) < HEAR_WHEN_DRIFT_BELOW_S
+    ) {
+      this.setHeard(true);
+    }
     const plan = planDubCorrection({
       drift: this.smoothDrift,
       currentFactor: this.pictureFactor ?? 1,
@@ -696,8 +763,9 @@ export class DubAudioSync {
     );
     this.listeners = [];
     if (this.graph) {
-      const { context, mainSource, dubSource, mainAnalyser, dubAnalyser, silent } = this.graph;
-      for (const node of [mainSource, dubSource, mainAnalyser, dubAnalyser, silent]) {
+      const { context, mainSource, dubSource, mainAnalyser, dubAnalyser, mainOut, dubOut } =
+        this.graph;
+      for (const node of [mainSource, dubSource, mainAnalyser, dubAnalyser, mainOut, dubOut]) {
         try {
           node.disconnect();
         } catch (_) {
@@ -741,5 +809,7 @@ export class DubAudioSync {
     this.mainSamples = [];
     this.dubSamples = [];
     this.pictureFactor = 1;
+    this.heard = false;
+    this.listenedMs = 0;
   }
 }

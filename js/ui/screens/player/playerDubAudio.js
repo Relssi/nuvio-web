@@ -11,7 +11,7 @@ import {
   preferDubbedStreams,
   prefersPortugueseAudio
 } from "../../../core/streams/streamOrdering.js";
-import { DubAudioSync, getDubAudioContext } from "./dubAudioSync.js";
+import { DubAudioSync, canAutoSyncDub, getDubAudioContext } from "./dubAudioSync.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 
 const MAX_DUB_TRIES = 4;
@@ -216,7 +216,7 @@ function showPanel(screen, sourceLabel) {
   // Automatic offset status (B39), updated by DubAudioSync.
   const STATUS_TEXT = {
     loading: "carregando…",
-    listening: "sincronizando…",
+    listening: "sincronizando… (áudio original até acertar)",
     synced: "auto ✓",
     manual: "manual",
     "manual-only": "ajuste manual",
@@ -295,9 +295,21 @@ export function stopDubAudio(screen, { notify = false } = {}) {
   }
 }
 
-export async function toggleDubAudio(screen, video, { source: chosen = null } = {}) {
+export async function toggleDubAudio(
+  screen,
+  video,
+  { source: chosen = null, onGiveUp = null } = {}
+) {
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
     stopDubAudio(screen, { notify: true });
+    return;
+  }
+  // Out of sync is worse than no dub (B87): only where it can sync by itself.
+  if (video && !canAutoSyncDub(video)) {
+    screen?.showAspectToast?.(
+      "A dublagem de outra fonte não sincroniza neste aparelho. Mantive o áudio original",
+      3200
+    );
     return;
   }
   const current = screen?.getCurrentStreamCandidate?.() || null;
@@ -325,7 +337,11 @@ export async function toggleDubAudio(screen, video, { source: chosen = null } = 
   let mismatches = 0;
   for (const source of sources) {
     if (!stillLoading()) return;
-    const outcome = await tryDubSource(screen, video, source, { stillLoading, progress });
+    const outcome = await tryDubSource(screen, video, source, {
+      stillLoading,
+      progress,
+      onGiveUp
+    });
     if (outcome === "done" || outcome === "cancelled") return;
     // Never offered again while the player is open (B82). Kept apart from the
     // "other cut" list, which a change of picture clears.
@@ -355,7 +371,7 @@ export async function toggleDubAudio(screen, video, { source: chosen = null } = 
 }
 
 // One dubbed source: "done", "cancelled", "mismatch" (another film or cut) or "failed".
-async function tryDubSource(screen, video, source, { stillLoading, progress }) {
+async function tryDubSource(screen, video, source, { stillLoading, progress, onGiveUp = null }) {
   // Asking TorBox has no progress of its own: creep from 5% to 30%.
   let askPercent = 5;
   progress(askPercent, null);
@@ -379,6 +395,11 @@ async function tryDubSource(screen, video, source, { stillLoading, progress }) {
       remembered: recallDubOffset(pairKey),
       onStatus: (state, value) => {
         document.getElementById(PANEL_ID)?.__update?.(state, value);
+        if (state === "unsure") {
+          // Never matched (B87): drop it, keep the original sound, try the next one.
+          setTimeout(() => giveUpDub(screen, sync, source, onGiveUp), 0);
+          return;
+        }
         if (state === "synced" || state === "manual") {
           const manual = state === "manual";
           rememberDubOffset(pairKey, { offset: sync.offset, ratio: sync.ratio, manual });
@@ -397,7 +418,7 @@ async function tryDubSource(screen, video, source, { stillLoading, progress }) {
     document.getElementById(PANEL_ID)?.__update?.(sync.autoStatus, sync.offset);
     screen.showAspectToast?.(
       info.auto
-        ? "Dublagem ligada (β). Ajustando o atraso sozinho…"
+        ? "Sincronizando a dublagem… o áudio original continua até acertar"
         : "Dublagem ligada (β). Ajuste o atraso se precisar",
       3200
     );
@@ -408,5 +429,17 @@ async function tryDubSource(screen, video, source, { stillLoading, progress }) {
     if (screen.dubAudio === sync) screen.dubAudio = null;
     if (!stillLoading()) return "cancelled";
     return error?.code === "duration-mismatch" ? "mismatch" : "failed";
+  }
+}
+
+function giveUpDub(screen, sync, source, onGiveUp) {
+  if (screen?.dubAudio !== sync) return;
+  stopDubAudio(screen);
+  (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
+  screen.showAspectToast?.("Essa dublagem não sincronizou. Mantive o áudio original", 2800);
+  try {
+    onGiveUp?.();
+  } catch (_) {
+    // Nothing else to try.
   }
 }

@@ -88,3 +88,37 @@ test("waiting for the dub succeeds when the metadata arrives", async () => {
   video.dispatchEvent(new Event("loadedmetadata"));
   await waiting;
 });
+
+test("B87: the dub is heard only once in sync; lost or never found keeps the original", async () => {
+  const { DubAudioSync } = await import("./dubAudioSync.js");
+  const gain = () => ({
+    gain: {
+      value: -1,
+      cancelScheduledValues() {},
+      setTargetAtTime(value) {
+        this.value = value;
+      }
+    }
+  });
+  const sync = new DubAudioSync({});
+  sync.graph = { context: { currentTime: 0 }, mainOut: gain(), dubOut: gain() };
+  const heard = () => [sync.graph.mainOut.gain.value, sync.graph.dubOut.gain.value];
+  sync.setStatus("listening");
+  assert.deepEqual(heard(), [1, 0]); // searching: original sound
+  sync.setStatus("synced");
+  assert.equal(sync.heard, false); // matched, but heard only once really aligned (tick)
+  sync.setHeard(true);
+  assert.deepEqual(heard(), [0, 1]);
+  sync.setStatus("listening"); // sync lost
+  assert.deepEqual(heard(), [1, 0]);
+  sync.setStatus("manual"); // the person nudged it: their choice
+  assert.deepEqual(heard(), [0, 1]);
+  sync.setStatus("unsure"); // gave up
+  assert.deepEqual(heard(), [1, 0]);
+});
+
+test("B87: dubs are not synced on iPhone or when the picture's sound cannot be read", async () => {
+  const { canAutoSyncDub } = await import("./dubAudioSync.js");
+  // No audio engine in node: never.
+  assert.equal(canAutoSyncDub({ currentSrc: "blob:x" }), false);
+});
