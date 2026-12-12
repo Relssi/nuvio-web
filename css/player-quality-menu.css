@@ -129,6 +129,13 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   cursor: default;
 }
 
+.player-audio-section {
+  margin: 6px 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+}
+
 .player-audio-row {
   display: flex;
   flex-direction: column;

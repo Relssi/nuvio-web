@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 12/12/2026 — Todos os áudios na engrenagem, português primeiro
+
+- **O que mudou:** a coluna de áudio mostra tudo, em quatro grupos: faixas em português do vídeo; **arquivos dublados** (troca o arquivo e o som já vem certo, sem sincronizar); só a voz dublada sobre a imagem atual (precisa sincronizar); e as outras faixas do vídeo (inglês, original etc.).
+- **Precisa fazer:** atualizar a página.
+- **Dica:** se a sincronia der problema, use um item do grupo "troca o arquivo".
+- **Obs.:** trocar o arquivo pode mudar a qualidade.
+- **Não testado:** com o TorBox.
+
 ## 10/12/2026 — Dublagem de outra fonte só toca quando está sincronizada
 
 - **O que mudou:** quando o filme não tem português e o app pega a voz de outra fonte, o áudio original continua até a dublagem estar alinhada (uns 20 a 30 s), e só então troca. Se não alinhar, a dublagem é descartada, o áudio original fica e o app tenta outra fonte. A imagem não pula mais ao sincronizar.

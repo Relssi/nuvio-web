@@ -18,7 +18,6 @@ import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.j
 import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
-const MAX_BORROWED = 4;
 const WAIT_MS = 45000;
 const STEP_MS = 500;
 
@@ -41,8 +40,8 @@ export function workingSources(sources = [], failed = null) {
   return failed ? sources.filter((source) => !failed.has(brokenStreamKey(source))) : sources;
 }
 
-// The title's original sound first, then Portuguese, then the others (B83).
-// Each keeps its real position, which is what switching the track needs.
+// Portuguese first, always (B88), then the title's original sound, then the
+// others. Each keeps its real position, which is what switching the track needs.
 function trackSays(track, language) {
   return (
     pickTorboxAudioIndex(
@@ -58,18 +57,25 @@ function trackSays(track, language) {
 }
 
 function orderTracks(tracks, original) {
-  const says = trackSays;
   const rank = (track) =>
-    says(track, String(original || "en").slice(0, 2)) ? 0 : says(track, "pt") ? 1 : 2;
+    trackSays(track, "pt") ? 0 : trackSays(track, String(original || "en").slice(0, 2)) ? 1 : 2;
   return tracks
     .map((track, index) => ({ track, index }))
     .sort((left, right) => rank(left.track) - rank(right.track) || left.index - right.index);
 }
 
-// Pure, for the tests: the rows of the sound column.
+const SECTION_FILE = "Português · troca o arquivo (sempre sincronizado)";
+const SECTION_VOICE = "Português · só o áudio, mantém a imagem (sincroniza)";
+const SECTION_OWN = "Faixas deste vídeo";
+
+// Pure, for the tests: the rows of the sound column. Every sound there is:
+// the file's Portuguese tracks, each dubbed file (played whole, so it is in
+// sync), each dubbed voice over this picture, then the file's other tracks.
 export function buildAudioRows({
   tracks = [],
+  files = [],
   sources = [],
+  failed = null,
   borrowedKey = "",
   original = "en"
 } = {}) {
@@ -80,7 +86,8 @@ export function buildAudioRows({
         title: track.label || `Faixa ${index + 1}`,
         detail: "deste vídeo",
         portuguese: trackSays(track, "pt"),
-        selected: !borrowedKey && Boolean(track.selected)
+        selected: !borrowedKey && Boolean(track.selected),
+        section: SECTION_OWN
       }))
     : [
         {
@@ -88,32 +95,56 @@ export function buildAudioRows({
           index: -1,
           title: "Áudio do vídeo",
           detail: "a única faixa deste arquivo",
-          selected: !borrowedKey
+          selected: !borrowedKey,
+          section: SECTION_OWN
         }
       ];
-  const borrowed = sources.map((source) => ({
-    kind: "dub",
+  const whole = files.map((source) => ({
+    kind: "file",
     key: brokenStreamKey(source),
     title: languageLabel(source),
-    detail: `de outra fonte · ${releaseHint(source)}`,
-    selected: Boolean(borrowedKey) && brokenStreamKey(source) === borrowedKey,
+    detail: releaseHint(source),
+    selected: false,
+    section: SECTION_FILE,
     source
   }));
-  return [...own, ...borrowed];
+  const borrowed = sources.map((source) => {
+    const key = brokenStreamKey(source);
+    return {
+      kind: "dub",
+      key,
+      title: languageLabel(source),
+      detail: `${releaseHint(source)}${failed?.has(key) ? " · não sincronizou antes" : ""}`,
+      selected: Boolean(borrowedKey) && key === borrowedKey,
+      section: SECTION_VOICE,
+      source
+    };
+  });
+  return [
+    ...own.filter((row) => row.portuguese),
+    ...whole,
+    ...borrowed,
+    ...own.filter((row) => !row.portuguese)
+  ];
 }
 
 export function audioRows(screen) {
   const current = screen.getCurrentStreamCandidate?.() || null;
-  const sources = workingSources(
-    findDubSources(current, screen.streamCandidates || [], {
+  const playingKey = current ? brokenStreamKey(current) : "";
+  const files = (screen.getOrderedStreamCandidates?.() || []).filter(
+    (source) =>
+      isDubbedChoice(source) &&
+      brokenStreamKey(source) !== playingKey &&
+      !(current?.url && source.url === current.url)
+  );
+  return buildAudioRows({
+    tracks: screen.getAudioEntries?.() || [],
+    files,
+    sources: findDubSources(current, screen.streamCandidates || [], {
       title: screen.params?.playerTitle || "",
       rejected: screen.dubRejected || null
     }),
-    screen.dubFailed
-  ).slice(0, MAX_BORROWED);
-  return buildAudioRows({
-    tracks: screen.getAudioEntries?.() || [],
-    sources,
+    failed: screen.dubFailed || null,
     original: getOriginalAudioLanguage() || "en",
     borrowedKey: screen.dubAudio || screen.dubAudioLoading ? screen.borrowedAudioKey || "" : ""
   });
@@ -123,12 +154,18 @@ const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.
 
 export function audioColumnMarkup(rows = []) {
   return rows
-    .map(
-      (row, index) =>
+    .map((row, index) => {
+      const heading =
+        row.section && row.section !== rows[index - 1]?.section
+          ? `<div class="player-audio-section">${escape(row.section)}</div>`
+          : "";
+      return (
+        heading +
         `<button type="button" class="player-audio-row${row.selected ? " selected" : ""}" data-audio-row="${index}" data-native-click>` +
         `<span class="player-audio-title">${escape(row.title)}</span>` +
         `<span class="player-audio-detail">${escape(row.detail)}</span></button>`
-    )
+      );
+    })
     .join("");
 }
 
@@ -197,7 +234,10 @@ async function borrow(screen, source) {
   if (!picture) return;
   const video = await listenablePicture(screen, picture);
   const others = audioRows(screen)
-    .filter((row) => row.kind === "dub" && row.key !== brokenStreamKey(source))
+    .filter(
+      (row) =>
+        row.kind === "dub" && row.key !== brokenStreamKey(source) && !screen.dubFailed?.has(row.key)
+    )
     .map((row) => row.source);
   for (const candidate of [source, ...others]) {
     const key = brokenStreamKey(candidate);
@@ -206,7 +246,9 @@ async function borrow(screen, source) {
       source: candidate,
       // It never synced: the next voice that still may (B87).
       onGiveUp: () => {
-        const next = audioRows(screen).find((row) => row.kind === "dub");
+        const next = audioRows(screen).find(
+          (row) => row.kind === "dub" && !screen.dubFailed?.has(row.key)
+        );
         if (next) void borrow(screen, next.source);
         else screen.borrowedAudioKey = "";
       }
@@ -217,10 +259,31 @@ async function borrow(screen, source) {
   screen.borrowedAudioKey = "";
 }
 
+// The dubbed file itself, at the same moment: its sound needs no syncing (B88).
+async function playDubbedFile(screen, source) {
+  if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen);
+  screen.borrowedAudioKey = "";
+  screen.audioIntent = { kind: "pt" };
+  screen.rearmSourceFallback?.(source);
+  await screen.playStreamCandidate(source, { preservePlaybackState: true });
+  // A file that starts in another language (anime): switch to its Portuguese.
+  if (!(await waitForPicture())) return;
+  const entries = screen.getAudioEntries?.() || [];
+  if (entries.some((entry) => entry.selected && trackSays(entry, "pt"))) return;
+  const index = entries.findIndex((entry) => trackSays(entry, "pt"));
+  if (index >= 0) screen.applyAudioTrack?.(index, { rememberSelection: true });
+}
+
 export async function chooseAudioRow(screen, row) {
   if (!row) return;
   screen.closeSourcesPanel?.();
+  if (row.kind === "file") {
+    await playDubbedFile(screen, row.source);
+    return;
+  }
   if (row.kind === "dub") {
+    // Picked by hand: tried again even if it failed before.
+    screen.dubFailed?.delete(row.key);
     // Inside the click, so the browser lets the audio engine start.
     void getDubAudioContext()?.resume?.();
     if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen);

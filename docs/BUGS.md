@@ -654,6 +654,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `dubAudioSync.test.mjs`, checagem B87. No navegador (Edge mudo), com som de teste: dublagem igual com 3 s de atraso → original até ~25 s, atraso achado 3,05 s, depois só a dublagem e a imagem sem pulos; dublagem sem relação → nunca tocou, desistiu aos 80 s. Não testado com o TorBox nem no iPhone.
 - **Limite:** a dublagem demora uns 20 a 30 s para entrar (antes entrava na hora, mas errada). No iPhone não há dublagem emprestada.
 
+## B88 — Faixa dublada difícil de achar ou de sincronizar [auto + manual]
+
+- **Pedido:** deixar todas as faixas de áudio disponíveis, com português sempre primeiro.
+- **Causa:** a engrenagem só mostrava as faixas do vídeo atual e até 4 vozes emprestadas, todas dependentes de sincronia; uma voz que falhava sumia; o arquivo dublado em si não era uma opção de áudio.
+- **Correção (`playerAudioMenu.js`):** a coluna de áudio lista, nesta ordem: faixas em português do vídeo; **cada arquivo dublado** (troca o arquivo, no mesmo ponto, sem precisar sincronizar); cada voz dublada sobre a imagem atual (sincroniza, B87), sem limite e sem sumir quando falha; as outras faixas do vídeo.
+- **Verificar:** `playerAudioMenu.test.mjs`, checagem B88. Não testado com o TorBox.
+- **Limite:** trocar o arquivo pode mudar a qualidade. Só aparece o que o TorBox tem pronto. "Dublado? (pelo nome)" e "Dual" não são confirmados.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

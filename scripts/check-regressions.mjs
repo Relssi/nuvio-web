@@ -619,6 +619,14 @@ async function main() {
     return true;
   });
 
+  await check("B88", "every sound is offered, Portuguese first", async () => {
+    const menu = await source("js/ui/screens/player/playerAudioMenu.js");
+    if (!menu.includes('kind: "file"')) return "dubbed files are no longer offered in the gear";
+    if (menu.includes("MAX_BORROWED")) return "the dubbed voices are capped again";
+    if (!menu.includes('trackSays(track, "pt") ? 0')) return "Portuguese is no longer listed first";
+    return true;
+  });
+
   await check("B87", "a borrowed dub is only heard once it is in sync", async () => {
     const sync = await source("js/ui/screens/player/dubAudioSync.js");
     if (!sync.includes("dubOut.gain.value = 0"))
