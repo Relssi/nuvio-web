@@ -1,3 +1,7 @@
+import { playSettings } from "../../../core/streams/oneClickPlay.js";
+import { loadSeriesChoice, orderForSeries } from "../../../core/streams/seriesPreference.js";
+import { preloadNextEpisode } from "./nextEpisodePreload.js";
+import { Environment } from "../../../platform/environment.js";
 import { buildNextFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
 /* eslint-disable no-unused-vars */
@@ -23,6 +27,7 @@ export function createPlayerScreenMethods23() {
 
   return {
     maybeAutoplayNextEpisode() {
+      preloadNextEpisode(this);
       const isAvPlayPlayback = typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay();
       const isVideoPaused = !isAvPlayPlayback && Boolean(PlayerController.video?.paused);
       // Android: a dismissed card keeps auto-play off until the episode really ends.
@@ -190,6 +195,14 @@ export function createPlayerScreenMethods23() {
         return null;
       }
 
+      // Website: dubbed first and what was chosen on earlier episodes (B91),
+      // never just the add-on's first source.
+      const website = Environment.isBrowser();
+      const choice = website ? loadSeriesChoice(this.params?.itemId) : null;
+      if (website) {
+        settings = playSettings(settings);
+        streamItems = orderForSeries(streamItems, choice);
+      }
       const mode = String(settings.streamAutoPlayMode || "MANUAL").toUpperCase();
       const preferBingeGroup = Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode);
       const shouldAutoSelectInManualMode = mode === "MANUAL" && (Boolean(settings.autoplayNextEpisode) || preferBingeGroup);
@@ -213,7 +226,7 @@ export function createPlayerScreenMethods23() {
         ? buildNextFilename(filename, this.params?.season, this.params?.episode ?? 0, next.season, next.episode ?? 0) || filename
         : filename;
       return selectAutoPlayStream(streamItems, {
-        preferredFilename: expectedFilename,
+        preferredFilename: choice ? "" : expectedFilename,
         filenameOnlyFallback: !options.bingeGroupOnly,
         mode: shouldAutoSelectInManualMode && (!bingeGroupOnlyManualMode || preferredBingeGroup) ? "FIRST_STREAM" : mode,
         source: shouldAutoSelectInManualMode ? "ALL_SOURCES" : String(settings.streamAutoPlaySource || "ALL_SOURCES"),
@@ -221,8 +234,8 @@ export function createPlayerScreenMethods23() {
         installedAddonNames,
         selectedAddons: shouldAutoSelectInManualMode ? [] : settings.streamAutoPlaySelectedAddons,
         selectedPlugins: shouldAutoSelectInManualMode ? [] : settings.streamAutoPlaySelectedPlugins,
-        preferredBingeGroup,
-        preferBingeGroupInSelection: preferBingeGroup,
+        preferredBingeGroup: choice ? "" : preferredBingeGroup,
+        preferBingeGroupInSelection: preferBingeGroup && !choice,
         bingeGroupOnly: Boolean(options.bingeGroupOnly || bingeGroupOnlyManualMode)
       });
     },
@@ -234,8 +247,12 @@ export function createPlayerScreenMethods23() {
           .filter(Boolean)
       );
       let latestStreams = [];
-      let timeoutElapsed = Number(settings.streamAutoPlayTimeoutSeconds || 0) === 0;
-      const hasPreferredBingeGroup = Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode && this.getCurrentStreamBingeGroup());
+      // Website: wait for every add-on, or the dubbed one may arrive too late.
+      const waitForAll = Environment.isBrowser();
+      let timeoutElapsed = !waitForAll && Number(settings.streamAutoPlayTimeoutSeconds || 0) === 0;
+      const hasPreferredBingeGroup = Boolean(
+        !waitForAll && settings.streamAutoPlayPreferBingeGroupForNextEpisode && this.getCurrentStreamBingeGroup()
+      );
       let settled = false;
       let resolveSelection;
       let selectionTimer = null;
@@ -286,7 +303,7 @@ export function createPlayerScreenMethods23() {
       };
 
       const timeoutSeconds = Math.max(0, Math.trunc(Number(settings.streamAutoPlayTimeoutSeconds || 0)));
-      if (timeoutSeconds > 0 && timeoutSeconds !== 2147483647) {
+      if (!waitForAll && timeoutSeconds > 0 && timeoutSeconds !== 2147483647) {
         selectionTimer = setTimeout(() => {
           timeoutElapsed = true;
           if (latestStreams.length) {

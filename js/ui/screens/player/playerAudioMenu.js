@@ -12,7 +12,8 @@ import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import {
   isDubbedChoice,
   languageChoices,
-  languageLabel
+  languageLabel,
+  resolutionId
 } from "../../../core/streams/playerQualityMenu.js";
 import { Router } from "../../navigation/routerState.js";
 import {
@@ -24,6 +25,7 @@ import {
   sizeOf,
   startDubDownload
 } from "../../../core/debrid/torboxDubDownload.js";
+import { loadSeriesChoice, saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
 import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
@@ -402,6 +404,36 @@ async function playDubbedFile(screen, source) {
   if (index >= 0) screen.applyAudioTrack?.(index, { rememberSelection: true });
 }
 
+// Only series: the choice is repeated on the next episodes (B91).
+function rememberChoice(screen, patch) {
+  if (screen.params?.season == null) return;
+  saveSeriesChoice(screen.params.itemId, patch);
+}
+
+// When an episode starts, its sound is set as chosen before.
+export async function applySeriesChoice(screen) {
+  if (screen.seriesChoiceApplied === screen.playerMountToken || screen.params?.season == null)
+    return;
+  const audio = loadSeriesChoice(screen.params.itemId)?.audio;
+  if (!audio) return;
+  screen.seriesChoiceApplied = screen.playerMountToken;
+  screen.audioIntent = { kind: audio };
+  if (audio === "borrowed") {
+    const playing = screen.getCurrentStreamCandidate?.() || null;
+    if (playing && isDubbedChoice(playing)) return;
+    const voice = audioRows(screen).find((row) => row.kind === "dub");
+    if (!voice) return;
+    screen.audioIntent = { kind: "borrowed", key: voice.key };
+    await borrow(screen, voice.source);
+    return;
+  }
+  const language = audio === "pt" ? "pt" : String(getOriginalAudioLanguage() || "en").slice(0, 2);
+  const entries = screen.getAudioEntries?.() || [];
+  if (entries.some((entry) => entry.selected && trackSays(entry, language))) return;
+  const index = entries.findIndex((entry) => trackSays(entry, language));
+  if (index >= 0) screen.applyAudioTrack?.(index, { rememberSelection: true });
+}
+
 export async function chooseAudioRow(screen, row) {
   if (!row) return;
   // The menu stays open to show the progress.
@@ -411,10 +443,16 @@ export async function chooseAudioRow(screen, row) {
   }
   screen.closeSourcesPanel?.();
   if (row.kind === "file") {
+    rememberChoice(screen, {
+      audio: "pt",
+      resolution: resolutionId(row.source),
+      addon: row.source.addonName
+    });
     await playDubbedFile(screen, row.source);
     return;
   }
   if (row.kind === "dub") {
+    rememberChoice(screen, { audio: "borrowed" });
     // Picked by hand: tried again even if it failed before.
     screen.dubFailed?.delete(row.key);
     // Inside the click, so the browser lets the audio engine start.
@@ -427,6 +465,7 @@ export async function chooseAudioRow(screen, row) {
   screen.borrowedAudioKey = "";
   screen.borrowedAudioSource = null;
   screen.audioIntent = { kind: row.portuguese ? "pt" : "original" };
+  rememberChoice(screen, { audio: screen.audioIntent.kind });
   if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen, { notify: true });
   if (row.index >= 0) screen.applyAudioTrack?.(row.index, { rememberSelection: true });
 }
@@ -448,6 +487,7 @@ export async function choosePicture(screen, resolution) {
   if (!target || target === playing || (playing?.url && target.url === playing.url)) return;
   void getDubAudioContext()?.resume?.();
   screen.audioIntent = intent;
+  rememberChoice(screen, { audio: intent.kind, resolution, addon: target.addonName });
   screen.closeSourcesPanel?.();
   screen.rearmSourceFallback?.(target);
   await screen.playStreamCandidate(target, { preservePlaybackState: true });

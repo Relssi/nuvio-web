@@ -1,5 +1,5 @@
 import { startPortugueseSearch } from "./portugueseSearch.js";
-import { announceDubDownload, watchDubDownloads } from "./playerAudioMenu.js";
+import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
@@ -75,6 +75,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (Environment.isBrowser()) {
       watchDubDownloads(this);
       announceDubDownload(this);
+      void applySeriesChoice(this);
     }
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;

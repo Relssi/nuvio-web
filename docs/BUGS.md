@@ -677,6 +677,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção (`playerAudioMenu.js`):** cada arquivo aparece uma vez.
 - **Verificar:** `playerAudioMenu.test.mjs`, checagem B90.
 
+## B91 — Série: a configuração voltava a cada episódio [auto + manual]
+
+- **Pedido:** repetir qualidade e áudio nos próximos episódios e preparar o próximo episódio enquanto se assiste.
+- **Causas (lidas no código):** nada guardava a escolha feita na engrenagem; o próximo episódio seguia a configuração da conta e podia pegar a primeira fonte do addon, sem olhar se era dublada, e antes de todos os addons responderem.
+- **Correção:** `seriesPreference.js` guarda por série o tipo de áudio, a qualidade e o addon; o próximo episódio (e o Play na tela da série) segue essa ordem, com dublado como padrão; o áudio escolhido é aplicado ao começar. `nextEpisodePreload.js`: faltando 10 min, procura as fontes do próximo episódio e já abre o link no TorBox.
+- **Verificar:** `seriesPreference.test.mjs`, checagem B91. Não testado com o TorBox nem numa série de verdade.
+- **Limite:** a escolha fica neste aparelho. O vídeo do próximo episódio não é baixado adiantado, só as fontes e o link. Voz emprestada precisa sincronizar de novo a cada episódio.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

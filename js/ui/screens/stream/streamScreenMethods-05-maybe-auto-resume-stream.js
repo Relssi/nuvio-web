@@ -1,5 +1,7 @@
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
+import { loadSeriesChoice, orderForSeries } from "../../../core/streams/seriesPreference.js";
+import { Environment } from "../../../platform/environment.js";
 import { presentStreamCategories, sortStreamsByCategory, streamCategoryId } from "../../../core/streams/streamCategories.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
@@ -14,7 +16,6 @@ import {
   sortStreamsBySizeDescending
 } from "../../../core/streams/streamOrdering.js";
 import { getDubProbe, dubProbeKey } from "../../../core/debrid/torboxDubProbeStore.js";
-import { Environment } from "../../../platform/environment.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
@@ -154,7 +155,10 @@ export function createStreamScreenMethods05() {
           .map((addon) => String(addon?.displayName || addon?.name || "").trim())
           .filter(Boolean)
       );
-      const selected = selectAutoPlayStream(orderStreamsForAutoPlay(this.getFilteredStreams().filter((stream) => !stream.partyShared)), {
+      const playable = this.getFilteredStreams().filter((stream) => !stream.partyShared);
+      // A series keeps what was chosen on earlier episodes (B91).
+      const choice = Environment.isBrowser() ? loadSeriesChoice(this.params?.itemId) : null;
+      const selected = selectAutoPlayStream(choice ? orderForSeries(playable, choice) : orderStreamsForAutoPlay(playable), {
         mode: settings.streamAutoPlayMode,
         source: settings.streamAutoPlaySource,
         regexPattern: settings.streamAutoPlayRegex,

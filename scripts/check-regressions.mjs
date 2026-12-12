@@ -619,6 +619,19 @@ async function main() {
     return true;
   });
 
+  await check("B91", "series keep the choice and prepare the next episode", async () => {
+    const next = await source(
+      "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"
+    );
+    if (!next.includes("orderForSeries(streamItems, choice)"))
+      return "the next episode ignores the dubbed order and the earlier choice";
+    if (!next.includes("preloadNextEpisode(this)")) return "the next episode is not prepared";
+    const menu = await source("js/ui/screens/player/playerAudioMenu.js");
+    if (!menu.includes("saveSeriesChoice(") || !menu.includes("applySeriesChoice("))
+      return "the choice in the gear is no longer remembered";
+    return true;
+  });
+
   await check("B89", "a dubbed version TorBox lacks can be downloaded", async () => {
     const repository = await source("js/data/repository/streamRepository.js");
     if (!repository.includes("rememberUncachedDubs("))

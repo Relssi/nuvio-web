@@ -1,3 +1,4 @@
+import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -86,7 +87,8 @@ export function createPlayerScreenMethods24() {
         return false;
       }
 
-      const settings = PlayerSettingsStore.get();
+      // Website: the next episode starts by itself, like Play (B69, B91).
+      const settings = playSettings(PlayerSettingsStore.get());
       const mode = String(settings.streamAutoPlayMode || "MANUAL").toUpperCase();
       const shouldAutoSelectInManualMode =
         mode === "MANUAL" && (Boolean(settings.autoplayNextEpisode) || Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode));

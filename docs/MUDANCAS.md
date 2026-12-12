@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 12/12/2026 — Série lembra a configuração e prepara o próximo episódio
+
+- **O que mudou:** o áudio (português, original ou voz de outra fonte) e a qualidade escolhidos na engrenagem valem para os próximos episódios da mesma série. Faltando uns 10 minutos, o app já procura o próximo episódio e abre o link, para começar mais rápido.
+- **Precisa fazer:** atualizar a página. Escolha uma vez na engrenagem para o app guardar.
+- **Obs.:** fica guardado em cada aparelho. O vídeo em si não é baixado antes.
+- **Não testado:** numa série de verdade com o TorBox.
+
 ## 12/12/2026 — Botão "Baixar versão dublada"
 
 - **O que mudou:** quando existe um arquivo dublado que o TorBox não tem pronto, a engrenagem mostra **Baixar versão dublada** (tamanho e quantas pessoas compartilham). Dá para assistir enquanto baixa; quando fica pronto, aparece um aviso e ele entra na lista de arquivos dublados.
