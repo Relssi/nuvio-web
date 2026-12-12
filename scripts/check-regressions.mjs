@@ -648,6 +648,16 @@ async function main() {
     return true;
   });
 
+  await check("B95", "a choice on the gear is not remembered as already applied", async () => {
+    const extras = await source("js/ui/screens/player/torboxExtras.js");
+    if (!extras.includes("candidate.torboxStreamMeta = next"))
+      return "quality and subtitle are written into the resolver's kept copy again";
+    const audio = await source("js/ui/screens/player/playerScreenMethods-61-apply-audio-track.js");
+    if (!audio.includes("candidate.torboxStreamMeta = nextMeta"))
+      return "the audio track is written into the resolver's kept copy again";
+    return true;
+  });
+
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(
       "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"

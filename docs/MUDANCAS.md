@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 13/12/2026 — Qualidade mais leve, legenda do filme e pular abertura
+
+- **O que mudou:** na engrenagem há **Mesmo arquivo, mais leve** (720p ou 480p sem trocar de fonte nem perder o áudio) e **Legenda do próprio filme** (sincronizada; escolhendo uma, a legenda do app sai). Em séries aparece **Skip Intro** quando o TorBox reconhece a abertura, e a escolha de qualidade e legenda vale para os próximos episódios.
+- **Como foi feito:** o app pede ao TorBox uma nova conversão do mesmo arquivo. A legenda vem gravada na imagem.
+- **Precisa fazer:** atualizar a página.
+- **Limites:** só aparece em vídeos convertidos pelo TorBox. Legendas de imagem não funcionam. A abertura que o TorBox marca começando em 0 s é ignorada, por costumar estar errada, então o botão aparece em poucos episódios.
+- **Testado:** no Brave, com o TorBox real: legenda e 720p no Fall; botão, 720p e memória da série em Breaking Bad.
+- **Não testado:** 480p, legenda repetida no próximo episódio, iPhone e TV.
+
 ## 13/12/2026 — Filme dublado sem som no começo, e volume no Brave
 
 - **O que mudou:** filmes cujo áudio em português começa atrasado (caso do Fall) agora tocam desde o começo, e o **Nivelado** e o **Noite** funcionam neles. Se o volume não ligar, aparece uma linha **detalhe:** embaixo dos botões.

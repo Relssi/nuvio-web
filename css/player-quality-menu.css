@@ -199,3 +199,34 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   font-weight: 600;
   color: rgba(255, 255, 255, 0.75);
 }
+
+.player-extra-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.player-extra-btn {
+  min-height: 38px;
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.player-extra-row .player-extra-btn {
+  margin-bottom: 0;
+}
+
+.player-extra-btn.selected {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #101218;
+}

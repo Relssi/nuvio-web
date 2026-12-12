@@ -1,6 +1,7 @@
 import { startPortugueseSearch } from "./portugueseSearch.js";
 import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
 import { applySoundLevel } from "./playerSoundLevel.js";
+import { addTorboxIntro, applySeriesExtras } from "./torboxExtras.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
@@ -77,7 +78,10 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       watchDubDownloads(this);
       announceDubDownload(this);
       // Volume leveling after the sound is chosen: both may reload the stream.
-      void applySeriesChoice(this).finally(() => applySoundLevel(this));
+      void applySeriesChoice(this)
+        .then(() => applySeriesExtras(this))
+        .finally(() => applySoundLevel(this));
+      if (PlayerSettingsStore.get().skipIntroEnabled) addTorboxIntro(this);
     }
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;

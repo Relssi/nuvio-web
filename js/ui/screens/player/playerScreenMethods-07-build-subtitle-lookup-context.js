@@ -4,6 +4,7 @@ import * as internals from "./playerScreenContext.js";
 import { fetchMatroskaChapters, isMatroskaSource } from "../../../data/repository/matroskaChapters.js";
 import { fetchMp4Chapters, isMp4Source } from "../../../data/repository/mp4Chapters.js";
 import { chapterSkipIntervals, mergeSkipIntervals } from "../../../core/player/chapterSkipIntervals.js";
+import { withTorboxIntro } from "./torboxExtras.js";
 
 // Same number of attempts as the Android TV Matroska chapter loader, whose
 // transient (timeout) failures get two retries before it gives up.
@@ -418,7 +419,10 @@ export function createPlayerScreenMethods07() {
         if (this.skipIntervalsRequestToken !== requestToken) {
           return;
         }
-        this.skipIntervals = mergeSkipIntervals(this.skipIntroApiIntervals, this.skipIntroChapterIntervals, !isSeries);
+        this.skipIntervals = withTorboxIntro(
+          this,
+          mergeSkipIntervals(this.skipIntroApiIntervals, this.skipIntroChapterIntervals, !isSeries)
+        );
         this.updateActiveSkipInterval(this.getPlaybackCurrentSeconds());
       };
       const apiPromise = hasIdentity

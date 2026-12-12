@@ -43,6 +43,16 @@ function browserCanPlayType(type) {
 // Browser only (TV apps decode Dolby/DTS themselves): ask TorBox for its
 // converted HLS stream, which plays everywhere, iPhone included (B25).
 // Returns null when it is not available, so the caller uses the direct link.
+// What the converted stream offers besides sound (B95).
+function extrasOf(data = {}) {
+  const subtitles = data.metadata?.subtitles;
+  return {
+    subtitles: Array.isArray(subtitles) ? subtitles : [],
+    videoWidth: Number(data.metadata?.video?.width || 0),
+    intro: data.intro_information || null
+  };
+}
+
 export async function requestTorboxWebStream(
   apiKey,
   torrentId,
@@ -99,7 +109,8 @@ export async function requestTorboxWebStream(
         torrentId,
         fileId,
         audios,
-        selectedAudioIndex
+        selectedAudioIndex,
+        ...extrasOf(data)
       });
       return chosenUrl;
     }
@@ -108,7 +119,8 @@ export async function requestTorboxWebStream(
     torrentId,
     fileId,
     audios,
-    selectedAudioIndex
+    selectedAudioIndex,
+    ...extrasOf(data)
   });
   // TorBox says the original file already plays in browsers: keep it direct,
   // unless its sound is one this browser cannot play (B59).
@@ -648,7 +660,7 @@ export const DirectDebridResolver = {
       status: "success",
       url,
       mimeType: HLS_MIME_TYPE,
-      meta: { ...found, audios, selectedAudioIndex: 0 }
+      meta: { ...found, audios, selectedAudioIndex: 0, ...extrasOf(data) }
     };
   },
   canResolveStream(stream = {}, { season = null, episode = null } = {}) {
@@ -945,7 +957,10 @@ export const DirectDebridResolver = {
     const response = await DebridApi.torboxCreateStream(apiKey, {
       id: torrentId,
       fileId,
-      audioIndex: Math.max(0, Number(audioIndex) || 0)
+      audioIndex: Math.max(0, Number(audioIndex) || 0),
+      // The other choices of this file stay (B95).
+      resolutionIndex: torboxStreamMeta.resolutionIndex ?? null,
+      subtitleIndex: torboxStreamMeta.subtitleIndex ?? null
     });
     const hlsUrl =
       typeof response?.data?.data?.hls_url === "string" ? response.data.data.hls_url.trim() : "";

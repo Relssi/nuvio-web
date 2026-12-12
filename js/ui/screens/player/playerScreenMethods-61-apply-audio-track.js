@@ -49,13 +49,17 @@ export function createPlayerScreenMethods61() {
           return;
         }
         this.showAspectToast?.("Trocando faixa de áudio...", 2200);
-        void DirectDebridResolver.switchTorboxAudioTrack(torboxMeta, selectedEntry.torboxAudioIndex)
+        // Set now, so a quality or subtitle change meanwhile keeps this track.
+        // A copy, so the next opening of this file does not think it was done.
+        const nextMeta = { ...torboxMeta, selectedAudioIndex: selectedEntry.torboxAudioIndex };
+        candidate.torboxStreamMeta = nextMeta;
+        void DirectDebridResolver.switchTorboxAudioTrack(nextMeta, selectedEntry.torboxAudioIndex)
           .then((result) => {
             if (result?.status !== "success" || !result.url) {
+              candidate.torboxStreamMeta = torboxMeta;
               this.showAspectToast?.("Não foi possível trocar a faixa de áudio", 2400);
               return;
             }
-            torboxMeta.selectedAudioIndex = selectedEntry.torboxAudioIndex;
             candidate.url = result.url;
             candidate.mimeType = result.mimeType;
             this.closeAudioDialog?.();

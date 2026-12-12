@@ -707,6 +707,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `torboxStreamAccess.test.mjs`, checagem B94. Testado no Brave com o Fall real.
 - **Ainda aberto:** a voz emprestada ("só o áudio") continua no hls.js e pode falhar nesses arquivos.
 
+## B95 — Menu marcava uma escolha que não estava tocando [auto + manual]
+
+- **Sintoma:** depois de trocar a faixa de áudio (ou, nos testes, a qualidade) e reabrir o mesmo vídeo, o menu marcava a escolha, mas tocava o arquivo sem ela.
+- **Causa:** a escolha era gravada no registro que o resolvedor guarda em memória para a próxima abertura.
+- **Correção:** cada troca trabalha numa cópia (`torboxExtras.js`, `playerScreenMethods-61`).
+- **Verificar:** checagem B95; testado no Brave com um episódio real.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

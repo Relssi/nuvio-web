@@ -1,5 +1,6 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
+import { chooseQuality, chooseSubtitle, qualityMarkup, subtitleMarkup, torboxMetaOf } from "./torboxExtras.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
@@ -207,6 +208,7 @@ export function createPlayerScreenMethods63() {
       // Website: picture on the left, every usable sound on the right (B80).
       const soundMenu = isAudioMenuOn();
       const sounds = soundMenu ? audioRows(this) : [];
+      const torboxMeta = soundMenu ? torboxMetaOf(this.getCurrentStreamCandidate?.()) : null;
       const nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">Qualidade e idioma</div>
@@ -238,10 +240,11 @@ export function createPlayerScreenMethods63() {
               `;
               })
               .join("")}
+            ${qualityMarkup(torboxMeta)}
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
-            ${soundMenu ? soundLevelMarkup(this) + audioColumnMarkup(sounds) : ""}
+            ${soundMenu ? soundLevelMarkup(this) + audioColumnMarkup(sounds) + subtitleMarkup(torboxMeta) : ""}
             ${
               this.sourcesLoading && !filtered.length
                 ? `<div class="player-sources-empty">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`
@@ -327,6 +330,19 @@ export function createPlayerScreenMethods63() {
         button.onclick = (event) => {
           event.stopPropagation();
           void chooseAudioRow(this, sounds[Number(button.dataset.audioRow)]);
+        };
+      });
+
+      panel.querySelectorAll("[data-torbox-quality]").forEach((button) => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          void chooseQuality(this, button.dataset.torboxQuality);
+        };
+      });
+      panel.querySelectorAll("[data-torbox-subtitle]").forEach((button) => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          void chooseSubtitle(this, button.dataset.torboxSubtitle);
         };
       });
 
