@@ -638,6 +638,16 @@ async function main() {
     return true;
   });
 
+  await check("B94", "a dub that starts late still has sound, and can be leveled", async () => {
+    const play = await source("js/core/player/playerControllerMethods-18-play.js");
+    if (!play.includes("isTorboxConvertedStream(url)"))
+      return "TorBox's converted stream is back on hls.js";
+    const engine = await source("js/core/player/engines/nativeVideoEngine.js");
+    if (!engine.includes("setSoundAccess("))
+      return "the stream is loaded without permission to read its sound";
+    return true;
+  });
+
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(
       "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"

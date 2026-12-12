@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 13/12/2026 — Filme dublado sem som no começo, e volume no Brave
+
+- **O que mudou:** filmes cujo áudio em português começa atrasado (caso do Fall) agora tocam desde o começo, e o **Nivelado** e o **Noite** funcionam neles. Se o volume não ligar, aparece uma linha **detalhe:** embaixo dos botões.
+- **Como foi feito:** a versão convertida do TorBox passou a tocar no player próprio do navegador, com permissão para ajustar o som.
+- **Precisa fazer:** atualizar a página.
+- **Testado:** Fall com o TorBox real, no Brave. iPhone e TV não mudaram.
+
 ## 13/12/2026 — Aviso de que o volume foi nivelado
 
 - **O que mudou:** aparece **Volume "Noite" ligado ✓** (ou "Nivelado"), e embaixo dos botões fica **Ligado neste vídeo** ou o motivo de não ter ligado.

@@ -1,5 +1,6 @@
 import { observeProxyRedirects } from "./proxyRedirectObserver.js";
 import { attachClearKeyMediaKeys, releaseClearKeyGuard } from "./clearKeyEme.js";
+import { isAppleMobileAgent, isTorboxConvertedStream } from "./torboxStreamAccess.js";
 import { normalizeClearKeys } from "../streams/clearKeys.js";
 import { describeSourceHost, isDirectMediaProbeResponse, resolveTizenDirectRedirect } from "../../platform/tizen/tizenRedirectResolver.js";
 /* eslint-disable no-unused-vars */
@@ -158,6 +159,18 @@ export function createPlayerControllerMethods18() {
           // handed any key. DASH and HLS run on their MSE engine whatever the
           // setting or the caller asked for.
           preferredEngine = this.chooseClearKeyPlaybackEngine(sourceType) || preferredEngine;
+        }
+        // Website: TorBox's converted stream goes to the browser's own player (B94).
+        if (
+          !forceEngine &&
+          !this.currentClearKeys &&
+          !Platform.isTizen() &&
+          !Platform.isWebOS() &&
+          !isAppleMobileAgent() &&
+          isTorboxConvertedStream(url) &&
+          this.canPlayNatively("application/vnd.apple.mpegurl")
+        ) {
+          preferredEngine = "native-hls";
         }
         await this.ensureAdaptiveLibrariesForSource(sourceType, preferredEngine);
         if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
@@ -365,6 +378,7 @@ export function createPlayerControllerMethods18() {
         Array.from(this.video.querySelectorAll("source")).forEach((node) => node.remove());
         this.video.pause();
         this.video.removeAttribute("src");
+        this.video.removeAttribute("crossorigin");
         this.video.load();
         this.resetNativeMediaState();
         if (this.playbackTeardownPendingToken === playToken) {

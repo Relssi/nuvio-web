@@ -18,6 +18,34 @@ export function soundLevelState(screen, level = getSoundLevel(), video = PlayerC
   return screen?.soundLevelRefused ? refusalMessage(screen) : "Ligando…";
 }
 
+// Small print under a refusal: enough for a screenshot to tell the cause.
+export function soundLevelDetail(screen, video = PlayerController.video) {
+  const url = String(video?.currentSrc || "");
+  let host = url.startsWith("blob:") ? "blob" : "";
+  try {
+    host ||= new URL(url).host;
+  } catch (_) {
+    host = "sem vídeo";
+  }
+  const agent = String(globalThis.navigator?.userAgent || "");
+  const browser = globalThis.navigator?.brave
+    ? "Brave"
+    : /Edg\//.test(agent)
+      ? "Edge"
+      : /Firefox/.test(agent)
+        ? "Firefox"
+        : /Chrome/.test(agent)
+          ? "Chrome"
+          : "outro";
+  const phone = /Android|Mobile/.test(agent) ? " celular" : "";
+  return [
+    PlayerController.playbackEngine || "?",
+    host,
+    screen?.convertFailure || (screen?.convertFailure === "" ? "convertido" : "sem tentativa"),
+    browser + phone
+  ].join(" · ");
+}
+
 export function soundLevelMarkup(screen, level = getSoundLevel(), available = canUseAudioEngine()) {
   if (!available) return "";
   const buttons = SOUND_LEVELS.map(
@@ -29,7 +57,9 @@ export function soundLevelMarkup(screen, level = getSoundLevel(), available = ca
     `<div class="player-level-row">${buttons}</div>` +
     (level === "off"
       ? ""
-      : `<div class="player-level-state">${soundLevelState(screen, level)}</div>`)
+      : `<div class="player-level-state">${soundLevelState(screen, level)}${
+          screen?.soundLevelRefused ? `<br><small>detalhe: ${soundLevelDetail(screen)}</small>` : ""
+        }</div>`)
   );
 }
 

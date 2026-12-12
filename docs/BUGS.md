@@ -699,6 +699,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o arquivo é procurado na lista do TorBox (nome ou tamanho) e convertido. Se não der, a mensagem diz o motivo.
 - **Verificar:** `findTorboxFile.test.mjs`, checagem B93; testado com TorBox simulado, não com o real.
 
+## B94 — Fall: sem som no começo e volume não ajustava [auto + manual]
+
+- **Sintoma:** no filme Fall, o nivelador dizia que o navegador não deixa mexer no som; testando, o app trocava de fonte por "sem som".
+- **Causa (reproduzida com o TorBox real):** a faixa em português do arquivo começa aos 34 s; a conversão do TorBox sai sem áudio nesse trecho e o hls.js quebra (`bufferAppendError`). O player próprio do navegador toca, mas sem permissão o app não lia o som.
+- **Correção (`torboxStreamAccess.js`):** a versão convertida usa o player do navegador com `crossorigin` (o CDN do TorBox permite).
+- **Verificar:** `torboxStreamAccess.test.mjs`, checagem B94. Testado no Brave com o Fall real.
+- **Ainda aberto:** a voz emprestada ("só o áudio") continua no hls.js e pode falhar nesses arquivos.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

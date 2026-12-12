@@ -245,6 +245,8 @@ export function canAnalyse(media) {
   const src = String(media?.currentSrc || media?.src || "");
   if (!src) return false;
   if (src.startsWith("blob:")) return true;
+  // Loaded with permission to read it (TorBox's converted stream, B94).
+  if (media.crossOrigin === "anonymous") return true;
   try {
     return new URL(src, globalThis.location?.href).origin === globalThis.location?.origin;
   } catch (_) {

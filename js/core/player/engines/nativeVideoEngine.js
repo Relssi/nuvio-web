@@ -1,3 +1,5 @@
+import { setSoundAccess } from "../torboxStreamAccess.js";
+
 export const nativeVideoEngine = {
   name: "native",
 
@@ -19,6 +21,7 @@ export const nativeVideoEngine = {
     }
     videoElement.removeAttribute("src");
     Array.from(videoElement.querySelectorAll("source")).forEach((node) => node.remove());
+    setSoundAccess(videoElement, url);
     if (mimeType) {
       const sourceNode = document.createElement("source");
       sourceNode.src = url;
