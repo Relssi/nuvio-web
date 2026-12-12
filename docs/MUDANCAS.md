@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 12/12/2026 — Volume das cenas (fala alta, explosão baixa)
+
+- **O que mudou:** na engrenagem, em Áudio, há três botões: **Normal**, **Nivelado** e **Noite**. Os dois últimos aumentam a voz e seguram as cenas barulhentas. A escolha vale para todos os filmes e séries, em cada aparelho.
+- **Como foi feito:** compressor e reforço de voz no motor de áudio do navegador. Num link direto do TorBox o app troca para a versão convertida, porque o navegador não deixa mexer no som do link direto.
+- **Precisa fazer:** atualizar a página e escolher uma vez.
+- **Não testado:** com o TorBox real (a troca para a versão convertida) e o efeito num filme de verdade. Não aparece no iPhone/iPad nem na TV.
+
 ## 12/12/2026 — Série lembra a configuração e prepara o próximo episódio
 
 - **O que mudou:** o áudio (português, original ou voz de outra fonte) e a qualidade escolhidos na engrenagem valem para os próximos episódios da mesma série. Faltando uns 10 minutos, o app já procura o próximo episódio e abre o link, para começar mais rápido.

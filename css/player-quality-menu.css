@@ -167,3 +167,28 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   font-size: 12px;
   opacity: 0.7;
 }
+
+.player-level-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.player-level-btn {
+  flex: 1;
+  min-height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.player-level-btn.selected {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #101218;
+}

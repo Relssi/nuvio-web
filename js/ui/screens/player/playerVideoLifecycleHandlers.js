@@ -1,5 +1,6 @@
 import { startPortugueseSearch } from "./portugueseSearch.js";
 import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
+import { applySoundLevel } from "./playerSoundLevel.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
@@ -75,7 +76,8 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (Environment.isBrowser()) {
       watchDubDownloads(this);
       announceDubDownload(this);
-      void applySeriesChoice(this);
+      // Volume leveling after the sound is chosen: both may reload the stream.
+      void applySeriesChoice(this).finally(() => applySoundLevel(this));
     }
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;

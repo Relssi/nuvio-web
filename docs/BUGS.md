@@ -685,6 +685,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `seriesPreference.test.mjs`, checagem B91. Não testado com o TorBox nem numa série de verdade.
 - **Limite:** a escolha fica neste aparelho. O vídeo do próximo episódio não é baixado adiantado, só as fontes e o link. Voz emprestada precisa sincronizar de novo a cada episódio.
 
+## B92 — Link direto ficaria mudo depois de usar o motor de áudio [auto]
+
+- **Sintoma possível:** depois de usar uma voz emprestada (ou o nivelador de volume), o filme seguinte em link direto tocaria sem som até recarregar a página.
+- **Causa (lida no código, não reproduzida):** o elemento de vídeo fica preso ao motor de áudio, e o navegador entrega silêncio para um vídeo de outro site.
+- **Correção (`playerSoundLevel.js`):** ao começar a tocar, um link direto do TorBox é trocado pela versão convertida; sem ela, o app avisa para recarregar.
+- **Verificar:** checagem B92. Não testado com o TorBox.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

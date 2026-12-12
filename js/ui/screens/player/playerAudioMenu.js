@@ -298,7 +298,7 @@ export function audioColumnMarkup(rows = []) {
     .join("");
 }
 
-async function waitForPicture() {
+export async function waitForPicture() {
   const deadline = Date.now() + WAIT_MS;
   const video = () => PlayerController.video;
   while (Date.now() < deadline && !(video()?.readyState >= 3 && video()?.currentTime > 0)) {
@@ -336,7 +336,7 @@ export function planPicture({ intent, choices = [], borrowed = null }) {
 // The dub syncs by listening to the picture's sound, which the page may only
 // read when it comes through TorBox's converted stream (B87). A direct TorBox
 // file is switched to that stream first, at the same moment.
-async function listenablePicture(screen, video) {
+export async function listenablePicture(screen, video) {
   if (canAnalyse(video)) return video;
   const candidate = screen.getCurrentStreamCandidate?.() || null;
   const meta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;

@@ -619,6 +619,18 @@ async function main() {
     return true;
   });
 
+  await check("B92", "a direct file is not silent after the audio engine was used", async () => {
+    const level = await source("js/ui/screens/player/playerSoundLevel.js");
+    if (
+      !level.includes('getSoundLevel() === "off" && !isRouted(') ||
+      !level.includes("listenablePicture(")
+    )
+      return "a direct file on a routed video is no longer converted";
+    const events = await source("js/ui/screens/player/playerVideoLifecycleHandlers.js");
+    if (!events.includes("applySoundLevel(this)")) return "the volume level is not applied on play";
+    return true;
+  });
+
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(
       "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"

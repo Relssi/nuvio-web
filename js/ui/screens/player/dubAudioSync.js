@@ -1,4 +1,5 @@
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
+import { followVolume, soundOutput } from "./soundLeveler.js";
 // Dubbed audio from another source (B37, beta, browser only).
 //
 // The main <video> keeps playing the best picture; a hidden second <video>
@@ -258,6 +259,25 @@ export function canAutoSyncDub(media) {
   return Boolean(AudioContextClass) && !isAppleMobile() && canAnalyse(media);
 }
 
+export function canUseAudioEngine() {
+  return Boolean(globalThis.AudioContext || globalThis.webkitAudioContext) && !isAppleMobile();
+}
+
+// Has this <video> been attached to the audio engine? It stays attached.
+export function isRouted(media) {
+  return Boolean(media) && mediaSources.has(media);
+}
+
+// Sends the picture's sound through the engine, for volume leveling. False
+// when the engine is not running: attaching then would freeze the film (B40).
+export async function routeToOutput(media) {
+  const context = getDubAudioContext();
+  if (!context || !canAnalyse(media) || !(await ensureRunning(context))) return false;
+  if (!mediaSources.has(media)) sourceFor(context, media).connect(soundOutput(context));
+  followVolume(media);
+  return true;
+}
+
 function rms(analyser, buffer) {
   analyser.getFloatTimeDomainData(buffer);
   let sum = 0;
@@ -464,10 +484,11 @@ export class DubAudioSync {
       }
       mainSource.connect(mainAnalyser);
       mainAnalyser.connect(mainOut);
-      mainOut.connect(context.destination);
+      mainOut.connect(soundOutput(context));
       dubSource.connect(dubAnalyser);
       dubAnalyser.connect(dubOut);
-      dubOut.connect(context.destination);
+      dubOut.connect(soundOutput(context));
+      followVolume(main);
       main.muted = false;
       this.graph = {
         context,
@@ -775,7 +796,7 @@ export class DubAudioSync {
       // The picture's sound now always goes through the engine: send it back
       // to the speakers.
       try {
-        mainSource.connect(context.destination);
+        mainSource.connect(soundOutput(context));
       } catch (_) {
         // Engine closed.
       }
