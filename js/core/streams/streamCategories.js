@@ -72,7 +72,13 @@ export function orderStreamsForAutoPlay(streams = []) {
   const order = isAnimeContext()
     ? [...AUTO_PLAY_ORDER].sort((a, b) => Number(a.endsWith("_dub")) - Number(b.endsWith("_dub")))
     : AUTO_PLAY_ORDER;
+  // A file that surely has Portuguese comes before any that only says "Dual"
+  // (B89), whatever its size.
+  const onlyDual = (stream) =>
+    !isAnimeContext() && dubRank(stream) === 2 ? AUTO_PLAY_ORDER.length / 2 : 0;
   const position = (stream) =>
-    order.indexOf(streamCategoryId(stream)) + (isForeignOnly(stream) ? AUTO_PLAY_ORDER.length : 0);
+    order.indexOf(streamCategoryId(stream)) +
+    onlyDual(stream) +
+    (isForeignOnly(stream) ? AUTO_PLAY_ORDER.length : 0);
   return [...streams].sort((left, right) => position(left) - position(right));
 }

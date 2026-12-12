@@ -1,4 +1,5 @@
 import { startPortugueseSearch } from "./portugueseSearch.js";
+import { announceDubDownload, watchDubDownloads } from "./playerAudioMenu.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
@@ -70,6 +71,11 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     }
     // Look for Portuguese audio as soon as the film plays (B84).
     startPortugueseSearch(this);
+    // Follow dubbed downloads asked for, and say when one can be asked (B89).
+    if (Environment.isBrowser()) {
+      watchDubDownloads(this);
+      announceDubDownload(this);
+    }
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;
     this.beginPlaybackEngineValidation();

@@ -14,10 +14,21 @@ import {
   languageChoices,
   languageLabel
 } from "../../../core/streams/playerQualityMenu.js";
+import { Router } from "../../navigation/routerState.js";
+import {
+  checkDubDownload,
+  dubDownloads,
+  hashOf,
+  readySource,
+  seedsOf,
+  sizeOf,
+  startDubDownload
+} from "../../../core/debrid/torboxDubDownload.js";
 import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
 import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
+const DOWNLOAD_CHECK_MS = 5000;
 const WAIT_MS = 45000;
 const STEP_MS = 500;
 
@@ -65,8 +76,45 @@ function orderTracks(tracks, original) {
 }
 
 const SECTION_FILE = "Português · troca o arquivo (sempre sincronizado)";
+const SECTION_DOWNLOAD = "Português · baixar no TorBox";
 const SECTION_VOICE = "Português · só o áudio, mantém a imagem (sincroniza)";
 const SECTION_OWN = "Faixas deste vídeo";
+
+function downloadTitle(state) {
+  if (!state) return "Baixar versão dublada";
+  if (state.status === "queued") return "Na fila do TorBox…";
+  if (state.status === "failed") return "O download falhou · tentar de novo";
+  return `Baixando… ${state.percent || 0}%`;
+}
+
+function downloadDetail({ stream, state }) {
+  const seeds = seedsOf(stream);
+  return [
+    releaseHint(stream),
+    sizeOf(stream),
+    state?.status === "stalled"
+      ? "parado: ninguém compartilhando agora"
+      : state?.minutes
+        ? `~${state.minutes} min`
+        : !state && seeds != null
+          ? `${seeds} compartilhando`
+          : ""
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// Two add-ons often list the very same file: one row for it, or both light up
+// together (B90).
+function oncePerFile(sources = []) {
+  const seen = new Set();
+  return sources.filter((source) => {
+    const key = brokenStreamKey(source);
+    if (key && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 // Pure, for the tests: the rows of the sound column. Every sound there is:
 // the file's Portuguese tracks, each dubbed file (played whole, so it is in
@@ -74,6 +122,7 @@ const SECTION_OWN = "Faixas deste vídeo";
 export function buildAudioRows({
   tracks = [],
   files = [],
+  downloads = [],
   sources = [],
   failed = null,
   borrowedKey = "",
@@ -99,7 +148,7 @@ export function buildAudioRows({
           section: SECTION_OWN
         }
       ];
-  const whole = files.map((source) => ({
+  const whole = oncePerFile(files).map((source) => ({
     kind: "file",
     key: brokenStreamKey(source),
     title: languageLabel(source),
@@ -108,7 +157,16 @@ export function buildAudioRows({
     section: SECTION_FILE,
     source
   }));
-  const borrowed = sources.map((source) => {
+  const asked = downloads.map((download) => ({
+    kind: "download",
+    key: download.hash,
+    title: downloadTitle(download.state),
+    detail: downloadDetail(download),
+    selected: false,
+    section: SECTION_DOWNLOAD,
+    source: download.stream
+  }));
+  const borrowed = oncePerFile(sources).map((source) => {
     const key = brokenStreamKey(source);
     return {
       kind: "dub",
@@ -123,12 +181,78 @@ export function buildAudioRows({
   return [
     ...own.filter((row) => row.portuguese),
     ...whole,
+    ...asked,
     ...borrowed,
     ...own.filter((row) => !row.portuguese)
   ];
 }
 
+function videoIdOf(screen) {
+  return String(screen.params?.videoId || screen.params?.itemId || "");
+}
+
+// A finished download joins the sources, so it shows as a dubbed file.
+function addReadySources(screen) {
+  const known = new Set((screen.streamCandidates || []).map(hashOf));
+  for (const download of dubDownloads(videoIdOf(screen))) {
+    if (download.state?.status !== "ready" || known.has(download.hash)) continue;
+    screen.streamCandidates = [...(screen.streamCandidates || []), readySource(download.state)];
+  }
+}
+
+// While the film is open, follows the downloads asked for (B89).
+export function watchDubDownloads(screen) {
+  addReadySources(screen);
+  const videoId = videoIdOf(screen);
+  const token = screen.playerMountToken;
+  if (screen.dubDownloadWatch === token) return;
+  const pending = () =>
+    dubDownloads(videoId).filter(
+      (download) => download.state && !["ready", "failed"].includes(download.state.status)
+    );
+  if (!pending().length) return;
+  screen.dubDownloadWatch = token;
+  void (async () => {
+    while (pending().length) {
+      await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_CHECK_MS));
+      if (screen.playerMountToken !== token || Router.getCurrent() !== "player") break;
+      for (const download of pending()) {
+        const state = await checkDubDownload(download.hash);
+        if (state?.status === "ready") {
+          addReadySources(screen);
+          screen.showAspectToast?.("Versão dublada pronta! Está na engrenagem", 4000);
+        }
+      }
+      screen.scheduleSourcesPanelRender?.();
+    }
+    if (screen.dubDownloadWatch === token) screen.dubDownloadWatch = null;
+  })();
+}
+
+// Once per film, when nothing ready is dubbed: say that one can be downloaded.
+export function announceDubDownload(screen) {
+  if (screen.dubDownloadNotice === screen.playerMountToken) return;
+  const playing = screen.getCurrentStreamCandidate?.() || null;
+  if (!playing || isDubbedChoice(playing)) return;
+  if ((screen.streamCandidates || []).some(isDubbedChoice)) return;
+  if (!dubDownloads(videoIdOf(screen)).length) return;
+  screen.dubDownloadNotice = screen.playerMountToken;
+  screen.showAspectToast?.("Tem versão dublada para baixar: veja na engrenagem", 5000);
+}
+
+async function downloadDub(screen, row) {
+  screen.showAspectToast?.("Pedindo o download ao TorBox…", 2200);
+  const result = await startDubDownload(videoIdOf(screen), row.source);
+  screen.showAspectToast?.(
+    result.ok ? "Download iniciado. Pode assistir enquanto baixa" : result.message,
+    3200
+  );
+  watchDubDownloads(screen);
+  screen.scheduleSourcesPanelRender?.();
+}
+
 export function audioRows(screen) {
+  addReadySources(screen);
   const current = screen.getCurrentStreamCandidate?.() || null;
   const playingKey = current ? brokenStreamKey(current) : "";
   const files = (screen.getOrderedStreamCandidates?.() || []).filter(
@@ -140,6 +264,9 @@ export function audioRows(screen) {
   return buildAudioRows({
     tracks: screen.getAudioEntries?.() || [],
     files,
+    downloads: dubDownloads(videoIdOf(screen)).filter(
+      (download) => download.state?.status !== "ready"
+    ),
     sources: findDubSources(current, screen.streamCandidates || [], {
       title: screen.params?.playerTitle || "",
       rejected: screen.dubRejected || null
@@ -193,14 +320,15 @@ export function currentAudioIntent(screen) {
 
 // Pure, for the tests: which source to play for a resolution so that the sound
 // stays as chosen, and which voice to borrow when the file cannot give it.
-export function planPicture({ intent, choices = [], findVoice = () => null, borrowed = null }) {
+export function planPicture({ intent, choices = [], borrowed = null }) {
   const dubbed = choices.find(isDubbedChoice) || null;
   const original = choices.find((choice) => !isDubbedChoice(choice)) || null;
   if (intent?.kind === "original") return { target: original || dubbed, voice: null };
   if (intent?.kind === "borrowed") return { target: original || dubbed, voice: borrowed };
   if (dubbed) return { target: dubbed, voice: null };
-  // Portuguese wanted, none in this resolution: its picture with a borrowed voice.
-  return { target: original, voice: original ? findVoice(original) : null };
+  // Portuguese wanted, none in this resolution: the picture only. A borrowed
+  // voice needs syncing, so it is used only when the person picks it (B89).
+  return { target: original, voice: null };
 }
 
 // The dub syncs by listening to the picture's sound, which the page may only
@@ -276,6 +404,11 @@ async function playDubbedFile(screen, source) {
 
 export async function chooseAudioRow(screen, row) {
   if (!row) return;
+  // The menu stays open to show the progress.
+  if (row.kind === "download") {
+    await downloadDub(screen, row);
+    return;
+  }
   screen.closeSourcesPanel?.();
   if (row.kind === "file") {
     await playDubbedFile(screen, row.source);
@@ -310,15 +443,7 @@ export async function choosePicture(screen, resolution) {
   const { target, voice } = planPicture({
     intent,
     choices: languageChoices(screen.getOrderedStreamCandidates(), resolution, playing),
-    borrowed,
-    findVoice: (picture) =>
-      workingSources(
-        findDubSources(picture, candidates, {
-          title: screen.params?.playerTitle || "",
-          rejected: screen.dubRejected || null
-        }),
-        screen.dubFailed
-      )[0] || null
+    borrowed
   });
   if (!target || target === playing || (playing?.url && target.url === playing.url)) return;
   void getDubAudioContext()?.resume?.();
@@ -327,4 +452,10 @@ export async function choosePicture(screen, resolution) {
   screen.rearmSourceFallback?.(target);
   await screen.playStreamCandidate(target, { preservePlaybackState: true });
   if (voice) await borrow(screen, voice);
+  else if (intent.kind === "pt" && !isDubbedChoice(target)) {
+    screen.showAspectToast?.(
+      "Sem arquivo dublado nesta qualidade. As vozes em português estão na engrenagem",
+      3200
+    );
+  }
 }

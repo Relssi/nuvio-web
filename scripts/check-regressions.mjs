@@ -619,6 +619,24 @@ async function main() {
     return true;
   });
 
+  await check("B89", "a dubbed version TorBox lacks can be downloaded", async () => {
+    const repository = await source("js/data/repository/streamRepository.js");
+    if (!repository.includes("rememberUncachedDubs("))
+      return "uncached dubbed sources are dropped again";
+    const menu = await source("js/ui/screens/player/playerAudioMenu.js");
+    if (!menu.includes("startDubDownload(")) return "the download button is gone";
+    if (!menu.includes("return { target: original, voice: null };"))
+      return "a voice that needs syncing is borrowed without being asked";
+    return true;
+  });
+
+  await check("B90", "the same file from two add-ons is listed once", async () => {
+    const menu = await source("js/ui/screens/player/playerAudioMenu.js");
+    if (!menu.includes("oncePerFile(files)") || !menu.includes("oncePerFile(sources)"))
+      return "duplicate files are listed (and marked) twice again";
+    return true;
+  });
+
   await check("B88", "every sound is offered, Portuguese first", async () => {
     const menu = await source("js/ui/screens/player/playerAudioMenu.js");
     if (!menu.includes('kind: "file"')) return "dubbed files are no longer offered in the gear";

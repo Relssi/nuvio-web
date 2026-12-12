@@ -126,10 +126,12 @@ export const DebridApi = {
     return response.ok;
   },
 
-  async torboxCreateTorrent(apiKey, magnet) {
+  // By default only what TorBox already has; "Baixar versão dublada" (B89)
+  // lets it download.
+  async torboxCreateTorrent(apiKey, magnet, { onlyIfCached = true } = {}) {
     const body = new FormData();
     body.set("magnet", magnet);
-    body.set("add_only_if_cached", "true");
+    body.set("add_only_if_cached", onlyIfCached ? "true" : "false");
     body.set("allow_zip", "false");
     return requestJson(TORBOX_BASE_URL, "v1/api/torrents/createtorrent", {
       method: "POST",

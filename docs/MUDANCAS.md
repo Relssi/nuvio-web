@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 12/12/2026 — Botão "Baixar versão dublada"
+
+- **O que mudou:** quando existe um arquivo dublado que o TorBox não tem pronto, a engrenagem mostra **Baixar versão dublada** (tamanho e quantas pessoas compartilham). Dá para assistir enquanto baixa; quando fica pronto, aparece um aviso e ele entra na lista de arquivos dublados.
+- **Também:** no play, um arquivo que com certeza tem português vem antes de um que só diz "Dual"; trocar a qualidade não liga mais dublagem sincronizada sozinho (toque na voz se quiser); o mesmo arquivo de dois addons aparece uma vez só.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox de verdade (só com um simulado).
+
 ## 12/12/2026 — Todos os áudios na engrenagem, português primeiro
 
 - **O que mudou:** a coluna de áudio mostra tudo, em quatro grupos: faixas em português do vídeo; **arquivos dublados** (troca o arquivo e o som já vem certo, sem sincronizar); só a voz dublada sobre a imagem atual (precisa sincronizar); e as outras faixas do vídeo (inglês, original etc.).

@@ -76,14 +76,10 @@ test("changing quality keeps Portuguese when the new resolution has it", () => {
   assert.equal(plan.voice, null);
 });
 
-test("changing quality keeps Portuguese by borrowing a voice when it has none", () => {
-  const plan = planPicture({
-    intent: { kind: "pt" },
-    choices: [original4k],
-    findVoice: () => dubbed1080
-  });
+test("B89: a resolution without a dubbed file does not borrow a voice by itself", () => {
+  const plan = planPicture({ intent: { kind: "pt" }, choices: [original4k] });
   assert.equal(plan.target, original4k);
-  assert.equal(plan.voice, dubbed1080);
+  assert.equal(plan.voice, null);
 });
 
 test("changing quality keeps the original sound, and a borrowed voice", () => {
@@ -114,4 +110,41 @@ test("B88: every sound is offered: dubbed files, voices and all tracks", () => {
   assert.equal(rows[0].title, "Português");
   assert.match(rows[3].detail, /não sincronizou antes/);
   assert.equal((audioColumnMarkup(rows).match(/player-audio-section/g) || []).length, 4);
+});
+
+test("B89: dubbed downloads are offered between the files and the voices", () => {
+  const stream = {
+    infoHash: "aaa",
+    addonName: "Torrentio",
+    title: "Filme 1080p DUAL 💾 2.6 GB 👤 44"
+  };
+  const rows = buildAudioRows({
+    files: [dub],
+    downloads: [{ hash: "aaa", stream, state: null }],
+    sources: [dub]
+  });
+  assert.deepEqual(
+    rows.map((row) => row.kind),
+    ["file", "download", "dub", "track"]
+  );
+  assert.equal(rows[1].title, "Baixar versão dublada");
+  assert.match(rows[1].detail, /1080p · 2.6 GB · 44 compartilhando/);
+  const busy = buildAudioRows({
+    downloads: [{ hash: "aaa", stream, state: { status: "downloading", percent: 45, minutes: 6 } }]
+  });
+  assert.equal(busy[0].title, "Baixando… 45%");
+  assert.match(busy[0].detail, /~6 min/);
+});
+
+test("B90: the same file from two add-ons is listed and marked once", () => {
+  const rows = buildAudioRows({
+    files: [dub, { ...dub, addonName: "Meteor" }],
+    sources: [dub, { ...dub, addonName: "Meteor" }],
+    borrowedKey: "abc:*"
+  });
+  assert.deepEqual(
+    rows.map((row) => row.kind),
+    ["file", "dub", "track"]
+  );
+  assert.equal(rows.filter((row) => row.selected).length, 1);
 });

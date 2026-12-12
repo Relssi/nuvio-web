@@ -1,3 +1,4 @@
+import { rememberUncachedDubs } from "../../core/debrid/torboxDubDownload.js";
 import { MediaServerRepository, isMediaServerBase } from "../mediaserver/mediaServerRepository.js";
 import { safeApiCall } from "../../core/network/safeApiCall.js";
 import { addonRepository } from "./addonRepository.js";
@@ -300,6 +301,8 @@ class StreamRepository {
       const checkedGroup =
         (await LocalDebridAvailabilityService.annotateCachedAvailability([checkingGroup]))[0] ||
         checkingGroup;
+      // Dubbed ones TorBox does not have can be downloaded from the gear (B89).
+      rememberUncachedDubs(videoId, checkedGroup);
       const presentedGroup = present
         ? DebridStreamPresentation.apply([checkedGroup])[0] || checkedGroup
         : checkedGroup;

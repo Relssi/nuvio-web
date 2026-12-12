@@ -662,6 +662,21 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Verificar:** `playerAudioMenu.test.mjs`, checagem B88. Não testado com o TorBox.
 - **Limite:** trocar o arquivo pode mudar a qualidade. Só aparece o que o TorBox tem pronto. "Dublado? (pelo nome)" e "Dual" não são confirmados.
 
+## B89 — Arquivo dublado primeiro; baixar o que o TorBox não tem [auto + manual]
+
+- **Pedido:** resolver de vez o áudio: dubbed de verdade como padrão e um botão para baixar a versão dublada.
+- **Causas (lidas no código):** um torrent que o TorBox não tinha pronto era descartado antes de chegar ao player; um "Dual" sem certeza podia tocar antes de um dublado certo; trocar a qualidade emprestava uma voz sozinho, dependendo de sincronia.
+- **Correção:** `torboxDubDownload.js` guarda os dublados não prontos e pede o download ao TorBox (lembrado no aparelho, com progresso na engrenagem; pronto, vira arquivo dublado normal). No play, dublado certo vem antes de "Dual". Trocar a qualidade não empresta mais voz sozinho.
+- **Verificar:** `torboxDubDownload.test.mjs`, `playerAudioMenu.test.mjs`, checagem B89. Testado no navegador com um TorBox simulado; **não testado com o TorBox de verdade**.
+- **Limite:** o download depende de quantas pessoas compartilham; só aparecem fontes cujo nome indica português; o progresso só é acompanhado com o filme aberto (o download continua no TorBox).
+
+## B90 — Duas fontes marcadas ao mesmo tempo na engrenagem [auto]
+
+- **Sintoma:** duas linhas "Dublado (Português)" (Meteor e Torrentio) ficavam selecionadas juntas.
+- **Causa:** os dois addons listavam o mesmo arquivo.
+- **Correção (`playerAudioMenu.js`):** cada arquivo aparece uma vez.
+- **Verificar:** `playerAudioMenu.test.mjs`, checagem B90.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
