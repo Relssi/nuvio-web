@@ -631,6 +631,13 @@ async function main() {
     return true;
   });
 
+  await check("B93", "a ready link from an add-on can be converted too", async () => {
+    const menu = await source("js/ui/screens/player/playerAudioMenu.js");
+    if (!menu.includes("adoptTorboxStream(candidate)"))
+      return "a link Nuvio did not open is refused again";
+    return true;
+  });
+
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(
       "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"

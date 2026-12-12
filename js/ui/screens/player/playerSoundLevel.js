@@ -23,6 +23,17 @@ export function soundLevelMarkup(level = getSoundLevel(), available = canUseAudi
   );
 }
 
+// Why the leveling could not be turned on, so it can be reported.
+export function refusalMessage(screen) {
+  const reasons = {
+    not_found: "este arquivo não está no seu TorBox",
+    missing_api_key: "o TorBox não está conectado nas configurações do app",
+    error: "o TorBox não converteu este arquivo, tente outra qualidade"
+  };
+  const reason = reasons[screen.convertFailure] || "o navegador não deixa mexer neste som";
+  return `Volume não ajustado: ${reason}`;
+}
+
 // Also needed with "Normal" once the video element went through the engine:
 // a direct file would then be silent, so it is switched to the converted one.
 export async function applySoundLevel(screen) {
@@ -41,10 +52,8 @@ export async function applySoundLevel(screen) {
     if (!canAnalyse(video)) {
       screen.soundLevelRefused = source;
       screen.showAspectToast?.(
-        isRouted(video)
-          ? "Sem som neste vídeo? Recarregue a página"
-          : "O nivelador de volume não funciona neste vídeo",
-        4000
+        isRouted(video) ? "Sem som neste vídeo? Recarregue a página" : refusalMessage(screen),
+        5000
       );
       return;
     }

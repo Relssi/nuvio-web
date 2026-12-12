@@ -692,6 +692,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção (`playerSoundLevel.js`):** ao começar a tocar, um link direto do TorBox é trocado pela versão convertida; sem ela, o app avisa para recarregar.
 - **Verificar:** checagem B92. Não testado com o TorBox.
 
+## B93 — Volume das cenas: "não funciona neste vídeo" [auto + manual]
+
+- **Sintoma:** no filme Fall, ao escolher o volume, o app dizia que o nivelador não funciona.
+- **Causa provável (lida no código; não confirmada na conta):** só havia versão convertida para torrents que o próprio Nuvio abria no TorBox. Link pronto entregue pelo add-on ficava de fora.
+- **Correção:** o arquivo é procurado na lista do TorBox (nome ou tamanho) e convertido. Se não der, a mensagem diz o motivo.
+- **Verificar:** `findTorboxFile.test.mjs`, checagem B93; testado com TorBox simulado, não com o real.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

@@ -597,7 +597,60 @@ function rememberRealAudio(stream, result) {
   if (has || allNamed) setDubProbe(stream, has, { tracks: audios.length });
 }
 
+// The file of a ready link (given by an add-on) inside the TorBox account:
+// same file name, or else the same exact size (B93).
+export function findTorboxFile(torrents = [], stream = {}) {
+  const hints = stream.behaviorHints || stream.raw?.behaviorHints || {};
+  const baseName = (value) => {
+    let text = String(value || "").split(/[?#]/)[0];
+    try {
+      text = decodeURIComponent(text);
+    } catch (_) {
+      // Already decoded.
+    }
+    return text.split("/").pop().trim().toLowerCase();
+  };
+  const names = [hints.filename, stream.url]
+    .map(baseName)
+    .filter((name) => /\.(mkv|mp4|m4v|avi|mov|ts)$/.test(name));
+  const size = Number(hints.videoSize || 0);
+  const files = (Array.isArray(torrents) ? torrents : []).flatMap((torrent) =>
+    (torrent?.files || []).map((file) => ({ torrentId: torrent.id, file }))
+  );
+  const found =
+    files.find(({ file }) => names.includes(baseName(file.short_name || file.name))) ||
+    (size > 0 ? files.find(({ file }) => Number(file.size) === size) : null);
+  return found ? { torrentId: found.torrentId, fileId: found.file.id } : null;
+}
+
 export const DirectDebridResolver = {
+  // Gets TorBox's converted stream for a link Nuvio did not open itself.
+  async adoptTorboxStream(stream = {}) {
+    const settings = DebridSettingsStore.get();
+    const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
+    if (!apiKey) return failure("missing_api_key");
+    const list = await DebridApi.torboxListCloudItems(
+      apiKey,
+      "v1/api/torrents/mylist?bypass_cache=true"
+    ).catch(() => null);
+    if (!list?.ok) return failure("error");
+    const found = findTorboxFile(list.data?.data, stream);
+    if (!found) return failure("not_found");
+    const response = await DebridApi.torboxCreateStream(apiKey, {
+      id: found.torrentId,
+      fileId: found.fileId
+    }).catch(() => null);
+    const data = response?.data?.data;
+    const url = typeof data?.hls_url === "string" ? data.hls_url.trim() : "";
+    if (!response?.ok || !url) return failure("error");
+    const audios = Array.isArray(data.metadata?.audios) ? data.metadata.audios : [];
+    return {
+      status: "success",
+      url,
+      mimeType: HLS_MIME_TYPE,
+      meta: { ...found, audios, selectedAudioIndex: 0 }
+    };
+  },
   canResolveStream(stream = {}, { season = null, episode = null } = {}) {
     const settings = DebridSettingsStore.get();
     if (!settings.enabled) {

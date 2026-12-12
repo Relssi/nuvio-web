@@ -340,12 +340,16 @@ export async function listenablePicture(screen, video) {
   if (canAnalyse(video)) return video;
   const candidate = screen.getCurrentStreamCandidate?.() || null;
   const meta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;
-  if (!candidate || !meta || typeof screen.playStreamByUrl !== "function") return video;
-  const result = await DirectDebridResolver.switchTorboxAudioTrack(
-    meta,
-    Number(meta.selectedAudioIndex) || 0
+  if (!candidate || typeof screen.playStreamByUrl !== "function") return video;
+  // Without the data of a file Nuvio opened itself, look for it in TorBox (B93).
+  const result = await (
+    meta
+      ? DirectDebridResolver.switchTorboxAudioTrack(meta, Number(meta.selectedAudioIndex) || 0)
+      : DirectDebridResolver.adoptTorboxStream(candidate)
   ).catch(() => null);
+  screen.convertFailure = result?.status === "success" ? "" : result?.status || "error";
   if (result?.status !== "success" || !result.url) return video;
+  if (result.meta) candidate.torboxStreamMeta = result.meta;
   candidate.url = result.url;
   candidate.mimeType = result.mimeType;
   await screen.playStreamByUrl(result.url, {

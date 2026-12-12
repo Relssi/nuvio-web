@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 12/12/2026 — Volume das cenas em mais filmes
+
+- **O que mudou:** o **Nivelado** e o **Noite** agora também tentam funcionar com links prontos dos add-ons. Se não der, a mensagem diz o motivo.
+- **Precisa fazer:** atualizar a página. Se aparecer "Volume não ajustado", mandar o texto da mensagem.
+- **Não testado:** com o TorBox real.
+
 ## 12/12/2026 — Modo Noite com a fala mais alta
 
 - **O que mudou:** o botão **Noite** agora deixa a fala 3 dB mais alta.
