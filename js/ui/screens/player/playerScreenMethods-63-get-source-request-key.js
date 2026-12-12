@@ -241,7 +241,7 @@ export function createPlayerScreenMethods63() {
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
-            ${soundMenu ? soundLevelMarkup() + audioColumnMarkup(sounds) : ""}
+            ${soundMenu ? soundLevelMarkup(this) + audioColumnMarkup(sounds) : ""}
             ${
               this.sourcesLoading && !filtered.length
                 ? `<div class="player-sources-empty">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`

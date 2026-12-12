@@ -192,3 +192,10 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   background: #ffffff;
   color: #101218;
 }
+
+.player-level-state {
+  margin: -4px 2px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+}

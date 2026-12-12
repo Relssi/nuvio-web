@@ -11,7 +11,14 @@ import {
 import { getSoundLevel, setSoundLevel, SOUND_LEVELS } from "./soundLeveler.js";
 import { listenablePicture, waitForPicture } from "./playerAudioMenu.js";
 
-export function soundLevelMarkup(level = getSoundLevel(), available = canUseAudioEngine()) {
+// What really happened with this film, not just what was picked.
+export function soundLevelState(screen, level = getSoundLevel(), video = PlayerController.video) {
+  if (level === "off") return "";
+  if (isRouted(video) && canAnalyse(video)) return "✓ Ligado neste vídeo";
+  return screen?.soundLevelRefused ? refusalMessage(screen) : "Ligando…";
+}
+
+export function soundLevelMarkup(screen, level = getSoundLevel(), available = canUseAudioEngine()) {
   if (!available) return "";
   const buttons = SOUND_LEVELS.map(
     ({ id, label }) =>
@@ -19,7 +26,10 @@ export function soundLevelMarkup(level = getSoundLevel(), available = canUseAudi
   ).join("");
   return (
     `<div class="player-audio-section">Volume das cenas · fala alta, explosão baixa</div>` +
-    `<div class="player-level-row">${buttons}</div>`
+    `<div class="player-level-row">${buttons}</div>` +
+    (level === "off"
+      ? ""
+      : `<div class="player-level-state">${soundLevelState(screen, level)}</div>`)
   );
 }
 
@@ -32,6 +42,16 @@ export function refusalMessage(screen) {
   };
   const reason = reasons[screen.convertFailure] || "o navegador não deixa mexer neste som";
   return `Volume não ajustado: ${reason}`;
+}
+
+// Said once per film and level, not after every pause or jump.
+function confirmLevel(screen) {
+  const level = getSoundLevel();
+  const said = `${screen.playerMountToken}:${level}`;
+  if (level === "off" || screen.soundLevelSaid === said) return;
+  screen.soundLevelSaid = said;
+  const label = SOUND_LEVELS.find((entry) => entry.id === level)?.label;
+  screen.showAspectToast?.(`Volume "${label}" ligado ✓`, 3000);
 }
 
 // Also needed with "Normal" once the video element went through the engine:
@@ -59,9 +79,13 @@ export async function applySoundLevel(screen) {
     }
     if (!(await routeToOutput(video))) {
       screen.showAspectToast?.("Escolha o volume de novo na engrenagem para ligar", 3500);
+      return;
     }
+    screen.soundLevelRefused = "";
+    confirmLevel(screen);
   } finally {
     screen.soundLevelBusy = false;
+    screen.scheduleSourcesPanelRender?.();
   }
 }
 
@@ -70,6 +94,7 @@ export async function chooseSoundLevel(screen, level) {
   void getDubAudioContext()?.resume?.();
   setSoundLevel(level);
   screen.soundLevelRefused = "";
+  screen.soundLevelSaid = "";
   screen.scheduleSourcesPanelRender?.();
   await applySoundLevel(screen);
 }

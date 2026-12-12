@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 13/12/2026 — Aviso de que o volume foi nivelado
+
+- **O que mudou:** aparece **Volume "Noite" ligado ✓** (ou "Nivelado"), e embaixo dos botões fica **Ligado neste vídeo** ou o motivo de não ter ligado.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com o TorBox real.
+
 ## 12/12/2026 — Volume das cenas em mais filmes
 
 - **O que mudou:** o **Nivelado** e o **Noite** agora também tentam funcionar com links prontos dos add-ons. Se não der, a mensagem diz o motivo.
