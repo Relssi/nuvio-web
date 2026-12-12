@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 12/12/2026 — Modo Noite com a fala mais alta
+
+- **O que mudou:** o botão **Noite** agora deixa a fala 3 dB mais alta.
+- **Como foi feito:** ajuste medido com o áudio inteiro de um filme livre (Tears of Steel): a fala saía mais baixa que no Nivelado.
+- **Precisa fazer:** atualizar a página.
+- **Não testado:** com um filme do TorBox.
+
 ## 12/12/2026 — Volume das cenas (fala alta, explosão baixa)
 
 - **O que mudou:** na engrenagem, em Áudio, há três botões: **Normal**, **Nivelado** e **Noite**. Os dois últimos aumentam a voz e seguram as cenas barulhentas. A escolha vale para todos os filmes e séries, em cada aparelho.

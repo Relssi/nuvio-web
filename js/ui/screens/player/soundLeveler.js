@@ -11,7 +11,7 @@ export const SOUND_LEVELS = [
 // trim: final gain, set from measurements in the browser.
 export const LEVEL_SETTINGS = {
   soft: { threshold: -24, knee: 12, ratio: 4, release: 0.3, voice: 3, bass: -3, trim: 1 },
-  strong: { threshold: -36, knee: 8, ratio: 12, release: 0.4, voice: 5, bass: -6, trim: 1 }
+  strong: { threshold: -36, knee: 8, ratio: 12, release: 0.4, voice: 5, bass: -6, trim: 1.4 }
 };
 
 const STORE_KEY = "nuvioSoundLevel";
