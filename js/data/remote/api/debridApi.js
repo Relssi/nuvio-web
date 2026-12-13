@@ -190,14 +190,7 @@ export const DebridApi = {
   // resolution stay at their defaults (none / original).
   async torboxCreateStream(
     apiKey,
-    {
-      id,
-      fileId,
-      type = "torrent",
-      audioIndex = 0,
-      resolutionIndex = null,
-      subtitleIndex = null
-    } = {}
+    { id, fileId, type = "torrent", audioIndex = 0, resolutionIndex = null } = {}
   ) {
     const query = new URLSearchParams({
       id: String(id),
@@ -209,9 +202,6 @@ export const DebridApi = {
     // fetch a dubbed source mostly for its audio).
     if (Number.isInteger(resolutionIndex) && resolutionIndex >= 0) {
       query.set("chosen_resolution_index", String(resolutionIndex));
-    }
-    if (Number.isInteger(subtitleIndex) && subtitleIndex >= 0) {
-      query.set("chosen_subtitle_index", String(subtitleIndex));
     }
     return requestJson(TORBOX_BASE_URL, `v1/api/stream/createstream?${query.toString()}`, {
       headers: authHeaders(apiKey)

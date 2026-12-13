@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 13/12/2026 — Sem a legenda do TorBox
+
+- **O que mudou:** a opção **Legenda do próprio filme** saiu da engrenagem, a pedido. A qualidade mais leve e o **Skip Intro** continuam. As legendas do app não mudaram.
+- **Precisa fazer:** atualizar a página.
+
 ## 13/12/2026 — Qualidade mais leve, legenda do filme e pular abertura
 
 - **O que mudou:** na engrenagem há **Mesmo arquivo, mais leve** (720p ou 480p sem trocar de fonte nem perder o áudio) e **Legenda do próprio filme** (sincronizada; escolhendo uma, a legenda do app sai). Em séries aparece **Skip Intro** quando o TorBox reconhece a abertura, e a escolha de qualidade e legenda vale para os próximos episódios.

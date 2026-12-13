@@ -45,9 +45,7 @@ function browserCanPlayType(type) {
 // Returns null when it is not available, so the caller uses the direct link.
 // What the converted stream offers besides sound (B95).
 function extrasOf(data = {}) {
-  const subtitles = data.metadata?.subtitles;
   return {
-    subtitles: Array.isArray(subtitles) ? subtitles : [],
     videoWidth: Number(data.metadata?.video?.width || 0),
     intro: data.intro_information || null
   };
@@ -959,8 +957,7 @@ export const DirectDebridResolver = {
       fileId,
       audioIndex: Math.max(0, Number(audioIndex) || 0),
       // The other choices of this file stay (B95).
-      resolutionIndex: torboxStreamMeta.resolutionIndex ?? null,
-      subtitleIndex: torboxStreamMeta.subtitleIndex ?? null
+      resolutionIndex: torboxStreamMeta.resolutionIndex ?? null
     });
     const hlsUrl =
       typeof response?.data?.data?.hls_url === "string" ? response.data.data.hls_url.trim() : "";

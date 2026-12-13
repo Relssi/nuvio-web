@@ -1,6 +1,5 @@
 // What TorBox can do with the file being played (website, B95): a lighter
-// picture of the same file (same sound), its own subtitles drawn into the
-// picture, and the opening it detected.
+// picture of the same file (same sound), and the opening it detected.
 import { Environment } from "../../../platform/environment.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
@@ -12,14 +11,6 @@ const LIGHTER = [
   { index: 4, label: "720p", above: 1300 },
   { index: 3, label: "480p", above: 900 }
 ];
-// TorBox can only draw text subtitles; disc (image) ones are ignored.
-const TEXT_CODECS = /^(subrip|srt|ass|ssa|mov_text|webvtt|text)$/i;
-const LANGUAGES = [
-  { codes: /^(por|pt|pob)/i, label: "Português" },
-  { codes: /^(eng|en)/i, label: "Inglês" },
-  { codes: /^(spa|es)/i, label: "Espanhol" }
-];
-
 export function torboxMetaOf(candidate) {
   return candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;
 }
@@ -27,30 +18,6 @@ export function torboxMetaOf(candidate) {
 export function lighterQualities(meta) {
   const width = Number(meta?.videoWidth || 0);
   return LIGHTER.filter((entry) => width > entry.above);
-}
-
-// TorBox counts subtitles by their position among all of them.
-export function textSubtitles(meta) {
-  const seen = {};
-  return (meta?.subtitles || [])
-    .map((subtitle, index) => {
-      const language = LANGUAGES.find((entry) => entry.codes.test(subtitle?.language || ""));
-      if (!language || !TEXT_CODECS.test(subtitle?.codec || "")) return null;
-      const forced = /forced|forçad/i.test(subtitle?.title || "");
-      return { index, language: language.label, forced };
-    })
-    .filter(Boolean)
-    .sort(
-      (a, b) =>
-        LANGUAGES.findIndex((entry) => entry.label === a.language) -
-          LANGUAGES.findIndex((entry) => entry.label === b.language) ||
-        Number(a.forced) - Number(b.forced)
-    )
-    .map((entry) => {
-      const name = entry.forced ? `${entry.language} (só outros idiomas)` : entry.language;
-      seen[name] = (seen[name] || 0) + 1;
-      return { ...entry, label: seen[name] > 1 ? `${name} ${seen[name]}` : name };
-    });
 }
 
 // TorBox often calls the first chapter "intro", cold open included, so one
@@ -98,23 +65,6 @@ export function qualityMarkup(meta) {
   );
 }
 
-export function subtitleMarkup(meta) {
-  const options = textSubtitles(meta);
-  if (!options.length) return "";
-  const current = meta.subtitleIndex ?? "";
-  return (
-    `<div class="player-audio-section">Legenda do próprio filme</div>` +
-    `<div class="player-extra-row">` +
-    button("data-torbox-subtitle", "", "Sem", current === "") +
-    options
-      .map((entry) =>
-        button("data-torbox-subtitle", entry.index, entry.label, current === entry.index)
-      )
-      .join("") +
-    `</div>`
-  );
-}
-
 // Asks TorBox for the same file again with the new choice, at the same moment.
 export async function restream(screen, patch) {
   const candidate = screen.getCurrentStreamCandidate?.() || null;
@@ -154,17 +104,7 @@ export async function chooseQuality(screen, value) {
   await restream(screen, { resolutionIndex });
 }
 
-export async function chooseSubtitle(screen, value) {
-  const meta = torboxMetaOf(screen.getCurrentStreamCandidate?.());
-  const picked = textSubtitles(meta).find((entry) => String(entry.index) === value);
-  remember(screen, { subtitle: picked ? picked.label : "" });
-  screen.closeSourcesPanel?.();
-  screen.showAspectToast?.(picked ? "Colocando a legenda…" : "Tirando a legenda…", 2500);
-  // The player's own subtitle would sit on top of the one in the picture.
-  await restream(screen, { subtitleIndex: picked ? picked.index : null, ownSubtitleChosen: true });
-}
-
-// When an episode starts, the subtitle and lighter quality chosen before.
+// When an episode starts, the lighter quality chosen before.
 export async function applySeriesExtras(screen) {
   if (!Environment.isBrowser() || screen.params?.season == null) return;
   if (screen.seriesExtrasApplied === screen.playerMountToken) return;
@@ -172,18 +112,10 @@ export async function applySeriesExtras(screen) {
   if (!meta || !(PlayerController.video?.readyState >= 1)) return;
   screen.seriesExtrasApplied = screen.playerMountToken;
   const choice = loadSeriesChoice(screen.params.itemId) || {};
-  const patch = {};
-  const subtitle = choice.subtitle
-    ? textSubtitles(meta).find((entry) => entry.label === choice.subtitle)
-    : null;
-  if (subtitle && meta.subtitleIndex !== subtitle.index) {
-    Object.assign(patch, { subtitleIndex: subtitle.index, ownSubtitleChosen: true });
-  }
   if (
     lighterQualities(meta).some((entry) => entry.index === choice.lighter) &&
     meta.resolutionIndex !== choice.lighter
   ) {
-    patch.resolutionIndex = choice.lighter;
+    await restream(screen, { resolutionIndex: choice.lighter });
   }
-  if (Object.keys(patch).length) await restream(screen, patch);
 }

@@ -1,4 +1,3 @@
-import { torboxMetaOf } from "./torboxExtras.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { isEditingHdrSubtitleStyle, normalizeHdrBrightness, normalizeHdrTextColor } from "../../../core/player/hdrSubtitleStyle.js";
@@ -264,9 +263,7 @@ export function createPlayerScreenMethods52() {
         return false;
       }
 
-      const configuredPreferenceMode = torboxMetaOf(this.getCurrentStreamCandidate?.())?.ownSubtitleChosen
-        ? "off"
-        : this.getStartupSubtitlePreferenceMode();
+      const configuredPreferenceMode = this.getStartupSubtitlePreferenceMode();
       const preferredSubtitleTargets = this.getStartupAutoSelectSubtitleLanguageTargets();
       if (configuredPreferenceMode !== "off" && !this.startupAudioPreferenceApplied && this.isAudioPreferenceDiscoveryPending()) {
         return false;
