@@ -130,7 +130,8 @@ export function mergeWatchedItems(localItems = [], remoteItems = [], lastSuccess
       byKey.set(key, item);
     }
   });
-  if (lastSuccessfulPushAt > 0) {
+  // Never sent anything yet (0): what is on this device is kept (B103).
+  {
     localItems.forEach((item) => {
       if (isDeviceLocalWatchId(item.contentId)) {
         return;

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Próximo episódio sozinho e sincronização entre aparelhos
+
+- **O que mudou:** no último minuto aparece **Próximo episódio** com contagem de 10 s e passa sozinho (B102). Criado o script que faz PC e celular dividirem o que foi assistido, onde parou e Minha lista (B103).
+- **Como:** `playSettings` e `docs/supabase/05-history-library-sync.sql`.
+- **O que alguém precisa fazer:** rodar `docs/supabase/05-history-library-sync.sql` no SQL Editor do Supabase e recarregar os dois aparelhos.
+- **O que ainda não foi testado:** o SQL no Supabase de verdade; o próximo episódio no iPhone.
+
 ## 15/12/2026 — Pausa sem tela por cima e play sem emoji
 
 - **O que mudou:** ao pausar e ficar um tempo parado, não aparece mais a tela "You're watching"; a imagem do filme fica. A opção dela saiu das configurações. O play dos episódios virou um ícone desenhado (B101).

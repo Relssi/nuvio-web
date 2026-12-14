@@ -1,6 +1,7 @@
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { Environment } from "../../../platform/environment.js";
 
 export function createPlayerScreenMethods31() {
   const { PlayerController, PlayerSettingsStore, t, escapeHtml, formatNextEpisodeAirDate, TrackingScrobbleService } = internals;
@@ -282,18 +283,25 @@ export function createPlayerScreenMethods31() {
         this.resetControlsAutoHide();
       }
 
+      const website = Environment.isBrowser();
       const titleLine = [nextEpisode.episodeLabel, nextEpisode.episodeTitle].filter(Boolean).join(" • ");
-      const statusText = nextEpisode.hasAired ? t("next_episode_play", {}, "Play") : t("next_episode_unaired", {}, "Unaired");
+      const statusText = nextEpisode.hasAired
+        ? website
+          ? "Assistir"
+          : t("next_episode_play", {}, "Play")
+        : t("next_episode_unaired", {}, "Unaired");
       const airDateText = nextEpisode.hasAired ? "" : formatNextEpisodeAirDate(nextEpisode.released);
       const progressText = this.nextEpisodeCardSearching
         ? t("next_episode_finding_source", {}, "Finding source…")
-        : this.nextEpisodeCardSourceName && this.nextEpisodeCardCountdownSec != null
-          ? t(
-              "next_episode_playing_via",
-              [this.nextEpisodeCardSourceName, this.nextEpisodeCardCountdownSec],
-              `Playing via ${this.nextEpisodeCardSourceName} in ${this.nextEpisodeCardCountdownSec}s`
-            )
-          : airDateText;
+        : website && this.nextEpisodeCardCountdownSec != null
+          ? `Começa em ${this.nextEpisodeCardCountdownSec}s`
+          : this.nextEpisodeCardSourceName && this.nextEpisodeCardCountdownSec != null
+            ? t(
+                "next_episode_playing_via",
+                [this.nextEpisodeCardSourceName, this.nextEpisodeCardCountdownSec],
+                `Playing via ${this.nextEpisodeCardSourceName} in ${this.nextEpisodeCardCountdownSec}s`
+              )
+            : airDateText;
       const thumb = this.episodes.find((entry) => String(entry?.id || "") === String(nextEpisode.videoId || ""))?.thumbnail || "";
 
       const renderKey = JSON.stringify([
@@ -313,7 +321,7 @@ export function createPlayerScreenMethods31() {
                 <div class="player-next-episode-thumb-shade"></div>
               </div>
               <div class="player-next-episode-copy">
-                <div class="player-next-episode-kicker">${escapeHtml(t("next_episode_label", {}, "Next episode"))}</div>
+                <div class="player-next-episode-kicker">${escapeHtml(website ? "Próximo episódio" : t("next_episode_label", {}, "Next episode"))}</div>
                 <div class="player-next-episode-title">${escapeHtml(titleLine || t("next_episode_label", {}, "Next episode"))}</div>
                 ${progressText ? `<div class="player-next-episode-status">${escapeHtml(progressText)}</div>` : ""}
               </div>
@@ -321,9 +329,18 @@ export function createPlayerScreenMethods31() {
                 <span class="player-next-episode-pill-icon">&#9654;&#65038;</span>
                 <span class="player-next-episode-pill-text">${escapeHtml(statusText)}</span>
               </div>
+              ${website ? '<button type="button" class="player-next-episode-dismiss" data-native-click>Ver créditos</button>' : ""}
             </div>
           `;
         this.nextEpisodeCardRenderedKey = renderKey;
+        // Its own handler: the card around it would take the tap as "play".
+        const dismiss = card.querySelector(".player-next-episode-dismiss");
+        if (dismiss) {
+          dismiss.onclick = (event) => {
+            event.stopPropagation();
+            this.dismissNextEpisodeCard();
+          };
+        }
       }
       this.syncNextEpisodeCardFocusState();
       syncHtmlSubtitleClearance(this);

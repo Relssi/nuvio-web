@@ -625,3 +625,38 @@ html.desktop-web .player-audio-modal .player-dialog-item.selected * {
 #episodeSidePanel .player-filter-count {
   font-size: 12px;
 }
+
+/* Say no to the next episode (B102). */
+.player-next-episode-dismiss {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Above the hidden control bar, which still catches taps (B102). */
+html.desktop-web #playerUiRoot .player-next-episode-card,
+html[data-layout="mobile"] #playerUiRoot .player-next-episode-card {
+  z-index: 60;
+}
+
+/* Upright phone: no thumbnail, so the title and countdown can be read. */
+@media (orientation: portrait) {
+  html[data-layout="mobile"] #playerUiRoot .player-next-episode-thumb-wrap {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) {
+  html[data-layout="mobile"] #playerUiRoot .player-next-episode-card {
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+}

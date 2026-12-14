@@ -41,7 +41,7 @@ export function createPlayerScreenMethods23() {
         return false;
       }
 
-      const settings = PlayerSettingsStore.get();
+      const settings = playSettings(PlayerSettingsStore.get());
       if (!settings.autoplayNextEpisode || !nextEpisode.hasAired) {
         this.nextEpisodeAutoplayAttemptedKey = "";
         return false;

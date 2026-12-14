@@ -63,6 +63,7 @@ export function createPlayerScreenMethods70() {
       }
 
       if (target.closest?.("[data-player-pointer-action='nextEpisode']")) {
+        this.nextEpisodeSkipCountdown = true;
         await this.playNextEpisode({ userInitiated: true });
         return true;
       }

@@ -1,5 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { playSettings } from "../../../core/streams/oneClickPlay.js";
+import { Environment } from "../../../platform/environment.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
 
 export function createPlayerScreenMethods22() {
@@ -77,7 +79,7 @@ export function createPlayerScreenMethods22() {
       ) {
         return false;
       }
-      const settings = PlayerSettingsStore.get();
+      const settings = playSettings(PlayerSettingsStore.get());
       return shouldShowNextEpisodeCardRule({
         positionSeconds: position,
         durationSeconds: duration,
@@ -292,7 +294,10 @@ export function createPlayerScreenMethods22() {
       const sourceName = String(selectedStream?.name || selectedStream?.addonName || "").trim();
       this.nextEpisodeCardSearching = false;
       this.nextEpisodeCardSourceName = sourceName;
-      for (let remaining = 3; remaining >= 1; remaining -= 1) {
+      // Website: time to say no; a tap on the card goes right away (B102).
+      const seconds = Environment.isBrowser() ? 10 : 3;
+      this.nextEpisodeSkipCountdown = false;
+      for (let remaining = seconds; remaining >= 1 && !this.nextEpisodeSkipCountdown; remaining -= 1) {
         if (!this.isNextEpisodeLaunchActive(token)) {
           return false;
         }

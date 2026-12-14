@@ -14,6 +14,10 @@ export function playSettings(settings = {}, isBrowser = Environment.isBrowser())
     streamAutoPlaySelectedAddons: [],
     streamAutoPlaySelectedPlugins: [],
     streamAutoPlayFallbackOnFailure: true,
-    streamAutoPlayFallbackMaxSources: 8
+    streamAutoPlayFallbackMaxSources: 8,
+    // The next episode comes up by itself on the last minute (B102).
+    autoplayNextEpisode: true,
+    nextEpisodeThresholdMode: "MINUTES_BEFORE_END",
+    nextEpisodeThresholdMinutesBeforeEnd: 1
   };
 }

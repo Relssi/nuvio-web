@@ -756,6 +756,20 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** ícone desenhado (SVG) nos episódios e no botão Trailer; nos outros lugares o caractere pede a forma de texto.
 - **Verificar:** abrir uma série no iPhone.
 
+## B102 — Próximo episódio só aparecia nos últimos segundos [auto + manual]
+
+- **Sintoma:** para pular de episódio era preciso apertar o botão do player.
+- **Causa (lida no código):** o cartão esperava 99% do vídeo, depois dos créditos já terem passado quase todos.
+- **Correção (site):** aparece no último minuto (ou no começo dos créditos, quando conhecido), conta 10 segundos e passa sozinho. Tocar no cartão passa na hora; **Ver créditos** cancela.
+- **Verificar:** `oneClickPlay.test.mjs`.
+
+## B103 — PC e celular não mostravam o mesmo histórico [manual]
+
+- **Sintoma:** o que era assistido num aparelho não aparecia no outro, no mesmo perfil.
+- **Causa:** os scripts do Supabase nunca criaram as funções de progresso, assistidos e Minha lista que o app chama.
+- **Correção:** `docs/supabase/05-history-library-sync.sql` (precisa ser rodado no Supabase). Assistidos já marcados no aparelho não são descartados na primeira sincronização.
+- **Verificar:** depois de rodar o SQL, assistir um trecho no PC e abrir o celular. O SQL não foi testado num banco de verdade.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

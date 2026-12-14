@@ -1,4 +1,5 @@
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
+import { Environment } from "../../../platform/environment.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -138,7 +139,9 @@ export function createPlayerScreenMethods24() {
         }
         const bestStreamCandidate = selectedStream;
         const bestStream = streamDirectPlaybackUrl(bestStreamCandidate) || null;
-        if (!(await this.runNextEpisodeCountdown(launchToken, bestStreamCandidate))) {
+        // Website: asking for the next episode starts it without the countdown.
+        const askedByHand = userInitiated && Environment.isBrowser();
+        if (!askedByHand && !(await this.runNextEpisodeCountdown(launchToken, bestStreamCandidate))) {
           return false;
         }
         const nextEpisodeIndex = this.episodes.findIndex((episode) => String(episode?.id || "") === String(nextEpisode.videoId || ""));
