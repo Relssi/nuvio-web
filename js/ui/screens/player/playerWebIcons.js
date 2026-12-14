@@ -39,6 +39,8 @@ const ICONS = {
   ),
   streamInfo: line('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8h.01"/>'),
   backFromMore: line('<path d="m14.500 6-6 6 6 6"/>'),
+  reload: line('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4"/>'),
+  close: line('<path d="m6.5 6.5 11 11m0-11-11 11"/>'),
   back: line('<path d="m14.500 6-6 6 6 6"/>'),
   home: line('<path d="M4 11 12 4.500l8 6.500M6.500 10v9.500h11V10"/>')
 };

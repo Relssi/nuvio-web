@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Filtros em Escolher stream e menus novos
+
+- **O que mudou:** a lista de streams tem filtros por qualidade, idioma, addon, tamanho, imagem (HDR/Dolby Vision), som, formato, origem e prontos no TorBox, além de ordenar por tamanho. Só aparecem os filtros que fazem diferença no título. A escolha fica salva no navegador. Os menus de stream, qualidade, áudio e legenda ganharam o mesmo visual da barra.
+- **Como:** `playerStreamFilters.js` lê as informações do nome que o addon escreve; estilos em `css/player-quality-menu.css`, só no navegador.
+- **O que alguém precisa fazer:** nada. Os filtros valem só para a lista; o play automático não muda.
+- **O que ainda não foi testado:** testado com streams de mentira no Brave; falta ver com os nomes reais do Torrentio/Meteor, no iPhone e na TV.
+
 ## 15/12/2026 — Player novo: barra flutuante e ícones finos
 
 - **O que mudou:** no site, os controles ficam num painel flutuante translúcido, com ícones de traço fino; Voltar e Início viraram dois botões redondos; a lista de avisos do filme não cobre mais esses botões. No celular em pé os botões cabem numa linha.

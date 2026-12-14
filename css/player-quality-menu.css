@@ -300,3 +300,289 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-top-btn {
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* Menus as floating glass, like the player bar. Sizes are for the 1920px
+   canvas; phones (half size) get theirs below. */
+html.desktop-web #playerSourcesPanel.player-sources-panel,
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel {
+  right: 32px;
+  bottom: 32px;
+  width: min(720px, calc(100% - 32px));
+  max-height: calc(100% - 64px);
+  padding: 26px;
+  column-gap: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 30px;
+  background: rgba(24, 24, 28, 0.8);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+}
+
+html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-streams),
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-streams) {
+  width: min(960px, calc(100% - 32px));
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-title,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-title {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+html.desktop-web #playerSourcesPanel .player-source-current-meta,
+html[data-layout="mobile"] #playerSourcesPanel .player-source-current-meta {
+  font-size: 17px;
+  margin-bottom: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+html.desktop-web
+  #playerSourcesPanel
+  .player-sources-top-btn:not([data-top-action="playWithoutAudio"]),
+html[data-layout="mobile"]
+  #playerSourcesPanel
+  .player-sources-top-btn:not([data-top-action="playWithoutAudio"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-top-btn svg,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-top-btn svg {
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter {
+  min-height: 58px;
+  font-size: 20px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 16px;
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-list:not(.is-streams)::before,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list:not(.is-streams)::before,
+html.desktop-web #playerSourcesPanel .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-filters::before {
+  font-size: 17px;
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-list.is-streams::before,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-streams::before {
+  content: none;
+}
+
+html.desktop-web #playerSourcesPanel .player-audio-row,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-row {
+  border: 0;
+  border-radius: 16px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+html.desktop-web #playerSourcesPanel .player-audio-row:hover,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-row:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html.desktop-web #playerSourcesPanel .player-audio-row.selected,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-row.selected {
+  background: #ffffff;
+  color: #101218;
+}
+
+html.desktop-web #playerSourcesPanel .player-audio-title,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+html.desktop-web #playerSourcesPanel .player-audio-detail,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-detail,
+html.desktop-web #playerSourcesPanel .player-stream-name,
+html[data-layout="mobile"] #playerSourcesPanel .player-stream-name {
+  font-size: 16px;
+}
+
+html.desktop-web #playerSourcesPanel .player-audio-section,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-section,
+html.desktop-web #playerSourcesPanel .player-level-state,
+html[data-layout="mobile"] #playerSourcesPanel .player-level-state {
+  font-size: 15px;
+}
+
+html.desktop-web #playerSourcesPanel .player-level-btn,
+html[data-layout="mobile"] #playerSourcesPanel .player-level-btn,
+html.desktop-web #playerSourcesPanel .player-extra-btn,
+html[data-layout="mobile"] #playerSourcesPanel .player-extra-btn {
+  font-size: 17px;
+  min-height: 50px;
+}
+
+.player-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.player-filter-count {
+  margin-left: auto;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.player-filter-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.player-filter-label {
+  flex: 0 0 110px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.player-filter-chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.player-filter-chip {
+  min-height: 42px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.player-filter-chip:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.player-filter-chip.selected {
+  background: #ffffff;
+  color: #101218;
+}
+
+/* Subtitle and audio windows. */
+html.desktop-web .player-subtitle-modal,
+html.desktop-web .player-audio-modal,
+html[data-layout="mobile"] #playerUiRoot .player-subtitle-modal,
+html[data-layout="mobile"] #playerUiRoot .player-audio-modal {
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 30px;
+  background: rgba(24, 24, 28, 0.82);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+}
+
+html.desktop-web .player-subtitle-modal,
+html.desktop-web .player-audio-modal {
+  padding: 30px;
+}
+
+/* Phones: #playerUiRoot is at half size. */
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel {
+  padding: 30px;
+  border-radius: 40px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-title {
+  font-size: 36px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-source-current-meta {
+  font-size: 24px;
+}
+
+html[data-layout="mobile"]
+  #playerSourcesPanel
+  .player-sources-top-btn:not([data-top-action="playWithoutAudio"]) {
+  width: 72px;
+  height: 72px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-top-btn svg {
+  width: 36px;
+  height: 36px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter {
+  min-height: 76px;
+  font-size: 28px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list:not(.is-streams)::before,
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-section,
+html[data-layout="mobile"] #playerSourcesPanel .player-level-state {
+  font-size: 24px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-title {
+  font-size: 30px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-audio-detail,
+html[data-layout="mobile"] #playerSourcesPanel .player-stream-name {
+  font-size: 24px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-level-btn,
+html[data-layout="mobile"] #playerSourcesPanel .player-extra-btn {
+  font-size: 26px;
+  min-height: 72px;
+}
+
+html[data-layout="mobile"] .player-filter-chip {
+  min-height: 62px;
+  padding: 8px 26px;
+  font-size: 26px;
+}
+
+html[data-layout="mobile"] .player-filter-count,
+html[data-layout="mobile"] .player-filter-label {
+  font-size: 24px;
+}
+
+html[data-layout="mobile"] .player-filter-label {
+  flex-basis: 130px;
+}
+
+@media (orientation: portrait) {
+  html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.player-sources-panel {
+    right: 16px;
+    width: calc(100% - 32px);
+  }
+}
+
+/* The chosen audio track was dark text on grey. */
+html.desktop-web .player-audio-modal .player-dialog-item.selected,
+html.desktop-web .player-audio-modal .player-dialog-item.selected.focused {
+  background: #ffffff;
+}
+
+html.desktop-web .player-audio-modal .player-dialog-item.selected * {
+  color: #101218;
+}

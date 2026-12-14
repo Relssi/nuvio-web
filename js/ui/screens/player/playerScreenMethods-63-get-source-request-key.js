@@ -1,7 +1,8 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
 import { chooseQuality, qualityMarkup, torboxMetaOf } from "./torboxExtras.js";
-import { chooseStream, streamListMarkup, streamRows } from "./playerStreamList.js";
+import { chooseStream, changeFilter, streamPanel, streamRows } from "./playerStreamList.js";
+import { webIcon } from "./playerWebIcons.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
@@ -214,13 +215,14 @@ export function createPlayerScreenMethods63() {
       const sounds = soundMenu ? audioRows(this) : [];
       const torboxMeta = soundMenu ? torboxMetaOf(this.getCurrentStreamCandidate?.()) : null;
       const streamList = soundMenu && this.streamListOpen;
-      const streams = streamList ? streamRows(this) : [];
+      const allStreams = streamList ? streamRows(this) : [];
+      const { rows: streams, markup: streamMarkup } = streamList ? streamPanel(this, allStreams) : { rows: [], markup: "" };
       let nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">${streamList ? "Escolher stream" : "Qualidade e idioma"}</div>
             <div class="player-sources-actions">
-              <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 0 ? " focused" : ""}" data-top-action="reload" data-sources-zone="top" data-sources-index="0">${escapeHtml(t("sources_reload", {}, "Reload"))}</button>
-              <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 1 ? " focused" : ""}" data-top-action="close" data-sources-zone="top" data-sources-index="1">${escapeHtml(t("sources_close", {}, "Close"))}</button>
+              <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 0 ? " focused" : ""}" data-top-action="reload" data-sources-zone="top" data-sources-index="0" title="${escapeHtml(t("sources_reload", {}, "Reload"))}" aria-label="${escapeHtml(t("sources_reload", {}, "Reload"))}">${soundMenu ? webIcon("reload") : escapeHtml(t("sources_reload", {}, "Reload"))}</button>
+              <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 1 ? " focused" : ""}" data-top-action="close" data-sources-zone="top" data-sources-index="1" title="${escapeHtml(t("sources_close", {}, "Close"))}" aria-label="${escapeHtml(t("sources_close", {}, "Close"))}">${soundMenu ? webIcon("close") : escapeHtml(t("sources_close", {}, "Close"))}</button>
               ${this.canPlayWithoutAudio() ? `<button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 2 ? " focused" : ""}" data-top-action="playWithoutAudio" data-sources-zone="top" data-sources-index="2">${escapeHtml(t("player_play_without_audio", {}, "Play anyway without audio"))}</button>` : ""}
             </div>
           </div>
@@ -317,8 +319,8 @@ export function createPlayerScreenMethods63() {
       if (streamList) {
         const head = nextMarkup.slice(0, nextMarkup.indexOf('<div class="player-sources-filters">'));
         const busy = this.sourcesLoading ? `<div class="player-sources-empty">Atualizando…</div>` : "";
-        const empty = !streams.length && !this.sourcesLoading ? `<div class="player-sources-empty">Nenhum stream encontrado</div>` : "";
-        nextMarkup = `${head}<div class="player-sources-list is-streams">${busy}${empty}${streamListMarkup(streams)}</div>`;
+        const empty = !allStreams.length && !this.sourcesLoading ? `<div class="player-sources-empty">Nenhum stream encontrado</div>` : "";
+        nextMarkup = `${head}<div class="player-sources-list is-streams">${busy}${empty}${streamMarkup}</div>`;
       }
 
       // Addon responses and logo hydration can request several renders in one
@@ -334,6 +336,13 @@ export function createPlayerScreenMethods63() {
         const list = panel.querySelector(".player-sources-list.is-streams");
         if (list) list.scrollTop = scrolled;
       }
+
+      panel.querySelectorAll("[data-filter-group]").forEach((button) => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          changeFilter(this, button.dataset.filterGroup, button.dataset.filterValue);
+        };
+      });
 
       panel.querySelectorAll("[data-stream-row]").forEach((button) => {
         button.onclick = (event) => {
