@@ -777,6 +777,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o site (`serve.mjs`) trata todo navegador da mesma forma. Os cartões sobre o vídeo ganharam o mesmo visual da barra de controles.
 - **Verificar:** `check-regressions` B104; na TV, OK pausa e as setas andam pelos botões.
 
+## B105 — Próximo episódio ainda trocava de addon [auto + manual]
+
+- **Sintoma:** ao pular de episódio o addon mudava.
+- **Causa:** outro addon com dublagem valia mais que o addon escolhido; e um addon usado só porque um link falhou passava a ser o lembrado.
+- **Correção:** o addon escolhido vem primeiro (depois som, depois qualidade); só escolha feita à mão troca o addon lembrado; a troca por link quebrado tenta o mesmo addon antes.
+- **Verificar:** `seriesPreference.test.mjs`, `check-regressions` B105; no site, pular episódios de uma série.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

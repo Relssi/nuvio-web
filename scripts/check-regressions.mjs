@@ -709,6 +709,16 @@ async function main() {
     return true;
   });
 
+  await check("B105", "the chosen add-on stays across episodes", async () => {
+    const playing = await source("js/ui/screens/player/playerVideoLifecycleHandlers.js");
+    if (!playing.includes("!loadSeriesChoice(this.params.itemId)?.addon")) {
+      return "a source that started by itself replaces the chosen add-on";
+    }
+    const order = await source("js/core/streams/seriesPreference.js");
+    if (!order.includes("stream.addonName === choice.addon ? 8 : 0")) {
+      return "another add-on can beat the chosen one";
+    }
+  });
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(
       "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"

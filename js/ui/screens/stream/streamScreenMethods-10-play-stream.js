@@ -1,6 +1,7 @@
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
+import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
 export function createStreamScreenMethods10() {
   const {
@@ -27,6 +28,10 @@ export function createStreamScreenMethods10() {
         return;
       }
       streamRepository.setLocalPluginSearchPaused(true);
+      // Picked by hand: the next episodes follow this add-on (B105).
+      if (!autoSelected && !cachedLink && this.params?.season != null && selected.addonName) {
+        saveSeriesChoice(this.params.itemId, { addon: selected.addonName });
+      }
       const playerStreamCandidates = this.getFilteredStreams();
       const itemType = normalizeType(this.params?.itemType);
       const playerEpisodes =

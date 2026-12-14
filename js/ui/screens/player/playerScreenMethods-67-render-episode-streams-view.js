@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
+import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { bindWindowFilters, isPlayingTarget, playWindowStream, streamWindowTarget, windowFilterMarkup } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods67() {
@@ -320,6 +321,8 @@ export function createPlayerScreenMethods67() {
           })) ||
           this.selectBestStreamCandidate(streamItems) ||
           streamItems[0];
+        // Picked by hand: the next episodes follow this add-on (B105).
+        if (selectedStream?.addonName) saveSeriesChoice(this.params?.itemId, { addon: selectedStream.addonName });
         const bestStream = streamDirectPlaybackUrl(bestStreamCandidate) || null;
         const nextEpisode = this.episodes[this.episodePanelIndex + 1] || null;
         await PlayerController.flushCurrentProgress({ allowCloudSync: false });

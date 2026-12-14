@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — O addon escolhido não muda entre episódios
+
+- **O que mudou:** o próximo episódio fica no mesmo addon, mesmo que outro tenha dublagem. Só muda se o addon não tiver o episódio ou se você escolher outro (B105).
+- **Como:** `seriesPreference.js` e o salvamento do addon.
+- **O que alguém precisa fazer:** em série que já trocou de addon, escolher uma vez o addon certo na janela Streams.
+- **O que ainda não foi testado:** com os addons de verdade.
+
 ## 15/12/2026 — Mesmo player em todos os aparelhos
 
 - **O que mudou:** o site aberto na TV agora usa o mesmo player (e o mesmo visual) do PC; os cartões de próximo episódio e pular abertura combinam com a barra de controles (B104).

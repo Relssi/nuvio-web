@@ -34,8 +34,8 @@ test("the next episode stays on the same add-on", () => {
   const streams = [otherAddon, ...all];
   assert.equal(orderForSeries(streams, { addon: "B" })[0], dubbed1080);
   assert.equal(orderForSeries(streams, { addon: "C" })[0], otherAddon);
-  // An original file on the add-on does not beat a dubbed one elsewhere.
-  assert.equal(orderForSeries(streams, { addon: "A" })[0], otherAddon);
+  // Even when only another add-on has it dubbed (B105).
+  assert.equal(orderForSeries(streams, { addon: "A" })[0].addonName, "A");
 });
 
 test("sound and quality chosen before come first", async () => {

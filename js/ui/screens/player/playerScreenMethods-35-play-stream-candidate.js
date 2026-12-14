@@ -3,6 +3,7 @@ import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { Environment } from "../../../platform/environment.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
+import { loadSeriesChoice, orderForSeries } from "../../../core/streams/seriesPreference.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { markBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 import { newerServerResume } from "../../../data/mediaserver/mediaServerUserState.js";
@@ -551,7 +552,9 @@ export function createPlayerScreenMethods35() {
           }
           while (this.sourceFallbackAttempts < maxSources) {
             const next = nextSourceFallbackCandidate({
-              streams: orderStreamsForAutoPlay(hideBrokenStreams(this.streamCandidates)),
+              streams: Environment.isBrowser()
+                ? orderForSeries(hideBrokenStreams(this.streamCandidates), loadSeriesChoice(this.params?.itemId))
+                : orderStreamsForAutoPlay(hideBrokenStreams(this.streamCandidates)),
               settings,
               installedAddonNames,
               triedKeys,
