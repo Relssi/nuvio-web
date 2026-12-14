@@ -1,12 +1,14 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { toggleBrowserFullscreen } from "./browserFullscreen.js";
+import { showDownloadLink } from "./playerDownloadLink.js";
 import { toggleDubAudio } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 
 export function createPlayerScreenMethods68() {
   const {
     PlayerController,
+    Environment,
     DirectDebridResolver,
     subtitleRepository,
     PlayerSettingsStore,
@@ -336,6 +338,7 @@ export function createPlayerScreenMethods68() {
           episode: this.params?.episode == null ? null : Number(this.params.episode)
         });
         if (result?.status === "success" && result.url) {
+          if (Environment.isBrowser() && showDownloadLink(this, result)) return;
           const anchor = document.createElement("a");
           anchor.href = result.url;
           anchor.target = "_blank";

@@ -1,6 +1,7 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
 import { chooseQuality, qualityMarkup, torboxMetaOf } from "./torboxExtras.js";
+import { chooseStream, streamListMarkup, streamRows } from "./playerStreamList.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
@@ -49,6 +50,7 @@ export function createPlayerScreenMethods63() {
       this.sourcesPanelVisible = false;
       this.sourcesLastNavigationRepeatAt = 0;
       this.sourcesError = "";
+      this.streamListOpen = false;
       this.renderSourcesPanel();
       this.updateModalBackdrop();
       this.resetControlsAutoHide();
@@ -123,6 +125,8 @@ export function createPlayerScreenMethods63() {
           this.sourcesLoading = false;
           this.renderSourcesPanel();
           void this.preloadPlayerSourceLogos();
+          // Links that arrived just now still have to be tried (B96).
+          this.checkListedSources?.();
         }
       }
     },
@@ -209,10 +213,13 @@ export function createPlayerScreenMethods63() {
       const soundMenu = isAudioMenuOn();
       const sounds = soundMenu ? audioRows(this) : [];
       const torboxMeta = soundMenu ? torboxMetaOf(this.getCurrentStreamCandidate?.()) : null;
-      const nextMarkup = `
+      const streamList = soundMenu && this.streamListOpen;
+      const streams = streamList ? streamRows(this) : [];
+      let nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">Qualidade e idioma</div>
             <div class="player-sources-actions">
+              ${soundMenu ? `<button type="button" class="player-sources-top-btn" data-stream-list data-native-click>${streamList ? "Voltar" : "Escolher stream"}</button>` : ""}
               <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 0 ? " focused" : ""}" data-top-action="reload" data-sources-zone="top" data-sources-index="0">${escapeHtml(t("sources_reload", {}, "Reload"))}</button>
               <button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 1 ? " focused" : ""}" data-top-action="close" data-sources-zone="top" data-sources-index="1">${escapeHtml(t("sources_close", {}, "Close"))}</button>
               ${this.canPlayWithoutAudio() ? `<button class="player-sources-top-btn focusable${this.sourcesFocus.zone === "top" && this.sourcesFocus.index === 2 ? " focused" : ""}" data-top-action="playWithoutAudio" data-sources-zone="top" data-sources-index="2">${escapeHtml(t("player_play_without_audio", {}, "Play anyway without audio"))}</button>` : ""}
@@ -308,15 +315,42 @@ export function createPlayerScreenMethods63() {
           </div>
         `;
 
+      if (streamList) {
+        const head = nextMarkup.slice(0, nextMarkup.indexOf('<div class="player-sources-filters">'));
+        const busy = this.sourcesLoading ? `<div class="player-sources-empty">Atualizando…</div>` : "";
+        const empty = !streams.length && !this.sourcesLoading ? `<div class="player-sources-empty">Nenhum stream encontrado</div>` : "";
+        nextMarkup = `${head}<div class="player-sources-list is-streams">${busy}${empty}${streamListMarkup(streams)}</div>`;
+      }
+
       // Addon responses and logo hydration can request several renders in one
       // frame. Retain the exact generated markup when nothing visible changed so
       // TV browsers do not repeatedly parse/layout/paint every source card.
       const panelMounted = Boolean(panel.querySelector(".player-sources-header"));
       const markupUnchanged = panelMounted && this.renderedSourcesMarkup === nextMarkup;
       if (!markupUnchanged) {
+        // Results keep arriving: do not throw the person back to the top.
+        const scrolled = panel.querySelector(".player-sources-list.is-streams")?.scrollTop || 0;
         panel.innerHTML = nextMarkup;
         this.renderedSourcesMarkup = nextMarkup;
+        const list = panel.querySelector(".player-sources-list.is-streams");
+        if (list) list.scrollTop = scrolled;
       }
+
+      const streamListButton = panel.querySelector("[data-stream-list]");
+      if (streamListButton) {
+        streamListButton.onclick = (event) => {
+          event.stopPropagation();
+          this.streamListOpen = !this.streamListOpen;
+          this.renderSourcesPanel();
+        };
+      }
+
+      panel.querySelectorAll("[data-stream-row]").forEach((button) => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          void chooseStream(this, streams[Number(button.dataset.streamRow)]);
+        };
+      });
 
       const autoDubButton = panel.querySelector("[data-auto-dub]");
       if (autoDubButton) {

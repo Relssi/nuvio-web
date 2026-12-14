@@ -8,6 +8,19 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Escolher stream, sem precisar de Reload
+
+- **O que mudou:** na engrenagem há o botão **Escolher stream**, com todos os streams (qualidade, idioma, nome do arquivo, addon e tamanho). A engrenagem também se atualiza sozinha ao abrir.
+- **Como:** `playerStreamList.js`; a busca nos addons é refeita a cada abertura.
+- **Precisa fazer:** atualizar a página.
+- **Ainda não testado:** iPhone e TV.
+
+## 15/12/2026 — Download do player
+
+- **O que mudou:** o botão de download mostra **Baixar arquivo** para clicar e, quando o arquivo está no TorBox, baixa o original mesmo tocando a versão convertida.
+- **Precisa fazer:** atualizar a página.
+- **Ainda não testado:** com a conta TorBox real.
+
 ## 13/12/2026 — Sem a legenda do TorBox
 
 - **O que mudou:** a opção **Legenda do próprio filme** saiu da engrenagem, a pedido. A qualidade mais leve e o **Skip Intro** continuam. As legendas do app não mudaram.

@@ -648,6 +648,31 @@ async function main() {
     return true;
   });
 
+  await check("B96", "the gear updates itself and lets a stream be picked", async () => {
+    const opening = await source(
+      "js/ui/screens/player/playerScreenMethods-62-render-audio-control-item.js"
+    );
+    if (!opening.includes("forceReload || isAudioMenuOn()"))
+      return "the source list is stale again until Reload is pressed";
+    const panel = await source(
+      "js/ui/screens/player/playerScreenMethods-63-get-source-request-key.js"
+    );
+    if (!panel.includes("chooseStream(this")) return "a stream can no longer be picked by hand";
+    if (!panel.includes("this.checkListedSources?.()"))
+      return "links that arrive on reload are never tried";
+    return true;
+  });
+
+  await check("B97", "the player download gets the file and is not blocked", async () => {
+    const resolver = await source("js/core/debrid/directDebridResolver.js");
+    if (!resolver.includes("await torboxOriginalLink(stream)"))
+      return "the converted stream cannot be downloaded again";
+    const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
+    if (!player.includes("showDownloadLink(this, result)"))
+      return "the download is opened by code again, which the browser blocks";
+    return true;
+  });
+
   await check("B95", "a choice on the gear is not remembered as already applied", async () => {
     const extras = await source("js/ui/screens/player/torboxExtras.js");
     if (!extras.includes("candidate.torboxStreamMeta = next"))

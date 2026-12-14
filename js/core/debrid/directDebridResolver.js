@@ -633,6 +633,41 @@ export function findTorboxFile(torrents = [], stream = {}) {
   return found ? { torrentId: found.torrentId, fileId: found.file.id } : null;
 }
 
+// The original file on TorBox, when the playing source is there (B97): the
+// converted stream is a playlist that cannot be saved, and an add-on's ready
+// link just plays in a new tab.
+export async function torboxOriginalLink(
+  stream = {},
+  { api = DebridApi, apiKey = torboxApiKey() } = {}
+) {
+  if (!apiKey) return null;
+  let found = stream.torboxStreamMeta || stream.raw?.torboxStreamMeta || null;
+  if (found?.torrentId == null || found?.fileId == null) {
+    if (!getStreamUrl(stream)) return null;
+    const list = await api
+      .torboxListCloudItems(apiKey, "v1/api/torrents/mylist?bypass_cache=true")
+      .catch(() => null);
+    found = list?.ok ? findTorboxFile(list.data?.data, stream) : null;
+  }
+  if (!found) return null;
+  const link = await api
+    .torboxRequestDownloadLink(apiKey, found.torrentId, found.fileId)
+    .catch(() => null);
+  const url = typeof link?.data?.data === "string" ? link.data.data : "";
+  if (!link?.ok || !url) return null;
+  return {
+    status: "success",
+    url,
+    filename: String(stream.behaviorHints?.filename || stream.filename || "").trim()
+  };
+}
+
+function torboxApiKey() {
+  const settings = DebridSettingsStore.get();
+  if (!settings.enabled) return "";
+  return DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX) || "";
+}
+
 export const DirectDebridResolver = {
   // Gets TorBox's converted stream for a link Nuvio did not open itself.
   async adoptTorboxStream(stream = {}) {
@@ -802,6 +837,9 @@ export const DirectDebridResolver = {
   },
 
   async resolveDownloadUrl(stream = {}, { season = null, episode = null } = {}) {
+    const original = await torboxOriginalLink(stream);
+    if (original) return original;
+
     const directUrl = getStreamUrl(stream);
     if (directUrl && !isHlsStreamUrl(directUrl, stream.mimeType || stream.sourceType)) {
       return {

@@ -1,3 +1,4 @@
+import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { offeredSources, probeSources } from "./playableSources.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { availableResolutions, chosenResolution, languageChoices } from "../../../core/streams/playerQualityMenu.js";
@@ -351,6 +352,7 @@ export function createPlayerScreenMethods62() {
       this.cancelSeekPreview({ commit: false });
       this.closeChaptersPanel?.({ restoreFocus: false });
       this.sourcesPanelVisible = true;
+      this.streamListOpen = false;
       this.sourcesLastNavigationRepeatAt = 0;
       this.subtitleDialogVisible = false;
       this.audioDialogVisible = false;
@@ -381,8 +383,11 @@ export function createPlayerScreenMethods62() {
       // The candidates passed into the player are only a snapshot of the addons
       // that had replied before playback started. Refresh once per video so a
       // slower addon can still join the in-player list without a manual reload.
-      if (forceReload || !sourceRequestKey || sourceRequestKey !== this.completedSourceRequestKey) {
-        this.reloadSources({ forceRefresh: forceReload });
+      // The website asks the add-ons again on every opening, so the list is
+      // never stale and Reload is not needed (B96).
+      const refresh = forceReload || isAudioMenuOn();
+      if (refresh || !sourceRequestKey || sourceRequestKey !== this.completedSourceRequestKey) {
+        this.reloadSources({ forceRefresh: refresh });
       }
     }
   };

@@ -714,6 +714,20 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** cada troca trabalha numa cópia (`torboxExtras.js`, `playerScreenMethods-61`).
 - **Verificar:** checagem B95; testado no Brave com um episódio real.
 
+## B96 — Era preciso apertar Reload na engrenagem; não dava para escolher o stream [auto + manual]
+
+- **Sintoma:** a engrenagem abria com a lista desatualizada e só mudava depois do Reload. No site não havia como escolher um stream específico.
+- **Causa (lida no código):** a busca não era refeita depois da primeira, e os links que chegavam numa nova busca não eram testados, então ficavam escondidos. A lista de fontes tinha saído da engrenagem em B80.
+- **Correção:** no site, abrir a engrenagem busca de novo e testa o que chegou; o botão **Escolher stream** (`playerStreamList.js`) lista todos.
+- **Verificar:** `playerStreamList.test.mjs`, checagem B96.
+
+## B97 — Download do player não funcionava direito [auto + manual]
+
+- **Sintoma:** relatado como "o download do player não está funcionando direito".
+- **Causas (lidas no código, não reproduzidas na conta):** o link era aberto pelo próprio app depois de esperar o TorBox, o que o navegador pode bloquear como popup sem avisar; tocando a versão convertida, o app dizia que não havia download; link pronto do add-on só abria o vídeo.
+- **Correção:** o app pega o arquivo original no TorBox (`torboxOriginalLink`) e mostra o botão **Baixar arquivo** para clicar.
+- **Verificar:** `torboxOriginalLink.test.mjs`, checagem B97.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
