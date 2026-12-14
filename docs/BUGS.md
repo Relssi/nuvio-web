@@ -728,6 +728,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o app pega o arquivo original no TorBox (`torboxOriginalLink`) e mostra o botão **Baixar arquivo** para clicar.
 - **Verificar:** `torboxOriginalLink.test.mjs`, checagem B97.
 
+## B98 — No celular, a tela do filme ficava só com o nome pequeno [auto + manual]
+
+- **Sintoma:** ao abrir um filme no celular, sumiam os botões e o texto; sobrava um logo minúsculo no meio da tela.
+- **Causa (reproduzida no Brave simulando celular):** o trailer automático entrava em modo de tela cheia e escondia a página.
+- **Correção:** no celular e no tablet o trailer só toca quando se aperta **Trailer**.
+- **Verificar:** checagem B98.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

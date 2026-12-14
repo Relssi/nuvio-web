@@ -1538,12 +1538,7 @@ html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phon
 html[data-layout="mobile"]:root .home-phone-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-html[data-layout="mobile"]:root .home-phone-logo {
-  height: 34px;
-  width: auto;
+  justify-content: flex-end;
 }
 
 html[data-layout="mobile"]:root .home-phone-top button {

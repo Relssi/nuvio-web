@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { isPhoneHome } from "../home/homePhone.js";
 
 export function createMetaDetailsScreenMethods09() {
   const {
@@ -26,6 +27,7 @@ export function createMetaDetailsScreenMethods09() {
       const trailerItems = resolveTrailerItems(this.meta);
       const ratingsVisibility = LayoutPreferences.get().detailImdbRatingsVisibility;
       const tabItems = [
+        ...(isPhoneHome() ? [["episodes", "Episódios"]] : []),
         ["cast", t("detail.creatorCast", {}, "Creator and Cast")],
         ...(showEpisodeRatings(ratingsVisibility) ? [["ratings", t("detail.ratings", {}, "Ratings")]] : []),
         ...(this.moreLikeThisItems.length ? [["morelike", t("detail.moreLikeThis", {}, "More Like This")]] : []),
@@ -40,15 +42,17 @@ export function createMetaDetailsScreenMethods09() {
           <section class="series-insight-section is-switching">
             ${tabs}
             ${
-              this.seriesInsightTab === "ratings"
-                ? this.renderSeriesRatingsPanel()
-                : this.seriesInsightTab === "collection"
-                  ? this.renderPreviewRail(this.collectionItems, "series", "collection:series")
-                  : this.seriesInsightTab === "morelike"
-                    ? `${this.renderPreviewRail(this.moreLikeThisItems, "series", "morelike:series")}${this.renderMoreLikeThisAttribution()}`
-                    : this.seriesInsightTab === "trailer"
-                      ? this.renderTrailerRail(trailerItems, "series")
-                      : this.renderSeriesCastTrack("series")
+              this.seriesInsightTab === "episodes"
+                ? ""
+                : this.seriesInsightTab === "ratings"
+                  ? this.renderSeriesRatingsPanel()
+                  : this.seriesInsightTab === "collection"
+                    ? this.renderPreviewRail(this.collectionItems, "series", "collection:series")
+                    : this.seriesInsightTab === "morelike"
+                      ? `${this.renderPreviewRail(this.moreLikeThisItems, "series", "morelike:series")}${this.renderMoreLikeThisAttribution()}`
+                      : this.seriesInsightTab === "trailer"
+                        ? this.renderTrailerRail(trailerItems, "series")
+                        : this.renderSeriesCastTrack("series")
             }
           </section>
         `;
@@ -316,7 +320,7 @@ export function createMetaDetailsScreenMethods09() {
       if (!total) {
         return null;
       }
-      const virtualized = total > EPISODE_VIRTUALIZATION_THRESHOLD;
+      const virtualized = total > EPISODE_VIRTUALIZATION_THRESHOLD && !isPhoneHome();
       const metrics = this.measureEpisodeTrackMetrics();
       if (!virtualized) {
         return {

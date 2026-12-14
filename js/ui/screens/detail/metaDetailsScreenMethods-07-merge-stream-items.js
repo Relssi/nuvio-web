@@ -3,6 +3,7 @@ import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisode
 import { renderRtDetailBadges } from "../../../core/rt/rtScores.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { installDetailPhone, phoneButtonsMarkup, phoneCreditsMarkup, phoneHeadMarkup, phoneProgressMarkup } from "./detailPhone.js";
 
 export function createMetaDetailsScreenMethods07() {
   const {
@@ -239,8 +240,14 @@ export function createMetaDetailsScreenMethods07() {
               </button>
             `
           : "";
+      installDetailPhone(this);
       return `
           <section class="detail-hero-section">
+            ${phoneHeadMarkup(meta, {
+              backdrop: resolveDetailBackdropUrl(meta),
+              hasTrailer: hasTrailerCandidate,
+              seasons: new Set((this.episodes || []).map((entry) => Number(entry.season)).filter((season) => season > 0)).size
+            })}
             <div class="detail-hero-brand">
               ${logoOrTitle}
               <p class="detail-trailer-hint">${escapeHtml(t("detail.pressBackToReturn", {}, "Press back to return to details"))}</p>
@@ -259,10 +266,12 @@ export function createMetaDetailsScreenMethods07() {
                 ${showWatchedButton ? `<button class="series-circle-btn focusable${this.isMarkedWatched ? " is-selected" : ""}" data-action="toggleWatched" aria-label="${escapeAttribute(this.isMarkedWatched ? t("common.markUnwatched", {}, "Mark Unwatched") : t("common.markWatched", {}, "Mark Watched"))}">${renderWatchedGlyph(this.isMarkedWatched)}</button>` : ""}
                 ${this.renderRatingButton()}
                 ${trailerButton}
+                ${phoneButtonsMarkup()}
               </div>
               ${this.renderResumeIndicator()}
               ${creditLine ? `<p class="series-detail-support">${escapeHtml(creditPrefix)}: ${escapeHtml(creditLine)}</p>` : ""}
               ${externalRatings}
+              ${phoneCreditsMarkup(meta, creditLine, creditPrefix)}
               <div class="series-detail-description" data-action="openSynopsis" dir="${contentTextDirection(heroDescription)}"><span class="detail-synopsis-preview">${escapeHtml(heroDescription)}</span><span class="detail-synopsis-more" hidden>${escapeHtml(t("hero_synopsis_read_more"))}</span></div>
               ${this.renderHeroMetaRows(meta)}
             </div>
@@ -304,7 +313,7 @@ export function createMetaDetailsScreenMethods07() {
         episodeText ? t("detail.currentEpisode", { episode: episodeText }, "Episode {{episode}}") : "",
         remaining
       ].filter(Boolean);
-      return `<div class="detail-resume-indicator">${parts.map((part) => `<span>${escapeHtml(part)}</span>`).join("")}</div>`;
+      return `<div class="detail-resume-indicator">${parts.map((part) => `<span>${escapeHtml(part)}</span>`).join("")}</div>${phoneProgressMarkup({ title: episodeText, percent, remaining })}`;
     },
     renderHeroMetaRows(meta) {
       const hasExternalRatings = hasMdbListRatings(meta?.mdbListRatings);

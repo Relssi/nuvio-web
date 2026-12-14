@@ -665,6 +665,19 @@ async function main() {
     return true;
   });
 
+  await check(
+    "B98",
+    "phones: the trailer does not take over the title page by itself",
+    async () => {
+      const code = await source(
+        "js/ui/screens/detail/metaDetailsScreenMethods-17-capture-detail-focus.js"
+      );
+      if (!code.includes('getAttribute?.("data-layout") === "mobile"'))
+        return "trailer autoplay hides the title page on phones again";
+      return true;
+    }
+  );
+
   await check("B97", "the player download gets the file and is not blocked", async () => {
     const resolver = await source("js/core/debrid/directDebridResolver.js");
     if (!resolver.includes("await torboxOriginalLink(stream)"))

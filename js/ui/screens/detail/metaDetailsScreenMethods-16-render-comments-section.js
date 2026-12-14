@@ -633,7 +633,7 @@ export function createMetaDetailsScreenMethods16() {
             return;
           }
           if (isSeriesDetailMeta(this.meta, this.episodes) && tab !== this.seriesInsightTab) {
-            this.seriesInsightTab = ["cast", "ratings", "morelike", "trailer", "collection"].includes(tab) ? tab : "cast";
+            this.seriesInsightTab = ["episodes", "cast", "ratings", "morelike", "trailer", "collection"].includes(tab) ? tab : "cast";
             this.updateRenderedDetailSections(this.meta);
             return;
           }

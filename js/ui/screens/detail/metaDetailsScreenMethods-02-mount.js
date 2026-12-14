@@ -2,6 +2,7 @@ import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { isPhoneHome } from "../home/homePhone.js";
 
 export function createMetaDetailsScreenMethods02() {
   const { Router, ScreenUtils, hasMdbListRatings } = internals;
@@ -50,7 +51,7 @@ export function createMetaDetailsScreenMethods02() {
       this.cancelTraktCommentsRequest();
       this.libraryMembershipMutationToken = 0;
       this.libraryTogglePending = false;
-      this.seriesInsightTab = "cast";
+      this.seriesInsightTab = isPhoneHome() ? "episodes" : "cast";
       this.movieInsightTab = "cast";
       this.selectedRatingSeason = 0;
       this.selectedSeason = 0;

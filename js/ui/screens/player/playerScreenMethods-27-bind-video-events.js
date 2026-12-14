@@ -3,6 +3,7 @@ import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import * as internals from "./playerScreenContext.js";
 import { createPlayerVideoLifecycleHandlers } from "./playerVideoLifecycleHandlers.js";
 import { createPlayerVideoEventHandlers } from "./playerVideoEventHandlers.js";
+import { takeDownloadRequest } from "./pendingDownload.js";
 
 export function createPlayerScreenMethods27() {
   return {
@@ -48,6 +49,8 @@ export function createPlayerScreenMethods27() {
         ["streamredirect", (event) => handleListedStreamRedirect(this, PlayerController, event.detail)],
         ["waiting", onWaiting],
         ["playing", onPlaying],
+        // "Baixar" on the title page (phones).
+        ["playing", () => takeDownloadRequest() && void this.downloadCurrentStream?.()],
         ["error", onError],
         ["pause", onPause],
         ["progress", onProgress],

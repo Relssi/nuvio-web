@@ -238,7 +238,7 @@ export function createMetaDetailsScreenMethods26() {
       if (action === "setSeriesInsightTab") {
         const tab = String(current.dataset.tab || "cast");
         if (tab !== this.seriesInsightTab) {
-          this.seriesInsightTab = ["cast", "ratings", "morelike", "trailer", "collection"].includes(tab) ? tab : "cast";
+          this.seriesInsightTab = ["episodes", "cast", "ratings", "morelike", "trailer", "collection"].includes(tab) ? tab : "cast";
           this.updateRenderedDetailSections(this.meta);
         }
         return;

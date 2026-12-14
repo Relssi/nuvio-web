@@ -337,7 +337,9 @@ export function createMetaDetailsScreenMethods17() {
         clearTimeout(this.trailerAutoplayTimer);
         this.trailerAutoplayTimer = null;
       }
+      // On phones the trailer only plays when asked for, over the title page.
       if (
+        globalThis.document?.documentElement?.getAttribute?.("data-layout") === "mobile" ||
         this.isTrailerPlaying ||
         this.params?.autoOpenContinueWatching ||
         this.pendingEpisodeSelection ||
