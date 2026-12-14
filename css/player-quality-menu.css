@@ -111,6 +111,7 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   margin-left: auto;
 }
 
+.desktop-web .player-control-btn.player-quality-btn + .player-quality-btn,
 .desktop-web .player-control-btn.player-quality-btn + .player-fullscreen-btn {
   margin-left: 0;
 }

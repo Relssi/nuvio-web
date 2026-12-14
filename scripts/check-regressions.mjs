@@ -660,6 +660,8 @@ async function main() {
     if (!panel.includes("chooseStream(this")) return "a stream can no longer be picked by hand";
     if (!panel.includes("this.checkListedSources?.()"))
       return "links that arrive on reload are never tried";
+    const bar = await source("js/ui/screens/player/playerScreenMethods-28-unbind-video-events.js");
+    if (!bar.includes('action: "streamList"')) return "the stream button left the player bar";
     return true;
   });
 

@@ -223,11 +223,17 @@ export function createPlayerScreenMethods68() {
         return;
       }
 
-      if (action === "source") {
-        if (this.sourcesPanelVisible) {
+      // The gear and the stream button share one panel; each closes only its own view.
+      if (action === "source" || action === "streamList") {
+        const wantsList = action === "streamList";
+        if (this.sourcesPanelVisible && Boolean(this.streamListOpen) === wantsList) {
           this.closeSourcesPanel();
-        } else {
-          this.openSourcesPanel();
+          return;
+        }
+        this.openSourcesPanel();
+        if (wantsList) {
+          this.streamListOpen = true;
+          this.renderSourcesPanel();
         }
         return;
       }

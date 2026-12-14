@@ -10,7 +10,7 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ## 15/12/2026 — Escolher stream, sem precisar de Reload
 
-- **O que mudou:** na engrenagem há o botão **Escolher stream**, com todos os streams (qualidade, idioma, nome do arquivo, addon e tamanho). A engrenagem também se atualiza sozinha ao abrir.
+- **O que mudou:** há o botão **Escolher stream**, na barra do player ao lado da engrenagem, com todos os streams (qualidade, idioma, nome do arquivo, addon e tamanho). A engrenagem também se atualiza sozinha ao abrir.
 - **Como:** `playerStreamList.js`; a busca nos addons é refeita a cada abertura.
 - **Precisa fazer:** atualizar a página.
 - **Ainda não testado:** iPhone e TV.
