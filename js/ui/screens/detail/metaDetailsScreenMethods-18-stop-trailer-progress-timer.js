@@ -211,7 +211,7 @@ export function createMetaDetailsScreenMethods18() {
         refs.timeLabel.textContent = `${formatPlaybackTime(playback.currentTime)} / ${formatPlaybackTime(playback.duration)}`;
       }
       if (refs.playBtn) {
-        refs.playBtn.textContent = playback.paused ? "▶ Play" : "❚❚ Pause";
+        refs.playBtn.textContent = playback.paused ? "▶\uFE0E Play" : "❚❚ Pause";
       }
       if (refs.muteBtn) {
         refs.muteBtn.textContent = playback.muted ? "🔇" : "🔊";

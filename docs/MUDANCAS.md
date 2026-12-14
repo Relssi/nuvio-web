@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Pausa sem tela por cima e play sem emoji
+
+- **O que mudou:** ao pausar e ficar um tempo parado, não aparece mais a tela "You're watching"; a imagem do filme fica. A opção dela saiu das configurações. O play dos episódios virou um ícone desenhado (B101).
+- **Como:** `schedulePauseOverlay` e `css/phone-detail.css`.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** iPhone e TV de verdade.
+
 ## 15/12/2026 — Próximo episódio no mesmo addon
 
 - **O que mudou:** ao passar de episódio, o player continua no addon que você estava assistindo (B100). Se ele não tiver o episódio, ou só tiver sem dublagem e outro tiver dublado, usa outro.

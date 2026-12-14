@@ -84,11 +84,6 @@ export function createPlayerScreenMethods20() {
         this.renderControlButtons();
       }
 
-      if (this.canShowPauseOverlay() && !this.pauseOverlayVisible && !this.pauseOverlayTimer) {
-        this.schedulePauseOverlay();
-        return true;
-      }
-
       return !wasPaused;
     },
     dismissPauseOverlay({ revealControls = false, focus = false } = {}) {
@@ -102,23 +97,12 @@ export function createPlayerScreenMethods20() {
         this.setControlsVisible(true, { focus });
       }
     },
+    // No "You're watching" screen after a while paused: the picture stays (asked
+    // by the owner). The overlay is only used by "Are you still watching?".
     schedulePauseOverlay() {
       this.clearPauseOverlayTimer();
-      if (!this.canShowPauseOverlay()) {
-        this.pauseOverlayVisible = false;
-        this.renderPauseOverlay();
-        return;
-      }
       this.pauseOverlayVisible = false;
       this.renderPauseOverlay();
-      this.pauseOverlayTimer = setTimeout(() => {
-        this.pauseOverlayTimer = null;
-        if (!this.canShowPauseOverlay()) {
-          return;
-        }
-        this.pauseOverlayVisible = true;
-        this.renderPauseOverlay();
-      }, this.pauseOverlayDelayMs);
     },
     syncPauseOverlayState() {
       if (this.syncNativePausedStateForPauseOverlay()) {
@@ -161,7 +145,7 @@ export function createPlayerScreenMethods20() {
                 <div class="player-still-watching-status">${escapeHtml(t("still_watching_countdown", [this.stillWatchingPromptCountdownSec], "Stopping in %1$s"))}</div>
               </div>
               <div class="player-still-watching-actions">
-                <button class="player-still-watching-btn focusable${this.stillWatchingPromptFocus === "continue" ? " focused" : ""}" type="button" tabindex="-1" data-player-pointer-action="stillWatchingContinue"><span class="player-still-watching-btn-icon" aria-hidden="true">&#9654;</span><span>${escapeHtml(t("still_watching_continue", {}, "Play"))}</span></button>
+                <button class="player-still-watching-btn focusable${this.stillWatchingPromptFocus === "continue" ? " focused" : ""}" type="button" tabindex="-1" data-player-pointer-action="stillWatchingContinue"><span class="player-still-watching-btn-icon" aria-hidden="true">&#9654;&#65038;</span><span>${escapeHtml(t("still_watching_continue", {}, "Play"))}</span></button>
                 <button class="player-still-watching-btn focusable is-secondary${this.stillWatchingPromptFocus === "exit" ? " focused" : ""}" type="button" tabindex="-1" data-player-pointer-action="stillWatchingExit"><span class="player-still-watching-btn-icon" aria-hidden="true">&#10005;</span><span>${escapeHtml(t("still_watching_exit", {}, "Exit"))}</span></button>
               </div>
             </div>

@@ -28,7 +28,7 @@ export function phoneHeadMarkup(
   return `
     <div class="detail-phone-media">
       ${backdrop ? `<img src="${escape(backdrop)}" alt="" />` : ""}
-      ${hasTrailer ? `<button type="button" class="detail-phone-trailer" data-native-click data-phone-action="trailer">▶ Trailer</button>` : ""}
+      ${hasTrailer ? `<button type="button" class="detail-phone-trailer" data-native-click data-phone-action="trailer">${icon('<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>')}<span>Trailer</span></button>` : ""}
     </div>
     <div class="detail-phone-head">
       <div class="detail-phone-kicker">${isSeries(meta) ? "SÉRIE" : "FILME"}</div>

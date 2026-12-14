@@ -470,7 +470,7 @@ html[data-layout="mobile"]:root .series-detail-shell .series-episode-image {
 }
 
 html[data-layout="mobile"]:root .series-detail-shell .series-episode-image::after {
-  content: "▶";
+  content: "";
   position: absolute;
   top: 50%;
   left: 50%;
@@ -479,11 +479,10 @@ html[data-layout="mobile"]:root .series-detail-shell .series-episode-image::afte
   transform: translate(-50%, -50%);
   border: 1px solid #ffffff;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: 11px;
-  line-height: 30px;
-  text-align: center;
-  text-indent: 2px;
+  /* Drawn, not typed: the iPhone turns the play character into an emoji. */
+  background: rgba(0, 0, 0, 0.55)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M8 6v12l10-6z'/%3E%3C/svg%3E")
+    center / 14px 14px no-repeat;
 }
 
 html[data-layout="mobile"]:root .series-detail-shell .series-episode-title {
@@ -555,4 +554,15 @@ html[data-layout="mobile"]:root .series-detail-shell .series-episode-progress {
     top: 109px;
     width: 200px;
   }
+}
+
+html[data-layout="mobile"]:root .series-detail-shell .detail-phone-trailer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-layout="mobile"]:root .series-detail-shell .detail-phone-trailer svg {
+  width: 13px;
+  height: 13px;
 }

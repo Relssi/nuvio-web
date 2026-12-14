@@ -749,6 +749,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o addon que está tocando é guardado a cada episódio e vale mais que a qualidade. Dublado continua na frente; se o addon não tiver o episódio, usa outro.
 - **Verificar:** `seriesPreference.test.mjs`.
 
+## B101 — Play dos episódios aparecia como emoji no iPhone [manual]
+
+- **Sintoma:** cada episódio na tela da série tinha um play em forma de emoji.
+- **Causa:** o desenho era o caractere ▶, que o iPhone troca por emoji.
+- **Correção:** ícone desenhado (SVG) nos episódios e no botão Trailer; nos outros lugares o caractere pede a forma de texto.
+- **Verificar:** abrir uma série no iPhone.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

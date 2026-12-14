@@ -318,7 +318,7 @@ export function createPlayerScreenMethods31() {
                 ${progressText ? `<div class="player-next-episode-status">${escapeHtml(progressText)}</div>` : ""}
               </div>
               <div class="player-next-episode-pill${nextEpisode.hasAired ? " is-playable" : ""}">
-                <span class="player-next-episode-pill-icon">&#9654;</span>
+                <span class="player-next-episode-pill-icon">&#9654;&#65038;</span>
                 <span class="player-next-episode-pill-text">${escapeHtml(statusText)}</span>
               </div>
             </div>

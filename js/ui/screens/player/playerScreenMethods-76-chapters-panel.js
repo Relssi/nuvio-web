@@ -260,7 +260,7 @@ export function createPlayerScreenMethods76() {
                         class="player-chapter-item focusable${index === focusIndex ? " focused" : ""}${isCurrent ? " is-current" : ""}"
                         data-chapters-index="${index}"
                         data-chapters-zone="list">
-                  <span class="player-chapter-number">${isCurrent ? "▶" : index + 1}</span>
+                  <span class="player-chapter-number">${isCurrent ? "▶\uFE0E" : index + 1}</span>
                   <span class="player-chapter-copy">
                     <span class="player-chapter-title" dir="${contentTextDirection(label)}">${escapeHtml(label)}</span>
                     ${
@@ -384,7 +384,7 @@ export function createPlayerScreenMethods76() {
         button.classList.toggle("is-current", index === currentIndex);
         const number = button.querySelector(".player-chapter-number");
         if (number) {
-          number.textContent = index === currentIndex ? "▶" : String(index + 1);
+          number.textContent = index === currentIndex ? "▶\uFE0E" : String(index + 1);
         }
       });
     }
