@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Mesmo player em todos os aparelhos
+
+- **O que mudou:** o site aberto na TV agora usa o mesmo player (e o mesmo visual) do PC; os cartões de próximo episódio e pular abertura combinam com a barra de controles (B104).
+- **Como:** `scripts/serve.mjs` define a plataforma como navegador; CSS dos cartões.
+- **O que alguém precisa fazer:** recarregar o Nuvio na TV.
+- **O que ainda não foi testado:** uma TV de verdade (só simulação com controle remoto).
+
 ## 15/12/2026 — Próximo episódio sozinho e sincronização entre aparelhos
 
 - **O que mudou:** no último minuto aparece **Próximo episódio** com contagem de 10 s e passa sozinho (B102). Criado o script que faz PC e celular dividirem o que foi assistido, onde parou e Minha lista (B103).

@@ -1197,6 +1197,12 @@ async function main() {
       if (response.status !== 200) return `expected 200, got ${response.status}`;
     });
 
+    await check("B104", "a TV browser gets the same player as PC and phone", async () => {
+      const text = await (await fetch(`${app.base}/nuvio.env.js`, withCookie())).text();
+      if (!text.includes('__NUVIO_PLATFORM__ = "browser"')) {
+        return "TV browsers fall back to the old player";
+      }
+    });
     await check("B11", "automatic sign-in requires the site password", async () => {
       const response = await fetch(`${app.base}/__auto_session`);
       if (response.status !== 401) return `expected 401 without a session, got ${response.status}`;

@@ -770,6 +770,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** `docs/supabase/05-history-library-sync.sql` (precisa ser rodado no Supabase). Assistidos já marcados no aparelho não são descartados na primeira sincronização.
 - **Verificar:** depois de rodar o SQL, assistir um trecho no PC e abrir o celular. O SQL não foi testado num banco de verdade.
 
+## B104 — Na TV o player era outro [auto + manual]
+
+- **Sintoma:** o site aberto no navegador da TV mostrava o player antigo, diferente do PC e do celular.
+- **Causa:** o navegador de TV LG/Samsung era tratado como app instalado.
+- **Correção:** o site (`serve.mjs`) trata todo navegador da mesma forma. Os cartões sobre o vídeo ganharam o mesmo visual da barra de controles.
+- **Verificar:** `check-regressions` B104; na TV, OK pausa e as setas andam pelos botões.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

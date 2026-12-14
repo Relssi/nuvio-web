@@ -660,3 +660,31 @@ html[data-layout="mobile"] #playerUiRoot .player-next-episode-card {
     width: auto;
   }
 }
+
+/* Cards over the video look like the floating control bar (B104). */
+html.desktop-web #playerUiRoot .player-next-episode-card-inner,
+html[data-layout="mobile"] #playerUiRoot .player-next-episode-card-inner,
+html.desktop-web #playerUiRoot .player-skip-intro-btn,
+html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn {
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 24px;
+  background: rgba(24, 24, 28, 0.62) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Selected with a remote or keyboard: a soft ring, not a thick white frame. */
+html.desktop-web #playerUiRoot .player-next-episode-card-inner.focused,
+html.desktop-web #playerUiRoot .player-next-episode-card-inner.is-selected,
+html.desktop-web #playerUiRoot .player-skip-intro-btn.focused {
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28);
+}
+
+html[data-layout="mobile"] #playerUiRoot .player-next-episode-card-inner.focused,
+html[data-layout="mobile"] #playerUiRoot .player-next-episode-card-inner.is-selected,
+html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}

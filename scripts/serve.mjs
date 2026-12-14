@@ -463,6 +463,14 @@ function buildWebDevFlagsScript() {
 `;
 }
 
+// Opened in a TV's browser, the website is the same as on PC and phone (B104).
+// The installed TV apps are not served from here.
+function buildOnePlayerScript() {
+  return `
+if (!/wrapper=tizen/i.test((globalThis.location || {}).search || "")) globalThis.__NUVIO_PLATFORM__ = "browser";
+`;
+}
+
 const server = http.createServer(async (request, response) => {
   try {
     const requestUrl = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
@@ -482,7 +490,10 @@ const server = http.createServer(async (request, response) => {
         "Content-Type": "application/javascript; charset=utf-8"
       });
       response.end(
-        buildRuntimeEnvScript(env) + buildWebDevFlagsScript() + buildHouseholdSessionScript()
+        buildRuntimeEnvScript(env) +
+          buildOnePlayerScript() +
+          buildWebDevFlagsScript() +
+          buildHouseholdSessionScript()
       );
       return;
     }
