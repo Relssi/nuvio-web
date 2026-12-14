@@ -3,6 +3,7 @@ import { unchangedHomeRowMarkup } from "./homeDomUpdate.js";
 import { I18n } from "../../../i18n/index.js";
 import { isMediaServerResumeRow } from "./homeUtils.js";
 import { buildHeroLogoErrorHandler } from "./homeImageHelpers.js";
+import { phoneActionsMarkup, phoneTopMarkup } from "./homePhone.js";
 
 export const MODERN_HOME_CONSTANTS = {
   heroFocusDelayMs: 450,
@@ -43,6 +44,7 @@ export function renderModernHeroBadges(badges = [], escapeHtml) {
 }
 
 export function renderModernHomeLayout({
+  sidebarProfile,
   rows = [],
   heroItem = null,
   heroCandidates = [],
@@ -214,6 +216,7 @@ export function renderModernHomeLayout({
             ? renderModernHeroMarkup({
                 heroItem,
                 heroCandidates,
+                profile: sidebarProfile,
                 buildModernHeroPresentation,
                 renderHeroBackdropImage,
                 escapeHtml,
@@ -227,6 +230,7 @@ export function renderModernHomeLayout({
           <div class="home-modern-rows-scroll">
             ${renderContinueWatchingSection(continueWatchingItems, {
               rowKey: "continue_watching",
+              profileName: sidebarProfile?.activeProfileName,
               loading: continueWatchingLoading,
               loadingCount: continueWatchingLoadingCount,
               itemLimit: continueWatchingRenderLimit,
@@ -314,6 +318,7 @@ function buildHeroIndicators(items = [], activeItem = null) {
 function renderModernHeroMarkup({
   heroItem,
   heroCandidates,
+  profile,
   buildModernHeroPresentation,
   renderHeroBackdropImage,
   escapeHtml,
@@ -362,6 +367,7 @@ function renderModernHeroMarkup({
   const hasTitleText = Boolean(String(display.title || "").trim());
   return `
     <section class="home-hero home-hero-modern">
+      ${phoneTopMarkup(profile)}
       <article class="home-hero-card home-modern-hero-card${heroItem?.heroMetaEnriching ? " is-hero-meta-enriching" : ""}"
                data-item-id="${escapeAttribute(heroItem?.id || "")}"
                data-item-type="${escapeAttribute(heroItem?.type || "movie")}"
@@ -396,6 +402,7 @@ function renderModernHeroMarkup({
             ${secondaryParts.join('<span class="home-hero-dot">•</span>')}
           </div>
           <p class="home-hero-description${display.description ? "" : " is-empty"}">${escapeHtml(display.description)}</p>
+          ${phoneActionsMarkup(heroItem)}
           <div class="home-hero-actions" data-native-click>
             <button type="button" class="home-hero-btn home-hero-btn-play" data-hero-action="play" tabindex="-1"><span class="home-hero-btn-icon" aria-hidden="true"></span>Play</button>
             <button type="button" class="home-hero-btn home-hero-btn-info" data-hero-action="info" tabindex="-1">Mais informações</button>

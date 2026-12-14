@@ -282,18 +282,6 @@ html[data-layout="mobile"] .home-screen-shell.home-layout-modern .home-modern-he
   justify-content: flex-end;
 }
 
-/* "Em destaque" label above the title, like CineRotten. */
-html[data-layout="mobile"] .home-screen-shell.home-layout-modern .home-modern-hero-copy::before {
-  content: "Em destaque";
-  display: block;
-  margin-bottom: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.75);
-}
-
 html[data-layout="mobile"]
   .home-screen-shell.home-layout-modern
   .home-modern-hero-copy
@@ -301,24 +289,6 @@ html[data-layout="mobile"]
   -webkit-line-clamp: 4;
   max-height: 76px;
   color: #d4d4da;
-}
-
-/* Full-width red button. The whole hero card opens the title: the tap is
-   forwarded by assets/runtime/browser-viewport-scale.js. */
-html[data-layout="mobile"] .home-screen-shell.home-layout-modern .home-modern-hero-copy::after {
-  content: "\25B6\00a0\00a0Ver detalhes";
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 44px;
-  margin-top: 6px;
-  border-radius: 12px;
-  background: var(--mobile-red);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 10px 30px -8px rgba(229, 9, 20, 0.67);
 }
 
 /* Rows */
@@ -370,26 +340,6 @@ html[data-layout="mobile"] .home-screen-shell .home-poster-card.focused {
   box-shadow:
     0 0 0 2px var(--mobile-red),
     0 10px 24px -12px #000000;
-}
-
-html[data-layout="mobile"] .home-screen-shell .home-poster-card[data-item-title]::after {
-  content: attr(data-item-title);
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 4;
-  padding: 30px 8px 8px;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  pointer-events: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1550,4 +1500,450 @@ html[data-layout="mobile"]
   #playerUiRoot:has(.player-next-episode-card:not(.hidden))
   .player-skip-intro {
   transform: translateY(-200px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Home on phones and tablets: poster highlight, tabs, tall covers     */
+/* ------------------------------------------------------------------ */
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-modern {
+  height: clamp(480px, 74vh, 760px);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-layout="mobile"]:root
+  .home-screen-shell.home-layout-modern
+  .home-modern-hero-media::before {
+  background:
+    linear-gradient(0deg, #0a0a0d 0%, rgba(10, 10, 13, 0.85) 18%, rgba(10, 10, 13, 0) 52%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 24%);
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-backdrop {
+  object-position: center top;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phone-top {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 6;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0;
+}
+
+html[data-layout="mobile"]:root .home-phone-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+html[data-layout="mobile"]:root .home-phone-logo {
+  height: 34px;
+  width: auto;
+}
+
+html[data-layout="mobile"]:root .home-phone-top button {
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+html[data-layout="mobile"]:root .home-phone-top .home-phone-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  font-weight: 700;
+}
+
+html[data-layout="mobile"]:root .home-phone-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-layout="mobile"]:root .home-phone-tabs {
+  display: flex;
+  justify-content: space-evenly;
+  margin-top: 12px;
+}
+
+html[data-layout="mobile"]:root .home-phone-tabs button {
+  padding: 8px 10px;
+  font-size: 16px;
+  font-weight: 500;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-modern-hero-copy {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: none;
+  padding: 0 16px 14px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-modern-hero-meta-line,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-modern-hero-secondary,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-description,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-actions,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-indicators {
+  display: none !important;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-brand {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-logo {
+  max-width: 78%;
+  max-height: 120px;
+  margin: 0 auto;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+html[data-layout="mobile"]:root
+  .home-screen-shell.home-layout-modern
+  .home-hero-title-text:not(.is-hidden) {
+  font-size: 34px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phone-genres {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: #ffffff;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phone-genres i {
+  font-style: normal;
+  color: var(--mobile-red);
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phone-actions {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 14px;
+}
+
+html[data-layout="mobile"]:root .home-phone-actions button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+html[data-layout="mobile"]:root .home-phone-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: none;
+  color: #ffffff;
+  font-size: 11.5px !important;
+}
+
+html[data-layout="mobile"]:root .home-phone-side svg {
+  width: 24px;
+  height: 24px;
+}
+
+html[data-layout="mobile"]:root .home-phone-saved,
+html[data-layout="mobile"]:root .home-phone-side.is-saved .home-phone-add {
+  display: none;
+}
+
+html[data-layout="mobile"]:root .home-phone-add,
+html[data-layout="mobile"]:root .home-phone-side.is-saved .home-phone-saved {
+  display: block;
+  height: 24px;
+}
+
+html[data-layout="mobile"]:root .home-phone-actions .home-phone-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 140px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+html[data-layout="mobile"]:root .home-phone-play svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Rows: tall covers, no names over them. */
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-row-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-main {
+  --home-poster-width: 112px;
+  --home-poster-height: 168px;
+  --home-modern-portrait-poster-width: 112px;
+  --home-modern-portrait-poster-height: 168px;
+  --home-modern-portrait-expanded-width: 112px;
+  --home-poster-expanded-width: 112px;
+  --home-poster-radius: 6px;
+  --home-continue-width: 124px;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-card {
+  width: var(--home-continue-width);
+  min-width: var(--home-continue-width);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: #181818;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+html[data-layout="mobile"]:root
+  .home-screen-shell.home-layout-modern
+  .home-continue-card
+  .home-continue-media {
+  position: relative;
+  width: 100%;
+  height: calc(var(--home-continue-width) * 1.5);
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-copy,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-badge {
+  display: none;
+}
+
+html[data-layout="mobile"]:root .home-continue-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+html[data-layout="mobile"]:root .home-continue-play::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  transform: translate(-50%, -50%);
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 17px solid #ffffff;
+}
+
+html[data-layout="mobile"]:root .home-continue-label {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  color: #ffffff;
+  text-shadow: 0 1px 6px #000000;
+  pointer-events: none;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  margin: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-progress span {
+  display: block;
+  height: 100%;
+  background: var(--mobile-red);
+}
+
+/* Bottom bar: black, the current tab in white. */
+html[data-layout="mobile"]:root .home-sidebar {
+  background: #121212;
+}
+
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item.selected,
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item.selected .home-nav-icon,
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item.selected .material-icons,
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item.selected .root-sidebar-icon-material {
+  color: #ffffff;
+}
+
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item.selected::after {
+  display: none;
+}
+
+/* Tablets: everything a size up. */
+@media (min-width: 700px) and (min-height: 600px) {
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-modern {
+    height: clamp(560px, 78vh, 900px);
+  }
+
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-logo {
+    max-width: 460px;
+    max-height: 170px;
+  }
+
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phone-genres {
+    font-size: 16px;
+  }
+
+  html[data-layout="mobile"]:root .home-phone-tabs {
+    justify-content: center;
+    gap: 56px;
+  }
+
+  html[data-layout="mobile"]:root .home-phone-tabs button {
+    font-size: 19px;
+  }
+
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-row-title {
+    font-size: 22px;
+  }
+
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-main {
+    --home-poster-width: 160px;
+    --home-poster-height: 240px;
+    --home-modern-portrait-poster-width: 160px;
+    --home-modern-portrait-poster-height: 240px;
+    --home-modern-portrait-expanded-width: 160px;
+    --home-poster-expanded-width: 160px;
+    --home-continue-width: 170px;
+  }
+}
+
+/* Phone lying down: the highlight fits the short screen. */
+@media (orientation: landscape) and (max-height: 560px) {
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-modern {
+    height: calc(100vh - var(--mobile-nav-height));
+    min-height: 260px;
+  }
+
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-logo {
+    max-height: 60px;
+  }
+
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-phone-tabs {
+    margin-top: 0;
+  }
+}
+
+/* Plain covers: no inner frame, no focus ring under a finger. */
+html[data-layout="mobile"]:root
+  .home-screen-shell.home-layout-modern
+  .home-poster-card:not(.is-landscape) {
+  --home-poster-radius: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-poster-frame {
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-poster-frame::before,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-media::before {
+  display: none;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 56px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-label,
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-progress {
+  z-index: 2;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-track {
+  padding-top: 10px;
+  padding-bottom: 4px;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-continue-card::after {
+  display: none;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-modern-rows-scroll {
+  gap: 0;
+}
+
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-track {
+  gap: 8px;
+}
+
+@media (min-width: 700px) and (min-height: 600px) {
+  html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-track {
+    gap: 12px;
+  }
 }

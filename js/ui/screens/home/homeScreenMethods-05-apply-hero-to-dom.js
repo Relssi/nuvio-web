@@ -2,6 +2,7 @@ import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import { registerHomeDomNodes } from "./homeDomUpdate.js";
 import { createHeroDescriptionAutoScroller } from "./heroDescriptionAutoScroll.js";
 import * as internals from "./homeScreenContext.js";
+import { syncPhoneHero } from "./homePhone.js";
 
 const HERO_DESCRIPTION_INPUT_QUIET_MS = 1600;
 const HERO_DESCRIPTION_SCROLL_POLL_MS = 120;
@@ -49,6 +50,7 @@ export function createHomeScreenMethods05() {
       heroNode.dataset.itemTitle = hero?.name || "Untitled";
       heroNode.classList.toggle("is-hero-meta-enriching", Boolean(hero?.heroMetaEnriching));
       heroNode.classList.remove("is-hero-focus-pending");
+      syncPhoneHero(this);
       const heroCrossfadeMs =
         this.layoutMode === "modern" ? HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS : HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS;
       const heroTransitionMode = getTvHeroTransitionMode();

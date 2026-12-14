@@ -66,7 +66,14 @@
       return;
     }
     lastKey = key;
-    if (width < MIN_WIDTH || height < MIN_HEIGHT) {
+    // A touch tablet lying down is wide enough for the computer layout, but it
+    // is used with fingers: it gets the phone and tablet one.
+    var touchTablet = Boolean(
+      root.matchMedia &&
+        root.matchMedia("(hover: none) and (pointer: coarse)").matches &&
+        Math.max(width, height) <= 1400
+    );
+    if (width < MIN_WIDTH || height < MIN_HEIGHT || touchTablet) {
       clear();
       setLayout("mobile");
       return;
@@ -104,7 +111,7 @@
       }
       var target = event.target;
       var hero = target && target.closest ? target.closest(".home-screen-shell .home-hero-modern") : null;
-      if (!hero) {
+      if (!hero || target.closest("button")) {
         return;
       }
       var card =

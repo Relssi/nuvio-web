@@ -174,7 +174,7 @@ export function createDiscoverScreenMethods01() {
       this.loadToken = (this.loadToken || 0) + 1;
 
       this.typeOptions = [];
-      this.selectedType = "movie";
+      this.selectedType = _params.type === "series" ? "series" : "movie";
       this.catalogs = [];
       this.catalogOptions = [];
       this.selectedCatalogKey = "";

@@ -175,6 +175,7 @@ export function createHomeScreenMethods23() {
         this.catalogSeeAllMap = new Map();
       } else if (this.layoutMode === "modern") {
         modernLayoutPayload = renderModernHomeLayout({
+          sidebarProfile: this.sidebarProfile,
           rows: this.rows,
           heroItem,
           heroCandidates: this.heroCandidates,
@@ -212,6 +213,7 @@ export function createHomeScreenMethods23() {
       } else {
         const continueHtml = continueWatchingEnabled
           ? renderContinueWatchingSection(continueWatchingRows.main, {
+              profileName: this.sidebarProfile?.activeProfileName,
               rowKey: "continue_watching",
               loading: Boolean(this.continueWatchingLoading),
               loadingCount: effectiveContinueWatchingLoadingCount,

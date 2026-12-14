@@ -14,6 +14,8 @@ let knownUnrescalable = new Set();
 let settleRescale = null;
 
 const context = vm.createContext({
+  isPhoneHome: () => false,
+  syncPhoneHero: () => {},
   buildModernRowKey: () => "collection:test",
   buildPosterSubtitle: () => "",
   escapeHtml: String,

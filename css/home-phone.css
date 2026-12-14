@@ -1,0 +1,6 @@
+/* Phone and tablet Home pieces (shown by css/mobile.css). */
+.home-phone-top,
+.home-phone-genres,
+.home-phone-actions {
+  display: none;
+}

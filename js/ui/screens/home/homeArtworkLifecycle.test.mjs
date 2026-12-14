@@ -17,6 +17,8 @@ const LIFECYCLE_SELECTOR =
 
 function buildHome({ rescale = null, tv = true, route = "home", constants = {} } = {}) {
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     console,
     setTimeout,
     clearTimeout,

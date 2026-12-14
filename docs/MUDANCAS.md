@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Tela inicial nova no celular e no tablet
+
+- **O que mudou:** no celular e no tablet (em pé ou deitado) a tela inicial tem logo e perfil no topo, abas Séries, Filmes e Categorias, um destaque grande em tela cheia com gêneros e os botões Minha lista, Assistir e Informações, e o Continuar assistindo em cartazes com botão de play, barra de progresso e o nome do perfil. Menu de baixo em preto. No computador e na TV nada muda.
+- **Como:** `homePhone.js` desenha as peças novas; o visual está em `css/mobile.css`. Tablet deitado (tela de toque) passou a usar o mesmo layout do celular.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** iPhone, iPad e Android de verdade (testado só no Brave simulando os tamanhos).
+
 ## 15/12/2026 — Filtros em Escolher stream e menus novos
 
 - **O que mudou:** a lista de streams tem filtros por qualidade, idioma, addon, tamanho, imagem (HDR/Dolby Vision), som, formato, origem e prontos no TorBox, além de ordenar por tamanho. Só aparecem os filtros que fazem diferença no título. A escolha fica salva no navegador. Os menus de stream, qualidade, áudio e legenda ganharam o mesmo visual da barra.

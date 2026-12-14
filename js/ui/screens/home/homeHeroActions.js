@@ -8,6 +8,7 @@
 //   nobody has to scroll back up to read a synopsis.
 
 import { Router } from "../../navigation/routerState.js";
+import { syncPhoneHero, toggleHeroSaved } from "./homePhone.js";
 
 // The poster the highlight is showing (the focused one, or the one with the
 // same title).
@@ -33,7 +34,7 @@ function open(screen, { play }) {
   const hero = screen.heroItem;
   if (!hero?.id) return;
   const node = heroNode(screen);
-  if (node?.dataset?.action === "resumeProgress") {
+  if (play && node?.dataset?.action === "resumeProgress") {
     screen.openContinueWatchingFromNode?.(node);
     return;
   }
@@ -54,6 +55,7 @@ function open(screen, { play }) {
 
 export function installHomeHeroActions(screen) {
   const container = screen?.container;
+  if (container) syncPhoneHero(screen);
   if (!container || container.__homeHeroActions) return () => {};
   container.__homeHeroActions = true;
   const onClick = (event) => {
@@ -62,7 +64,13 @@ export function installHomeHeroActions(screen) {
     event.preventDefault();
     event.stopPropagation();
     screen.markUserInteractionSinceHomePaint?.();
-    open(screen, { play: button.dataset.heroAction === "play" });
+    const action = button.dataset.heroAction;
+    if (action === "list") void toggleHeroSaved(screen);
+    else if (action === "profile") Router.navigate("profileSelection");
+    else if (action === "series" || action === "movies") {
+      Router.navigate("discover", { type: action === "series" ? "series" : "movie" });
+    } else if (action === "categories") Router.navigate("discover");
+    else open(screen, { play: action === "play" });
   };
   container.addEventListener("click", onClick, true);
   return () => {

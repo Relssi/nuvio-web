@@ -148,6 +148,8 @@ function createBrandHarness() {
 
   const preloadQueue = new Map();
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     HTMLImageElement: FakeImage,
     HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS: 10,
     document: { createElement: (tag) => new FakeImage(tag) },
@@ -402,6 +404,8 @@ test("renderModernHomeLayout and renderHeroMarkup attach onerror fallback and hi
 
   // Also test renderHeroMarkup (classic / grid layout)
   const indCtx = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     LayoutPreferences: { get: () => ({}) },
     showHomeRatings: () => false,
     renderHeroMdbListRatings: () => "",
@@ -493,6 +497,8 @@ test("applyHeroToDom updates title before swap, preserves empty title, and hides
   };
 
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     HTMLImageElement: FakeImage,
     document: { createElement: (tag) => new FakeImage(tag) },
     ensureHeroMdbListRatings: () => {},

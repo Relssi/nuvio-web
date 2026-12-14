@@ -13,6 +13,8 @@ async function loadContinueWatchingRenderer() {
   const start = hero.indexOf("export function renderContinueWatchingCard");
   assert.ok(start >= 0, "renderContinueWatchingCard not found");
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     LayoutPreferences: { get: () => ({}) },
     customPosterForItem: (item) => item,
     normalizeContinueWatchingItem: (item) => item,

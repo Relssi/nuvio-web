@@ -57,6 +57,8 @@ test("applyHeroToDom replaces div placeholder with img and animates backdrop swa
   };
 
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     HTMLImageElement: FakeImg,
     document: { createElement: (tag) => new FakeImg(tag) },
     ensureHeroMdbListRatings: () => {},

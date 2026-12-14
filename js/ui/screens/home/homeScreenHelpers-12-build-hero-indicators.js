@@ -201,6 +201,7 @@ import { normalizeContinueWatchingItem } from "./homeScreenHelpers-09-normalize-
 import { isSeriesTypeForContinueWatching } from "./homeScreenHelpers-06-resolve-trailer-source.js";
 import { buildLazyImageAttributes } from "./homeScreenHelpers-14-get-home-grid-column-count.js";
 import { normalizeTmdbBackdropUrl, normalizeTmdbPosterUrl } from "../../../core/tmdb/tmdbImageUrl.js";
+import { isPhoneHome } from "./homePhone.js";
 
 export function buildHeroIndicators(items = [], activeItem) {
   if (!Array.isArray(items) || items.length <= 1) {
@@ -293,7 +294,9 @@ export function renderContinueWatchingCard(item, index, options = {}) {
   const requestedCardStyle = String(options?.cardStyle || "card")
     .trim()
     .toLowerCase();
-  const cardStyle = ["card", "wide", "poster"].includes(requestedCardStyle) ? requestedCardStyle : "card";
+  // Phones and tablets: tall posters with a play circle.
+  const phone = isPhoneHome();
+  const cardStyle = phone ? "poster" : ["card", "wide", "poster"].includes(requestedCardStyle) ? requestedCardStyle : "card";
   const useEpisodeThumbnails = continueWatchingUsesEpisodeThumbnails(cardStyle, options?.useEpisodeThumbnails);
   const rowKey = String(options?.rowKey || "continue_watching").trim() || "continue_watching";
   const cardImageSources = continueWatchingImageSources(
@@ -385,6 +388,7 @@ export function renderContinueWatchingCard(item, index, options = {}) {
         <button type="button" class="home-continue-remove-btn" data-action="removeContinueWatching" aria-label="Remover de Continuar assistindo" title="Remover de Continuar assistindo">&#10005;</button>
         ${showBadge ? `<span class="home-continue-badge">${escapeHtml(normalized.progressStatus || t("home.continueStatusContinue", {}, "Continue"))}</span>` : ""}
         ${isPosterCard ? "" : copyMarkup}
+        ${phone ? `<span class="home-continue-play" aria-hidden="true"></span><span class="home-continue-label">${escapeHtml(normalized.episodeCode || normalized.progressStatus || "")}</span>` : ""}
         ${showProgress ? `<div class="home-continue-progress${isPosterCard ? " home-continue-progress-poster" : ""}"><span style="width:${Math.round((normalized.progressFraction || 0) * 100)}%"></span></div>` : ""}
       </div>${isPosterCard ? copyMarkup : ""}
     </article>
@@ -443,7 +447,7 @@ export function renderContinueWatchingSection(items = [], options = {}) {
   return `
     <section class="home-row home-row-continue home-row-continue-${cardStyle}"${rowKey ? ` data-row-key="${escapeAttribute(rowKey)}"` : ""}>
       <div class="home-row-head">
-        <h2 class="home-row-title">${escapeHtml(t(options?.titleKey || "home.continueWatching", {}, options?.title || "Continue Watching"))}</h2>
+        <h2 class="home-row-title">${escapeHtml(t(options?.titleKey || "home.continueWatching", {}, options?.title || "Continue Watching"))}${escapeHtml(isPhoneHome() && options?.profileName ? `: ${options.profileName}` : "")}</h2>
       </div>
       <div class="home-track home-track-continue"${rowKey ? ` data-track-row-key="${escapeAttribute(rowKey)}"` : ""}>
         ${

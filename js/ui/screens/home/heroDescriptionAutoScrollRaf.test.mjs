@@ -26,6 +26,8 @@ function setupHome() {
   const cancelledFrames = [];
 
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     internals: {
       ScreenUtils: { hide: () => {} },
       Platform: { isTizen: () => false, isWebOS: () => false }
@@ -197,6 +199,8 @@ test("cleanup cancels the pending hero description frame", () => {
 function setupTruncation() {
   class HTMLElement {}
   const context = vm.createContext({
+    isPhoneHome: () => false,
+    syncPhoneHero: () => {},
     HTMLElement,
     internals: {},
     registerHomeDomNodes: () => {},
