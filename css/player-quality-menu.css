@@ -586,3 +586,42 @@ html.desktop-web .player-audio-modal .player-dialog-item.selected.focused {
 html.desktop-web .player-audio-modal .player-dialog-item.selected * {
   color: #101218;
 }
+
+/* The Streams window (B99): the bar and add-on chips keep their height, the
+   list below them scrolls. */
+#episodeSidePanel .player-episode-stream-actions,
+#episodeSidePanel .player-episode-stream-filters,
+#episodeSidePanel .player-filter-bar,
+#episodeSidePanel .player-filter-line {
+  flex: 0 0 auto;
+}
+
+/* This window is drawn at real size, so its filters are too. */
+#episodeSidePanel .player-filter-chip {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+#episodeSidePanel .player-filter-chips {
+  gap: 6px;
+}
+
+#episodeSidePanel .player-filter-line {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#episodeSidePanel .player-filter-label {
+  flex-basis: 70px;
+  font-size: 12px;
+}
+
+#episodeSidePanel .player-filter-bar {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#episodeSidePanel .player-filter-count {
+  font-size: 12px;
+}

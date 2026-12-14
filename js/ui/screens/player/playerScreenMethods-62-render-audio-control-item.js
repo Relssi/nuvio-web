@@ -352,7 +352,6 @@ export function createPlayerScreenMethods62() {
       this.cancelSeekPreview({ commit: false });
       this.closeChaptersPanel?.({ restoreFocus: false });
       this.sourcesPanelVisible = true;
-      this.streamListOpen = false;
       this.sourcesLastNavigationRepeatAt = 0;
       this.subtitleDialogVisible = false;
       this.audioDialogVisible = false;

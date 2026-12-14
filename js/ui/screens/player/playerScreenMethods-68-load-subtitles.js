@@ -4,6 +4,7 @@ import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { showDownloadLink } from "./playerDownloadLink.js";
 import { toggleDubAudio } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
+import { openStreamWindow } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods68() {
   const {
@@ -223,18 +224,18 @@ export function createPlayerScreenMethods68() {
         return;
       }
 
-      // The gear and the stream button share one panel; each closes only its own view.
-      if (action === "source" || action === "streamList") {
-        const wantsList = action === "streamList";
-        if (this.sourcesPanelVisible && Boolean(this.streamListOpen) === wantsList) {
+      if (action === "source") {
+        if (this.sourcesPanelVisible) {
           this.closeSourcesPanel();
           return;
         }
         this.openSourcesPanel();
-        if (wantsList) {
-          this.streamListOpen = true;
-          this.renderSourcesPanel();
-        }
+        return;
+      }
+
+      // The stream button opens the same window Episodes does (B99).
+      if (action === "streamList") {
+        void openStreamWindow(this);
         return;
       }
 

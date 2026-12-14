@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Uma janela de streams só, que se atualiza sozinha
+
+- **O que mudou:** o botão de stream do player abre a mesma janela **Streams** que já abria por Episódios, também em filmes. Ela busca de novo toda vez que abre, sem precisar de Reload, e escolher um link para o que está tocando continua do mesmo ponto. Os filtros ficam no topo da lista, fechados. A lista "Escolher stream" saiu (B99).
+- **Como:** `playerStreamWindow.js`.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** iPhone de verdade e os addons reais (testado no Brave simulando o celular, com um addon de teste).
+
 ## 15/12/2026 — Tela do filme nova no celular e no tablet
 
 - **O que mudou:** ao abrir um filme ou série, a imagem fica no topo com o botão Trailer; abaixo vêm o nome, ano e nota, Assistir, **Baixar**, a barra de onde você parou, a sinopse, o elenco, Minha lista, Já vi e **Compartilhar**. Nas séries os episódios ficam um embaixo do outro, na aba **Episódios**. O logo saiu do topo da tela inicial. O trailer não toca mais sozinho no celular (B98). No computador e na TV nada muda.

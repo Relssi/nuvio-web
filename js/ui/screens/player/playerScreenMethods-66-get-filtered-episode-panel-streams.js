@@ -2,9 +2,12 @@
 import * as internals from "./playerScreenContext.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
+import { isAudioMenuOn } from "./playerAudioMenu.js";
+import { filterWindowStreams, knownStreams, streamWindowTarget } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods66() {
-  const { streamRepository, sortStreamsBySizeAscending, isSelectKeyCode, t, clamp, normalizeItemType, streamMergeKey } = internals;
+  const { streamRepository, sortStreamsBySizeAscending, isSelectKeyCode, t, clamp, normalizeItemType, streamMergeKey, mergeStreamItems } =
+    internals;
 
   return {
     getFilteredEpisodePanelStreams() {
@@ -13,9 +16,15 @@ export function createPlayerScreenMethods66() {
         this.episodePanelStreamFilter === "all"
           ? streams
           : streams.filter((stream) => String(stream?.addonName || "") === this.episodePanelStreamFilter);
-      return preferDubbedStreams(sortStreamsBySizeAscending(filtered));
+      const ordered = preferDubbedStreams(sortStreamsBySizeAscending(filtered));
+      return isAudioMenuOn() ? filterWindowStreams(this, ordered) : ordered;
     },
     closeEpisodeStreamsView() {
+      // A movie has no episode list to go back to.
+      if (!this.episodes.length) {
+        this.hideEpisodePanel();
+        return;
+      }
       streamRepository.setLocalPluginSearchPaused(true);
       this.episodePanelStreamLoadToken = Number(this.episodePanelStreamLoadToken || 0) + 1;
       this.episodePanelMode = "episodes";
@@ -26,7 +35,7 @@ export function createPlayerScreenMethods66() {
     },
     async openEpisodeStreamsView({ forceReload = false } = {}) {
       streamRepository.setLocalPluginSearchPaused(false);
-      const selected = this.episodes[this.episodePanelIndex] || null;
+      const selected = streamWindowTarget(this);
       if (!selected?.id) {
         return;
       }
@@ -39,7 +48,7 @@ export function createPlayerScreenMethods66() {
       this.episodePanelStreams = [];
       this.renderEpisodePanel();
 
-      const itemType = this.params?.itemType || "series";
+      const itemType = this.params?.itemType || (this.episodes.length ? "series" : "movie");
       const cacheKey = this.getStreamCacheKey(selected.id, normalizeItemType(itemType), selected.season, selected.episode);
       if (forceReload) {
         this.streamCandidatesByVideoId?.delete?.(cacheKey);
@@ -59,7 +68,8 @@ export function createPlayerScreenMethods66() {
         const previousStream = focus?.zone === "streams" ? previousStreams[focus.index] : null;
         const previousFilter = this.getEpisodePanelStreamFilters()[focus?.index];
         const firstResults = this.episodePanelStreamsLoading && streams.length > 0;
-        this.episodePanelStreams = streams;
+        // A new search arrives in pieces: the list only grows meanwhile.
+        if (streams.length) this.episodePanelStreams = mergeStreamItems(this.episodePanelStreams, streams);
         if (streams.length) this.episodePanelStreamsLoading = false;
         if (previousStream) {
           const key = streamMergeKey(previousStream);
@@ -79,22 +89,34 @@ export function createPlayerScreenMethods66() {
         }
         this.renderEpisodePanel();
       };
+      // Website (B99): show what is already known and search again every time,
+      // so nobody has to press Reload.
+      const web = isAudioMenuOn();
+      if (web && !forceReload) applyStreams(knownStreams(this, selected, cacheKey));
+      this.episodePanelStreamsRefreshing = web;
       try {
         const streams = await this.getPlayableStreamsForVideo(selected.id, itemType, {
           season: selected.season,
           episode: selected.episode,
-          forceRefresh: forceReload,
+          forceRefresh: forceReload || web,
           onChunk: applyStreams
         });
         if (!isCurrentRequest()) return;
+        this.episodePanelStreamsRefreshing = false;
         applyStreams(streams);
-        if (this.episodePanelStreamsLoading) {
+        if (this.episodePanelStreamsLoading || web) {
           this.episodePanelStreamsLoading = false;
           this.renderEpisodePanel();
         }
       } catch (_error) {
         if (!isCurrentRequest()) return;
+        this.episodePanelStreamsRefreshing = false;
         this.episodePanelStreamsLoading = false;
+        // With a list already on screen, a failed new search is not an error.
+        if (this.episodePanelStreams.length) {
+          this.renderEpisodePanel();
+          return;
+        }
         this.episodePanelStreamsError = t("panel_failed_load_streams", {}, "Failed to load streams");
         this.renderEpisodePanel();
       }

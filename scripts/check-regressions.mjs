@@ -657,11 +657,22 @@ async function main() {
     const panel = await source(
       "js/ui/screens/player/playerScreenMethods-63-get-source-request-key.js"
     );
-    if (!panel.includes("chooseStream(this")) return "a stream can no longer be picked by hand";
     if (!panel.includes("this.checkListedSources?.()"))
       return "links that arrive on reload are never tried";
     const bar = await source("js/ui/screens/player/playerScreenMethods-28-unbind-video-events.js");
     if (!bar.includes('action: "streamList"')) return "the stream button left the player bar";
+    return true;
+  });
+
+  await check("B99", "one Streams window that searches again by itself", async () => {
+    const view = await source(
+      "js/ui/screens/player/playerScreenMethods-66-get-filtered-episode-panel-streams.js"
+    );
+    if (!view.includes("forceRefresh: forceReload || web"))
+      return "the Streams window shows the old list until Reload is pressed";
+    const actions = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
+    if (!actions.includes("openStreamWindow(this)"))
+      return "the stream button no longer opens the Streams window";
     return true;
   });
 

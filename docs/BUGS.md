@@ -735,6 +735,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** no celular e no tablet o trailer só toca quando se aperta **Trailer**.
 - **Verificar:** checagem B98.
 
+## B99 — A janela de streams pedia Reload toda hora, e havia duas listas diferentes [auto + manual]
+
+- **Sintoma:** a janela aberta por **Episódios** mostrava a lista antiga e só completava depois do Reload. O botão de stream do player abria outra lista, que o usuário achou pior.
+- **Causa (lida no código):** a janela reaproveitava a resposta guardada da primeira busca.
+- **Correção:** ela mostra o que já tem e busca de novo a cada abertura; o botão do player abre essa mesma janela, também em filmes. A outra lista foi removida e os filtros vieram para esta.
+- **Verificar:** checagem B99.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

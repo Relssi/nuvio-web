@@ -1,5 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { isAudioMenuOn } from "./playerAudioMenu.js";
+import { bindWindowFilters, isPlayingTarget, playWindowStream, streamWindowTarget, windowFilterMarkup } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods67() {
   const {
@@ -25,14 +27,14 @@ export function createPlayerScreenMethods67() {
 
   return {
     renderEpisodeStreamsView() {
-      const selectedEpisode = this.episodes[this.episodePanelIndex] || null;
+      const selectedEpisode = streamWindowTarget(this);
       const filters = this.getEpisodePanelStreamFilters();
       const streams = this.getFilteredEpisodePanelStreams();
       const focus = this.episodePanelStreamFocus || { zone: "actions", index: 0 };
       const badgeSettings = StreamBadgeSettingsStore.snapshot();
       const showAddonLogo = badgeSettings.showAddonLogo === true;
       const badgePlacement = resolvePlayerSourceBadgePlacement(badgeSettings);
-      const episodeCode = episodeDisplayCode(selectedEpisode);
+      const episodeCode = selectedEpisode?.season == null ? "" : episodeDisplayCode(selectedEpisode);
       const episodeTitle = String(selectedEpisode?.title || t("episodes_episode", {}, "Episode")).trim();
 
       return `
@@ -48,7 +50,7 @@ export function createPlayerScreenMethods67() {
               ${escapeHtml(t("episodes_panel_reload", {}, "Reload"))}
             </button>
             <div class="player-episode-stream-meta">
-              ${escapeHtml([episodeCode, episodeTitle].filter(Boolean).join(" • "))}
+              ${escapeHtml([episodeCode, episodeTitle].filter(Boolean).join(" • "))}${this.episodePanelStreamsRefreshing ? " · atualizando…" : ""}
             </div>
           </div>
 
@@ -73,6 +75,7 @@ export function createPlayerScreenMethods67() {
           }
 
           <div class="player-episode-stream-list">
+            ${isAudioMenuOn() ? windowFilterMarkup(this, this.episodePanelStreams) : ""}
             ${
               this.episodePanelStreamsLoading
                 ? `<div class="player-episode-stream-empty">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`
@@ -133,6 +136,8 @@ export function createPlayerScreenMethods67() {
       }
       const existingPanel = panelHost.querySelector("#episodeSidePanel");
       const shouldAnimateEntry = !existingPanel || existingPanel.classList.contains("is-exiting");
+      // Results keep arriving: do not throw the person back to the top.
+      const listScroll = existingPanel?.querySelector(".player-episode-stream-list")?.scrollTop || 0;
       existingPanel?.remove();
       if (!this.episodePanelVisible) {
         return;
@@ -209,6 +214,7 @@ export function createPlayerScreenMethods67() {
           }
         `;
       panelHost.appendChild(panel);
+      bindWindowFilters(this, panel);
       if (shouldAnimateEntry) {
         panel.classList.add("is-entering");
         const finishEntry = () => {
@@ -223,6 +229,8 @@ export function createPlayerScreenMethods67() {
         return;
       }
       this.scrollEpisodePanelIntoView();
+      const list = panel.querySelector(".player-episode-stream-list");
+      if (list && listScroll && isAudioMenuOn()) list.scrollTop = listScroll;
     },
     hideEpisodePanel() {
       streamRepository.setLocalPluginSearchPaused(true);
@@ -260,6 +268,11 @@ export function createPlayerScreenMethods67() {
       this.syncLoadingOverlayStatus();
     },
     async playEpisodeFromPanel(selectedStream = null, { manualSelection = false } = {}) {
+      // Website: another source for what is playing swaps it in place (B99).
+      if (selectedStream && isAudioMenuOn() && isPlayingTarget(this, streamWindowTarget(this))) {
+        await playWindowStream(this, selectedStream);
+        return;
+      }
       if (this.switchingEpisode || !this.episodes.length) {
         return;
       }
