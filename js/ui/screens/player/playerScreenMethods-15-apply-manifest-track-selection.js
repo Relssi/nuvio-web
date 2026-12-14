@@ -1,6 +1,8 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { attachProgressScrub } from "./progressScrub.js";
+import { webIcon } from "./playerWebIcons.js";
+import { Environment } from "../../../platform/environment.js";
 
 export function createPlayerScreenMethods15() {
   const { PlayerController, PlayerSettingsStore, Environment, renderLoadingIndicator, t, escapeHtml, escapeAttribute } = internals;
@@ -173,14 +175,14 @@ export function createPlayerScreenMethods15() {
             <div id="playerSpeedDialog" class="player-modal player-speed-modal hidden"></div>
             <div id="playerSourcesPanel" class="player-sources-panel hidden"></div>
 
-            <div id="playerControlsOverlay" class="player-controls-overlay">
+            <div id="playerControlsOverlay" class="player-controls-overlay${Environment.isBrowser() ? " is-web" : ""}">
               <div class="player-controls-gradient player-controls-gradient-top"></div>
               <div class="player-controls-gradient player-controls-gradient-bottom"></div>
 
               <div class="player-controls-top">
                 <div class="player-top-actions">
-                  <button type="button" class="player-top-btn" data-player-pointer-action="back" aria-label="Voltar">&#8592; Voltar</button>
-                  <button type="button" class="player-top-btn" data-player-pointer-action="home" aria-label="Início">&#8962; Início</button>
+                  <button type="button" class="player-top-btn" data-player-pointer-action="back" aria-label="Voltar" title="Voltar">${Environment.isBrowser() ? webIcon("back") : "&#8592; Voltar"}</button>
+                  <button type="button" class="player-top-btn" data-player-pointer-action="home" aria-label="Início" title="Início">${Environment.isBrowser() ? webIcon("home") : "&#8962; Início"}</button>
                 </div>
                 <div class="player-top-clock${osdClockEnabled ? "" : " hidden"}">
                   <div id="playerClock" class="player-clock">--:--</div>

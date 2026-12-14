@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Player novo: barra flutuante e ícones finos
+
+- **O que mudou:** no site, os controles ficam num painel flutuante translúcido, com ícones de traço fino; Voltar e Início viraram dois botões redondos; a lista de avisos do filme não cobre mais esses botões. No celular em pé os botões cabem numa linha.
+- **Como:** `playerWebIcons.js` e `css/player-float.css`, valendo só no navegador. O player das TVs não mudou.
+- **O que ainda não foi testado:** testado com vídeo de mentira no Brave; falta ver num filme de verdade, no iPhone e na TV.
+
 ## 15/12/2026 — Escolher stream, sem precisar de Reload
 
 - **O que mudou:** há o botão **Escolher stream**, na barra do player ao lado da engrenagem, com todos os streams (qualidade, idioma, nome do arquivo, addon e tamanho). A engrenagem também se atualiza sozinha ao abrir.

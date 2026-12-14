@@ -3,6 +3,7 @@ import * as internals from "./playerScreenContext.js";
 
 import { PartyRepository } from "../../../core/party/partyRepository.js";
 import { Environment } from "../../../platform/environment.js";
+import { webControlIcon } from "./playerWebIcons.js";
 import { isTvPlaybackIntentActive, resolvePlaybackControlPaused } from "./playerPlaybackState.js";
 
 export function createPlayerScreenMethods28() {
@@ -213,6 +214,7 @@ export function createPlayerScreenMethods28() {
       }
 
       const controls = this.getControlDefinitions();
+      const isWeb = Environment.isBrowser();
       const controlRenderSignature = this.getControlRenderSignature(controls);
       if (this.stickyProgressFocus && this.controlsVisible && !this.isDialogOpen() && this.isSeekBarAvailable()) {
         this.controlFocusZone = "progress";
@@ -228,13 +230,16 @@ export function createPlayerScreenMethods28() {
         const volumePercent = video?.muted ? 0 : Math.round(clamp(Number(video?.volume ?? 1), 0, 1) * 100);
         wrap.innerHTML = controls
           .map((control) => {
-            const inner = control.svg
-              ? control.svg
-              : control.icon
-                ? control.primary || control.useMask
-                  ? `<span class="player-control-icon player-control-icon-mask" style="-webkit-mask-image:url('${escapeHtml(control.icon)}');mask-image:url('${escapeHtml(control.icon)}');" aria-hidden="true"></span>`
-                  : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
-                : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`;
+            const webSvg = isWeb ? webControlIcon(control) : "";
+            const inner = webSvg
+              ? webSvg
+              : control.svg
+                ? control.svg
+                : control.icon
+                  ? control.primary || control.useMask
+                    ? `<span class="player-control-icon player-control-icon-mask" style="-webkit-mask-image:url('${escapeHtml(control.icon)}');mask-image:url('${escapeHtml(control.icon)}');" aria-hidden="true"></span>`
+                    : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
+                  : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`;
             const buttonHtml = `
             <button class="player-control-btn focusable${control.primary ? " is-primary" : ""}${control.className ? ` ${escapeHtml(control.className)}` : ""}"
                     data-action="${control.action}"
