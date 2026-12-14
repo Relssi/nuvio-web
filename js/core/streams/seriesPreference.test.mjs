@@ -29,6 +29,15 @@ test("without a choice the next episode starts dubbed, not the add-on's first", 
   assert.equal(orderForSeries(all, null)[0], dubbed1080);
 });
 
+test("the next episode stays on the same add-on", () => {
+  const otherAddon = { name: "Show 1080p Dublado", addonName: "C" };
+  const streams = [otherAddon, ...all];
+  assert.equal(orderForSeries(streams, { addon: "B" })[0], dubbed1080);
+  assert.equal(orderForSeries(streams, { addon: "C" })[0], otherAddon);
+  // An original file on the add-on does not beat a dubbed one elsewhere.
+  assert.equal(orderForSeries(streams, { addon: "A" })[0], otherAddon);
+});
+
 test("sound and quality chosen before come first", async () => {
   const { resolutionId } = await import("./playerQualityMenu.js");
   const choice = { audio: "original", resolution: resolutionId(original4k) };

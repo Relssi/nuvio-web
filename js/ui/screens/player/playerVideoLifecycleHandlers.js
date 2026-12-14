@@ -4,6 +4,7 @@ import { applySoundLevel } from "./playerSoundLevel.js";
 import { addTorboxIntro, applySeriesExtras } from "./torboxExtras.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
+import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -77,6 +78,9 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (Environment.isBrowser()) {
       watchDubDownloads(this);
       announceDubDownload(this);
+      // The next episodes stay on the add-on being watched (B100).
+      const addon = this.getCurrentStreamCandidate()?.addonName;
+      if (addon && this.params?.season != null) saveSeriesChoice(this.params.itemId, { addon });
       // Volume leveling after the sound is chosen: both may reload the stream.
       void applySeriesChoice(this)
         .then(() => applySeriesExtras(this))

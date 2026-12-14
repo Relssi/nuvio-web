@@ -35,15 +35,16 @@ export function saveSeriesChoice(itemId, patch = {}) {
 }
 
 // The automatic order (dubbed first), then what matches the choice on top:
-// sound first, then quality, then the same add-on.
+// sound first, then the same add-on, then quality (B100).
 export function orderForSeries(streams = [], choice = null) {
   const ordered = orderStreamsForAutoPlay(streams);
   if (!choice) return ordered;
   const score = (stream) => {
     const dubbed = dubRank(stream) <= 2;
-    const sound = !choice.audio ? 0 : (choice.audio === "pt") === dubbed ? 4 : 0;
-    const quality = choice.resolution && resolutionId(stream) === choice.resolution ? 2 : 0;
-    const addon = choice.addon && stream.addonName === choice.addon ? 1 : 0;
+    // With no sound chosen yet, dubbed still beats the remembered add-on.
+    const sound = ((choice.audio || "pt") === "pt") === dubbed ? 4 : 0;
+    const addon = choice.addon && stream.addonName === choice.addon ? 2 : 0;
+    const quality = choice.resolution && resolutionId(stream) === choice.resolution ? 1 : 0;
     return sound + quality + addon;
   };
   return ordered

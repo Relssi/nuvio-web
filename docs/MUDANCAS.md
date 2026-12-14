@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Próximo episódio no mesmo addon
+
+- **O que mudou:** ao passar de episódio, o player continua no addon que você estava assistindo (B100). Se ele não tiver o episódio, ou só tiver sem dublagem e outro tiver dublado, usa outro.
+- **Como:** `seriesPreference.js` e `playerVideoLifecycleHandlers.js`.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** com os addons reais numa série de verdade.
+
 ## 15/12/2026 — Uma janela de streams só, que se atualiza sozinha
 
 - **O que mudou:** o botão de stream do player abre a mesma janela **Streams** que já abria por Episódios, também em filmes. Ela busca de novo toda vez que abre, sem precisar de Reload, e escolher um link para o que está tocando continua do mesmo ponto. Os filtros ficam no topo da lista, fechados. A lista "Escolher stream" saiu (B99).

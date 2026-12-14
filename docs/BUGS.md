@@ -742,6 +742,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** ela mostra o que já tem e busca de novo a cada abertura; o botão do player abre essa mesma janela, também em filmes. A outra lista foi removida e os filtros vieram para esta.
 - **Verificar:** checagem B99.
 
+## B100 — Próximo episódio trocava de addon [auto]
+
+- **Sintoma:** ao passar de episódio, o link vinha de outro addon.
+- **Causa (lida no código):** o addon só era guardado quando o link era escolhido na mão, e valia menos que a qualidade.
+- **Correção:** o addon que está tocando é guardado a cada episódio e vale mais que a qualidade. Dublado continua na frente; se o addon não tiver o episódio, usa outro.
+- **Verificar:** `seriesPreference.test.mjs`.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
