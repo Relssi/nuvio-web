@@ -13,16 +13,16 @@ html[data-layout="mobile"]:root .home-phone-bar {
 
 html[data-layout="mobile"]:root .home-phone-logo {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: auto;
+  height: 38px;
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
 }
 
 /* PC: the "V" tops the left rail. */
 html.desktop-web:not([data-layout="mobile"]) .sidebar-brand-logo {
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 46px;
+  height: auto;
   margin: 14px auto 10px;
   flex: 0 0 auto;
 }
@@ -217,6 +217,7 @@ html.legacy-tizen .nv-bell {
 }
 
 .nv-news-panel header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -241,10 +242,17 @@ html.legacy-tizen .nv-bell {
 }
 
 .nv-news-list {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding: 8px 22px 22px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
+}
+
+.nv-news-list article {
+  flex: 0 0 auto;
 }
 
 .nv-news-list article {
