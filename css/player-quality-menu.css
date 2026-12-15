@@ -284,6 +284,75 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-streams::
   overflow-wrap: anywhere;
 }
 
+.player-download-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+}
+
+.player-download-status {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  text-align: center;
+  padding: 8px 0;
+}
+
+.player-download-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.player-download-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.player-download-option:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.player-download-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.player-download-option-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.player-download-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #101218;
+  flex-shrink: 0;
+}
+
+.player-download-option-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  overflow-wrap: anywhere;
+}
+
 /* Three buttons in the header: smaller, and on their own line if needed. */
 html.desktop-web #playerSourcesPanel .player-sources-header,
 html[data-layout="mobile"] #playerSourcesPanel .player-sources-header {
