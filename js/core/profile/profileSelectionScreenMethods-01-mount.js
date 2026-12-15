@@ -257,9 +257,17 @@ export function createProfileSelectionScreenMethods01() {
       const isPinActive = Boolean(renderedPinState);
       const pinScreenPhaseClass = isPinActive ? ` is-pin-${escapeHtml(this.pinOverlayPhase || "open")}` : "";
       const compactGridScreenClass = totalItems >= 5 ? " profile-screen-compact-grid" : "";
+      const managingClass = this.isManagementMode ? " profile-managing" : "";
+      // The pencil in the corner switches to managing and back (B108); a screen
+      // opened from Settings is already managing.
+      const editToggle =
+        this.screenMode === "management"
+          ? ""
+          : `<button type="button" class="profile-edit-btn" data-native-click aria-label="${this.isManagementMode ? "Concluir" : "Gerenciar perfis"}">${this.isManagementMode ? "&#10003;" : "&#9998;"}</button>`;
 
       this.container.innerHTML = `
-          <div class="profile-screen${pinScreenPhaseClass}${compactGridScreenClass}">
+          <div class="profile-screen${pinScreenPhaseClass}${compactGridScreenClass}${managingClass}">
+            ${editToggle}
             <div class="profile-screen-background" data-role="profile-screen-background" aria-hidden="true"></div>
             <div class="profile-main-layer"${isPinActive ? ' aria-hidden="true"' : ""}>
               <h1 class="profile-title">${escapeHtml(title)}</h1>
@@ -282,6 +290,10 @@ export function createProfileSelectionScreenMethods01() {
       this.bindEvents();
       // Anyone can replay the tutorial from here (B53); it opens above the picker.
       this.container.querySelector(".profile-tutorial-btn")?.addEventListener("click", () => startOnboardingTour({ force: true }));
+      this.container.querySelector(".profile-edit-btn")?.addEventListener("click", () => {
+        this.isManagementMode = !this.isManagementMode;
+        this.render();
+      });
       if (renderedPinState) {
         const pinProfile = this.getPinOverlayProfile();
         if (pinProfile?.avatarColorHex) {

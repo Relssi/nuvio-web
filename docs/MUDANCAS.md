@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Tela de escolher perfil em quadrados
+
+- **O que mudou:** a tela "Who's watching?" agora tem fundo preto e perfis em quadrados com o nome embaixo. No celular são 2 por linha, no tablet 3, no PC e na TV todos em uma linha. O lápis no canto liga e desliga o modo de gerenciar perfis (celular, tablet e PC).
+- **Como:** novo `css/profile-picker.css` (tamanhos por tipo de tela) e o botão de lápis em `profileSelectionScreenMethods-01-mount.js` (B108).
+- **O que alguém precisa fazer:** nada; só recarregar o site depois do deploy.
+- **O que ainda não foi testado:** numa TV de verdade e com fotos de perfil (os testes usaram perfis de teste só com letras).
+
 ## 15/12/2026 — Próximo episódio preparado antes da troca
 
 - **O que mudou:** no fim do episódio o começo do próximo vídeo já é pedido ao TorBox, para a troca ser mais rápida.

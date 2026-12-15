@@ -1,0 +1,285 @@
+/* "Who's watching?" as square tiles on black (B108). One look on phone, tablet,
+   computer and TV; only the sizes change. Every rule starts with the screen's
+   id so it wins over the older round-avatar rules. */
+
+#profileSelection {
+  --pk-size: 200px;
+  --pk-gap: 44px;
+  --pk-radius: 8px;
+  --pk-ring: 4px;
+  --pk-name: 28px;
+  --pk-title: 56px;
+}
+
+html.desktop-web #profileSelection {
+  --pk-size: clamp(120px, 11vw, 180px);
+  --pk-gap: 28px;
+  --pk-ring: 3px;
+  --pk-name: clamp(14px, 1.2vw, 18px);
+  --pk-title: clamp(28px, 2.6vw, 40px);
+}
+
+html[data-layout="mobile"] #profileSelection {
+  --pk-size: min(36vw, 150px);
+  --pk-gap: 26px;
+  --pk-radius: 6px;
+  --pk-ring: 3px;
+  --pk-name: 15px;
+  --pk-title: 24px;
+}
+
+#profileSelection,
+#profileSelection .profile-screen {
+  background: #000 !important;
+}
+
+#profileSelection .profile-screen-background {
+  display: none;
+}
+
+#profileSelection .profile-main-layer {
+  justify-content: flex-start;
+  align-items: center;
+  overflow-y: auto;
+  padding: max(8vh, env(safe-area-inset-top, 0px)) 24px 40px;
+}
+
+html.desktop-web #profileSelection .profile-main-layer,
+html:not([data-layout="mobile"]) #profileSelection .profile-main-layer {
+  justify-content: safe center;
+  padding-top: 40px;
+}
+
+#profileSelection .profile-title {
+  height: auto;
+  margin: 0;
+  font-size: var(--pk-title);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+#profileSelection .profile-subtitle,
+#profileSelection .profile-hint,
+#profileSelection .profile-badge,
+#profileSelection .profile-badge-slot,
+#profileSelection .profile-manage-btn {
+  display: none;
+}
+
+#profileSelection .profile-grid,
+#profileSelection .profile-grid-compact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(var(--pk-gap) * 0.8) var(--pk-gap);
+  width: 100%;
+  max-width: calc(var(--pk-size) * 6 + var(--pk-gap) * 5);
+  height: auto;
+  min-height: 0;
+  margin: calc(var(--pk-gap) * 1.2) 0 0;
+}
+
+#profileSelection .profile-card,
+#profileSelection .profile-grid-compact .profile-card {
+  position: relative;
+  width: var(--pk-size);
+  height: auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 0;
+  background: none;
+  transform: none;
+}
+
+#profileSelection .profile-card.is-activating {
+  padding: 0;
+}
+
+#profileSelection .profile-avatar-ring,
+#profileSelection .profile-card.focused .profile-avatar-ring,
+#profileSelection .profile-grid-compact .profile-avatar-ring,
+#profileSelection .profile-grid-compact .profile-card.focused .profile-avatar-ring {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 0;
+  border-radius: var(--pk-radius);
+  overflow: hidden;
+  transform: none;
+  box-shadow: 0 0 0 0 #fff;
+  transition: box-shadow 140ms ease;
+}
+
+#profileSelection .profile-avatar,
+#profileSelection .profile-card.focused .profile-avatar,
+#profileSelection .profile-grid-compact .profile-avatar,
+#profileSelection .profile-grid-compact .profile-card.focused .profile-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  font-size: calc(var(--pk-size) * 0.42);
+}
+
+#profileSelection .profile-name,
+#profileSelection .profile-grid-compact .profile-name {
+  margin-top: 10px;
+  font-size: var(--pk-name);
+  line-height: 1.25;
+  font-weight: 400;
+  color: #808080;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The chosen tile: a white frame and a brighter name. On computers and
+   phones that is the pointer; on a TV it is the remote's focus. */
+#profileSelection .profile-card.focused .profile-avatar-ring {
+  box-shadow: 0 0 0 var(--pk-ring) #fff;
+}
+
+#profileSelection .profile-card.focused .profile-name {
+  color: #fff;
+  font-weight: 400;
+}
+
+html.desktop-web #profileSelection .profile-card.focused .profile-avatar-ring,
+html[data-layout="mobile"] #profileSelection .profile-card.focused .profile-avatar-ring {
+  box-shadow: 0 0 0 0 #fff;
+}
+
+html.desktop-web #profileSelection .profile-card.focused .profile-name,
+html[data-layout="mobile"] #profileSelection .profile-card.focused .profile-name {
+  color: #808080;
+}
+
+html.desktop-web #profileSelection .profile-card:hover .profile-avatar-ring,
+html.desktop-web #profileSelection .profile-card:focus-visible .profile-avatar-ring {
+  box-shadow: 0 0 0 var(--pk-ring) #fff;
+}
+
+html.desktop-web #profileSelection .profile-card:hover .profile-name,
+html.desktop-web #profileSelection .profile-card:focus-visible .profile-name {
+  color: #fff;
+}
+
+#profileSelection .profile-card-add .profile-avatar-ring {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#profileSelection .profile-avatar-add::before,
+#profileSelection .profile-grid-compact .profile-avatar-add::before {
+  width: 30%;
+  height: max(3px, 2.5%);
+}
+
+#profileSelection .profile-avatar-add::after,
+#profileSelection .profile-grid-compact .profile-avatar-add::after {
+  width: max(3px, 2.5%);
+  height: 30%;
+}
+
+#profileSelection .profile-primary-dot,
+#profileSelection .profile-grid-compact .profile-primary-dot {
+  left: 6px;
+  right: auto;
+  bottom: 6px;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  border-width: 2px;
+}
+
+#profileSelection .profile-tutorial-btn {
+  margin-top: calc(var(--pk-gap) * 1.2);
+  min-height: 0;
+  padding: 8px 18px;
+  border: 0;
+  background: none;
+  color: #808080;
+  font-size: calc(var(--pk-name) * 0.9);
+  font-weight: 400;
+}
+
+#profileSelection .profile-tutorial-btn:hover,
+#profileSelection .profile-tutorial-btn:focus-visible {
+  background: none;
+  color: #fff;
+}
+
+/* The pencil in the corner turns the tiles into "manage" mode. */
+#profileSelection .profile-edit-btn {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  right: 18px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #d0d0d0;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#profileSelection .profile-edit-btn:hover,
+#profileSelection .profile-edit-btn:focus-visible {
+  color: #fff;
+  outline: none;
+}
+
+html:not(.desktop-web):not([data-layout="mobile"]) #profileSelection .profile-edit-btn {
+  display: none;
+}
+
+#profileSelection
+  .profile-screen.profile-managing
+  .profile-card[data-profile-id]
+  .profile-avatar-ring::after {
+  content: "\270E";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: calc(var(--pk-size) * 0.3);
+}
+
+html[data-layout="mobile"] #profileSelection .profile-grid,
+html[data-layout="mobile"] #profileSelection .profile-grid-compact {
+  max-width: calc(var(--pk-size) * 2 + var(--pk-gap));
+}
+
+@media (min-width: 600px) {
+  html[data-layout="mobile"] #profileSelection {
+    --pk-size: min(22vw, 170px);
+    --pk-name: 17px;
+    --pk-title: 32px;
+  }
+
+  html[data-layout="mobile"] #profileSelection .profile-grid,
+  html[data-layout="mobile"] #profileSelection .profile-grid-compact {
+    max-width: calc(var(--pk-size) * 3 + var(--pk-gap) * 2);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  html[data-layout="mobile"] #profileSelection .profile-main-layer {
+    padding-top: max(16px, env(safe-area-inset-top, 0px));
+  }
+
+  html[data-layout="mobile"] #profileSelection .profile-grid,
+  html[data-layout="mobile"] #profileSelection .profile-grid-compact {
+    max-width: calc(var(--pk-size) * 5 + var(--pk-gap) * 4);
+  }
+}
