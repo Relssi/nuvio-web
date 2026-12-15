@@ -459,6 +459,10 @@ export const CastManager = {
     if (AuthState) authStateRef = AuthState;
   },
 
+  getRouter() {
+    return routerRef;
+  },
+
   getState() {
     return { ...state, devices: [...state.devices] };
   },
@@ -502,20 +506,52 @@ export const CastManager = {
     }
   },
 
+  // Shows the effect of a tap right away; the TV's next report corrects it.
+  patchPlayback(patch) {
+    if (state.mode !== "ctrl" || !state.playback) return;
+    state.playback = { ...state.playback, ...patch };
+    emit();
+  },
+
   rememberStreamRoute(params, open) {
     lastStreamRoute = { params: { ...params }, open };
   },
 
   // Reopens the source list of the film now on the TV, starting where it is.
   openSourcePicker(positionSec = 0) {
-    if (!lastStreamRoute) return false;
     const ms = Math.max(0, Math.floor(Number(positionSec) || 0) * 1000);
-    lastStreamRoute.open({
-      ...lastStreamRoute.params,
+    const extra = {
       manualSelection: true,
       fromCastPicker: true,
       resumePositionMs: ms,
       startFromBeginning: false
+    };
+    if (lastStreamRoute) {
+      lastStreamRoute.open({ ...lastStreamRoute.params, ...extra });
+      return true;
+    }
+    // This phone never opened the source list (the film was already on the TV,
+    // or the phone reconnected): rebuild the route from what is playing.
+    const now = state.now;
+    if (!now?.itemId || !routerRef?.navigate) return false;
+    void routerRef.navigate("stream", {
+      itemId: now.itemId,
+      itemType: now.itemType || "movie",
+      imdbId: now.imdbId || null,
+      tmdbId: now.tmdbId || null,
+      traktId: now.traktId || null,
+      contentLanguage: now.contentLanguage || null,
+      videoId: now.videoId || now.itemId,
+      season: now.season ?? null,
+      episode: now.episode ?? null,
+      episodeTitle: now.playerEpisodeTitle || "",
+      episodes: Array.isArray(now.episodes) ? now.episodes : [],
+      itemTitle: now.playerTitle || "",
+      year: now.playerReleaseYear || "",
+      backdrop: now.playerBackdropUrl || null,
+      logo: now.playerLogoUrl || null,
+      returnToDetail: false,
+      ...extra
     });
     return true;
   },

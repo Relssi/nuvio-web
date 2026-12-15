@@ -869,6 +869,16 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B120 — Lista de fontes do controle quebrada, "Trocar fonte" sem efeito e tela de fontes ainda aparecia [manual]
+
+**Sintoma:** no celular, "Trocar fonte" não fazia nada ou abria uma tela vazia, e a tela de fontes comum ainda aparecia em alguns casos.
+
+**Causa:** (1) a lista nova usava funções cujo import não entrou (`availableResolutions` não definido), então a lista dava erro e ficava em branco; (2) "Trocar fonte" dependia de o celular já ter aberto a tela de fontes antes; (3) a capa só era ligada em quem chamava a navegação, não quando a tela de fontes aparecia por outros caminhos (voltar, carregamento lento).
+
+**Correção:** import corrigido (e o eslint passou a ser rodado); "Trocar fonte" monta a rota a partir do que está tocando; um vigia a cada 250ms cobre a tela de fontes com a capa/lista do controle sempre que o celular é controle. O controle agora é montado uma vez e atualizado no lugar (o toque em play não se perde mais), a aba pequena substitui a barra, e há animações suaves.
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

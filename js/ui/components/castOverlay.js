@@ -1,8 +1,19 @@
 import { CastManager, getCastDeviceName, setCastDeviceName } from "../../core/cast/castManager.js";
+import { hideBrokenStreams } from "../../core/streams/brokenStreamStore.js";
+import { DebridStreamPresentation } from "../../core/debrid/directDebridStreamPresentation.js";
 import {
-  getStreamDescriptionLines,
-  getStreamHeadline
-} from "../screens/stream/streamScreenHelpers-02-flatten-streams.js";
+  availableResolutions,
+  chosenResolution,
+  languageChoices,
+  languageLabel,
+  resolutionLabel
+} from "../../core/streams/playerQualityMenu.js";
+import {
+  orderStreamsByAddonOrder,
+  preferDubbedStreams,
+  sortStreamsBySizeAscending
+} from "../../core/streams/streamOrdering.js";
+import { offeredSources } from "../screens/player/playableSources.js";
 
 function esc(value = "") {
   return String(value)
@@ -191,95 +202,139 @@ function renderModal(st) {
     </div>`;
 }
 
-function renderBar(st) {
-  if (!barEl) return;
-  if (st.mode !== "ctrl") {
-    barEl.hidden = true;
-    barEl.innerHTML = "";
-    barEl.classList.remove("is-full");
-    lastNowKey = "";
-    return;
-  }
-  const now = st.now;
-  const nowKey = now ? `${now.itemId || ""}|${now.videoId || ""}|${now.streamUrl || ""}` : "";
-  // A new film opens the full remote by itself; "minimizar" keeps the slim bar.
-  if (nowKey !== lastNowKey) {
-    remoteMin = false;
-    lastNowKey = nowKey;
-  }
-  const full = Boolean(now) && !remoteMin;
-  // Do not rebuild the remote while a slider is being dragged.
-  if (full && remoteDragging && barEl.classList.contains("is-full")) return;
-  barEl.hidden = false;
-  barEl.classList.toggle("is-full", full);
-  const pb = st.playback;
-  const title = now ? now.playerTitle : `Conectado em ${st.peerName || "TV"}`;
-  const sub = now
-    ? `${now.episodeLabel ? `${now.episodeLabel} · ` : ""}Tocando em ${st.peerName || "TV"}`
-    : "Escolha qualquer filme ou episódio no celular para tocar na TV";
-  const thumb = now?.playerBackdropUrl || "";
-  const cur = pb?.currentTime || 0;
-  const dur = pb?.duration || 0;
-  const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+// The remote is built once and then only patched in place, so a tap is never
+// lost to a re-render and open/close can animate smoothly.
+let barRefs = null;
+let lastBg = "";
 
-  if (full) {
-    const vol = Math.round((pb?.volume ?? 1) * 100);
-    barEl.innerHTML = `
-      ${thumb ? `<div class="nv-rm-bg" style="background-image:url('${esc(thumb)}')"></div>` : ""}
+function buildBar() {
+  barEl.innerHTML = `
+    <div class="nv-rm-panel" aria-hidden="true">
+      <div class="nv-rm-bg"></div>
       <div class="nv-rm">
         <div class="nv-rm-top">
           <button type="button" class="nv-rm-chip" id="nv-rm-min">${ICON.down}<span>Minimizar</span></button>
           <button type="button" class="nv-rm-chip" id="nv-cb-disc">Desconectar</button>
         </div>
         <div class="nv-rm-info">
-          <div class="nv-rm-device">${ICON.tv}<span>${esc(st.peerName || "TV")}</span></div>
-          <h2>${esc(title)}</h2>
-          <p>${esc(now.episodeLabel || "")}</p>
+          <div class="nv-rm-device">${ICON.tv}<span data-r="device"></span></div>
+          <h2 data-r="title"></h2>
+          <p data-r="episode"></p>
         </div>
         <div class="nv-rm-seekwrap">
-          <input type="range" id="nv-rm-seek" min="0" max="${Math.max(1, Math.floor(dur))}" step="1" value="${Math.floor(cur)}" ${dur > 0 ? "" : "disabled"} style="--pct:${pct.toFixed(1)}%">
-          <div class="nv-rm-times"><span>${fmtTime(cur)}</span><span>${dur > 0 ? fmtTime(dur) : "--:--"}</span></div>
+          <input type="range" id="nv-rm-seek" min="0" max="1" step="1" value="0" disabled aria-label="Progresso">
+          <div class="nv-rm-times"><span data-r="cur">0:00</span><span data-r="dur">--:--</span></div>
         </div>
         <div class="nv-rm-main">
           <button type="button" class="nv-rm-round" id="nv-cb-back" aria-label="Voltar 15 segundos">${ICON.back15}</button>
-          <button type="button" class="nv-rm-play" id="nv-cb-play" aria-label="Play ou pausa">${pb?.paused ? ICON.play(34) : ICON.pause(34)}</button>
+          <button type="button" class="nv-rm-play" id="nv-cb-play" aria-label="Play ou pausa">
+            <span class="ico-play">${ICON.play(34)}</span><span class="ico-pause">${ICON.pause(34)}</span>
+          </button>
           <button type="button" class="nv-rm-round" id="nv-cb-fwd" aria-label="Avançar 15 segundos">${ICON.fwd15}</button>
         </div>
         <div class="nv-rm-vol">
-          <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">${pb?.muted || vol === 0 ? ICON.mute : ICON.vol}</button>
-          <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="${pb?.muted ? 0 : vol}" style="--pct:${pb?.muted ? 0 : vol}%">
+          <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">
+            <span class="ico-vol">${ICON.vol}</span><span class="ico-mute">${ICON.mute}</span>
+          </button>
+          <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="100" aria-label="Volume">
         </div>
         <div class="nv-rm-actions">
           <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
           <button type="button" class="nv-rm-stop is-quiet" id="nv-cb-stop">${ICON.stop}<span>Parar</span></button>
         </div>
-      </div>`;
+      </div>
+    </div>
+    <button type="button" class="nv-rm-tab" id="nv-cb-tab" aria-label="Abrir controle remoto">
+      ${ICON.tv}<span data-r="tab"></span>${ICON.up}
+    </button>`;
+  const q = (sel) => barEl.querySelector(sel);
+  barRefs = {
+    panel: q(".nv-rm-panel"),
+    bg: q(".nv-rm-bg"),
+    tab: q("#nv-cb-tab"),
+    seek: q("#nv-rm-seek"),
+    vol: q("#nv-rm-vol"),
+    text: {
+      device: q('[data-r="device"]'),
+      title: q('[data-r="title"]'),
+      episode: q('[data-r="episode"]'),
+      cur: q('[data-r="cur"]'),
+      dur: q('[data-r="dur"]'),
+      tab: q('[data-r="tab"]')
+    }
+  };
+}
+
+function setText(node, value) {
+  if (node && node.textContent !== value) node.textContent = value;
+}
+
+function setRange(input, value, max, enabled) {
+  input.max = String(max);
+  input.value = String(value);
+  input.disabled = !enabled;
+  input.style.setProperty(
+    "--pct",
+    `${max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0}%`
+  );
+}
+
+function renderBar(st) {
+  if (!barEl) return;
+  if (st.mode !== "ctrl") {
+    barEl.hidden = true;
+    barRefs?.panel.classList.remove("is-open");
+    lastNowKey = "";
     return;
   }
+  if (!barRefs) buildBar();
+  const now = st.now;
+  const nowKey = now ? `${now.itemId || ""}|${now.videoId || ""}|${now.streamUrl || ""}` : "";
+  // A new film opens the remote by itself; minimizing leaves only the small tab.
+  if (nowKey !== lastNowKey) {
+    remoteMin = false;
+    lastNowKey = nowKey;
+  }
+  const open = Boolean(now) && !remoteMin;
+  barEl.hidden = false;
+  const { panel, tab, seek, vol, text } = barRefs;
+  panel.classList.toggle("is-open", open);
+  panel.setAttribute("aria-hidden", open ? "false" : "true");
+  if ("inert" in panel) panel.inert = !open;
+  tab.classList.toggle("is-hidden", open);
 
-  barEl.innerHTML = `
-    <div class="nv-cb-top">
-      ${thumb ? `<img src="${esc(thumb)}" alt="" id="nv-cb-expand">` : ""}
-      <div class="nv-cb-meta" id="nv-cb-expand-meta">
-        <b>${esc(title)}</b>
-        <small>${esc(sub)}</small>
-      </div>
-      <button type="button" class="nv-cast-btn-sec" id="nv-cb-disc">Desconectar</button>
-    </div>
-    ${
-      now
-        ? `
-      <div class="nv-cb-prog"><div class="nv-cb-fill" style="width:${pct.toFixed(1)}%"></div></div>
-      <div class="nv-cb-ctrl">
-        <button type="button" id="nv-cb-back" aria-label="Voltar 15 segundos">${ICON.back15s}</button>
-        <button type="button" id="nv-cb-play" class="pri" aria-label="Play ou pausa">${pb?.paused ? ICON.play(20) : ICON.pause(20)}</button>
-        <button type="button" id="nv-cb-fwd" aria-label="Avançar 15 segundos">${ICON.fwd15s}</button>
-        <button type="button" id="nv-cb-expandbtn" aria-label="Abrir controle">${ICON.up}</button>
-        <button type="button" id="nv-cb-stop" aria-label="Parar">${ICON.stop}</button>
-        <span class="nv-cb-time">${fmtTime(cur)}${dur > 0 ? ` / ${fmtTime(dur)}` : ""}</span>
-      </div>`
-        : ""
-    }`;
+  const title = now?.playerTitle || "";
+  const ep = now?.episodeLabel || "";
+  setText(text.device, st.peerName || "TV");
+  setText(text.title, title);
+  setText(text.episode, ep);
+  setText(
+    text.tab,
+    now ? `${title}${ep ? ` · ${ep}` : ""}` : `Conectado em ${st.peerName || "TV"}`
+  );
+  tab.classList.toggle("is-playing", Boolean(now));
+
+  const bg = now?.playerBackdropUrl || "";
+  if (bg !== lastBg) {
+    lastBg = bg;
+    barRefs.bg.style.backgroundImage = bg ? `url("${bg.replace(/"/g, "%22")}")` : "";
+    barRefs.bg.classList.toggle("has-img", Boolean(bg));
+  }
+
+  const pb = st.playback;
+  const cur = pb?.currentTime || 0;
+  const dur = pb?.duration || 0;
+  panel.classList.toggle("is-paused", Boolean(pb?.paused));
+  const volume = Math.round((pb?.volume ?? 1) * 100);
+  const muted = Boolean(pb?.muted) || volume === 0;
+  panel.classList.toggle("is-muted", muted);
+  setText(text.cur, fmtTime(cur));
+  setText(text.dur, dur > 0 ? fmtTime(dur) : "--:--");
+  // Never move a slider under the finger.
+  if (!remoteDragging) {
+    setRange(seek, dur > 0 ? Math.min(cur, dur) : 0, dur > 0 ? Math.floor(dur) : 1, dur > 0);
+    setRange(vol, pb?.muted ? 0 : volume, 100, true);
+  }
 }
 
 export function openCastModal() {
@@ -310,6 +365,7 @@ export function closeCastModal() {
 }
 
 export function installCastOverlay() {
+  watchSourceScreen();
   if (mounted || typeof document === "undefined") return;
   mounted = true;
   ensureElements();
@@ -395,28 +451,40 @@ export function installCastOverlay() {
       return;
     }
     if (target.closest("#nv-cb-play")) {
+      const pb = CastManager.getState().playback;
+      CastManager.patchPlayback({ paused: !pb?.paused });
       void CastManager.sendCommand("toggle");
       return;
     }
-    if (target.closest("#nv-cb-back")) {
-      void CastManager.sendCommand("seekDelta", -15);
+    if (target.closest("#nv-cb-back") || target.closest("#nv-cb-fwd")) {
+      const delta = target.closest("#nv-cb-back") ? -15 : 15;
+      const pb = CastManager.getState().playback;
+      if (pb) {
+        const max = pb.duration > 0 ? pb.duration : Infinity;
+        CastManager.patchPlayback({
+          currentTime: Math.min(max, Math.max(0, (pb.currentTime || 0) + delta))
+        });
+      }
+      void CastManager.sendCommand("seekDelta", delta);
       return;
     }
-    if (target.closest("#nv-cb-fwd")) {
-      void CastManager.sendCommand("seekDelta", 15);
-      return;
-    }
-    if (target.id === "nv-rm-min") {
+    if (target.closest("#nv-rm-min")) {
       remoteMin = true;
       renderBar(CastManager.getState());
       return;
     }
-    if (target.closest("#nv-cb-expand, #nv-cb-expand-meta, #nv-cb-expandbtn")) {
-      remoteMin = false;
-      renderBar(CastManager.getState());
+    if (target.closest("#nv-cb-tab")) {
+      if (CastManager.getState().now) {
+        remoteMin = false;
+        renderBar(CastManager.getState());
+      } else {
+        openCastModal();
+      }
       return;
     }
     if (target.closest("#nv-cb-mute")) {
+      const pb = CastManager.getState().playback;
+      CastManager.patchPlayback({ muted: !pb?.muted });
       void CastManager.sendCommand("mute");
       return;
     }
@@ -581,39 +649,35 @@ function renderSheet() {
   const { filters, resolution, rows, busy, total } = sheetChoices();
   const cards = rows
     .map(
-      (entry) => `
-        <article class="player-source-card no-side" role="button" tabindex="0" data-sid="${esc(entry.id)}">
-          <div class="player-source-main">
-            <div class="player-source-title">${esc(languageLabel(entry))}</div>
-            <div class="player-source-desc">${esc(entry.addonName || "")}</div>
-          </div>
-        </article>`
+      (entry, idx) => `
+        <button type="button" class="nv-sp-row" data-sid="${esc(entry.id)}">
+          <span class="nv-sp-head">${esc(languageLabel(entry))}</span>
+          <span class="nv-sp-meta">${esc(entry.addonName || "")}${idx === 0 ? "<i>Sugerida</i>" : ""}</span>
+        </button>`
     )
     .join("");
   const empty = rows.length
     ? ""
-    : `<div class="player-sources-empty">${busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título."}</div>`;
+    : `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>${busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título."}</p></div>`;
   sheetEl.innerHTML = `${bg}
     <div class="nv-sp">
-      <div class="player-sources-header">
-        <div class="player-sources-title">Qualidade e idioma</div>
-        <div class="player-sources-actions">
-          <button type="button" class="player-sources-top-btn" id="nv-sp-reload" aria-label="Recarregar fontes">${ICON.reload}</button>
-          <button type="button" class="player-sources-top-btn" id="nv-cs-cancel" aria-label="Fechar">${ICON.close}</button>
-        </div>
+      <div class="nv-sp-top">
+        <button type="button" class="nv-rm-chip" id="nv-cs-cancel">${ICON.left}<span>Voltar</span></button>
+        <button type="button" class="nv-rm-chip" id="nv-sp-reload" aria-label="Recarregar fontes">${ICON.reload}<span>Recarregar</span></button>
       </div>
-      <div class="player-source-current-meta">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</div>
-      <div class="player-sources-filters">
+      <h3>Qualidade e idioma</h3>
+      <p class="nv-sp-sub">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</p>
+      <div class="nv-sp-chips" role="tablist">
         ${filters
           .map(
             (id) =>
-              `<button type="button" class="player-sources-filter${id === resolution ? " selected" : ""}" data-res="${esc(id)}">${esc(resolutionLabel(id))}</button>`
+              `<button type="button" role="tab" aria-selected="${id === resolution}" class="nv-sp-chip${id === resolution ? " is-on" : ""}" data-res="${esc(id)}">${esc(resolutionLabel(id))}</button>`
           )
           .join("")}
       </div>
       <div class="player-sources-list">
         ${cards}${empty}
-        ${busy && total ? `<div class="player-sources-empty player-sources-loading-more">Buscando mais fontes…</div>` : ""}
+        ${busy && total ? `<div class="nv-sp-more">Buscando mais fontes…</div>` : ""}
       </div>
     </div>`;
 }
@@ -650,6 +714,7 @@ function onSheetClick(ev) {
   }
   if (target.closest("#nv-cs-cancel")) {
     const cancel = sheetCtx.onCancel;
+    sheetSuppressUntil = Date.now() + 2000;
     hideCastSending();
     cancel?.();
     return;
@@ -675,6 +740,29 @@ function onSheetClick(ev) {
     setSheetMode("sending");
     void screen.playStream(row.dataset.sid);
   }
+}
+
+let sheetSuppressUntil = 0;
+
+// Safety net: whatever way the source screen was reached (a link, a back step,
+// a slow load), the phone remote covers it within a fraction of a second.
+function watchSourceScreen() {
+  setInterval(() => {
+    const router = CastManager.getRouter?.();
+    if (!router || !CastManager.isControllerActive()) return;
+    if (router.getCurrent?.() !== "stream") return;
+    if ((sheetEl && !sheetEl.hidden) || Date.now() < sheetSuppressUntil) return;
+    const params = router.currentParams || {};
+    showCastSending({
+      pick: Boolean(params.manualSelection),
+      backdrop: params.backdrop || params.poster,
+      title: params.itemTitle,
+      tvName: CastManager.getState().peerName,
+      getScreen: () => (router.getCurrent?.() === "stream" ? router.getCurrentScreen?.() : null),
+      isActive: () => CastManager.isControllerActive() && router.getCurrent?.() === "stream",
+      onCancel: () => void router.back?.({ skipConsume: true })
+    });
+  }, 250);
 }
 
 export function showCastSending(ctx = {}) {

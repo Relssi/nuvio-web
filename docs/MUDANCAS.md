@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Controle do celular mais suave e sem a tela de fontes
+
+**O que mudou:** o controle abre e fecha com animação suave. Ao minimizar, sobra só uma aba pequena no rodapé (toque nela para abrir de novo). O botão de play/pausa foi consertado (ficava torto e perdia toques) e responde na hora. "Trocar fonte" volta a funcionar, com a lista "Qualidade e idioma" no estilo do site. A tela de fontes comum não aparece mais no celular, nem ao voltar de outras telas.
+
+**Como foi feito:** `castOverlay.js` (controle montado uma vez, vigia da tela de fontes), `castManager.js` e `components-68.css`.
+
+**O que alguém precisa fazer:** recarregar o site no celular.
+
+**Não testado:** com celular e TV reais. Detalhes em B120.
+
+---
+
 ## 15/12/2026 — Espelhamento automático e fontes iguais às do player
 
 **O que mudou:** depois de conectar uma vez, não precisa mais mexer na TV/PC: o aparelho que foi TV liga o Modo TV sozinho ao abrir o site, e o celular conecta sozinho à última TV quando ela estiver online. A lista de fontes do controle é a mesma do player ("Qualidade e idioma": 4K/1080p/720p e Dublado/Original). Para parar o automático, use "Desativar Modo TV" ou "Desconectar".

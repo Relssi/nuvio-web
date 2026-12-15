@@ -287,129 +287,7 @@ html.nv-on-player #nv-cast-btn:hover {
   padding: 6px;
 }
 
-/* ===== Barra de Controle Remoto no Celular ===== */
-#nv-cast-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  z-index: 90;
-  width: min(560px, calc(100vw - 24px));
-  background: rgba(19, 19, 26, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
-  padding: 12px 14px;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
-}
-
-#nv-cast-bar[hidden] {
-  display: none;
-}
-
-.nv-cb-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.nv-cb-top img {
-  width: 52px;
-  height: 34px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: #000;
-}
-
-.nv-cb-meta {
-  flex: 1;
-  min-width: 0;
-}
-
-.nv-cb-meta b {
-  display: block;
-  font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nv-cb-meta small {
-  display: block;
-  font-size: 12px;
-  color: #a3a3b2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nv-cb-prog {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-}
-
-.nv-cb-fill {
-  height: 100%;
-  background: #e50914;
-  transition: width 0.4s linear;
-}
-
-.nv-cb-ctrl {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.nv-cb-ctrl button {
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #fff;
-  border-radius: 9px;
-  padding: 7px 11px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.nv-cb-ctrl button.pri {
-  background: #e50914;
-  border-color: #e50914;
-}
-
-.nv-cb-time {
-  margin-left: auto;
-  font-size: 12px;
-  color: #a3a3b2;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ===== Controle remoto em tela cheia (celular espelhando) ===== */
-#nv-cast-bar.is-full {
-  inset: 0;
-  left: 0;
-  bottom: 0;
-  transform: none;
-  width: 100%;
-  height: 100%;
-  max-height: 100dvh;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  gap: 0;
-  background: #07070b;
-  overflow: hidden;
-  z-index: 200;
-}
-
 .nv-rm-bg {
   position: absolute;
   inset: -20px;
@@ -597,10 +475,6 @@ html.nv-on-player #nv-cast-btn:hover {
   font-weight: 700;
 }
 
-html.nv-on-player #nv-cast-bar.is-full {
-  display: none;
-}
-
 /* ===== Ícones e acabamento (sem emojis) ===== */
 .nv-rm-chip,
 .nv-rm-stop,
@@ -625,36 +499,6 @@ html.nv-on-player #nv-cast-bar.is-full {
 .nv-rm-play {
   cursor: pointer;
   padding: 0;
-}
-
-.nv-rm-round svg,
-.nv-rm-play svg {
-  display: block;
-}
-
-.nv-rm-play svg {
-  margin-left: 3px;
-}
-
-.nv-rm-play:has(svg rect) svg {
-  margin-left: 0;
-}
-
-.nv-cb-ctrl button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 38px;
-  padding: 0;
-}
-
-.nv-cb-ctrl button.pri {
-  width: 52px;
-}
-
-#nv-cb-stop {
-  margin-left: 2px;
 }
 
 /* ===== Capa "Enviando para a TV" ===== */
@@ -789,56 +633,164 @@ html.nv-on-player #nv-cast-bar.is-full {
   padding: max(16px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom));
 }
 
-/* Mesmo painel "Qualidade e idioma" do player, em tela cheia no celular */
-#nv-cast-sending {
-  --player-secondary: var(--secondary-color);
-  --player-on-secondary: var(--on-secondary, #111);
-  --player-focus-ring: var(--focus-color);
-  --player-focus-background: var(--focus-bg);
-  --player-background-elevated: var(--bg-elevated);
-  --player-background-card: var(--card-bg);
-  --player-text-primary: var(--text-color);
-  --player-text-secondary: var(--text-secondary);
-  --player-text-tertiary: var(--text-tertiary);
-}
-
-.nv-sp .player-sources-title {
-  font-size: 24px;
-}
-
-.nv-sp .player-sources-top-btn {
-  display: inline-flex;
+/* Lista de fontes (mesma escolha do player: qualidade e idioma) */
+.nv-sp-top {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.nv-sp .player-source-current-meta {
-  margin-top: 8px;
+.nv-sp h3 {
+  margin: 20px 0 4px;
+  font-size: 26px;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-.nv-sp .player-sources-filter {
+.nv-sp-sub {
+  margin: 0 0 16px;
+  color: #b9b9c8;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nv-sp-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 14px;
+}
+
+.nv-sp-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.nv-sp-chip {
+  flex: none;
   min-height: 44px;
-  border: 0;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4de;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  font-family: inherit;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.2s var(--nv-ease, ease);
+}
+
+.nv-sp-chip.is-on {
+  background: #e50914;
+  border-color: #e50914;
+  color: #fff;
+}
+
+.nv-sp-chip:active {
+  transform: scale(0.95);
 }
 
 .nv-sp .player-sources-list {
-  padding-bottom: 8px;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: none;
 }
 
-.nv-sp .player-source-card {
+.nv-sp .player-sources-list::-webkit-scrollbar {
+  display: none;
+}
+
+.nv-sp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+  width: 100%;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 20, 28, 0.86);
+  color: #fff;
   cursor: pointer;
+  animation: nv-cs-in 0.35s var(--nv-ease, ease) backwards;
+  transition:
+    transform 0.2s var(--nv-ease, ease),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
-.nv-sp .player-source-card:active {
-  border-color: var(--player-focus-ring);
-  background: var(--player-focus-background);
+.nv-sp-row:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.nv-sp-row:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.nv-sp-row:active {
+  transform: scale(0.98);
+  border-color: #e50914;
+  background: rgba(229, 9, 20, 0.16);
+}
+
+.nv-sp-head {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.nv-sp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #a3a3b2;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nv-sp-meta i {
+  font-style: normal;
+  color: #fff;
+  background: #e50914;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: 11px;
+}
+
+.nv-sp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 0;
+  color: #b9b9c8;
+  text-align: center;
+}
+
+.nv-sp-empty p {
+  margin: 0;
+}
+
+.nv-sp-more {
+  padding: 8px 0 4px;
+  text-align: center;
+  color: #9a9aab;
+  font-size: 13px;
 }
 
 #nv-cast-sending .nv-cs-card,
@@ -860,5 +812,231 @@ html.nv-on-player #nv-cast-bar.is-full {
   }
   .nv-cs-spin {
     animation-duration: 2.4s;
+  }
+}
+
+/* ===== Controle remoto: estrutura, aba e movimento ===== */
+@property --pct {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+#nv-cast-bar {
+  --nv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  color: #fff;
+}
+
+#nv-cast-bar[hidden] {
+  display: none;
+}
+
+.nv-rm-panel {
+  position: absolute;
+  inset: 0;
+  background: #07070b;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(40px) scale(0.985);
+  transition:
+    transform 0.55s var(--nv-ease),
+    opacity 0.35s ease,
+    visibility 0s linear 0.55s;
+}
+
+.nv-rm-panel.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.55s var(--nv-ease),
+    opacity 0.3s ease,
+    visibility 0s;
+}
+
+.nv-rm-bg {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.nv-rm-bg.has-img {
+  opacity: 1;
+}
+
+.nv-rm > * {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.4s ease,
+    transform 0.55s var(--nv-ease);
+}
+
+.nv-rm-panel.is-open .nv-rm > * {
+  opacity: 1;
+  transform: none;
+}
+
+.nv-rm-panel.is-open .nv-rm > :nth-child(2) {
+  transition-delay: 0.05s;
+}
+.nv-rm-panel.is-open .nv-rm > :nth-child(3) {
+  transition-delay: 0.09s;
+}
+.nv-rm-panel.is-open .nv-rm > :nth-child(4) {
+  transition-delay: 0.13s;
+}
+.nv-rm-panel.is-open .nv-rm > :nth-child(5) {
+  transition-delay: 0.17s;
+}
+.nv-rm-panel.is-open .nv-rm > :nth-child(6) {
+  transition-delay: 0.21s;
+}
+
+/* Aba pequena no rodapé: o controle fica escondido até tocar nela */
+.nv-rm-tab {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100vw - 32px);
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(19, 19, 26, 0.92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  transition:
+    transform 0.5s var(--nv-ease),
+    opacity 0.3s ease;
+}
+
+.nv-rm-tab span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nv-rm-tab svg {
+  flex: none;
+}
+
+.nv-rm-tab:active {
+  transform: translateX(-50%) scale(0.95);
+}
+
+.nv-rm-tab.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 28px);
+}
+
+.nv-rm-tab.is-playing {
+  border-color: rgba(229, 9, 20, 0.7);
+}
+
+/* Botões: toque suave e ícones que se trocam sem pular */
+.nv-rm-round,
+.nv-rm-play,
+.nv-rm-chip,
+.nv-rm-stop {
+  transition:
+    transform 0.2s var(--nv-ease, ease),
+    background-color 0.2s ease;
+}
+
+.nv-rm-round:active,
+.nv-rm-chip:active,
+.nv-rm-stop:active {
+  transform: scale(0.94);
+}
+
+.nv-rm-play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.nv-rm-play:active {
+  transform: scale(0.93);
+}
+
+.nv-rm-play span,
+.nv-rm-round.sm span {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 0.22s ease,
+    transform 0.32s var(--nv-ease, ease);
+}
+
+.nv-rm-play .ico-play svg {
+  margin-left: 3px;
+}
+
+.nv-rm-panel:not(.is-paused) .ico-play,
+.nv-rm-panel.is-paused .ico-pause {
+  opacity: 0;
+  transform: scale(0.5) rotate(-40deg);
+}
+
+.nv-rm-panel:not(.is-muted) .ico-mute,
+.nv-rm-panel.is-muted .ico-vol {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+/* Barras: o preenchimento desliza entre uma atualização e outra */
+.nv-rm-seekwrap input[type="range"],
+.nv-rm-vol input[type="range"] {
+  transition: --pct 1s linear;
+}
+
+.nv-rm-seekwrap input[type="range"]:active,
+.nv-rm-vol input[type="range"]:active {
+  transition: none;
+}
+
+.nv-rm-seekwrap input[type="range"]:disabled::-webkit-slider-thumb {
+  opacity: 0;
+}
+
+.nv-rm-seekwrap input[type="range"]::-webkit-slider-thumb,
+.nv-rm-vol input[type="range"]::-webkit-slider-thumb {
+  transition: transform 0.2s var(--nv-ease, ease);
+}
+
+.nv-rm-seekwrap input[type="range"]:active::-webkit-slider-thumb,
+.nv-rm-vol input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-rm-panel,
+  .nv-rm-panel.is-open,
+  .nv-rm > *,
+  .nv-rm-tab {
+    transition-duration: 0.01s;
+    transition-delay: 0s;
   }
 }
