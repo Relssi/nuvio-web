@@ -942,6 +942,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Sintoma:** no celular a aba "Breaking Bad · S1E1" ficava por cima de Home/Settings.
 - **Correção:** com a barra de baixo presente, a aba vira um ícone redondo no meio dela; ao tocar, o controle se abre como uma gota que cresce do ícone (e volta ao minimizar).
 
+## B130 — Lista de fontes do celular sem filtro por addon nem detalhes [manual]
+
+- **Sintoma:** com 299+ fontes, a lista do controle era só um bloco de títulos, sem tamanho, qualidade nem filtro por addon.
+- **Correção:** cada fonte mostra nome, descrição, qualidade, tamanho e addon (com logo); chips de qualidade e de addon filtram a lista.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

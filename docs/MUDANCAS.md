@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Lista de fontes do celular reformulada (B130)
+
+- Cada fonte mostra nome, descrição, qualidade, tamanho e addon com logo.
+- Filtros por qualidade e por addon (Torrentio, Meteor, FenixFlix...) no topo da lista.
+
 ## 15/12/2026 — Controle em ícone na barra de baixo (B129)
 
 - No celular, a aba do controle virou um ícone redondo no meio da barra de baixo, sem cobrir os botões.

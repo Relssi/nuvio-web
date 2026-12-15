@@ -691,31 +691,41 @@ html.nv-on-player #nv-cast-btn {
   display: none;
 }
 
+.nv-sp-chips.is-addons {
+  padding-top: 0;
+}
+
+.nv-sp-chips.is-addons .nv-sp-chip {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  background: transparent;
+}
+
+.nv-sp-chips.is-addons .nv-sp-chip.is-on {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
 .nv-sp-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex: none;
   width: 100%;
   text-align: left;
-  padding: 16px 18px;
+  padding: 14px 16px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(20, 20, 28, 0.86);
   color: #fff;
   cursor: pointer;
-  animation: nv-cs-in 0.35s var(--nv-ease, ease) backwards;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
   transition:
     transform 0.2s var(--nv-ease, ease),
     border-color 0.2s ease,
     background-color 0.2s ease;
-}
-
-.nv-sp-row:nth-child(2) {
-  animation-delay: 0.05s;
-}
-.nv-sp-row:nth-child(3) {
-  animation-delay: 0.1s;
 }
 
 .nv-sp-row:active {
@@ -724,29 +734,77 @@ html.nv-on-player #nv-cast-btn {
   background: rgba(229, 9, 20, 0.16);
 }
 
-.nv-sp-head {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.nv-sp-meta {
+.nv-sp-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  color: #a3a3b2;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 10px;
 }
 
-.nv-sp-meta i {
+.nv-sp-head {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nv-sp-line i {
+  flex: none;
   font-style: normal;
   color: #fff;
   background: #e50914;
   border-radius: 999px;
   padding: 3px 11px;
   font-size: 11px;
+  font-weight: 700;
+}
+
+.nv-sp-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: #a3a3b2;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.nv-sp-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nv-sp-foot b {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e6e6ef;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nv-sp-addon {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #b9b9c8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nv-sp-addon img {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  object-fit: cover;
 }
 
 .nv-sp-empty {

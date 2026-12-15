@@ -8,7 +8,9 @@ import {
   resolutionId,
   resolutionLabel
 } from "../../core/streams/playerQualityMenu.js";
+import { getStreamDescriptionLines } from "../screens/stream/streamScreenHelpers-02-flatten-streams.js";
 import {
+  getStreamSizeBytes,
   orderStreamsByAddonOrder,
   preferDubbedStreams,
   sortStreamsBySizeAscending
@@ -642,13 +644,21 @@ export function hideCastSending() {
 }
 
 const ALL_SOURCES = "__all";
+let sheetAddon = "";
 
-function streamHeadline(entry) {
-  const raw = String(entry.title || entry.name || entry.description || "")
-    .split("\n")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  return raw.slice(0, 2).join(" · ") || languageLabel(entry);
+function fmtSize(bytes) {
+  if (!bytes) return "";
+  const gb = bytes / 1024 ** 3;
+  return gb >= 1 ? `${gb.toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`;
+}
+
+function firstLine(value) {
+  return (
+    String(value || "")
+      .split(/\r?\n/)
+      .map((part) => part.trim())
+      .find(Boolean) || ""
+  );
 }
 
 function sheetStreams() {
@@ -703,11 +713,20 @@ function sheetChoices() {
   const filters = availableResolutions(ordered);
   const showAll = !sheetRes || sheetRes === ALL_SOURCES;
   const resolution = showAll ? ALL_SOURCES : chosenResolution(sheetRes, ordered, null);
-  let rows = showAll ? ordered : ordered.filter((stream) => resolutionId(stream) === resolution);
-  if (!rows.length && ordered.length) {
-    rows = ordered;
+  const addons = [];
+  const seenAddons = new Set();
+  for (const stream of ordered) {
+    const name = stream.addonName || "";
+    if (name && !seenAddons.has(name)) {
+      seenAddons.add(name);
+      addons.push(name);
+    }
   }
+  if (sheetAddon && !seenAddons.has(sheetAddon)) sheetAddon = "";
+  let rows = showAll ? ordered : ordered.filter((stream) => resolutionId(stream) === resolution);
+  if (sheetAddon) rows = rows.filter((stream) => stream.addonName === sheetAddon);
   return {
+    addons,
     screen,
     busy,
     filters,
@@ -755,16 +774,34 @@ function renderSheet() {
     busy,
     total,
     showAll,
-    chips: rawChips
+    chips: rawChips,
+    addons
   } = sheetChoices();
   const cards = rows
-    .map(
-      (entry, idx) => `
+    .map((entry, idx) => {
+      const head = firstLine(entry.name) || firstLine(entry.title) || languageLabel(entry);
+      const desc = getStreamDescriptionLines(entry)
+        .filter((line) => line !== head)
+        .slice(0, 2)
+        .join(" ");
+      const size = fmtSize(getStreamSizeBytes(entry));
+      const res = resolutionLabel(resolutionId(entry));
+      const logo = entry.addonLogo
+        ? `<img src="${esc(entry.addonLogo)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : "";
+      return `
         <button type="button" class="nv-sp-row" data-sid="${esc(entry.id)}">
-          <span class="nv-sp-head">${esc(showAll ? streamHeadline(entry) : languageLabel(entry))}</span>
-          <span class="nv-sp-meta">${esc(entry.addonName || "")}${idx === 0 ? "<i>Sugerida</i>" : ""}</span>
-        </button>`
-    )
+          <span class="nv-sp-line">
+            <span class="nv-sp-head">${esc(head)}</span>
+            ${idx === 0 && !sheetAddon && showAll ? "<i>Sugerida</i>" : ""}
+          </span>
+          ${desc ? `<span class="nv-sp-desc">${esc(desc)}</span>` : ""}
+          <span class="nv-sp-foot">
+            ${res ? `<b>${esc(res)}</b>` : ""}${size ? `<b>${esc(size)}</b>` : ""}
+            <span class="nv-sp-addon">${logo}${esc(entry.addonName || "")}</span>
+          </span>
+        </button>`;
+    })
     .join("");
   const chips = (rawChips || [])
     .map((chip) => {
@@ -790,8 +827,8 @@ function renderSheet() {
       </div>
       <h3>Qualidade e idioma</h3>
       <p class="nv-sp-sub">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</p>
-      <div class="nv-sp-chips" role="tablist">
-        ${total ? `<button type="button" role="tab" aria-selected="${resolution === ALL_SOURCES}" class="nv-sp-chip${resolution === ALL_SOURCES ? " is-on" : ""}" data-res="${ALL_SOURCES}">Todas (${total})</button>` : ""}
+      <div class="nv-sp-chips" role="tablist" aria-label="Qualidade">
+        ${total ? `<button type="button" role="tab" aria-selected="${resolution === ALL_SOURCES}" class="nv-sp-chip${resolution === ALL_SOURCES ? " is-on" : ""}" data-res="${ALL_SOURCES}">Todas</button>` : ""}
         ${filters
           .map(
             (id) =>
@@ -799,6 +836,14 @@ function renderSheet() {
           )
           .join("")}
       </div>
+      ${
+        addons.length > 1
+          ? `<div class="nv-sp-chips is-addons" role="tablist" aria-label="Fonte">
+        <button type="button" role="tab" aria-selected="${!sheetAddon}" class="nv-sp-chip${!sheetAddon ? " is-on" : ""}" data-addon="">Todos</button>
+        ${addons.map((name) => `<button type="button" role="tab" aria-selected="${name === sheetAddon}" class="nv-sp-chip${name === sheetAddon ? " is-on" : ""}" data-addon="${esc(name)}">${esc(name)}</button>`).join("")}
+      </div>`
+          : ""
+      }
       <div class="player-sources-list">
         ${cards}${empty}
         ${busy && total ? `<div class="nv-sp-more">Buscando mais fontes…</div>` : ""}
@@ -810,7 +855,7 @@ function sheetSignature() {
   if (sheetMode !== "pick") return sheetMode;
   const { rows, busy, resolution, total } = sheetChoices();
   const chips = (sheetStreams().screen?.sourceChips || []).map((c) => c.status).join("");
-  return `${total}|${sheetStreams().screen?.streams?.length ?? 0}|${busy}|${resolution}|${rows.map((r) => r.id).join(",")}|${chips}`;
+  return `${total}|${sheetStreams().screen?.streams?.length ?? 0}|${busy}|${resolution}|${sheetAddon}|${rows.map((r) => r.id).join(",")}|${chips}`;
 }
 
 function setSheetMode(mode) {
@@ -842,6 +887,12 @@ function onSheetClick(ev) {
     sheetSuppressUntil = Date.now() + 2000;
     hideCastSending();
     cancel?.();
+    return;
+  }
+  const addonBtn = target.closest("[data-addon]");
+  if (addonBtn) {
+    sheetAddon = addonBtn.dataset.addon || "";
+    setSheetMode("pick");
     return;
   }
   const res = target.closest("[data-res]");
@@ -978,6 +1029,7 @@ export function showCastSending(ctx = {}) {
   sheetCtx = { ...ctx, startedAt: Date.now() };
   sheetShownAt = Date.now();
   sheetRes = ALL_SOURCES;
+  sheetAddon = "";
   sheetEl.hidden = false;
   setSheetMode(ctx.pick ? "pick" : "sending");
   if (CastManager.isControllerActive() && (ctx.streamParams?.videoId || ctx.streamParams?.itemId)) {
