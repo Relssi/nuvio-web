@@ -162,6 +162,7 @@ function writeSessionSelectedProfile(selected) {
   } catch (_) {}
 }
 
+let audioMenuModule = null;
 let hasSelectedProfileThisSession = readSessionSelectedProfile();
 let appShellRendered = false;
 let updateCheckStarted = false;
@@ -1017,6 +1018,9 @@ async function bootstrapApp() {
   }
   applyPerformanceMode();
   if (Platform.isBrowser()) {
+    void import("./ui/screens/player/playerAudioMenu.js").then((module) => {
+      audioMenuModule = module;
+    });
     installWebMotion();
     void installWhatsNew();
     CastManager.init({
@@ -1024,6 +1028,10 @@ async function bootstrapApp() {
       getProfileId: () => ProfileManager.getActiveProfileId(),
       adoptProfile: adoptCastProfile,
       getAccountId: () => AuthManager.getEffectiveUserId(),
+      audioApi: {
+        rows: (screen) => audioMenuModule?.audioRows?.(screen) || [],
+        choose: (screen, row) => audioMenuModule?.chooseAudioRow?.(screen, row)
+      },
       fetchStreams: async (req, emitChunk) => {
         const type =
           String(req.itemType || "movie").toLowerCase() === "tv"

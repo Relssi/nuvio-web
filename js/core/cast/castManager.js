@@ -200,6 +200,7 @@ const state = {
 let eventSource = null;
 let routerRef = null;
 let fetchStreamsRef = null;
+let audioApiRef = null;
 let tvHeartbeatTimer = null;
 let tvStateTimer = null;
 let tvVideoBound = null;
@@ -283,6 +284,16 @@ function previousEpisodeOf(screen) {
   return null;
 }
 
+const audioRowId = (row) => `${row.kind}:${row.index ?? row.key ?? ""}`;
+
+function audioRowsOf(screen) {
+  try {
+    return (audioApiRef?.rows?.(screen) || []).filter((row) => row.kind !== "download");
+  } catch {
+    return [];
+  }
+}
+
 function readSkipState() {
   try {
     if (routerRef?.getCurrent?.() !== "player") return {};
@@ -298,8 +309,16 @@ function readSkipState() {
       else skip = "intro";
     }
     const next = screen.resolveNextEpisodeInfo?.();
+    const audio = audioRowsOf(screen).map((row) => ({
+      id: audioRowId(row),
+      title: row.title,
+      detail: row.detail,
+      section: row.section || "",
+      selected: Boolean(row.selected)
+    }));
     return {
       skip,
+      audio,
       canNext: Boolean(next?.videoId && next.hasAired !== false),
       canPrev: Boolean(previousEpisodeOf(screen)),
       nextCard: Boolean(screen.nextEpisodeCardTriggered && !screen.nextEpisodeLaunching)
@@ -401,6 +420,13 @@ function executeTvCommand(payload = {}) {
   } else if (cmd === "nextEpisode") {
     try {
       void routerRef?.getCurrentScreen?.()?.playNextEpisode?.({ userInitiated: true });
+    } catch {}
+  } else if (cmd === "audio") {
+    try {
+      const screen = routerRef?.getCurrentScreen?.();
+      const row =
+        screen && audioRowsOf(screen).find((r) => audioRowId(r) === String(payload.value));
+      if (row) void audioApiRef?.choose?.(screen, row);
     } catch {}
   } else if (cmd === "prevEpisode") {
     try {
@@ -634,7 +660,15 @@ function openEventStream(code, role) {
 }
 
 export const CastManager = {
-  init({ Router, getProfileId, adoptProfile, fetchStreams, getAccountId: accountFn } = {}) {
+  init({
+    Router,
+    getProfileId,
+    adoptProfile,
+    fetchStreams,
+    getAccountId: accountFn,
+    audioApi
+  } = {}) {
+    if (audioApi) audioApiRef = audioApi;
     if (accountFn) accountIdFnRef = accountFn;
     if (Router) routerRef = Router;
     if (getProfileId) getProfileIdRef = getProfileId;

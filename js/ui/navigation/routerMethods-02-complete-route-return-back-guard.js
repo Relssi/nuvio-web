@@ -119,6 +119,14 @@ export function createRouterMethods02() {
             pick: Boolean(params?.manualSelection),
             backdrop: params?.backdrop || params?.poster,
             title: params?.itemTitle,
+            meta: {
+              itemId: params?.itemId,
+              itemType: params?.itemType,
+              imdbId: params?.imdbId,
+              tmdbId: params?.tmdbId,
+              season: params?.season,
+              episode: params?.episode
+            },
             tvName: CastManager.getState().peerName,
             streamParams: params,
             getScreen: () => (this.getCurrent?.() === "stream" ? this.getCurrentScreen?.() : null),

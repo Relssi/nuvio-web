@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Faixa de áudio no controle (B140)
+
+- Botão "Áudio" no controle do celular: escolhe a faixa de áudio (inclusive dublada) do vídeo que toca no PC/TV.
+- Títulos em português também na tela de fontes.
+
 ## 15/12/2026 — Emparelhamento automático de verdade (B139)
 
 - O PC/TV liga o Modo TV sozinho e o celular o encontra pela conta, sem apertar nada.

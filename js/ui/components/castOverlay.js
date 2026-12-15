@@ -263,9 +263,16 @@ function buildBar() {
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="100" aria-label="Volume">
         </div>
         <div class="nv-rm-actions">
+          <button type="button" class="nv-rm-stop" id="nv-cb-audio">${ICON.vol}<span>Áudio</span></button>
           <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
           <button type="button" class="nv-rm-stop is-quiet" id="nv-cb-stop">${ICON.stop}<span>Parar</span></button>
         </div>
+      </div>
+    </div>
+    <div class="nv-au" id="nv-au" hidden>
+      <div class="nv-au-card" role="dialog" aria-label="Faixa de áudio">
+        <div class="nv-au-top"><h3>Faixa de áudio</h3><button type="button" class="nv-rm-chip" id="nv-au-close">Fechar</button></div>
+        <div class="nv-au-list" id="nv-au-list"></div>
       </div>
     </div>
     <button type="button" class="nv-rm-tab" id="nv-cb-tab" aria-label="Abrir controle remoto">
@@ -276,6 +283,8 @@ function buildBar() {
     panel: q(".nv-rm-panel"),
     bg: q(".nv-rm-bg"),
     tab: q("#nv-cb-tab"),
+    au: q("#nv-au"),
+    auList: q("#nv-au-list"),
     skips: q("#nv-rm-skips"),
     eps: q("#nv-rm-eps"),
     prevEp: q("#nv-cb-prevep"),
@@ -344,9 +353,36 @@ function ptTitleFor(now) {
       }
       ptTitles.set(key, { title: info?.localizedTitle || "", episodeTitle });
       if (barEl && !barEl.hidden) renderBar(CastManager.getState());
+      if (sheetEl && !sheetEl.hidden && sheetCtx) {
+        sheetSig = "";
+        renderSheet();
+      }
     } catch {}
   })();
   return null;
+}
+
+let audioSig = "";
+
+function renderAudioList(rows = []) {
+  const sig = JSON.stringify(rows.map((r) => [r.id, r.selected]));
+  if (sig === audioSig) return;
+  audioSig = sig;
+  const list = barRefs.auList;
+  const keep = list.scrollTop;
+  list.innerHTML = rows.length
+    ? rows
+        .map(
+          (row, index) =>
+            `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
+        <button type="button" class="nv-sp-row${row.selected ? " is-on" : ""}" data-audio="${esc(row.id)}">
+          <span class="nv-sp-line"><span class="nv-sp-head">${esc(row.title)}</span>${row.selected ? "<i>Tocando</i>" : ""}</span>
+          ${row.detail ? `<span class="nv-sp-desc">${esc(row.detail)}</span>` : ""}
+        </button>`
+        )
+        .join("")
+    : `<div class="nv-sp-empty"><p>Este vídeo só tem uma faixa de áudio.</p></div>`;
+  list.scrollTop = keep;
 }
 
 function renderBar(st) {
@@ -410,6 +446,7 @@ function renderBar(st) {
   ];
   const showSkip = Boolean(skipLabel);
   const showNext = Boolean(pb?.nextCard);
+  renderAudioList(pb?.audio || []);
   const { skips, skipBtn, nextBtn, skipText } = barRefs;
   if (skipLabel) setText(skipText, skipLabel);
   skipBtn.hidden = !showSkip;
@@ -634,6 +671,20 @@ export function installCastOverlay() {
     if (target.closest("#nv-cb-next")) {
       void CastManager.sendCommand("nextEpisode");
       barRefs.nextBtn.hidden = true;
+      return;
+    }
+    if (target.closest("#nv-cb-audio")) {
+      barRefs.au.hidden = false;
+      return;
+    }
+    if (target.closest("#nv-au-close")) {
+      barRefs.au.hidden = true;
+      return;
+    }
+    const audioBtn = target.closest("[data-audio]");
+    if (audioBtn) {
+      void CastManager.sendCommand("audio", audioBtn.dataset.audio);
+      barRefs.au.hidden = true;
       return;
     }
     if (target.closest("#nv-cb-prevep")) {
@@ -873,7 +924,9 @@ function filterPanelMarkup(groups) {
 
 function renderSheet() {
   if (!sheetEl || !sheetCtx) return;
-  const { backdrop, title, tvName } = sheetCtx;
+  const { backdrop, tvName } = sheetCtx;
+  const pt = ptTitleFor(sheetCtx.meta);
+  const title = pt?.title || sheetCtx.title;
   const bg = backdrop
     ? `<div class="nv-rm-bg" style="background-image:url('${esc(backdrop)}')"></div>`
     : "";
@@ -1219,6 +1272,14 @@ function watchSourceScreen() {
       pick: Boolean(params.manualSelection),
       backdrop: params.backdrop || params.poster,
       title: params.itemTitle,
+      meta: {
+        itemId: params.itemId,
+        itemType: params.itemType,
+        imdbId: params.imdbId,
+        tmdbId: params.tmdbId,
+        season: params.season,
+        episode: params.episode
+      },
       tvName: CastManager.getState().peerName,
       streamParams: params,
       getScreen: () => (router.getCurrent?.() === "stream" ? router.getCurrentScreen?.() : null),

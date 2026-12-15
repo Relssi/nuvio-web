@@ -997,6 +997,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Causa:** o espelhamento pedia o id da conta a uma função que não existe (`AuthState.getUserId`); o id vinha sempre vazio, então a ligação automática esperava para sempre e desistia, e o PC e o celular nunca se reconheciam como da mesma conta.
 - **Correção:** o id vem do login real (`AuthManager.getEffectiveUserId`). Sem conta, o PC liga o Modo TV mesmo assim após ~1 min (só pela mesma rede).
 
+## B140 — Controle sem troca de faixa de áudio; títulos da tela de fontes em inglês [manual]
+
+- **Áudio:** botão "Áudio" no controle abre a lista de faixas do player (as do arquivo e as dubladas de outros arquivos/vozes), na mesma ordem e com "Tocando" na ativa; tocar numa troca na TV/PC.
+- **Títulos:** a tela de fontes e a de "Enviando" também usam o título em português (TMDB), como o controle.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
