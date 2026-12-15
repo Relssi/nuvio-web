@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Baixar pega uma versão leve
+
+- **O que mudou:** o Baixar escolhe sozinho um arquivo menor (720p ou 1080p, mesmo som) e mostra o tamanho (B106).
+- **Como:** novo `js/core/streams/lightDownload.js`, usado pelo botão de download no site.
+- **O que alguém precisa fazer:** nada; só recarregar o site depois do deploy.
+- **O que ainda não foi testado:** download com o TorBox de verdade, no iPhone.
+
 ## 15/12/2026 — O addon escolhido não muda entre episódios
 
 - **O que mudou:** o próximo episódio fica no mesmo addon, mesmo que outro tenha dublagem. Só muda se o addon não tiver o episódio ou se você escolher outro (B105).

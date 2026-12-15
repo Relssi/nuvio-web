@@ -2,6 +2,9 @@
 import * as internals from "./playerScreenContext.js";
 import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { showDownloadLink } from "./playerDownloadLink.js";
+import { offeredSources } from "./playableSources.js";
+import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
+import { getStreamSizeBytes } from "../../../core/streams/streamOrdering.js";
 import { toggleDubAudio } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 import { openStreamWindow } from "./playerStreamWindow.js";
@@ -340,12 +343,24 @@ export function createPlayerScreenMethods68() {
 
       this.showAspectToast?.("Preparando download...", 1800);
       try {
-        const result = await DirectDebridResolver.resolveDownloadUrl(candidate, {
+        const context = {
           season: this.params?.season == null ? null : Number(this.params.season),
           episode: this.params?.episode == null ? null : Number(this.params.episode)
-        });
+        };
+        // Website: a lighter release than the one playing, when there is one (B106).
+        let chosen = Environment.isBrowser()
+          ? pickLightDownload(offeredSources(this.streamCandidates || [], candidate), candidate, {
+              isSeries: context.season != null
+            })
+          : null;
+        let result = chosen ? await DirectDebridResolver.resolveDownloadUrl(chosen, context).catch(() => null) : null;
+        if (result?.status !== "success" || !result.url) {
+          chosen = candidate;
+          result = await DirectDebridResolver.resolveDownloadUrl(candidate, context);
+        }
         if (result?.status === "success" && result.url) {
-          if (Environment.isBrowser() && showDownloadLink(this, result)) return;
+          const size = formatDownloadSize(getStreamSizeBytes(chosen));
+          if (Environment.isBrowser() && showDownloadLink(this, { ...result, size })) return;
           const anchor = document.createElement("a");
           anchor.href = result.url;
           anchor.target = "_blank";

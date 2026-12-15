@@ -1,6 +1,6 @@
 // The download link, shown to be clicked (website, B97). Clicking it from code
 // after waiting for TorBox is blocked as a popup by the browser, silently.
-export function showDownloadLink(screen, { url = "", filename = "" } = {}) {
+export function showDownloadLink(screen, { url = "", filename = "", size = "" } = {}) {
   const host = screen.uiRefs?.aspectToast?.parentElement;
   if (!host || !url) return false;
   host.querySelector(".player-download-box")?.remove();
@@ -14,7 +14,7 @@ export function showDownloadLink(screen, { url = "", filename = "" } = {}) {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   if (filename) link.download = filename;
-  link.textContent = "Baixar arquivo";
+  link.textContent = size ? `Baixar arquivo (${size})` : "Baixar arquivo";
 
   const name = document.createElement("div");
   name.className = "player-download-name";

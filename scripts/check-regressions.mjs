@@ -694,7 +694,7 @@ async function main() {
     if (!resolver.includes("await torboxOriginalLink(stream)"))
       return "the converted stream cannot be downloaded again";
     const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
-    if (!player.includes("showDownloadLink(this, result)"))
+    if (!player.includes("showDownloadLink(this, "))
       return "the download is opened by code again, which the browser blocks";
     return true;
   });
@@ -718,6 +718,10 @@ async function main() {
     if (!order.includes("stream.addonName === choice.addon ? 8 : 0")) {
       return "another add-on can beat the chosen one";
     }
+  });
+  await check("B106", "Baixar takes a light version", async () => {
+    const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
+    if (!player.includes("pickLightDownload(")) return "the heavy playing file is downloaded again";
   });
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(

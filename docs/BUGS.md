@@ -784,6 +784,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** o addon escolhido vem primeiro (depois som, depois qualidade); só escolha feita à mão troca o addon lembrado; a troca por link quebrado tenta o mesmo addon antes.
 - **Verificar:** `seriesPreference.test.mjs`, `check-regressions` B105; no site, pular episódios de uma série.
 
+## B106 — Download lento e pesado [auto + manual]
+
+- **Sintoma:** o botão Baixar entregava um arquivo enorme, que demorava muito.
+- **Causa:** baixava a mesma fonte que estava tocando (às vezes 4K).
+- **Correção:** no site, baixa a menor versão 720p/1080p com o mesmo tipo de som (`lightDownload.js`), de preferência MP4; o botão mostra o tamanho.
+- **Verificar:** `lightDownload.test.mjs`, `check-regressions` B106; no celular, tocar em Baixar e conferir o tamanho.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
