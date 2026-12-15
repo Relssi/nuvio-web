@@ -749,6 +749,7 @@ function renderSheet() {
         ${busy || !screen ? '<div class="nv-cs-spin" aria-hidden="true"></div>' : ""}
         <p>${screen ? (busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título.") : "Abrindo as fontes…"}</p>
         ${chips ? `<ul class="nv-sp-status">${chips}</ul>` : ""}
+        ${screen ? `<small class="nv-sp-diag">recebidas ${screen.streams?.length ?? 0} · na lista ${total}${screen.error ? ` · erro: ${esc(screen.error)}` : ""}</small>` : ""}
         ${screen ? `<button type="button" class="nv-rm-chip" id="nv-sp-retry">${ICON.reload}<span>Tentar de novo</span></button>` : ""}
       </div>`;
   sheetEl.innerHTML = `${bg}
@@ -779,7 +780,7 @@ function sheetSignature() {
   if (sheetMode !== "pick") return sheetMode;
   const { rows, busy, resolution, total } = sheetChoices();
   const chips = (sheetStreams().screen?.sourceChips || []).map((c) => c.status).join("");
-  return `${total}|${busy}|${resolution}|${rows.map((r) => r.id).join(",")}|${chips}`;
+  return `${total}|${sheetStreams().screen?.streams?.length ?? 0}|${busy}|${resolution}|${rows.map((r) => r.id).join(",")}|${chips}`;
 }
 
 function setSheetMode(mode) {

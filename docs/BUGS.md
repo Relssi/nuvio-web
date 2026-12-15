@@ -932,6 +932,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Sintoma:** o celular ficava até 30 s em "Enviando para a TV" sem saber o que acontecia.
 - **Correção:** mostra quantas fontes já foram consultadas e, após 8 s sem enviar, abre a lista de fontes para escolher.
 
+## B128 — Lista de fontes do celular vazia sem explicação [manual]
+
+- **Sintoma:** no PC o player lista ~300 fontes do mesmo episódio; o controle do celular não mostrava nenhuma.
+- **Passo dado:** a tela vazia agora mostra quantas fontes chegaram, quantas estão na lista e o erro, para achar a causa. Causa ainda não confirmada.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

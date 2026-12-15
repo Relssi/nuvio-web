@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Diagnóstico da lista de fontes do celular (B128)
+
+- Quando a lista de fontes do controle está vazia, mostra quantas fontes chegaram e o erro, se houver.
+
 ## 15/12/2026 — Tela "Enviando" mais rápida (B127)
 
 - A tela "Enviando para a TV" mostra quantas fontes já foram consultadas.

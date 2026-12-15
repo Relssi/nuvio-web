@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-q",
+    "date": "15 dez 2026",
+    "title": "Diagnóstico das fontes no celular",
+    "items": [
+      "A lista vazia de fontes do controle agora mostra o que chegou e o erro."
+    ]
+  },
+  {
     "id": "2026-12-15-p",
     "date": "15 dez 2026",
     "title": "Envio para a TV mais claro",

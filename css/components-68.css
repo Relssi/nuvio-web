@@ -1083,3 +1083,10 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
   top: 16px;
   right: 76px;
 }
+
+.nv-sp-diag {
+  display: block;
+  margin: 8px 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
