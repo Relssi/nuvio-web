@@ -293,6 +293,35 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-streams::
   text-align: center;
 }
 
+.player-download-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.player-download-filter-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.player-download-filter-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.player-download-filter-btn.is-active {
+  background: #ffffff;
+  color: #101218;
+  border-color: #ffffff;
+}
+
 .player-download-status {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.75);

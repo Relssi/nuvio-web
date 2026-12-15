@@ -397,14 +397,15 @@ export function createPlayerScreenMethods68() {
           }
           seenUrls.add(res.url);
           const resolution = streamResolutionScore(source);
-          const resLabel = resolution >= 2160 ? "4K" : resolution >= 1080 ? "1080p" : resolution >= 720 ? "720p" : "";
+          const resKey = resolution >= 2160 ? "4K" : resolution >= 1080 ? "1080p" : resolution >= 720 ? "720p" : "";
           const rank = dubRank(source);
-          const langLabel = rank === 0 ? "PT-BR" : isStreamPtBrAvailable(source) ? "Dual / PT-BR" : "Original";
+          const isPtBr = rank === 0 || isStreamPtBrAvailable(source);
+          const langLabel = rank === 0 ? "PT-BR" : isPtBr ? "Dual / PT-BR" : "Original";
           const size = formatDownloadSize(getStreamSizeBytes(source));
           const addon = String(source.addonName || source.pluginSourceName || "")
             .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "")
             .trim();
-          const labelParts = [resLabel, langLabel, size, addon].filter(Boolean);
+          const labelParts = [resKey, langLabel, size, addon].filter(Boolean);
           const badge = source === lightChoice ? "Mais leve" : source === candidate ? "Stream atual" : "";
           const rawFilename = String(res.filename || source.behaviorHints?.filename || source.filename || "").trim();
           const cleanFilename = /\.m3u8$/i.test(rawFilename) ? rawFilename.replace(/\.m3u8$/i, ".mp4") : rawFilename;
@@ -412,6 +413,8 @@ export function createPlayerScreenMethods68() {
             url: res.url,
             filename: cleanFilename,
             size,
+            quality: resKey,
+            isPtBr,
             label: labelParts.join(" • ") || "Baixar arquivo",
             badge
           });

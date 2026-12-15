@@ -37,46 +37,88 @@ export function showDownloadLink(
   if (Array.isArray(items) && items.length > 0) {
     const title = document.createElement("div");
     title.className = "player-download-title";
-    title.textContent = `Downloads disponíveis (${items.length})`;
 
     const list = document.createElement("div");
     list.className = "player-download-list";
 
-    for (const item of items) {
-      if (!item?.url) continue;
-      const link = document.createElement("a");
-      link.className = "player-download-option";
-      link.href = item.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      if (item.filename) link.download = item.filename;
+    const qualities = ["4K", "1080p", "720p"].filter((q) =>
+      items.some((item) => item?.quality === q)
+    );
+    const hasPtBr = items.some((item) => item?.isPtBr);
+    const filterDefs = [
+      { id: "all", label: "Todos" },
+      ...qualities.map((q) => ({ id: q, label: q })),
+      ...(hasPtBr ? [{ id: "pt-br", label: "PT-BR" }] : [])
+    ];
 
-      const top = document.createElement("div");
-      top.className = "player-download-option-top";
+    let activeFilter = "all";
+    const filtersBar = document.createElement("div");
+    filtersBar.className = "player-download-filters";
 
-      const label = document.createElement("span");
-      label.className = "player-download-option-label";
-      label.textContent = item.label || (item.size ? `Baixar (${item.size})` : "Baixar arquivo");
-      top.append(label);
+    const renderList = () => {
+      const visible = items.filter((item) => {
+        if (!item?.url) return false;
+        if (activeFilter === "all") return true;
+        if (activeFilter === "pt-br") return Boolean(item.isPtBr);
+        return item.quality === activeFilter;
+      });
+      title.textContent = `Downloads disponíveis (${visible.length})`;
+      list.innerHTML = "";
+      for (const item of visible) {
+        const link = document.createElement("a");
+        link.className = "player-download-option";
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        if (item.filename) link.download = item.filename;
 
-      if (item.badge) {
-        const badge = document.createElement("span");
-        badge.className = "player-download-badge";
-        badge.textContent = item.badge;
-        top.append(badge);
+        const top = document.createElement("div");
+        top.className = "player-download-option-top";
+
+        const label = document.createElement("span");
+        label.className = "player-download-option-label";
+        label.textContent = item.label || (item.size ? `Baixar (${item.size})` : "Baixar arquivo");
+        top.append(label);
+
+        if (item.badge) {
+          const badge = document.createElement("span");
+          badge.className = "player-download-badge";
+          badge.textContent = item.badge;
+          top.append(badge);
+        }
+
+        link.append(top);
+        if (item.filename) {
+          const sub = document.createElement("div");
+          sub.className = "player-download-option-sub";
+          sub.textContent = item.filename;
+          link.append(sub);
+        }
+
+        link.onclick = () => setTimeout(remove, 500);
+        list.append(link);
       }
+      filtersBar.querySelectorAll(".player-download-filter-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.filter === activeFilter);
+      });
+    };
 
-      link.append(top);
-      if (item.filename) {
-        const sub = document.createElement("div");
-        sub.className = "player-download-option-sub";
-        sub.textContent = item.filename;
-        link.append(sub);
+    if (filterDefs.length > 1) {
+      for (const def of filterDefs) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "player-download-filter-btn";
+        btn.dataset.filter = def.id;
+        btn.textContent = def.label;
+        btn.onclick = () => {
+          activeFilter = def.id;
+          renderList();
+        };
+        filtersBar.append(btn);
       }
-
-      link.onclick = () => setTimeout(remove, 500);
-      list.append(link);
     }
+
+    renderList();
 
     const close = document.createElement("button");
     close.type = "button";
@@ -84,7 +126,11 @@ export function showDownloadLink(
     close.textContent = "Fechar";
     close.onclick = remove;
 
-    box.append(title, list, close);
+    if (filterDefs.length > 1) {
+      box.append(title, filtersBar, list, close);
+    } else {
+      box.append(title, list, close);
+    }
     host.append(box);
     return true;
   }
