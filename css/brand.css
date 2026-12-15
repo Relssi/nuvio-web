@@ -15,3 +15,22 @@
   height: clamp(44px, 6vh, 72px);
   width: auto;
 }
+
+/* Splash-type screens: the logo is the hero, sized by the shorter screen side. */
+.qr-logo {
+  height: clamp(72px, 12vh, 110px);
+  width: auto;
+  max-width: 70%;
+}
+
+.app-loading-logo {
+  height: clamp(72px, 14vh, 130px);
+  max-height: none;
+  width: auto;
+}
+
+.experience-mode-logo {
+  height: clamp(72px, 13vh, 120px);
+  max-height: none;
+  width: auto;
+}

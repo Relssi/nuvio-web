@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Tamanho do logo e lista de novidades à prova de sobreposição
+
+- **O que mudou:** o logo VIP'S CLUB ficou maior e proporcional em cada tela (celular, tablet com tamanho próprio, menu do PC, perfil, login, carregamento, escolha de modo). A janela de novidades agora usa layout simples de bloco, sem sobreposição de cartões em janelas estreitas.
+- **Como:** `css/round.css`, `css/brand.css` (B113).
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** num iPhone/iPad de verdade; o PC usa a escala automática do site, por isso o logo parece menor na tela do que o número no código.
+
 ## 15/12/2026 — Logo em todo lugar, "V" só como ícone
 
 - **O que mudou:** o logo VIP'S CLUB agora aparece na tela inicial do celular, no menu lateral do PC e na escolha de perfil. O "V" fica só como ícone do site (aba do navegador e tela inicial do celular).
