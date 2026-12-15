@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Janela de Streams sem sobreposição (B132)
+
+- A janela "Streams" do player não tem mais textos um por cima do outro em tablets e celulares (e nas outras telas).
+
 ## 15/12/2026 — Filtros no controle do celular (B131)
 
 - A lista de fontes do controle ganhou o botão "Filtros" (idioma, tamanho, imagem, som, formato, origem, TorBox) e a ordem (menor/maior arquivo), como no player.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-u",
+    "date": "15 dez 2026",
+    "title": "Janela de Streams arrumada",
+    "items": [
+      "Os textos da janela de Streams do player não ficam mais sobrepostos."
+    ]
+  },
+  {
     "id": "2026-12-15-t",
     "date": "15 dez 2026",
     "title": "Filtros no controle",

@@ -952,6 +952,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Sintoma:** o player do PC tem "Filtros" (idioma, tamanho, imagem, som, formato, origem, TorBox, ordem); a lista do controle não.
 - **Correção:** botão "Filtros" abre os mesmos grupos e a ordem; contador "X de Y" e "Limpar". Os chips por addon já existiam.
 
+## B132 — Janela de Streams do player com textos sobrepostos em tablet/celular [manual]
+
+- **Sintoma:** no iPad, o título, os botões Voltar/Recarregar, os nomes dos filtros e as linhas dos cards ficavam um por cima do outro.
+- **Causa:** alturas e `line-height` fixos em px, feitos para o texto no tamanho previsto; no aparelho o texto saía maior.
+- **Correção:** linhas sem altura fixa, cabeçalho e botões que quebram de linha, nome do filtro acima das opções e selos de tamanho que não cortam. Vale para todas as telas.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
