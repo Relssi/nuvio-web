@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const { preloadNextEpisode, shouldPreload } = await import("./nextEpisodePreload.js");
+const { preloadNextEpisode, shouldPreload, warmVideo } = await import("./nextEpisodePreload.js");
 
 test("prepares only near the end of an episode", () => {
   assert.equal(shouldPreload(30, 1500), false);
@@ -30,4 +30,17 @@ test("looks the next episode up once, and only for series", async () => {
   preloadNextEpisode({ ...screen, params: {}, preloadedEpisodeKey: "" }, true);
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(asked, ["tt1:1:2"]);
+});
+
+test("warms an HLS stream down to its first piece", async () => {
+  const asked = [];
+  const lists = {
+    "https://t/a/master.m3u8": "#EXTM3U\r\n#EXT-X-STREAM-INF:X\r\nlow/index.m3u8\r\n",
+    "https://t/a/low/index.m3u8": "#EXTM3U\n#EXTINF:6,\nseg0.ts\nseg1.ts\n"
+  };
+  await warmVideo("https://t/a/master.m3u8", async (url) => {
+    asked.push(url);
+    return { text: async () => lists[url], arrayBuffer: async () => new ArrayBuffer(0) };
+  });
+  assert.deepEqual(asked, [...Object.keys(lists), "https://t/a/low/seg0.ts"]);
 });

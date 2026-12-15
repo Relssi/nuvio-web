@@ -1,6 +1,6 @@
 // The next episode is prepared while this one plays (B91): its sources are
-// looked up and the chosen link is opened on TorBox, so it starts at once.
-// The video itself is not downloaded in advance.
+// looked up and the chosen link is opened on TorBox. Just before the end the
+// start of the video is asked for too (B107), so the switch is quicker.
 import { Environment } from "../../../platform/environment.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
@@ -8,9 +8,43 @@ import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js"
 // TorBox links are kept for 15 minutes, so not earlier than this.
 const WHEN_LEFT_S = 10 * 60;
 const AFTER_S = 60;
+// The video is warmed only here, so it does not compete with the episode.
+const WARM_WHEN_LEFT_S = 90;
+const PLAYLIST = /\.m3u8(\?|$)/i;
 
 export function shouldPreload(current, duration) {
   return duration > 0 && current >= AFTER_S && duration - current <= WHEN_LEFT_S;
+}
+
+// An HLS stream is converted by TorBox when first asked for: ask for the lists
+// and the first piece. A plain file is opened in a hidden, silent video.
+export async function warmVideo(url, fetcher = (address) => fetch(address)) {
+  if (!/^https?:/i.test(String(url || ""))) return;
+  if (!PLAYLIST.test(url)) {
+    if (typeof document === "undefined") return;
+    const video = document.createElement("video");
+    video.muted = true;
+    video.preload = "metadata";
+    video.src = url;
+    video.load();
+    setTimeout(() => {
+      video.removeAttribute("src");
+      video.load();
+    }, 20000);
+    return;
+  }
+  let address = url;
+  // Master list, quality list, first piece.
+  for (let depth = 0; depth < 2 && PLAYLIST.test(address); depth += 1) {
+    const list = await (await fetcher(address)).text();
+    const line = list
+      .split("\n")
+      .map((entry) => entry.trim())
+      .find((entry) => entry && !entry.startsWith("#"));
+    if (!line) return;
+    address = new URL(line, address).href;
+  }
+  await (await fetcher(address)).arrayBuffer();
 }
 
 export function preloadNextEpisode(screen, isBrowser = Environment.isBrowser()) {
@@ -20,7 +54,8 @@ export function preloadNextEpisode(screen, isBrowser = Environment.isBrowser()) 
   if (!shouldPreload(current, duration)) return;
   const next = screen.resolveNextEpisodeInfo?.();
   if (!next?.videoId || next.hasAired === false) return;
-  const key = `${screen.playerMountToken}:${next.videoId}`;
+  const warm = duration - current <= WARM_WHEN_LEFT_S || Boolean(screen.nextEpisodeCardTriggered);
+  const key = `${screen.playerMountToken}:${next.videoId}:${warm}`;
   if (screen.preloadedEpisodeKey === key) return;
   screen.preloadedEpisodeKey = key;
   const episode = { season: next.season, episode: next.episode };
@@ -35,7 +70,11 @@ export function preloadNextEpisode(screen, isBrowser = Environment.isBrowser()) 
       PlayerSettingsStore.get(),
       { nextEpisode: next }
     );
-    if (selected && !selected.url) await DirectDebridResolver.resolve(selected, episode);
+    if (!selected) return;
+    // Asked again when warming: a link older than 15 minutes is renewed.
+    const url =
+      selected.url || (await DirectDebridResolver.resolve(selected, episode))?.stream?.url;
+    if (warm) await warmVideo(url);
   })().catch(() => {
     // Nothing lost: it is looked up again when the episode starts.
   });

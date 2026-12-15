@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Próximo episódio preparado antes da troca
+
+- **O que mudou:** no fim do episódio o começo do próximo vídeo já é pedido ao TorBox, para a troca ser mais rápida.
+- **Como:** `nextEpisodePreload.js`. A busca das fontes e o link já eram feitos 10 minutos antes; agora, nos últimos 90 segundos, o vídeo também é aquecido.
+- **O que alguém precisa fazer:** nada; só recarregar o site depois do deploy.
+- **O que ainda não foi testado:** o ganho de tempo com o TorBox de verdade e no iPhone.
+
 ## 15/12/2026 — Baixar pega uma versão leve
 
 - **O que mudou:** o Baixar escolhe sozinho um arquivo menor (720p ou 1080p, mesmo som) e mostra o tamanho (B106).
