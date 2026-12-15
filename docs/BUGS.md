@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B143 — Barra de baixo do celular: sem linha deslizante, quadrado branco no toque e troca de página travada [manual]
+
+- **Problema:** a linha vermelha da aba ativa só aparecia parada (cada tela redesenha a barra, então ela piscava); tocar numa aba mostrava um quadrado branco em volta; a troca de página dava zoom (scale) na tela inteira e um véu preto de 55% piscava, o que parecia travado.
+- **Feito:** uma linha vermelha única fica fora da barra e desliza (com leve mola) até a aba selecionada, acompanhando a barra enquanto o botão Controle entra; o realce de toque e todo contorno/fundo de foco nas abas foram desligados; no celular a troca de página agora é só fade + subida de 14px (volta: 20px de lado), sem zoom, e o véu ficou bem mais leve. Ícones da barra ganham transição de cor e um pulinho ao tocar.
+
 ## B142 — Filtros do celular lentos e com aviso errado [manual]
 
 - **Problema:** ao filtrar e sobrar 0 fontes, aparecia a lista de status dos addons, "recebidas N · na lista M" e "Tentar de novo"; além disso o timer refazia a busca nas fontes toda vez que o filtro zerava a lista, e a ordenação das ~400 fontes era recalculada a cada toque e a cada 500 ms.

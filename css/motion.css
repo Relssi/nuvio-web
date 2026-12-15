@@ -151,3 +151,122 @@ html.nv-motion :where(details > *:not(summary)) {
     display: none;
   }
 }
+
+/* ---- Phone bottom bar (B143) ------------------------------------------ */
+
+/* No white square around a tapped tab: not the iOS tap flash, not a focus ring. */
+html[data-layout="mobile"] .home-sidebar,
+html[data-layout="mobile"] .home-sidebar * {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html[data-layout="mobile"] .home-sidebar .home-nav-item,
+html[data-layout="mobile"] .home-sidebar .home-nav-item:focus,
+html[data-layout="mobile"] .home-sidebar .home-nav-item:focus-visible,
+html[data-layout="mobile"] .home-sidebar .home-nav-item:active,
+html[data-layout="mobile"] .home-sidebar .home-nav-item.focused {
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  scale: 1;
+}
+
+/* The red line: one piece that slides under the selected tab. */
+#nvNavPill {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 55;
+  height: 3px;
+  width: 40px;
+  border-radius: 0 0 4px 4px;
+  background: var(--mobile-red, #e50914);
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition:
+    transform 520ms cubic-bezier(0.34, 1.32, 0.5, 1),
+    width 520ms cubic-bezier(0.34, 1.32, 0.5, 1),
+    opacity 200ms ease;
+}
+
+#nvNavPill.on {
+  opacity: 1;
+}
+
+#nvNavPill.snap {
+  transition: none;
+}
+
+/* The pill replaces the old static line. */
+html.nv-has-pill[data-layout="mobile"] .home-sidebar .home-nav-item.selected::after {
+  display: none;
+}
+
+html.nv-motion[data-layout="mobile"] .home-sidebar .home-nav-item {
+  transition: color 300ms ease;
+}
+
+html.nv-motion[data-layout="mobile"] .home-sidebar .home-nav-icon-wrap {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.5, 1);
+}
+
+html.nv-motion[data-layout="mobile"] .home-sidebar .home-nav-item.selected .home-nav-icon-wrap {
+  transform: translateY(-1px) scale(1.12);
+}
+
+html.nv-motion[data-layout="mobile"] .home-sidebar .home-nav-item:active .home-nav-icon-wrap {
+  transform: scale(0.86);
+}
+
+/* ---- Page changes on the phone: lighter, no zoom, no dark flash (B143) -- */
+
+@keyframes nvPhoneIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nvPhoneBack {
+  from {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html.nv-motion[data-layout="mobile"] .nv-screen-in {
+  animation: nvPhoneIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.nv-motion[data-layout="mobile"] .nv-screen-back {
+  animation: nvPhoneBack 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-layout="mobile"] #nvVeil {
+  background: rgba(0, 0, 0, 0.22);
+  transition: opacity 360ms ease-out;
+}
+
+html[data-layout="mobile"] #nvVeil.on {
+  transition-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nvNavPill {
+    transition-duration: 0.01s;
+  }
+}

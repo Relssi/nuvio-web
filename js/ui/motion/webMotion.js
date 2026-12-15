@@ -28,6 +28,87 @@ function restart(node, cls, ms) {
   setTimeout(() => node.classList.remove(cls), ms);
 }
 
+// The red line of the phone's bottom bar (B143). Every screen draws its own
+// copy of the bar, so the line lives outside it, on the page, and just moves to
+// the selected button: it glides from one tab to the next instead of blinking.
+function installNavPill(doc, root) {
+  const pill = doc.createElement("div");
+  pill.id = "nvNavPill";
+  pill.setAttribute("aria-hidden", "true");
+  doc.body.appendChild(pill);
+  let frame = 0;
+  let settleUntil = 0;
+  let placed = false;
+
+  const hide = () => {
+    pill.classList.remove("on");
+    root.classList.remove("nv-has-pill");
+    placed = false;
+  };
+
+  const place = () => {
+    frame = 0;
+    const item =
+      root.getAttribute("data-layout") === "mobile"
+        ? doc.querySelector(".home-sidebar .home-nav-item.selected:not(.nv-nav-cast)")
+        : null;
+    const bar = item?.closest?.(".home-sidebar");
+    const itemRect = item?.getBoundingClientRect();
+    const barRect = bar?.getBoundingClientRect();
+    if (!itemRect || !barRect || !itemRect.width || barRect.top < globalThis.innerHeight * 0.5) {
+      hide();
+    } else {
+      const width = Math.round(Math.min(itemRect.width * 0.46, 46));
+      const x = Math.round(itemRect.left + (itemRect.width - width) / 2);
+      if (!placed) pill.classList.add("snap");
+      pill.style.width = `${width}px`;
+      pill.style.transform = `translate3d(${x}px, ${Math.round(barRect.top + 1)}px, 0)`;
+      pill.classList.add("on");
+      root.classList.add("nv-has-pill");
+      if (!placed) {
+        void pill.offsetWidth;
+        pill.classList.remove("snap");
+        placed = true;
+      }
+    }
+    // The bar can still be growing (the remote button blooms in): keep following it.
+    if (Date.now() < settleUntil) frame = requestAnimationFrame(place);
+  };
+
+  const schedule = (settleMs = 0) => {
+    settleUntil = Math.max(settleUntil, Date.now() + settleMs);
+    if (!frame) frame = requestAnimationFrame(place);
+  };
+
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      const target = record.target;
+      if (record.type === "attributes" && !target.closest?.(".home-sidebar")) continue;
+      schedule(record.type === "childList" ? 900 : 0);
+      return;
+    }
+  });
+  observer.observe(doc.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["class"]
+  });
+  const onResize = () => schedule(300);
+  globalThis.addEventListener?.("resize", onResize);
+  globalThis.addEventListener?.("orientationchange", onResize);
+  schedule(900);
+
+  return () => {
+    observer.disconnect();
+    globalThis.removeEventListener?.("resize", onResize);
+    globalThis.removeEventListener?.("orientationchange", onResize);
+    if (frame) cancelAnimationFrame(frame);
+    root.classList.remove("nv-has-pill");
+    pill.remove();
+  };
+}
+
 export function installWebMotion(doc = globalThis.document) {
   const root = doc?.documentElement;
   if (!root || root.__nvMotion || !motionAllowed(root)) return () => {};
@@ -152,7 +233,10 @@ export function installWebMotion(doc = globalThis.document) {
   };
   doc.addEventListener("load", onLoad, true);
 
+  const removePill = installNavPill(doc, root);
+
   return () => {
+    removePill();
     observer.disconnect();
     doc.removeEventListener("load", onLoad, true);
     veil.remove();

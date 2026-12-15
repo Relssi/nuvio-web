@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Barra de baixo do celular mais suave (B143)
+
+- **O que mudou:** no celular, uma linha vermelha desliza de uma aba para outra na barra de baixo; sumiu o quadrado branco ao tocar; a troca de página ficou mais leve e fluida (sem zoom nem piscada escura).
+- **Como foi feito:** linha única fixa na página (`js/ui/motion/webMotion.js`), CSS novo em `css/motion.css`.
+- **O que precisa fazer:** recarregar o site no celular (Ctrl+F5 / fechar e abrir).
+- **Não testado:** em celular de verdade; só build, lint e checagens automáticas.
+
+---
+
 ## 15/12/2026 — Filtros do controle mais rápidos (B142)
 
 - Filtrar as fontes no celular ficou bem mais rápido.
