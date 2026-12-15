@@ -826,6 +826,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** uma única transição por tela, véu sem desfoque, imagens com fade só uma vez; a faixa de fileiras repassa a rolagem ao `.home-main` e um reforço mantém o card focado visível.
 - **Verificar:** abrir um perfil/filme sem piscar; na Home apertar ↓ e ↑: a página acompanha o foco.
 
+## B115 — Botão "Voltar" desalinhado do conteúdo [manual]
+
+- **Sintoma:** na página do filme o "Voltar" ficava mais para a esquerda que o título, os botões e o texto.
+- **Causa:** posição fixa a 32px da borda, sem relação com a margem do conteúdo.
+- **Correção:** no PC alinhado à margem do conteúdo; no celular/tablet 16px, igual nas duas regras.
+- **Verificar:** abrir um filme: a borda esquerda do "Voltar" coincide com a do título.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

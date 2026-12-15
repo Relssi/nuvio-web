@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Botão Voltar alinhado
+
+- **O que mudou:** o "Voltar" da página do filme/série agora fica alinhado com o título e os botões (PC) e com margem igual no celular (B115).
+- **Como:** `css/round.css`.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** celular/iPad de verdade; outras telas com ícones que possam estar fora de linha (preciso de prints).
+
 ## 15/12/2026 — App para Windows e logo alinhado ao perfil
 
 - **O que mudou:** novo app de PC "Vips Club" (pasta `desktop/`): abre o site numa janela própria, sem navegador. Como carrega o site publicado, conta, perfis e atualizações são sempre os mesmos do site. No PC o logo acompanha o perfil quando o menu abre.

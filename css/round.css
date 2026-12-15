@@ -331,3 +331,14 @@ html[data-layout="mobile"]:root .series-detail-shell {
     height: 54px;
   }
 }
+
+/* "Voltar" lines up with the page content, not the window edge (B115). */
+html.desktop-web:not([data-layout="mobile"]) .series-detail-shell .nuvio-web-back-btn {
+  left: 94px;
+  top: 26px;
+}
+
+html[data-layout="mobile"]:root .series-detail-shell .nuvio-web-back-btn,
+html[data-layout="mobile"]:root .nuvio-web-back-btn {
+  left: 16px;
+}
