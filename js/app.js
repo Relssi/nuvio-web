@@ -586,6 +586,12 @@ async function shouldShowProfileSelection() {
     return { show: false, pinStates, liveStateKnown };
   }
 
+  // A computer or TV that already had a profile keeps it; the phone's profile
+  // replaces it when a film is sent.
+  if (CastManager.isTvDevice() && ProfileManager.hasEverSelectedProfile() && !activeProfileHasPin) {
+    return { show: false, pinStates, liveStateKnown };
+  }
+
   // Remember last profile: when enabled and the last used profile has no PIN,
   // skip the picker and go straight in, matching the Android TV app. A profile
   // with a PIN always shows the picker so the PIN can be entered.
@@ -598,6 +604,31 @@ async function shouldShowProfileSelection() {
   }
 
   return { show: profiles.length > 1 || activeProfileHasPin, pinStates, liveStateKnown };
+}
+
+// A phone sending a film to this screen brings its profile along, so the
+// computer or TV never waits on the profile picker (B123).
+async function adoptCastProfile(profileId) {
+  const id = String(profileId || "").trim();
+  if (!id) return;
+  const profiles = await ProfileManager.getProfiles();
+  if (!profiles.some((profile) => String(profile.id) === id)) return;
+  const changed = String(ProfileManager.getActiveProfileId()) !== id;
+  const onPicker = Router.getCurrent() === "profileSelection";
+  if (!changed && hasSelectedProfileThisSession && !onPicker) return;
+  await ProfileManager.setActiveProfile(id);
+  hasSelectedProfileThisSession = true;
+  writeSessionSelectedProfile(true);
+  await ProfileSettingsSyncService.pull(id).catch(() => false);
+  StartupSyncService.enableProfileScopedSync();
+  detailWatchedEnrichmentService.invalidateAllCache();
+  if (onPicker || (changed && Router.getCurrent() === "home")) {
+    await Router.navigate(
+      "home",
+      { forceReload: true },
+      onPicker ? { replaceHistory: true, skipStackPush: true } : {}
+    );
+  }
 }
 
 async function enterWithLastProfile({ restoreWebOsRoute = false } = {}) {
@@ -987,7 +1018,12 @@ async function bootstrapApp() {
   if (Platform.isBrowser()) {
     installWebMotion();
     void installWhatsNew();
-    CastManager.init({ Router, AuthState });
+    CastManager.init({
+      Router,
+      AuthState,
+      getProfileId: () => ProfileManager.getActiveProfileId(),
+      adoptProfile: adoptCastProfile
+    });
     installCastOverlay();
     CastManager.autoStart();
   }

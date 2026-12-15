@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — PC/TV usa o perfil do celular sozinho
+
+**O que mudou:** ao conectar ou enviar um filme, o celular manda o perfil dele e o PC/TV troca para esse perfil automaticamente (com as configurações e a chave do TorBox), saindo da tela de escolher perfil. PC/TV que já usou um perfil não mostra mais a escolha ao abrir. O vídeo não trava mais por falta de perfil.
+
+**Como foi feito:** `castManager.js` (perfil no `hello` e no `play`) e `app.js` (`adoptCastProfile`, sem escolha de perfil em receptores).
+
+**O que alguém precisa fazer:** nada.
+
+**Não testado:** com celular e TV reais. Detalhes em B123.
+
+---
+
 ## 15/12/2026 — Sempre emparelhado e atalho de espelhar no filme
 
 **O que mudou:** PC e TV ficam em Modo TV por padrão (não precisa mais ligar). O celular conecta sozinho à TV usada antes ou à única TV online. Na página do filme, ao lado do Play, há um botão só com o ícone de espelhar: um toque conecta à TV (fica verde quando conectado).

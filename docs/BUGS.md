@@ -897,6 +897,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B123 — PC/TV pedia escolher perfil e o vídeo enviado pelo celular travava [manual]
+
+**Sintoma:** com o PC na tela de escolher perfil, o filme enviado pelo celular não carregava (sem perfil não há chave do TorBox). Mesmo com perfil, era preciso escolhê-lo no PC apesar de o celular já estar no certo.
+
+**Correção:** o celular manda o perfil dele junto (ao conectar e ao enviar o filme). O PC/TV adota esse perfil sozinho: troca, puxa as configurações dele (chave do TorBox) e sai da tela de escolher perfil. Além disso, PC/TV que já tinha um perfil não mostra mais a tela de escolha ao abrir (exceto perfil com PIN).
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

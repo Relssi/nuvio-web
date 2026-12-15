@@ -121,6 +121,8 @@ function sanitizePlayerParams(params = {}) {
     traktId: params.traktId || null,
     contentLanguage: params.contentLanguage || null,
     videoId: params.videoId || null,
+    // The receiver switches to the phone's profile, so nobody picks one there.
+    castProfileId: currentProfileId() || null,
     resumePositionMs: Number(params.resumePositionMs || 0) || 0,
     resumeProgressPercent: params.resumeProgressPercent ?? null,
     resumeDurationMs: Number(params.resumeDurationMs || 0) || 0,
@@ -144,6 +146,16 @@ function sanitizePlayerParams(params = {}) {
 
 let lastStreamRoute = null;
 let autoStarted = false;
+let getProfileIdRef = null;
+let adoptProfileRef = null;
+
+function currentProfileId() {
+  try {
+    return String(getProfileIdRef?.() || "");
+  } catch {
+    return "";
+  }
+}
 
 const state = {
   mode: null, // null | "tv" | "ctrl"
@@ -312,6 +324,7 @@ function handleTvIncomingEvent(msg) {
   const { type, payload } = msg;
   if (type === "hello") {
     state.peerName = String(payload?.from || "Celular");
+    void Promise.resolve(adoptProfileRef?.(payload?.profileId)).catch(() => {});
     void sendCastMessage("welcome", {
       name: getCastDeviceName(),
       now: state.now,
@@ -325,14 +338,20 @@ function handleTvIncomingEvent(msg) {
     state.now = payload;
     emit();
     if (routerRef?.navigate) {
-      void routerRef.navigate("player", {
-        ...payload,
-        fromCast: true
-      });
-      setTimeout(() => {
-        bindTvVideoListeners();
-        pushTvPlaybackState();
-      }, 400);
+      void (async () => {
+        // Same profile as the phone (settings, TorBox key) before the film opens.
+        try {
+          await adoptProfileRef?.(payload.castProfileId);
+        } catch {}
+        await routerRef.navigate("player", {
+          ...payload,
+          fromCast: true
+        });
+        setTimeout(() => {
+          bindTvVideoListeners();
+          pushTvPlaybackState();
+        }, 400);
+      })();
     }
     return;
   }
@@ -412,7 +431,7 @@ function openEventStream(code, role) {
       saveLastTv(state.code, state.peerName);
       if (info.lastPlay) state.now = info.lastPlay;
       if (info.lastState) state.playback = info.lastState;
-      void sendCastMessage("hello", { from: getCastDeviceName() });
+      void sendCastMessage("hello", { from: getCastDeviceName(), profileId: currentProfileId() });
       if (pendingPlayParams) {
         const toPlay = pendingPlayParams;
         pendingPlayParams = null;
@@ -456,9 +475,17 @@ function openEventStream(code, role) {
 }
 
 export const CastManager = {
-  init({ Router, AuthState } = {}) {
+  init({ Router, AuthState, getProfileId, adoptProfile } = {}) {
     if (Router) routerRef = Router;
     if (AuthState) authStateRef = AuthState;
+    if (getProfileId) getProfileIdRef = getProfileId;
+    if (adoptProfile) adoptProfileRef = adoptProfile;
+  },
+
+  // A computer or TV is a receiver unless it was turned off by hand.
+  isTvDevice() {
+    const saved = lsGet(ROLE_KEY);
+    return saved === "tv" || (!saved && !isMobileBrowser());
   },
 
   getRouter() {
