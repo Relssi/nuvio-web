@@ -3,14 +3,9 @@ import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { ProfileSettingsSyncService } from "../../../core/profile/profileSettingsSyncService.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
-import { I18n } from "../../../i18n/index.js";
 import { Router } from "../../navigation/routerState.js";
 import { ScreenUtils } from "../../navigation/screen.js";
 import { renderBrandWordmarkImage } from "../../components/brandWordmark.js";
-
-function t(key, fallback) {
-  return I18n.t(key, {}, { fallback });
-}
 
 function escapeHtml(value = "") {
   return String(value)
@@ -21,10 +16,46 @@ function escapeHtml(value = "") {
 }
 
 const LAYOUTS = [
-  { id: "modern", key: "layout_modern", fallback: "Modern" },
-  { id: "grid", key: "layout_grid", fallback: "Grid" },
-  { id: "classic", key: "layout_classic", fallback: "Classic" }
+  { id: "modern", name: "Moderno", text: "Destaque grande e fileiras de filmes.", mock: "modern" },
+  { id: "grid", name: "Grade", text: "Muitos títulos de uma vez, em grade.", mock: "grid" },
+  { id: "classic", name: "Clássico", text: "Fileiras compactas, como na TV.", mock: "classic" }
 ];
+
+// Same rows on both cards: what Advanced adds is the part Essential greys out.
+const FEATURES = [
+  { label: "Fontes (addons) e conta", essential: true },
+  { label: "Reprodução e legendas", essential: true },
+  { label: "Escolher o visual da tela inicial", essential: false },
+  { label: "Ordem dos catálogos e coleções", essential: false },
+  { label: "Plugins e diagnóstico", essential: false },
+  { label: "Todos os ajustes do app", essential: false }
+];
+
+const ICON_ESSENTIAL =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
+const ICON_ADVANCED =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+const TICK =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const DASH =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 12h10"/></svg>';
+
+function featureList(isAdvanced) {
+  return `<ul class="exp-features">${FEATURES.map((feature) => {
+    const on = isAdvanced || feature.essential;
+    return `<li class="${on ? "is-on" : "is-off"}${isAdvanced && !feature.essential ? " is-extra" : ""}"><i>${on ? TICK : DASH}</i><em>${escapeHtml(feature.label)}</em></li>`;
+  }).join("")}</ul>`;
+}
+
+function layoutMock(kind) {
+  if (kind === "grid") {
+    return '<div class="exp-mock exp-mock-grid">' + "<b></b>".repeat(8) + "</div>";
+  }
+  if (kind === "classic") {
+    return '<div class="exp-mock exp-mock-classic"><u></u><u></u><u></u></div>';
+  }
+  return '<div class="exp-mock exp-mock-modern"><s></s><u></u><u></u></div>';
+}
 
 export const ExperienceModeSelectionScreen = {
   step: "mode",
@@ -41,24 +72,30 @@ export const ExperienceModeSelectionScreen = {
 
   render() {
     const isLayout = this.step === "layout";
+    const modeCards = `
+      <button class="experience-mode-card exp-card focusable" data-index="0" data-mode="ESSENTIAL">
+        <span class="exp-badge">Recomendado</span>
+        <span class="exp-icon">${ICON_ESSENTIAL}</span>
+        <strong>Essencial</strong>
+        <span class="exp-tag">Simples e pronto para assistir.</span>
+        ${featureList(false)}
+      </button>
+      <button class="experience-mode-card exp-card exp-card-advanced focusable" data-index="1" data-mode="ADVANCED">
+        <span class="exp-icon">${ICON_ADVANCED}</span>
+        <strong>Avançado</strong>
+        <span class="exp-tag">Controle total, do seu jeito.</span>
+        ${featureList(true)}
+      </button>`;
+    const layoutCards = LAYOUTS.map(
+      (layout, index) =>
+        `<button class="experience-mode-card exp-card focusable" data-index="${index}" data-layout="${layout.id}">${layoutMock(layout.mock)}<strong>${escapeHtml(layout.name)}</strong><span class="exp-tag">${escapeHtml(layout.text)}</span></button>`
+    ).join("");
     this.container.innerHTML = `
       <main class="experience-mode-screen">
         ${renderBrandWordmarkImage({ className: "experience-mode-logo" })}
-        <h1>${escapeHtml(isLayout ? t("layout_selection_welcome", "Welcome to Nuvio") : t("experience_mode_choose_title", "Choose your Nuvio experience"))}</h1>
-        <p>${escapeHtml(isLayout ? t("layout_selection_subtitle", "Choose how Nuvio should look on your TV.") : t("experience_mode_choose_subtitle", "Start simple or unlock every customization. You can switch anytime."))}</p>
-        <div class="experience-mode-options ${isLayout ? "is-layout" : ""}">
-          ${
-            isLayout
-              ? LAYOUTS.map(
-                  (layout, index) =>
-                    `<button class="experience-mode-card focusable" data-index="${index}" data-layout="${layout.id}"><strong>${escapeHtml(t(layout.key, layout.fallback))}</strong></button>`
-                ).join("")
-              : `
-              <button class="experience-mode-card focusable" data-index="0" data-mode="ESSENTIAL"><strong>${escapeHtml(t("experience_mode_essential", "Essential"))}</strong><span>${escapeHtml(t("experience_mode_essential_card_subtitle", "Focused setup, add-ons, playback basics, Trakt, and account settings."))}</span></button>
-              <button class="experience-mode-card focusable" data-index="1" data-mode="ADVANCED"><strong>${escapeHtml(t("experience_mode_advanced", "Advanced"))}</strong><span>${escapeHtml(t("experience_mode_advanced_card_subtitle", "Full settings, layout controls, catalog order, collections, plug-ins, and diagnostics."))}</span></button>
-            `
-          }
-        </div>
+        <h1>${isLayout ? "Como você quer ver a tela inicial?" : "Como você quer usar o app?"}</h1>
+        <p>${isLayout ? "Você pode trocar depois, nos ajustes." : "Comece simples ou libere todos os ajustes. Dá para mudar quando quiser."}</p>
+        <div class="experience-mode-options ${isLayout ? "is-layout" : ""}">${isLayout ? layoutCards : modeCards}</div>
       </main>`;
   },
 

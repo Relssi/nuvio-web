@@ -190,7 +190,11 @@ export const ThemeManager = {
     const colors = {
       ...ThemeColors.getPalette(theme.themeName, customColors)
     };
-    if (theme.amoledMode) {
+    // The web build is always true black (B113): phones and PCs are mostly OLED.
+    const isWebBuild =
+      typeof navigator !== "undefined" &&
+      !/tizen|web0s|webos|smart-?tv/i.test(navigator.userAgent || "");
+    if (theme.amoledMode || isWebBuild) {
       colors["--bg-color"] = "#000000";
       if (theme.amoledSurfacesMode) {
         colors["--bg-elevated"] = "#000000";

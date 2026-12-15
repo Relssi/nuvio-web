@@ -12,6 +12,7 @@ export function createProfileSelectionScreenMethods01() {
     MemberAccessRepository,
     ProfileBackgroundRepository,
     renderMemberBrandWordmark,
+    renderNewsBell,
     t,
     getDefaultProfileColor,
     escapeHtml,
@@ -268,6 +269,7 @@ export function createProfileSelectionScreenMethods01() {
       this.container.innerHTML = `
           <div class="profile-screen${pinScreenPhaseClass}${compactGridScreenClass}${managingClass}">
             <img class="profile-corner-logo" src="assets/brand/vips-club-logo.svg" alt="Vip's Club" />
+            ${renderNewsBell("nv-bell-picker")}
             ${editToggle}
             <div class="profile-screen-background" data-role="profile-screen-background" aria-hidden="true"></div>
             <div class="profile-main-layer"${isPinActive ? ' aria-hidden="true"' : ""}>

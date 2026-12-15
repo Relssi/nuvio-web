@@ -812,6 +812,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** `css/round.css` e logo nas telas inicial, perfil e menu do PC.
 - **Verificar:** abrir no tablet: "V" no topo da tela inicial, barra de baixo arredondada, foto do filme com cantos redondos.
 
+## B113 — Aviso de atualização, tela de escolha em inglês e fundo cinza [manual]
+
+- **Sintoma:** pop-up "App Update" sobre a tela, texto em inglês com "Nuvio" na escolha de modo, fundo cinza escuro (#0d0d0d) sem ser OLED.
+- **Causa:** o aviso lia as versões do Nuvio original; textos vinham de arquivos de idioma; tema base não era preto puro.
+- **Correção:** sininho com lista própria, tela reescrita em português, `--bg-color` #000 na web.
+- **Verificar:** abrir o site: sem pop-up, sininho com bolinha, fundo preto puro.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Sininho de novidades, tela de escolha nova e preto OLED
+
+- **O que mudou:** (1) O aviso de atualização que abria sozinho sumiu no site; no lugar há um sininho (celular, menu lateral do PC e escolha de perfil) com uma bolinha amarelo-laranja quando há novidade; ao tocar abre a lista "Novidades". (2) A tela "Como você quer usar o app?" ficou em português, sem a palavra Nuvio, com cartões Essencial x Avançado mostrando o que cada um libera (o que o Essencial não tem aparece riscado) e prévias dos visuais da tela inicial. (3) O fundo do site agora é preto puro (#000) para telas OLED.
+- **Como:** `js/ui/components/whatsNewBell.js`, `assets/data/novidades.json` (lista editável), `experienceModeSelectionScreen.js`, `css/experience.css`, `themeManager.js` (preto forçado no site, TVs não mudam), `app.js` (aviso antigo só nas TVs) (B113).
+- **O que alguém precisa fazer:** a cada publicação nova, acrescentar uma entrada no topo de `assets/data/novidades.json` (id novo) para a bolinha acender.
+- **O que ainda não foi testado:** num iPhone/iPad de verdade, e o tom de preto em uma tela OLED real.
+
 ## 15/12/2026 — Logo nos cantos e cantos mais redondos
 
 - **O que mudou:** o logo aparece no canto superior esquerdo da tela inicial do celular/tablet (o "V"), no topo do menu lateral do PC (o "V") e na escolha de perfil (logo completo). No celular e tablet (Safari inclusive) a barra de baixo virou uma barra flutuante arredondada, os cartões de filme e a foto da página do filme ficaram com cantos bem arredondados, e os quadrados de perfil também.

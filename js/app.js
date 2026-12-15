@@ -67,6 +67,7 @@ import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installWebMotion } from "./ui/motion/webMotion.js";
+import { installWhatsNew } from "./ui/components/whatsNewBell.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
 import {
   hasPendingLaunchDeepLink,
@@ -981,7 +982,10 @@ async function bootstrapApp() {
     markBootStage("PluginService starts on first plugin use");
   }
   applyPerformanceMode();
-  if (Platform.isBrowser()) installWebMotion();
+  if (Platform.isBrowser()) {
+    installWebMotion();
+    void installWhatsNew();
+  }
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
@@ -1028,7 +1032,8 @@ async function bootstrapApp() {
     warmStreamingLibs({ delayMs: 1400 });
   }
   runAfterFirstHomePaint(() => {
-    void checkForAppUpdateOnStartup();
+    // The web build has its own bell with our notes; TVs keep the pop-up.
+    if (!Platform.isBrowser()) void checkForAppUpdateOnStartup();
   });
 
   markBootStage("Restoring session");

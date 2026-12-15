@@ -1,6 +1,7 @@
 // Phone and tablet Home: top bar over the highlight, genres with dots and
 // "Minha lista / Assistir / Informações". Drawn always, shown only by
 // css/mobile.css, so turning the device does not need a new render.
+import { renderNewsBell } from "../../components/whatsNewBell.js";
 import { libraryRepository } from "../../../data/repository/libraryRepository.js";
 import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
 
@@ -30,7 +31,7 @@ export function phoneTopMarkup(profile = {}) {
     <header class="home-phone-top" data-native-click>
       <div class="home-phone-bar">
         <img class="home-phone-logo" src="assets/brand/vips-club-icon.svg" alt="Vip's Club" />
-        <button type="button" class="home-phone-avatar" data-hero-action="profile" aria-label="Trocar de perfil">${avatar}</button>
+        <span class="home-phone-right">${renderNewsBell("nv-bell-phone")}<button type="button" class="home-phone-avatar" data-hero-action="profile" aria-label="Trocar de perfil">${avatar}</button></span>
       </div>
       <nav class="home-phone-tabs">
         ${tab("series", "Séries")}${tab("movies", "Filmes")}${tab("categories", "Categorias ▾")}

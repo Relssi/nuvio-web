@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 
+import { renderNewsBell } from "./whatsNewBell.js";
 import { Router } from "../navigation/routerState.js";
 
 import { ProfileManager } from "../../core/profile/profileManager.js";
@@ -128,6 +129,7 @@ export function renderLegacySidebar({ selectedRoute = "home", profile = null, la
            data-selected-route="${escapeHtml(selectedRoute)}"
            data-collapsible="${collapsible ? "true" : "false"}">
       <img class="sidebar-brand-logo" src="assets/brand/vips-club-icon.svg" alt="Vip's Club" />
+      ${renderNewsBell("nv-bell-rail")}
       ${
         showProfileSelector
           ? `

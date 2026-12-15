@@ -12,6 +12,7 @@ import { ThemeStore } from "../../data/local/themeStore.js";
 import { ThemeColors } from "../../ui/theme/themeColors.js";
 import { normalizeCustomThemeColors } from "../util/customThemeColors.js";
 import { renderMemberBrandWordmark } from "../../ui/components/memberBrandWordmark.js";
+import { renderNewsBell } from "../../ui/components/whatsNewBell.js";
 import { I18n } from "../../i18n/index.js";
 import { NuvioDialog } from "../../ui/components/nuvioDialog.js";
 import { detailWatchedEnrichmentService } from "../../data/repository/detailWatchedEnrichmentService.js";
@@ -48,6 +49,7 @@ export {
   ThemeColors,
   normalizeCustomThemeColors,
   renderMemberBrandWordmark,
+  renderNewsBell,
   I18n,
   NuvioDialog,
   detailWatchedEnrichmentService,

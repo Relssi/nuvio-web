@@ -1,0 +1,227 @@
+/* Mode and layout choice screen (B113): Portuguese, with a visible difference. */
+.experience-mode-screen {
+  background:
+    radial-gradient(
+      ellipse at 50% -10%,
+      rgba(var(--accent-rgb, 229, 9, 20), 0.16),
+      transparent 55%
+    ),
+    #000;
+}
+
+.experience-mode-screen h1 {
+  font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+  letter-spacing: -0.02em;
+}
+
+.experience-mode-logo {
+  width: auto;
+  height: clamp(64px, 12vh, 120px);
+}
+
+.experience-mode-options {
+  grid-template-columns: repeat(2, minmax(16rem, 25rem));
+  gap: 1.2rem;
+  margin-top: 2rem;
+  align-items: stretch;
+}
+
+.experience-mode-options.is-layout {
+  grid-template-columns: repeat(3, minmax(12rem, 17rem));
+}
+
+.exp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  border-radius: 22px;
+  padding: 1.5rem 1.4rem 1.4rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition:
+    transform 0.35s var(--nv-ease, ease),
+    border-color 0.25s,
+    background 0.25s;
+}
+
+.exp-card-advanced {
+  background: linear-gradient(
+    160deg,
+    rgba(var(--accent-rgb, 229, 9, 20), 0.16),
+    rgba(255, 255, 255, 0.04) 60%
+  );
+  border-color: rgba(var(--accent-rgb, 229, 9, 20), 0.4);
+}
+
+.experience-mode-card.exp-card.focused,
+.exp-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.exp-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #000 !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.exp-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 0.5rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff !important;
+}
+
+.exp-card-advanced .exp-icon {
+  background: rgba(var(--accent-rgb, 229, 9, 20), 0.28);
+}
+
+.exp-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.exp-card strong {
+  font-size: 1.45rem;
+  margin: 0;
+}
+
+.exp-tag {
+  margin-bottom: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.exp-features {
+  display: grid;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.9rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  list-style: none;
+}
+
+.exp-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+}
+
+.exp-features i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.exp-features svg {
+  width: 13px;
+  height: 13px;
+}
+
+.exp-features em {
+  font-style: normal;
+}
+
+.exp-features .is-on i {
+  background: rgba(60, 200, 110, 0.2);
+  color: #4be08a;
+}
+
+.exp-features .is-on em {
+  color: #fff;
+}
+
+.exp-features .is-extra i {
+  background: rgba(var(--accent-rgb, 229, 9, 20), 0.35);
+  color: #fff;
+}
+
+.exp-features .is-off {
+  opacity: 0.42;
+}
+
+.exp-features .is-off i {
+  background: rgba(255, 255, 255, 0.08);
+  color: #aaa;
+}
+
+.exp-features .is-off em {
+  color: #aaa;
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Layout step: a small picture of each look. */
+.exp-mock {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  height: 110px;
+  margin-bottom: 0.9rem;
+  padding: 8px;
+  border-radius: 12px;
+  background: #0b0b0c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.exp-mock s,
+.exp-mock u,
+.exp-mock b {
+  display: block;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.22);
+  text-decoration: none;
+}
+
+.exp-mock-modern {
+  grid-template-rows: 1.6fr 1fr;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.exp-mock-modern s {
+  grid-column: 1 / -1;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--accent-rgb, 229, 9, 20), 0.7),
+    rgba(255, 255, 255, 0.18)
+  );
+}
+
+.exp-mock-grid {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.exp-mock-classic {
+  grid-template-rows: repeat(3, 1fr);
+}
+
+@media (max-width: 720px) {
+  .experience-mode-options,
+  .experience-mode-options.is-layout {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .experience-mode-screen {
+    justify-content: flex-start;
+    padding: 5vh 5vw 14vh;
+  }
+}
