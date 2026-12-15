@@ -937,6 +937,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Sintoma:** no PC o player lista ~300 fontes do mesmo episódio; o controle do celular não mostrava nenhuma.
 - **Passo dado:** a tela vazia agora mostra quantas fontes chegaram, quantas estão na lista e o erro, para achar a causa. Causa ainda não confirmada.
 
+## B129 — Aba do controle cobria os botões da barra de baixo [manual]
+
+- **Sintoma:** no celular a aba "Breaking Bad · S1E1" ficava por cima de Home/Settings.
+- **Correção:** com a barra de baixo presente, a aba vira um ícone redondo no meio dela; ao tocar, o controle se abre como uma gota que cresce do ícone (e volta ao minimizar).
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

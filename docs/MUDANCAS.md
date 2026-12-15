@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Controle em ícone na barra de baixo (B129)
+
+- No celular, a aba do controle virou um ícone redondo no meio da barra de baixo, sem cobrir os botões.
+- Ao tocar, o controle abre como uma gota de líquido saindo do ícone, e volta para ele ao minimizar.
+
 ## 15/12/2026 — Diagnóstico da lista de fontes do celular (B128)
 
 - Quando a lista de fontes do controle está vazia, mostra quantas fontes chegaram e o erro, se houver.

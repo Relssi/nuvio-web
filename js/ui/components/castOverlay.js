@@ -302,6 +302,12 @@ function renderBar(st) {
   const open = Boolean(now) && !remoteMin;
   barEl.hidden = false;
   const { panel, tab, seek, vol, text } = barRefs;
+  if (panel.classList.contains("is-open") !== open) {
+    // The remote grows out of (and shrinks back into) the tab, like a drop of liquid.
+    const r = tab.getBoundingClientRect();
+    panel.style.setProperty("--ox", `${Math.round(r.left + r.width / 2)}px`);
+    panel.style.setProperty("--oy", `${Math.round(r.top + r.height / 2)}px`);
+  }
   panel.classList.toggle("is-open", open);
   panel.setAttribute("aria-hidden", open ? "false" : "true");
   if ("inert" in panel) panel.inert = !open;
@@ -855,22 +861,18 @@ function dockCastButton() {
 
 // The small tab must sit above the phone's bottom bar (Home, Library...).
 function liftTabAboveNav() {
-  if (!barEl || barEl.hidden) return;
-  let lift = 0;
+  if (!barEl || barEl.hidden || !barRefs) return;
+  // On the phone the tab becomes a round icon inside the bottom bar, between its buttons.
   const nav = document.querySelector(".home-sidebar");
+  let docked = false;
   if (nav) {
     const rect = nav.getBoundingClientRect();
-    if (
+    docked =
       rect.height > 0 &&
       rect.width >= window.innerWidth * 0.9 &&
-      rect.bottom >= window.innerHeight - 2
-    ) {
-      lift = Math.round(rect.height);
-    }
+      rect.bottom >= window.innerHeight - 2;
   }
-  const value = `${lift}px`;
-  if (barEl.style.getPropertyValue("--nv-tab-lift") !== value)
-    barEl.style.setProperty("--nv-tab-lift", value);
+  barRefs.tab.classList.toggle("is-docked", docked);
 }
 
 // Safety net: whatever way the source screen was reached (a link, a back step,

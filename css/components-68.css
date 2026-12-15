@@ -820,21 +820,21 @@ html.nv-on-player #nv-cast-btn {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(40px) scale(0.985);
+  clip-path: circle(0 at var(--ox, 50%) var(--oy, 100%));
   transition:
-    transform 0.55s var(--nv-ease),
-    opacity 0.35s ease,
-    visibility 0s linear 0.55s;
+    clip-path 0.6s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.3s ease 0.3s,
+    visibility 0s linear 0.6s;
 }
 
 .nv-rm-panel.is-open {
   visibility: visible;
   pointer-events: auto;
   opacity: 1;
-  transform: none;
+  clip-path: circle(150% at var(--ox, 50%) var(--oy, 100%));
   transition:
-    transform 0.55s var(--nv-ease),
-    opacity 0.3s ease,
+    clip-path 0.75s cubic-bezier(0.2, 0.9, 0.2, 1),
+    opacity 0.15s ease,
     visibility 0s;
 }
 
@@ -1089,4 +1089,52 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
   margin: 8px 0;
   font-size: 12px;
   opacity: 0.6;
+}
+
+/* No celular: um ícone redondo dentro da barra de baixo, entre os botões */
+.nv-rm-tab.is-docked {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-color: rgba(229, 9, 20, 0.55);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(229, 9, 20, 0.35),
+    rgba(19, 19, 26, 0.95) 70%
+  );
+  box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.45);
+  animation: nv-tab-pulse 2.6s ease-out infinite;
+}
+
+.nv-rm-tab.is-docked span,
+.nv-rm-tab.is-docked svg:last-child {
+  display: none;
+}
+
+.nv-rm-tab.is-docked:active {
+  transform: translateX(-50%) scale(0.82, 0.9);
+}
+
+.nv-rm-tab.is-docked.is-hidden {
+  transform: translateX(-50%) scale(2.2);
+  animation: none;
+}
+
+@keyframes nv-tab-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgba(229, 9, 20, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-rm-tab.is-docked {
+    animation: none;
+  }
 }
