@@ -11,3 +11,4 @@ services/**/runtime
 .claude
 .opencode
 .orchestration
+desktop/release

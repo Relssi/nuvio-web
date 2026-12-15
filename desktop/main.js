@@ -3,6 +3,7 @@
 // atualização do site aparece aqui sozinha, sem reinstalar.
 const { app, BrowserWindow, shell, Menu } = require("electron");
 const path = require("path");
+const fs = require("fs");
 
 const SITE_URL = "https://nuvio-web-lll8.onrender.com/";
 const SITE_HOST = new URL(SITE_URL).host;
@@ -12,6 +13,21 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 let win = null;
+
+// A tela cheia escolhida fica lembrada: na próxima vez o app já abre assim.
+const prefsFile = () => path.join(app.getPath("userData"), "janela.json");
+function readPrefs() {
+  try {
+    return JSON.parse(fs.readFileSync(prefsFile(), "utf8")) || {};
+  } catch {
+    return {};
+  }
+}
+function savePrefs(patch) {
+  try {
+    fs.writeFileSync(prefsFile(), JSON.stringify({ ...readPrefs(), ...patch }));
+  } catch {}
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -27,7 +43,13 @@ function createWindow() {
     webPreferences: { contextIsolation: true, sandbox: true }
   });
   Menu.setApplicationMenu(null);
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => {
+    if (readPrefs().fullscreen) win.setFullScreen(true);
+    win.show();
+  });
+  // Tela cheia do botão do player (ou F11) também fica lembrada.
+  win.on("enter-full-screen", () => savePrefs({ fullscreen: true }));
+  win.on("leave-full-screen", () => savePrefs({ fullscreen: false }));
 
   // Links que saem do site abrem no navegador, não aqui.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -40,7 +62,8 @@ function createWindow() {
   });
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
-    if (input.key === "F11") win.setFullScreen(!win.isFullScreen());
+    if (input.key === "F11" || (input.alt && input.key === "Enter"))
+      win.setFullScreen(!win.isFullScreen());
     if (input.key === "F5") win.webContents.reload();
     if (input.key === "Escape" && win.isFullScreen()) win.setFullScreen(false);
   });
