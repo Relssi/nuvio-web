@@ -358,7 +358,13 @@ export function createPlayerScreenMethods68() {
         };
         pushUnique(lightChoice);
         pushUnique(candidate);
-        for (const entry of allCandidates) {
+        const remaining = allCandidates
+          .filter((entry) => entry && entry !== lightChoice && entry !== candidate)
+          .slice()
+          .sort(
+            (left, right) => (getStreamSizeBytes(left) ?? Number.MAX_SAFE_INTEGER) - (getStreamSizeBytes(right) ?? Number.MAX_SAFE_INTEGER)
+          );
+        for (const entry of remaining) {
           pushUnique(entry);
         }
         const toCheck = ordered.slice(0, 10);
@@ -395,12 +401,16 @@ export function createPlayerScreenMethods68() {
           const rank = dubRank(source);
           const langLabel = rank === 0 ? "PT-BR" : isStreamPtBrAvailable(source) ? "Dual / PT-BR" : "Original";
           const size = formatDownloadSize(getStreamSizeBytes(source));
-          const addon = String(source.addonName || source.pluginSourceName || "").trim();
+          const addon = String(source.addonName || source.pluginSourceName || "")
+            .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "")
+            .trim();
           const labelParts = [resLabel, langLabel, size, addon].filter(Boolean);
           const badge = source === lightChoice ? "Mais leve" : source === candidate ? "Stream atual" : "";
+          const rawFilename = String(res.filename || source.behaviorHints?.filename || source.filename || "").trim();
+          const cleanFilename = /\.m3u8$/i.test(rawFilename) ? rawFilename.replace(/\.m3u8$/i, ".mp4") : rawFilename;
           availableItems.push({
             url: res.url,
-            filename: res.filename || source.behaviorHints?.filename || source.filename || "",
+            filename: cleanFilename,
             size,
             label: labelParts.join(" • ") || "Baixar arquivo",
             badge
