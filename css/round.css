@@ -1,0 +1,99 @@
+/* Logo in the corner and rounder corners (B112). */
+
+.home-phone-logo,
+.sidebar-brand-logo,
+.profile-corner-logo {
+  display: none;
+}
+
+/* Phone and tablet: the "V" sits top-left of Home, like Netflix's "N". */
+html[data-layout="mobile"]:root .home-phone-bar {
+  justify-content: space-between;
+}
+
+html[data-layout="mobile"]:root .home-phone-logo {
+  display: block;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+/* PC: the "V" tops the left rail. */
+html.desktop-web:not([data-layout="mobile"]) .sidebar-brand-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: 14px auto 10px;
+  flex: 0 0 auto;
+}
+
+/* Profile picker: the full logo, top-left. */
+.profile-corner-logo {
+  display: block;
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  left: clamp(18px, 3vw, 48px);
+  height: clamp(30px, 6vh, 56px);
+  width: auto;
+  z-index: 3;
+}
+
+html.tizen-tv .profile-corner-logo,
+html.webos-tv .profile-corner-logo,
+html.legacy-tizen .profile-corner-logo {
+  height: 64px;
+  left: 56px;
+  top: 40px;
+}
+
+/* Rounder corners on phone and tablet (Safari included). */
+html[data-layout="mobile"]:root .home-content-card,
+html[data-layout="mobile"]:root .home-content-card img,
+html[data-layout="mobile"]:root .home-content-card .content-poster {
+  border-radius: 14px;
+}
+
+html[data-layout="mobile"]:root .home-content-card {
+  overflow: hidden;
+}
+
+html[data-layout="mobile"]:root .home-phone-top .home-phone-avatar {
+  border-radius: 10px;
+}
+
+html[data-layout="mobile"]:root .home-phone-play,
+html[data-layout="mobile"]:root .series-detail-shell .detail-phone-play,
+html[data-layout="mobile"]:root .series-detail-shell .detail-phone-trailer {
+  border-radius: 12px;
+}
+
+/* Detail picture: a rounded card with a little margin, not a flat strip. */
+html[data-layout="mobile"]:root .series-detail-shell .detail-phone-media {
+  width: calc(100% - 24px);
+  margin: calc(8px + env(safe-area-inset-top, 0px)) 12px 0;
+  border-radius: 24px;
+  overflow: hidden;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+}
+
+html[data-layout="mobile"]:root .series-detail-shell .detail-phone-media img {
+  border-radius: inherit;
+}
+
+/* Bottom bar: a floating rounded bar instead of a flat strip. */
+html[data-layout="mobile"]:root .home-sidebar {
+  left: 10px;
+  right: 10px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  border-radius: 26px;
+  background: rgba(24, 24, 26, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+html[data-layout="mobile"]:root .home-sidebar .sidebar-brand-logo {
+  display: none;
+}

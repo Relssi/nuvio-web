@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Logo nos cantos e cantos mais redondos
+
+- **O que mudou:** o logo aparece no canto superior esquerdo da tela inicial do celular/tablet (o "V"), no topo do menu lateral do PC (o "V") e na escolha de perfil (logo completo). No celular e tablet (Safari inclusive) a barra de baixo virou uma barra flutuante arredondada, os cartões de filme e a foto da página do filme ficaram com cantos bem arredondados, e os quadrados de perfil também.
+- **Como:** `css/round.css`, `homePhone.js`, `sidebarNavigationHelpers-02`, `profileSelectionScreenMethods-01-mount.js` (B112).
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** num iPad/iPhone de verdade (só simulei Safari de iPad no Brave), e o logo nas telas de TV.
+
 ## 15/12/2026 — Movimento mais forte e resposta imediata ao toque
 
 - **O que mudou:** ao tocar num filme, a tela escurece e borra na hora e some quando a página chega (antes parecia travado, sem reação por uns 0,5 s). As transições de tela, os cartões e as janelinhas ficaram maiores e mais longos, e o conteúdo que aparece depois do carregamento também desliza.

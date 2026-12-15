@@ -267,6 +267,7 @@ export function createProfileSelectionScreenMethods01() {
 
       this.container.innerHTML = `
           <div class="profile-screen${pinScreenPhaseClass}${compactGridScreenClass}${managingClass}">
+            <img class="profile-corner-logo" src="assets/brand/vips-club-logo.svg" alt="Vip's Club" />
             ${editToggle}
             <div class="profile-screen-background" data-role="profile-screen-background" aria-hidden="true"></div>
             <div class="profile-main-layer"${isPinActive ? ' aria-hidden="true"' : ""}>

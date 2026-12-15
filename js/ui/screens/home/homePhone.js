@@ -29,6 +29,7 @@ export function phoneTopMarkup(profile = {}) {
   return `
     <header class="home-phone-top" data-native-click>
       <div class="home-phone-bar">
+        <img class="home-phone-logo" src="assets/brand/vips-club-icon.svg" alt="Vip's Club" />
         <button type="button" class="home-phone-avatar" data-hero-action="profile" aria-label="Trocar de perfil">${avatar}</button>
       </div>
       <nav class="home-phone-tabs">

@@ -805,6 +805,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** véu de resposta imediata (`#nvVeil`) e animações mais longas e mais fortes.
 - **Verificar:** tocar num filme na tela inicial: a tela borra na hora e a página chega deslizando.
 
+## B112 — Sem logo nos cantos e cantos quadrados no tablet [manual]
+
+- **Sintoma:** nenhuma tela tinha logo no canto; no tablet/Safari cartões, foto do filme e barra de baixo ficavam quadrados.
+- **Causa:** o logo só aparecia em telas de entrada; o CSS do celular usava raios pequenos (4 a 6 px) e barra colada nas bordas.
+- **Correção:** `css/round.css` e logo nas telas inicial, perfil e menu do PC.
+- **Verificar:** abrir no tablet: "V" no topo da tela inicial, barra de baixo arredondada, foto do filme com cantos redondos.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

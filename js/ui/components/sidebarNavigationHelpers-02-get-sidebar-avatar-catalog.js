@@ -127,6 +127,7 @@ export function renderLegacySidebar({ selectedRoute = "home", profile = null, la
     <aside class="home-sidebar root-sidebar root-sidebar-legacy${expanded ? " expanded content-expanded" : ""}${performanceConstrained ? " performance-constrained" : ""}"
            data-selected-route="${escapeHtml(selectedRoute)}"
            data-collapsible="${collapsible ? "true" : "false"}">
+      <img class="sidebar-brand-logo" src="assets/brand/vips-club-icon.svg" alt="Vip's Club" />
       ${
         showProfileSelector
           ? `

@@ -5,7 +5,7 @@
 #profileSelection {
   --pk-size: 200px;
   --pk-gap: 44px;
-  --pk-radius: 8px;
+  --pk-radius: 16px;
   --pk-ring: 4px;
   --pk-name: 28px;
   --pk-title: 56px;
@@ -22,7 +22,7 @@ html.desktop-web #profileSelection {
 html[data-layout="mobile"] #profileSelection {
   --pk-size: min(36vw, 150px);
   --pk-gap: 26px;
-  --pk-radius: 6px;
+  --pk-radius: 14px;
   --pk-ring: 3px;
   --pk-name: 15px;
   --pk-title: 24px;
