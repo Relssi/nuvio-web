@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zk",
+    "date": "16 dez 2026",
+    "title": "Botão Controle mais limpo",
+    "items": [
+      "Tirei a bola vermelha atrás do ícone Controle."
+    ]
+  },
+  {
     "id": "2026-12-16-zj",
     "date": "16 dez 2026",
     "title": "Controle: listas carregam",

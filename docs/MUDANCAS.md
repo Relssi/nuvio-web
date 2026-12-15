@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Sem bola vermelha no botão Controle (B148)
+
+- **O que mudou:** o botão Controle da barra de baixo do celular não tem mais a bola vermelha; fica igual aos outros ícones.
+- **Como foi feito:** `css/components-68.css` (`.nv-nav-blob` sem fundo nem contorno).
+- **O que precisa fazer:** recarregar o site no celular.
+- **Não testado:** no celular real.
+
+---
+
 ## 16/12/2026 — Lista de áudio/legendas do controle não trava mais (B147)
 
 - **O que mudou:** abrir Áudio, Legendas, Velocidade ou Nivelar no controle carrega de verdade; o círculo gira e, se a TV não responder, aparece aviso com "Tentar de novo".

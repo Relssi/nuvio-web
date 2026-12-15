@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B148 — Bola vermelha atrás do ícone Controle na barra de baixo [manual]
+
+- **Problema:** o botão Controle tinha uma bola vermelha atrás do ícone, destoando dos outros.
+- **Feito:** tirei o fundo e o contorno; o ícone da TV fica igual aos demais (cinza, branco quando ativo). A animação de entrada continua.
+
 ## B147 — Lista de áudio/legendas/velocidade do controle ficava carregando para sempre, com o círculo parado [manual]
 
 - **Problema:** ao abrir Áudio, Legendas ou Velocidade no controle do celular, ficava só o círculo de carregando, sem girar. Duas causas: (1) se qualquer leitura na TV desse erro (ex.: próximo episódio), o estado inteiro saía vazio e a lista nunca chegava; (2) o modo leve (`performance-constrained`) congela toda animação (0,01 ms), então o círculo parava e a tela parecia travada.
