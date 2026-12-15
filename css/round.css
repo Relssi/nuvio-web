@@ -25,7 +25,7 @@ html.desktop-web:not([data-layout="mobile"]) .home-sidebar .sidebar-brand-logo {
   display: block;
   width: 66px;
   height: auto;
-  margin: 18px auto 14px;
+  margin: 18px auto 14px 8px;
   flex: 0 0 auto;
 }
 
@@ -160,9 +160,14 @@ html[data-layout="mobile"]:root .home-phone-right {
   gap: 10px;
 }
 
+/* PC: the bell leaves the rail and sits at the top-right of the page. */
 html.desktop-web:not([data-layout="mobile"]) .nv-bell-rail {
-  margin: 0 auto 12px;
-  background: transparent;
+  position: fixed;
+  top: 18px;
+  right: 28px;
+  z-index: 60;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.45);
 }
 
 html[data-layout="mobile"]:root .home-sidebar .nv-bell-rail {

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Logo à esquerda e sininho no canto direito (PC)
+
+- **O que mudou:** no PC o logo VIP'S CLUB ficou alinhado à esquerda do menu lateral e o sininho saiu do menu e foi para o canto superior direito da tela.
+- **Como:** `css/round.css`.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** outros tamanhos de janela do PC.
+
 ## 15/12/2026 — Tutorial das fontes, fim do pisca-pisca e seta do teclado na Home
 
 - **O que mudou:** (1) Na primeira vez que alguém abre a lista de fontes (streams) aparece um tutorial em 4 slides: o que são as fontes, o que significam as etiquetas, como filtrar e o que fazer se não abrir. Só aparece uma vez por navegador. (2) Abrir perfil ou filme não pisca mais. (3) Na Home do PC, as setas ↑ ↓ agora rolam a página junto com o foco.
