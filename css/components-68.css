@@ -1,65 +1,42 @@
 /* ===== Cast / Espelhar na TV ou Laptop ===== */
 #nv-cast-btn {
-  position: fixed;
-  top: 16px;
-  right: 20px;
-  z-index: 80;
+  /* Part of the page header, not floating: it scrolls away with the page. */
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 60;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(14, 14, 20, 0.78);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
   cursor: pointer;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
   transition:
-    background 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.15s ease;
+    color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #nv-cast-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  transform: translateY(-1px);
+  color: #fff;
+  transform: scale(1.08);
 }
 
-#nv-cast-btn.is-ctrl {
-  background: #e50914;
-  border-color: #e50914;
-  box-shadow: 0 4px 18px rgba(229, 9, 20, 0.45);
+#nv-cast-btn:active {
+  transform: scale(0.92);
 }
 
+#nv-cast-btn.is-ctrl,
 #nv-cast-btn.is-tv {
-  background: #143d29;
-  border-color: #2fbf71;
-  color: #d8ffea;
-}
-
-#nv-cast-btn .nv-cast-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  display: none;
-}
-
-#nv-cast-btn.is-ctrl .nv-cast-dot,
-#nv-cast-btn.is-tv .nv-cast-dot {
-  display: inline-block;
+  color: #6be39d;
 }
 
 html.nv-on-player #nv-cast-btn {
-  opacity: 0.25;
-}
-
-html.nv-on-player #nv-cast-btn:hover {
-  opacity: 1;
+  display: none;
 }
 
 #nv-cast-modal {
@@ -1090,4 +1067,19 @@ html.nv-on-player #nv-cast-btn:hover {
 
 .nv-sp-status .is-success i {
   color: #6be39d;
+}
+
+/* Dentro do cabeçalho da Home do celular */
+#nv-cast-btn.is-docked {
+  position: static;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  filter: none;
+}
+
+/* PC: ao lado do sininho de novidades, sem cobrir */
+html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
+  top: 16px;
+  right: 76px;
 }

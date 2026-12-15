@@ -72,7 +72,7 @@ const ICON = {
   list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', 18)
 };
 
-const CAST_ICON_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>`;
+const CAST_ICON_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>`;
 
 let mounted = false;
 let btnEl = null;
@@ -90,7 +90,8 @@ function ensureElements() {
     btnEl.id = "nv-cast-btn";
     btnEl.type = "button";
     btnEl.title = "Espelhar na TV ou Laptop";
-    btnEl.innerHTML = `${CAST_ICON_SVG}<span class="nv-cast-dot"></span><span id="nv-cast-lbl">Espelhar</span>`;
+    btnEl.setAttribute("aria-label", "Espelhar na TV ou Laptop");
+    btnEl.innerHTML = CAST_ICON_SVG;
     document.body.appendChild(btnEl);
   }
   if (!modalEl) {
@@ -113,14 +114,17 @@ function ensureElements() {
 
 function renderButton(st) {
   if (!btnEl) return;
-  const lbl = btnEl.querySelector("#nv-cast-lbl");
   btnEl.classList.toggle("is-ctrl", st.mode === "ctrl");
   btnEl.classList.toggle("is-tv", st.mode === "tv");
-  if (lbl) {
-    if (st.mode === "ctrl") lbl.textContent = st.peerName || `TV ${st.code}`;
-    else if (st.mode === "tv") lbl.textContent = `TV · ${st.code}`;
-    else lbl.textContent = "Espelhar";
-  }
+  // Icon only: the state lives in the colour and in the tooltip.
+  const label =
+    st.mode === "ctrl"
+      ? `Espelhando em ${st.peerName || `TV ${st.code}`}`
+      : st.mode === "tv"
+        ? `Modo TV ativo · código ${st.code}`
+        : "Espelhar na TV ou Laptop";
+  btnEl.title = label;
+  btnEl.setAttribute("aria-label", label);
 }
 
 function renderModal(st) {
@@ -806,6 +810,20 @@ function onSheetClick(ev) {
 
 let sheetSuppressUntil = 0;
 
+// On the phone Home the icon lives in the real header (next to the bell and the
+// profile); on every other screen it stays at the top right of the page.
+function dockCastButton() {
+  if (!btnEl) return;
+  const slot = document.querySelector(".home-phone-right");
+  if (slot) {
+    if (btnEl.parentElement !== slot) slot.prepend(btnEl);
+    btnEl.classList.add("is-docked");
+  } else if (btnEl.parentElement !== document.body) {
+    document.body.appendChild(btnEl);
+    btnEl.classList.remove("is-docked");
+  }
+}
+
 // The small tab must sit above the phone's bottom bar (Home, Library...).
 function liftTabAboveNav() {
   if (!barEl || barEl.hidden) return;
@@ -831,6 +849,7 @@ function liftTabAboveNav() {
 function watchSourceScreen() {
   setInterval(() => {
     liftTabAboveNav();
+    dockCastButton();
     const router = CastManager.getRouter?.();
     if (!router || !CastManager.isControllerActive()) return;
     if (router.getCurrent?.() !== "stream") return;

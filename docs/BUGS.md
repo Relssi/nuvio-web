@@ -913,6 +913,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV; a causa exata do caso reportado não foi reproduzida.
 
+## B125 — Botão de espelhar flutuava com texto e borda [manual]
+
+**Sintoma:** o botão "Espelhar / TV · código" ficava flutuando sobre o conteúdo, com texto e contorno.
+
+**Correção:** só o ícone, sem texto, fundo nem contorno (o estado fica na cor: verde quando conectado, e no texto ao passar o mouse). Na Home do celular ele fica dentro do cabeçalho, ao lado do sininho e do perfil. Nas outras telas fica no canto superior direito da página (no PC, ao lado do sininho) e não aparece no player.
+
+**Não testado:** em celular e PC reais.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

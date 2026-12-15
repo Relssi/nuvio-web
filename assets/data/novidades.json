@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-n",
+    "date": "15 dez 2026",
+    "title": "Espelhar só com o ícone",
+    "items": [
+      "O botão de espelhar agora é só o ícone, no cabeçalho, sem texto nem contorno."
+    ]
+  },
+  {
     "id": "2026-12-15-m",
     "date": "15 dez 2026",
     "title": "Fontes do controle mais confiáveis",

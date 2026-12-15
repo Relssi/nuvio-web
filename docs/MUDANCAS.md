@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Botão de espelhar só com o ícone
+
+**O que mudou:** o botão de espelhar virou só o ícone, sem texto, fundo nem contorno. Na Home do celular fica no cabeçalho, junto do sininho e do perfil. Nas outras telas, no canto superior direito (no PC, ao lado do sininho). Verde quando conectado. Some no player.
+
+**Como foi feito:** `castOverlay.js` (encaixa o botão no cabeçalho) e `components-68.css`.
+
+**O que alguém precisa fazer:** recarregar o site.
+
+**Não testado:** em celular e PC reais. Detalhes em B125.
+
+---
+
 ## 15/12/2026 — Lista de fontes do controle mais confiável
 
 **O que mudou:** se a lista de fontes do controle do celular vier vazia, ela mostra o estado de cada addon (ok, falhou, buscando), busca de novo sozinha uma vez e tem o botão "Tentar de novo". Também deixou de depender da lista em cache da tela de fontes.
