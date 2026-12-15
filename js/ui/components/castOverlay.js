@@ -1043,16 +1043,30 @@ function dockCastButton() {
 function liftTabAboveNav() {
   if (!barEl || barEl.hidden || !barRefs) return;
   // On the phone the tab becomes a round icon inside the bottom bar, between its buttons.
+  // The bar floats (margins, rounded), so it is found by where it sits, not by touching the edges.
   const nav = document.querySelector(".home-sidebar");
   let docked = false;
+  let bottom = 0;
   if (nav) {
     const rect = nav.getBoundingClientRect();
     docked =
       rect.height > 0 &&
-      rect.width >= window.innerWidth * 0.9 &&
-      rect.bottom >= window.innerHeight - 2;
+      rect.width >= window.innerWidth * 0.6 &&
+      rect.top > window.innerHeight * 0.55 &&
+      rect.bottom <= window.innerHeight + 2;
+    if (docked) {
+      const items = nav.querySelectorAll(".home-nav-item");
+      const ref = items[0]?.getBoundingClientRect();
+      const centerY = ref && ref.height ? ref.top + ref.height / 2 : rect.top + rect.height / 2;
+      bottom = Math.round(window.innerHeight - centerY - 23);
+    }
   }
   barRefs.tab.classList.toggle("is-docked", docked);
+  const value = docked ? `${bottom}px` : "";
+  if (barRefs.tab.style.getPropertyValue("--nv-dock-bottom") !== value) {
+    if (value) barRefs.tab.style.setProperty("--nv-dock-bottom", value);
+    else barRefs.tab.style.removeProperty("--nv-dock-bottom");
+  }
 }
 
 // Safety net: whatever way the source screen was reached (a link, a back step,

@@ -1151,7 +1151,7 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
 
 /* No celular: um ícone redondo dentro da barra de baixo, entre os botões */
 .nv-rm-tab.is-docked {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  bottom: var(--nv-dock-bottom, calc(env(safe-area-inset-bottom, 0px) + 8px));
   width: 46px;
   height: 46px;
   padding: 0;

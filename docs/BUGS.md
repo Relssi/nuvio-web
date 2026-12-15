@@ -964,6 +964,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Causa:** um "desligado" antigo ficava gravado para sempre no PC; se o registro falhasse ou o servidor reiniciasse, ninguém tentava de novo; com mais de uma TV/PC online o celular não escolhia nenhum.
 - **Correção:** computador é receptor em toda visita (desligar à mão vale só até fechar a página); tenta de novo a cada 20 s se cair; o celular conecta ao aparelho visto mais recentemente.
 
+## B134 — Aba do controle ainda cobria os botões da barra flutuante [manual]
+
+- **Sintoma:** no celular a aba "Conectado em TV / Laptop" continuava larga, por cima de Home e Settings.
+- **Causa:** o ícone redondo só aparecia se a barra de baixo encostasse nas bordas da tela; a barra do site é flutuante, com margens.
+- **Correção:** a barra é reconhecida pela posição (parte de baixo, larga) e o ícone se centraliza na altura dos botões dela.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
