@@ -269,6 +269,7 @@ function buildBar() {
         </div>
         <div class="nv-rm-tools">
           <button type="button" class="nv-rm-ep" data-opt="audio">${ICON.vol}<span>Áudio</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="level">${ICON.vol}<span>Nivelar</span></button>
           <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
           <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
         </div>
@@ -376,14 +377,21 @@ function ptTitleFor(now) {
 let optKind = "";
 let optSig = "";
 
-const OPT_TITLES = { audio: "Faixa de áudio", subs: "Legendas", speed: "Velocidade" };
+const OPT_TITLES = {
+  audio: "Faixa de áudio",
+  level: "Nivelar o volume",
+  subs: "Legendas",
+  speed: "Velocidade"
+};
 const OPT_EMPTY = {
   audio: "Este vídeo só tem uma faixa de áudio.",
+  level: "Esta tela não consegue nivelar o som (o navegador dela não deixa).",
   subs: "Nenhuma legenda disponível ainda."
 };
 
 function optionRows(pb) {
   if (optKind === "audio") return pb?.audio;
+  if (optKind === "level") return pb?.levels;
   if (optKind === "subs") return pb?.subs;
   if (optKind === "speed") {
     const cur = Number(pb?.speed || 1);
@@ -733,7 +741,12 @@ export function installCastOverlay() {
     }
     const optRow = target.closest("[data-opt-id]");
     if (optRow) {
-      const cmd = { audio: "audio", subs: "subtitle", speed: "speed" }[optKind];
+      const cmd = {
+        audio: "audio",
+        level: "soundLevel",
+        subs: "subtitle",
+        speed: "speed"
+      }[optKind];
       if (cmd) void CastManager.sendCommand(cmd, optRow.dataset.optId);
       barRefs.au.hidden = true;
       optKind = "";

@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Nivelar o volume pelo controle do celular (B146)
+
+- **O que mudou:** o controle do celular ganhou o botão "Nivelar" (Normal, Nivelado, Noite), igual ao "Volume das cenas" do player.
+- **Como foi feito:** `castOverlay.js` (botão e lista), `castManager.js` (comando `soundLevel`) e `app.js` (liga ao `playerSoundLevel.js`).
+- **O que precisa fazer:** recarregar o site no celular e na TV/PC.
+- **Não testado:** com TV e celular reais; só checagens automáticas.
+
+---
+
 ## 15/12/2026 — Fontes mais organizadas (B145)
 
 - **O que mudou:** as fontes agora vêm em ordem: dublado (da maior qualidade para a menor), depois original/inglês (maior para menor) e no fim os outros idiomas.

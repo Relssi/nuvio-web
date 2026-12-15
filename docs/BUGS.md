@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B146 — Controle do celular não tinha como nivelar o volume [manual]
+
+- **Problema:** o player do site tem "Volume das cenas" (Normal, Nivelado, Noite: fala alta, explosão baixa), mas o controle do celular só mexia em faixa de áudio, legendas e velocidade.
+- **Feito:** botão novo "Nivelar" na linha de ferramentas do controle (castOverlay.js). Ele abre a lista Normal / Nivelado / Noite, mostra qual está ligado e manda o comando `soundLevel` para a TV/PC (castManager.js), que usa a mesma função do player (`chooseSoundLevel`). Se a tela não suporta (ex.: iPhone/iPad como tela), a lista avisa em vez de fingir.
+
 ## B145 — Fontes fora de ordem: inglês em 4K vinha antes de dublado em 720p [manual]
 
 - **Problema:** a tela de fontes só separava 4K/1080p/outras, então um 4K em inglês aparecia antes de um dublado 720p; fontes só em outro idioma (japonês, russo...) se misturavam com as demais, e no controle do celular também.

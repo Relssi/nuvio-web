@@ -328,6 +328,20 @@ function audioRowsOf(screen) {
   }
 }
 
+function readLevelOptions(screen) {
+  try {
+    return (audioApiRef?.levels?.(screen) || []).map((row) => ({
+      id: String(row.id),
+      title: String(row.title || ""),
+      detail: String(row.detail || ""),
+      section: "",
+      selected: Boolean(row.selected)
+    }));
+  } catch {
+    return [];
+  }
+}
+
 function readSkipState() {
   try {
     if (routerRef?.getCurrent?.() !== "player") return {};
@@ -361,6 +375,7 @@ function readSkipState() {
       ...(wantOptions
         ? {
             audio,
+            levels: readLevelOptions(screen),
             subs: readSubtitleOptions(screen),
             speeds: screen.getPlaybackSpeedOptions?.() || []
           }
@@ -497,6 +512,11 @@ function executeTvCommand(payload = {}) {
       const row =
         screen && audioRowsOf(screen).find((r) => audioRowId(r) === String(payload.value));
       if (row) void audioApiRef?.choose?.(screen, row);
+    } catch {}
+  } else if (cmd === "soundLevel") {
+    try {
+      const screen = routerRef?.getCurrentScreen?.();
+      if (screen) void audioApiRef?.chooseLevel?.(screen, String(payload.value || "off"));
     } catch {}
   } else if (cmd === "prevEpisode") {
     try {

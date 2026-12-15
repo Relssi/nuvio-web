@@ -163,6 +163,9 @@ function writeSessionSelectedProfile(selected) {
 }
 
 let audioMenuModule = null;
+let soundLevelModule = null;
+let soundLevelerModule = null;
+let audioEngineModule = null;
 let hasSelectedProfileThisSession = readSessionSelectedProfile();
 let appShellRendered = false;
 let updateCheckStarted = false;
@@ -1021,6 +1024,15 @@ async function bootstrapApp() {
     void import("./ui/screens/player/playerAudioMenu.js").then((module) => {
       audioMenuModule = module;
     });
+    void import("./ui/screens/player/playerSoundLevel.js").then((module) => {
+      soundLevelModule = module;
+    });
+    void import("./ui/screens/player/soundLeveler.js").then((module) => {
+      soundLevelerModule = module;
+    });
+    void import("./ui/screens/player/dubAudioSync.js").then((module) => {
+      audioEngineModule = module;
+    });
     installWebMotion();
     void installWhatsNew();
     CastManager.init({
@@ -1030,7 +1042,26 @@ async function bootstrapApp() {
       getAccountId: () => AuthManager.getEffectiveUserId(),
       audioApi: {
         rows: (screen) => audioMenuModule?.audioRows?.(screen) || [],
-        choose: (screen, row) => audioMenuModule?.chooseAudioRow?.(screen, row)
+        choose: (screen, row) => audioMenuModule?.chooseAudioRow?.(screen, row),
+        // Volume das cenas (Normal / Nivelado / Noite), same as the player gear.
+        levels: (screen) => {
+          if (!audioEngineModule?.canUseAudioEngine?.()) return [];
+          const current = soundLevelerModule?.getSoundLevel?.() || "off";
+          return (soundLevelerModule?.SOUND_LEVELS || []).map(({ id, label }) => ({
+            id,
+            title: label,
+            detail:
+              id === current && id !== "off"
+                ? soundLevelModule?.soundLevelState?.(screen, id) || ""
+                : {
+                    off: "Som original",
+                    soft: "Fala alta, explosão baixa",
+                    strong: "Ideal à noite"
+                  }[id] || "",
+            selected: id === current
+          }));
+        },
+        chooseLevel: (screen, id) => soundLevelModule?.chooseSoundLevel?.(screen, id)
       },
       fetchStreams: async (req, emitChunk) => {
         const type =
