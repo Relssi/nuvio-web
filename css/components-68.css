@@ -1337,3 +1337,51 @@ html.nv-on-profiles #nv-cast-btn {
   min-height: 34px;
   white-space: nowrap;
 }
+
+/* Pular abertura / resumo / créditos / próximo episódio: aparecem quando aparecem na TV */
+.nv-rm-skips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nv-rm-skips[hidden],
+.nv-rm-skip[hidden] {
+  display: none;
+}
+
+.nv-rm-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: #fff;
+  color: #101218;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: nv-skip-in 0.45s cubic-bezier(0.34, 1.45, 0.5, 1) backwards;
+  transition: transform 0.15s ease;
+}
+
+.nv-rm-skip.is-next {
+  background: #e50914;
+  border-color: #e50914;
+  color: #fff;
+}
+
+.nv-rm-skip:active {
+  transform: scale(0.94);
+}
+
+@keyframes nv-skip-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+}

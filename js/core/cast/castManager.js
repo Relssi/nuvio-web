@@ -255,6 +255,32 @@ async function sendCastMessage(type, payload = {}) {
   }
 }
 
+// What the TV shows right now: the same skip button and next-episode card, at the same moment.
+function readSkipState() {
+  try {
+    if (routerRef?.getCurrent?.() !== "player") return {};
+    const screen = routerRef.getCurrentScreen?.();
+    if (!screen) return {};
+    const interval = screen.activeSkipInterval;
+    let skip = "";
+    if (interval && !screen.skipIntervalDismissed) {
+      const type = String(interval.type || "").toLowerCase();
+      if (["outro", "ed", "mixed-ed", "credits", "ending", "movie-credits"].includes(type))
+        skip = "credits";
+      else if (type === "recap") skip = "recap";
+      else skip = "intro";
+    }
+    const next = screen.resolveNextEpisodeInfo?.();
+    return {
+      skip,
+      canNext: Boolean(next?.videoId && next.hasAired !== false),
+      nextCard: Boolean(screen.nextEpisodeCardTriggered && !screen.nextEpisodeLaunching)
+    };
+  } catch {
+    return {};
+  }
+}
+
 function readVideoPlaybackState() {
   const video = document.getElementById("videoPlayer");
   if (!video) return null;
@@ -268,6 +294,7 @@ function readVideoPlaybackState() {
     currentTime,
     duration,
     buffering: video.readyState < 3 && !video.paused,
+    ...readSkipState(),
     onPlayerScreen: routerRef?.getCurrent?.() === "player"
   };
 }
@@ -339,6 +366,14 @@ function executeTvCommand(payload = {}) {
     const maxTime =
       Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
     video.currentTime = Math.max(0, Math.min(maxTime, target));
+  } else if (cmd === "skip") {
+    try {
+      routerRef?.getCurrentScreen?.()?.skipActiveInterval?.();
+    } catch {}
+  } else if (cmd === "nextEpisode") {
+    try {
+      void routerRef?.getCurrentScreen?.()?.playNextEpisode?.({ userInitiated: true });
+    } catch {}
   } else if (cmd === "mute") {
     video.muted = !video.muted;
   } else if (cmd === "volume") {

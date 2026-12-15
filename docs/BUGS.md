@@ -981,6 +981,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Perfil:** o botão de espelhar ficava por cima da tela de escolher perfil; some nessa tela.
 - **Reconexão:** "desconectar" no celular ficava gravado para sempre e travava a conexão automática; agora vale só até fechar a página.
 
+## B137 — Controle do celular sem pular abertura, resumo, créditos e próximo episódio [manual]
+
+- **Pedido:** ter no controle os botões de pular, no mesmo momento em que aparecem na TV.
+- **Feito:** a TV/PC informa ao celular o intervalo ativo (abertura, resumo, créditos) e se o cartão de próximo episódio está na tela; o controle mostra "Pular abertura/resumo/créditos" e "Próximo episódio" só enquanto aparecem na TV, e o toque executa a mesma ação do player.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

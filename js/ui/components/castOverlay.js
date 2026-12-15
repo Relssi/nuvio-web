@@ -63,6 +63,7 @@ const ICON = {
     30
   ),
   back15s: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', 20),
+  skip: svg('<path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>', 20),
   fwd15s: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>', 20),
   vol: svg(
     '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
@@ -236,6 +237,10 @@ function buildBar() {
           <input type="range" id="nv-rm-seek" min="0" max="1" step="1" value="0" disabled aria-label="Progresso">
           <div class="nv-rm-times"><span data-r="cur">0:00</span><span data-r="dur">--:--</span></div>
         </div>
+        <div class="nv-rm-skips" id="nv-rm-skips" hidden>
+          <button type="button" class="nv-rm-skip" id="nv-cb-skip">${ICON.skip}<span data-r="skip"></span></button>
+          <button type="button" class="nv-rm-skip is-next" id="nv-cb-next">${ICON.skip}<span>Próximo episódio</span></button>
+        </div>
         <div class="nv-rm-main">
           <button type="button" class="nv-rm-round" id="nv-cb-back" aria-label="Voltar 15 segundos">${ICON.back15}</button>
           <button type="button" class="nv-rm-play" id="nv-cb-play" aria-label="Play ou pausa">
@@ -263,6 +268,10 @@ function buildBar() {
     panel: q(".nv-rm-panel"),
     bg: q(".nv-rm-bg"),
     tab: q("#nv-cb-tab"),
+    skips: q("#nv-rm-skips"),
+    skipBtn: q("#nv-cb-skip"),
+    nextBtn: q("#nv-cb-next"),
+    skipText: q('[data-r="skip"]'),
     seek: q("#nv-rm-seek"),
     vol: q("#nv-rm-vol"),
     text: {
@@ -343,6 +352,17 @@ function renderBar(st) {
   const cur = pb?.currentTime || 0;
   const dur = pb?.duration || 0;
   panel.classList.toggle("is-paused", Boolean(pb?.paused));
+  // Same moment as on the TV: the skip button while it is up, the next episode when its card shows.
+  const skipLabel = { intro: "Pular abertura", recap: "Pular resumo", credits: "Pular créditos" }[
+    pb?.skip || ""
+  ];
+  const showSkip = Boolean(skipLabel);
+  const showNext = Boolean(pb?.nextCard);
+  const { skips, skipBtn, nextBtn, skipText } = barRefs;
+  if (skipLabel) setText(skipText, skipLabel);
+  skipBtn.hidden = !showSkip;
+  nextBtn.hidden = !showNext;
+  skips.hidden = !showSkip && !showNext;
   const volume = Math.round((pb?.volume ?? 1) * 100);
   const muted = Boolean(pb?.muted) || volume === 0;
   panel.classList.toggle("is-muted", muted);
@@ -549,6 +569,16 @@ export function installCastOverlay() {
       const pb = CastManager.getState().playback;
       CastManager.patchPlayback({ muted: !pb?.muted });
       void CastManager.sendCommand("mute");
+      return;
+    }
+    if (target.closest("#nv-cb-skip")) {
+      void CastManager.sendCommand("skip");
+      barRefs.skipBtn.hidden = true;
+      return;
+    }
+    if (target.closest("#nv-cb-next")) {
+      void CastManager.sendCommand("nextEpisode");
+      barRefs.nextBtn.hidden = true;
       return;
     }
     if (target.closest("#nv-cb-pick")) {
