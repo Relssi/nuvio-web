@@ -698,6 +698,13 @@ function sheetChoices() {
   return { screen, busy, filters, resolution, rows, total: ordered.length, showAll: plain };
 }
 
+function sendingProgress() {
+  const chips = sheetStreams().screen?.sourceChips || [];
+  if (!chips.length) return "";
+  const done = chips.filter((chip) => chip.status !== "loading").length;
+  return `<small class="nv-cs-progress">Fontes consultadas: ${done} de ${chips.length}</small>`;
+}
+
 function renderSheet() {
   if (!sheetEl || !sheetCtx) return;
   const { backdrop, title, tvName } = sheetCtx;
@@ -711,6 +718,7 @@ function renderSheet() {
         <h3>Enviando para ${esc(tvName || "a TV")}</h3>
         <p>${esc(title || "")}</p>
         <small>Escolhendo a melhor fonte automaticamente</small>
+        ${sendingProgress()}
         <div class="nv-cs-actions">
           <button type="button" class="nv-rm-stop" id="nv-cs-manual">${ICON.list}<span>Escolher fonte</span></button>
           <button type="button" class="nv-rm-stop is-quiet" id="nv-cs-cancel">Cancelar</button>
@@ -906,10 +914,16 @@ export function showCastSending(ctx = {}) {
       hideCastSending();
       return;
     }
-    if (sheetMode === "sending" && Date.now() - sheetCtx.startedAt > 30000) {
+    if (sheetMode === "sending" && Date.now() - sheetCtx.startedAt > 8000) {
       // Nothing was sent: show the list so the person can pick another one.
       setSheetMode("pick");
       return;
+    }
+    if (sheetMode === "sending") {
+      const text = sendingProgress();
+      const el = sheetEl.querySelector(".nv-cs-progress");
+      if (el && text) el.textContent = text.replace(/<[^>]+>/g, "");
+      else if (!el && text) sheetEl.querySelector("small")?.insertAdjacentHTML("afterend", text);
     }
     if (sheetMode === "pick") {
       // Nothing came back: search again once by itself, so nobody has to ask.

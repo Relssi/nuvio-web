@@ -927,6 +927,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Causa:** a lista só mostrava uma fonte por idioma da qualidade escolhida; se o filtro não devolvia nada, ficava vazia.
 - **Correção:** se o filtro não achar nada, mostra todas as fontes; novo botão "Todas (n)" lista cada fonte de todos os addons.
 
+## B127 — Tela "Enviando" do celular demorava sem mostrar nada [manual]
+
+- **Sintoma:** o celular ficava até 30 s em "Enviando para a TV" sem saber o que acontecia.
+- **Correção:** mostra quantas fontes já foram consultadas e, após 8 s sem enviar, abre a lista de fontes para escolher.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

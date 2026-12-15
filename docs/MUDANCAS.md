@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Tela "Enviando" mais rápida (B127)
+
+- A tela "Enviando para a TV" mostra quantas fontes já foram consultadas.
+- Se em 8 segundos nada for enviado, abre a lista de fontes para escolher na hora.
+
 ## 15/12/2026 — Fontes no controle do celular (B126)
 
 - A lista de fontes do controle nunca mais fica vazia quando há fontes: se o filtro não achar nada, mostra todas.

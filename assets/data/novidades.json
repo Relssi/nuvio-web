@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-p",
+    "date": "15 dez 2026",
+    "title": "Envio para a TV mais claro",
+    "items": [
+      "Mostra o progresso da busca e abre a lista de fontes se demorar mais de 8 segundos."
+    ]
+  },
+  {
     "id": "2026-12-15-o",
     "date": "15 dez 2026",
     "title": "Todas as fontes no controle",
