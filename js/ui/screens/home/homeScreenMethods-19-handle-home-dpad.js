@@ -502,6 +502,7 @@ export function createHomeScreenMethods19() {
       this.animateScroll(viewport, "y", Number(viewport.scrollTop || 0) + overflow, this.getScrollDuration(150));
     },
     bindHomeViewportEvents() {
+      this.installDesktopScrollProxy?.();
       const viewport = this.getHomeViewport();
       if (this.boundHomeViewport === viewport) {
         return;

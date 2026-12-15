@@ -73,7 +73,14 @@ export function createHomeScreenMethods16() {
       const adjustedBottom = mainRect.top + anchorBottom - main.scrollTop;
       const minVisible = Math.max(32, Math.min(72, Math.round(Number(anchor.offsetHeight || 0) * 0.22)));
       let nextValue = null;
-      if (adjustedBottom <= visibleTop + minVisible) {
+      if (main.__nvScrollProxy) {
+        // Website: the whole row has to be on screen, not just a sliver of it (B114).
+        if (adjustedTop < visibleTop) {
+          nextValue = anchorTop - inset;
+        } else if (adjustedBottom > visibleBottom) {
+          nextValue = anchorBottom - main.clientHeight + 24;
+        }
+      } else if (adjustedBottom <= visibleTop + minVisible) {
         nextValue = anchorBottom - inset - minVisible;
       } else if (adjustedTop >= visibleBottom - minVisible) {
         nextValue = anchorTop - main.clientHeight + 24 + minVisible;

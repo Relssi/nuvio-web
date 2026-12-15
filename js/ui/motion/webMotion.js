@@ -92,6 +92,7 @@ export function installWebMotion(doc = globalThis.document) {
 
   const screenShown = (screen) => {
     lastEnter = Date.now();
+    veilLift();
     const back = globalThis.__nuvioNavDir === "back";
     restart(screen, back ? "nv-screen-back" : "nv-screen-in", 720);
     // Posters that were drawn before the screen appeared rise in too.
@@ -100,13 +101,11 @@ export function installWebMotion(doc = globalThis.document) {
 
   const animateAdded = (node) => {
     if (node.nodeType !== 1 || node.closest?.("#playerUiRoot, .player-screen")) return;
-    // A screen first shows its spinner and fills in when the data arrives:
-    // the filled-in page glides in too, and that is when the veil lifts.
+    // A screen first shows its spinner and fills in when the data arrives.
+    // That fill-in must not animate again (B114): the screen already glided
+    // in once, a second fade is what looked like "loading twice".
     if (node.parentElement?.classList?.contains("screen")) {
       veilLift();
-      lastEnter = Date.now();
-      restart(node, "nv-content-in", 760);
-      rise(Array.from(node.querySelectorAll(CARD_SELECTOR)));
       return;
     }
     const cls = typeof node.className === "string" ? node.className : "";
@@ -146,7 +145,9 @@ export function installWebMotion(doc = globalThis.document) {
   const onLoad = (event) => {
     const img = event.target;
     if (img?.tagName !== "IMG" || img.closest?.("#playerUiRoot, .player-screen")) return;
-    if (img.naturalWidth < 40) return;
+    if (img.naturalWidth < 40 || img.__nvIn) return;
+    img.__nvIn = true;
+    if (Date.now() - lastEnter > 900) return;
     restart(img, "nv-img-in", 560);
   };
   doc.addEventListener("load", onLoad, true);

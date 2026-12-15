@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Tutorial das fontes, fim do pisca-pisca e seta do teclado na Home
+
+- **O que mudou:** (1) Na primeira vez que alguém abre a lista de fontes (streams) aparece um tutorial em 4 slides: o que são as fontes, o que significam as etiquetas, como filtrar e o que fazer se não abrir. Só aparece uma vez por navegador. (2) Abrir perfil ou filme não pisca mais. (3) Na Home do PC, as setas ↑ ↓ agora rolam a página junto com o foco.
+- **Como:** `js/ui/onboarding/streamsTourSteps.js`, `onboardingTour.js`, `css/streams-tour.css`, `webMotion.js`, `motion.css`, arquivos da Home (B114).
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** celular/iPad de verdade; o tutorial foi conferido só como imagens dos slides, não abrindo um filme de verdade; teclado em TV.
+
 ## 15/12/2026 — Tamanho do logo e lista de novidades à prova de sobreposição
 
 - **O que mudou:** o logo VIP'S CLUB ficou maior e proporcional em cada tela (celular, tablet com tamanho próprio, menu do PC, perfil, login, carregamento, escolha de modo). A janela de novidades agora usa layout simples de bloco, sem sobreposição de cartões em janelas estreitas.

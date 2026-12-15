@@ -17,17 +17,17 @@ export function shouldShowTour({ seen, route, dialogOpen, isTv, active }) {
   return route === "home";
 }
 
-function readSeen() {
+function readSeen(key = TOUR_STORAGE_KEY) {
   try {
-    return globalThis.localStorage?.getItem(TOUR_STORAGE_KEY) === "1";
+    return globalThis.localStorage?.getItem(key) === "1";
   } catch (_) {
     return false;
   }
 }
 
-function writeSeen() {
+function writeSeen(key = TOUR_STORAGE_KEY) {
   try {
-    globalThis.localStorage?.setItem(TOUR_STORAGE_KEY, "1");
+    globalThis.localStorage?.setItem(key, "1");
   } catch (_) {
     /* private mode: the tour may show again next time; nothing breaks */
   }
@@ -54,9 +54,16 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-export function startOnboardingTour({ force = false } = {}) {
+export function startOnboardingTour({
+  force = false,
+  steps = STEPS,
+  storageKey = TOUR_STORAGE_KEY,
+  label = "Tutorial do Nuvio",
+  lastLabel = "Começar"
+} = {}) {
   if (activeTour) return false;
-  if (!force && (readSeen() || isTvPlatform())) return false;
+  if (!force && (readSeen(storageKey) || isTvPlatform())) return false;
+  const STEPS = steps;
   const doc = globalThis.document;
   if (!doc?.body) return false;
 
@@ -70,7 +77,7 @@ export function startOnboardingTour({ force = false } = {}) {
   root.className = "tour-root";
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-modal", "true");
-  root.setAttribute("aria-label", "Tutorial do Nuvio");
+  root.setAttribute("aria-label", label);
   // The focus engine turns clicks into "activate" calls; the tour handles its own.
   root.setAttribute("data-native-click", "");
   root.innerHTML = `
@@ -134,13 +141,13 @@ export function startOnboardingTour({ force = false } = {}) {
     if (typeof step.mount === "function") cleanupScene = step.mount(stage) || (() => {});
     Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("on", i === index));
     backBtn.hidden = index === 0;
-    nextBtn.textContent = index === STEPS.length - 1 ? "Começar" : "Próximo";
+    nextBtn.textContent = index === STEPS.length - 1 ? lastLabel : "Próximo";
     skipBtn.hidden = index === STEPS.length - 1;
     root.dataset.step = step.id;
   };
 
   const close = () => {
-    writeSeen();
+    writeSeen(storageKey);
     cleanupScene();
     resizeObserver?.disconnect?.();
     globalThis.removeEventListener?.("resize", fitStage);
@@ -231,6 +238,20 @@ export function startOnboardingTour({ force = false } = {}) {
     nextBtn.focus({ preventScroll: true });
   });
   return true;
+}
+
+// The sources tutorial (B114): once, the first time the list of sources opens.
+export const STREAMS_TOUR_KEY = "nuvioStreamsTourSeen";
+
+export async function maybeStartStreamsTour() {
+  if (readSeen(STREAMS_TOUR_KEY) || isTvPlatform() || activeTour) return false;
+  const { STREAMS_STEPS } = await import("./streamsTourSteps.js");
+  return startOnboardingTour({
+    steps: STREAMS_STEPS,
+    storageKey: STREAMS_TOUR_KEY,
+    label: "Como escolher a fonte",
+    lastLabel: "Entendi"
+  });
 }
 
 // Shows the tour once, the first time Home is on screen with nothing else open.

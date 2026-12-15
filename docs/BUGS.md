@@ -819,6 +819,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** sininho com lista própria, tela reescrita em português, `--bg-color` #000 na web.
 - **Verificar:** abrir o site: sem pop-up, sininho com bolinha, fundo preto puro.
 
+## B114 — Tela piscando ao abrir perfil/filme e seta para baixo não rolava a Home [manual]
+
+- **Sintoma:** ao clicar no perfil ou num filme a tela "carregava 2x" (piscava e voltava ao normal); na Home do PC a seta ↓ movia o foco mas a página não descia.
+- **Causa:** a camada de movimento animava duas vezes (tela + conteúdo), re-fazia o fade das imagens e usava um véu com desfoque. Na Home do site quem rola é o `.home-main`, mas o código de seguir o foco rolava a faixa de fileiras, que não rola.
+- **Correção:** uma única transição por tela, véu sem desfoque, imagens com fade só uma vez; a faixa de fileiras repassa a rolagem ao `.home-main` e um reforço mantém o card focado visível.
+- **Verificar:** abrir um perfil/filme sem piscar; na Home apertar ↓ e ↑: a página acompanha o foco.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

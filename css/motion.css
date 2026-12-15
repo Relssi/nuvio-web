@@ -137,9 +137,7 @@ html.nv-motion :where(details > *:not(summary)) {
   z-index: 8000;
   pointer-events: none;
   opacity: 0;
-  background: color-mix(in srgb, var(--bg-color, #000) 82%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.55);
   transition: opacity 480ms var(--nv-ease, ease-out);
 }
 

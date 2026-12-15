@@ -184,6 +184,62 @@ export function createHomeScreenMethods03() {
       targetShell.style.setProperty("--home-modern-portrait-poster-height", `${metrics.height}px`);
       targetShell.style.setProperty("--home-modern-portrait-expanded-width", `${metrics.expandedWidth}px`);
     },
+    // On the desktop website the rows are not their own scroller: the whole
+    // page (highlight + rows) scrolls inside .home-main, so the arrow keys
+    // scrolled an element that never moves (B114). Let the rows viewport stand
+    // in for .home-main so every focus-follow calculation lands on the real one.
+    installDesktopScrollProxy() {
+      const viewport = this.container?.querySelector(".home-modern-rows-viewport");
+      const main = this.container?.querySelector(".home-main");
+      if (!viewport || !main || viewport.__nvScrollProxy) return;
+      const overflowY = globalThis.getComputedStyle?.(viewport)?.overflowY || "";
+      if (/auto|scroll/.test(overflowY)) return;
+      const mainOverflow = globalThis.getComputedStyle?.(main)?.overflowY || "";
+      if (!/auto|scroll/.test(mainOverflow)) return;
+      viewport.__nvScrollProxy = true;
+      ["scrollTop", "scrollHeight", "clientHeight"].forEach((name) => {
+        Object.defineProperty(viewport, name, {
+          configurable: true,
+          get: () => main[name],
+          set: (value) => {
+            if (name === "scrollTop") main.scrollTop = value;
+          }
+        });
+      });
+      viewport.getBoundingClientRect = () => main.getBoundingClientRect();
+      // Safety net: whatever moved the focus, the focused poster (and the row
+      // title above it) ends up fully on screen.
+      if (!main.__nvKeepFocusVisible) {
+        main.__nvKeepFocusVisible = true;
+        let timer = 0;
+        main.addEventListener("focusin", (event) => {
+          const card = event.target;
+          if (!card?.closest?.(".home-modern-rows-viewport")) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            {
+              if (!card.isConnected) return;
+              const mainRect = main.getBoundingClientRect();
+              const rect = card.getBoundingClientRect();
+              // The site is scaled to fit the window: rects are in screen pixels, scrolling is not.
+              const scale = mainRect.height / (main.clientHeight || mainRect.height || 1) || 1;
+              const titleRoom = 72 * scale;
+              let target = null;
+              if (rect.top < mainRect.top + titleRoom) {
+                target = main.scrollTop + (rect.top - mainRect.top - titleRoom) / scale;
+              } else if (rect.bottom > mainRect.bottom - 24) {
+                target = main.scrollTop + (rect.bottom - mainRect.bottom + 24 * scale) / scale;
+              }
+              if (target !== null) {
+                // Near the top: go all the way, so the highlight shows again.
+                const top = target < 260 ? 0 : target;
+                main.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+              }
+            }
+          }, 650);
+        });
+      }
+    },
     getHomeViewport() {
       return this.layoutMode === "modern"
         ? this.container?.querySelector(".home-modern-rows-viewport")
