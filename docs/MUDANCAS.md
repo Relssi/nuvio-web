@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Espelhamento automático de verdade (B133)
+
+- O PC volta sozinho ao Modo TV em toda visita e tenta de novo se cair.
+- O celular conecta sozinho ao aparelho mais recente da conta, mesmo com mais de um online.
+
 ## 15/12/2026 — Janela de Streams sem sobreposição (B132)
 
 - A janela "Streams" do player não tem mais textos um por cima do outro em tablets e celulares (e nas outras telas).

@@ -10,6 +10,16 @@ const ROLE_KEY = "nuvioCastRoleV1";
 const LAST_TV_KEY = "nuvioCastLastTvV1";
 // Set when a phone was disconnected by hand: no automatic reconnecting until it connects again by hand.
 const AUTO_OFF_KEY = "nuvioCastAutoOffV1";
+const TV_OFF_SESSION_KEY = "nuvioCastTvOffSessionV1";
+
+// Turned off by hand only lasts until the page is closed; the next visit is a receiver again.
+function tvTurnedOffThisSession() {
+  try {
+    return globalThis.sessionStorage?.getItem(TV_OFF_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function lsGet(key) {
   try {
@@ -571,7 +581,7 @@ export const CastManager = {
   // A computer or TV is a receiver unless it was turned off by hand.
   isTvDevice() {
     const saved = lsGet(ROLE_KEY);
-    return saved === "tv" || (!saved && !isMobileBrowser());
+    return saved === "tv" || (saved !== "ctrl" && !isMobileBrowser());
   },
 
   getRouter() {
@@ -595,8 +605,9 @@ export const CastManager = {
     autoStarted = true;
     // Computers and TVs are receivers by default; phones are remotes. A choice
     // made by hand ("off") is respected.
+    // A computer is a receiver on every visit (an old "off" no longer sticks).
     const saved = lsGet(ROLE_KEY);
-    const isTv = saved === "tv" || (!saved && !isMobileBrowser());
+    const isTv = saved === "tv" || !isMobileBrowser();
     const tick = async (attempt = 0) => {
       if (state.mode) return;
       if (!getAccountId()) {
@@ -604,7 +615,7 @@ export const CastManager = {
         return;
       }
       if (isTv) {
-        await CastManager.startTvMode();
+        if (!tvTurnedOffThisSession()) await CastManager.startTvMode();
         return;
       }
       if (lsGet(AUTO_OFF_KEY) === "1" || saved === "off") return;
@@ -612,13 +623,17 @@ export const CastManager = {
       const last = readLastTv();
       const online = state.devices.filter((d) => d.sameAccount !== false);
       // The TV used before, or the only one online.
-      const dev =
-        online.find((d) => last && d.code === last.code) ||
-        (online.length === 1 ? online[0] : null);
+      const dev = online.find((d) => last && d.code === last.code) || online[0] || null;
       if (dev && !state.mode)
         await CastManager.connectToTv(dev.code, dev.name || last?.name || "", { auto: true });
     };
     void tick();
+    if (isTv) {
+      // Whatever dropped it (sleep, server restart, a failed start), it comes back by itself.
+      setInterval(() => {
+        if (!state.mode && !tvTurnedOffThisSession()) void tick(40);
+      }, 20000);
+    }
     if (!isTv) {
       setInterval(() => {
         if (!state.mode && !globalThis.document?.hidden) void tick(40);
@@ -707,6 +722,9 @@ export const CastManager = {
   },
 
   async startTvMode(customName) {
+    try {
+      globalThis.sessionStorage?.removeItem(TV_OFF_SESSION_KEY);
+    } catch {}
     if (customName) setCastDeviceName(customName);
     const prevCode = (() => {
       try {
@@ -788,8 +806,12 @@ export const CastManager = {
     const wasTv = state.mode === "tv";
     const oldCode = state.code;
     // Turned off by hand: stop doing it by itself until it is set up again.
-    if (wasTv) lsSet(ROLE_KEY, "off");
-    else if (state.mode === "ctrl") lsSet(AUTO_OFF_KEY, "1");
+    if (wasTv) {
+      lsSet(ROLE_KEY, "tv");
+      try {
+        globalThis.sessionStorage?.setItem(TV_OFF_SESSION_KEY, "1");
+      } catch {}
+    } else if (state.mode === "ctrl") lsSet(AUTO_OFF_KEY, "1");
     closeConnectionOnly();
     state.error = "";
     emit();

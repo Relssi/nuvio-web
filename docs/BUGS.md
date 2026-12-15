@@ -958,6 +958,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Causa:** alturas e `line-height` fixos em px, feitos para o texto no tamanho previsto; no aparelho o texto saía maior.
 - **Correção:** linhas sem altura fixa, cabeçalho e botões que quebram de linha, nome do filtro acima das opções e selos de tamanho que não cortam. Vale para todas as telas.
 
+## B133 — PC ainda precisava do Modo TV ligado à mão para receber do celular [manual]
+
+- **Sintoma:** o celular só enviava depois de abrir o PC e ativar o Modo TV.
+- **Causa:** um "desligado" antigo ficava gravado para sempre no PC; se o registro falhasse ou o servidor reiniciasse, ninguém tentava de novo; com mais de uma TV/PC online o celular não escolhia nenhum.
+- **Correção:** computador é receptor em toda visita (desligar à mão vale só até fechar a página); tenta de novo a cada 20 s se cair; o celular conecta ao aparelho visto mais recentemente.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

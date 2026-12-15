@@ -193,9 +193,12 @@ export async function handleCastRequest(request, response, requestUrl) {
         sameAccount,
         sameLan,
         playing: Boolean(room.lastPlay),
-        title: room.lastPlay?.playerTitle || ""
+        title: room.lastPlay?.playerTitle || "",
+        lastSeen: room.lastSeen
       });
     }
+    // Most recently seen first: a phone connects to the freshest one.
+    devices.sort((a, b) => Number(b.lastSeen || 0) - Number(a.lastSeen || 0));
     sendJson(response, 200, { ok: true, devices });
     return true;
   }
