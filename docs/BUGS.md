@@ -798,6 +798,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** no site, a tela de detalhes nunca inicia sozinha (`detailsFirst()`); Continuar assistindo abre os detalhes direto.
 - **Verificar:** na home, tocar em Play no destaque e em um cartão de Continuar assistindo; deve abrir os detalhes, e o player só começa no botão Retomar/Play.
 
+## B111 — Site parecia travado e sem movimento [manual]
+
+- **Sintoma:** ao tocar num título nada acontecia por cerca de meio segundo, e as transições eram curtas demais para notar.
+- **Causa:** a tela só mudava depois de carregar; as animações de B109 eram de 0,4 s e discretas.
+- **Correção:** véu de resposta imediata (`#nvVeil`) e animações mais longas e mais fortes.
+- **Verificar:** tocar num filme na tela inicial: a tela borra na hora e a página chega deslizando.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

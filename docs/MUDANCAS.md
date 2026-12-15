@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Movimento mais forte e resposta imediata ao toque
+
+- **O que mudou:** ao tocar num filme, a tela escurece e borra na hora e some quando a página chega (antes parecia travado, sem reação por uns 0,5 s). As transições de tela, os cartões e as janelinhas ficaram maiores e mais longos, e o conteúdo que aparece depois do carregamento também desliza.
+- **Como:** `js/ui/motion/webMotion.js` (véu `#nvVeil`, ligado ao toque e à navegação do roteador), `css/motion.css` (animações mais longas, curva mais suave) (B111).
+- **O que alguém precisa fazer:** nada. Se achar forte demais, é só falar.
+- **O que ainda não foi testado:** num iPhone de verdade. No teste do PC, o chrome não mostrou quedas de quadro, então a sensação de trava vem do tempo de espera da rede, que o véu agora disfarça.
+
 ## 15/12/2026 — Logo e ícone do Vip's Club
 
 - **O que mudou:** o site agora usa o logo VIP'S CLUB (login, telas de início, carregamento) em todos os temas, o ícone "V" na aba do navegador e ao salvar na tela inicial do celular, e o título da aba virou "Vip's Club".

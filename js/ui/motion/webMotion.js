@@ -7,7 +7,7 @@ const POP_CLASS =
   /(^|[\s_-])(dialog|modal|toast|snackbar|popover|dropdown|sheet|context-menu|hold-menu|action-sheet)([\s_-]|$)/i;
 const CARD_SELECTOR =
   ".home-content-card, .home-continue-card, .library-grid-card, .discover-card, .search-result-card, .detail-episode-card, .detail-cast-card, .profile-card";
-const STAGGER_WINDOW_MS = 900;
+const STAGGER_WINDOW_MS = 1100;
 const MAX_STAGGER = 12;
 
 export function motionAllowed(root = globalThis.document?.documentElement) {
@@ -35,29 +35,80 @@ export function installWebMotion(doc = globalThis.document) {
   root.classList.add("nv-motion");
   let lastEnter = 0;
 
+  // A soft veil answers the tap at once, while the next screen is still
+  // loading, and lifts when that screen is there (B111).
+  const veil = doc.createElement("div");
+  veil.id = "nvVeil";
+  veil.setAttribute("aria-hidden", "true");
+  doc.body.appendChild(veil);
+  let veilTimer = 0;
+  let veilSince = 0;
+  const veilOn = () => {
+    if (!veil.classList.contains("on")) veilSince = Date.now();
+    veil.classList.add("on");
+    clearTimeout(veilTimer);
+    veilTimer = setTimeout(veilOff, 2500);
+  };
+  const veilOff = () => {
+    clearTimeout(veilTimer);
+    veil.classList.remove("on");
+  };
+  // Lifts the veil, but never before it has been up long enough to be seen.
+  const veilLift = () => {
+    clearTimeout(veilTimer);
+    veilTimer = setTimeout(veilOff, Math.max(0, 420 - (Date.now() - veilSince)));
+  };
+  globalThis.__nvNav = {
+    start: veilOn,
+    // A screen that only re-renders in place never shows "display" again.
+    end: veilLift
+  };
+
+  // Tapping a title card answers at once, whichever way the app opens it.
+  doc.addEventListener(
+    "click",
+    (event) => {
+      const hit = event.target?.closest?.(CARD_SELECTOR);
+      if (!hit) return;
+      veilOn();
+      clearTimeout(veilTimer);
+      veilTimer = setTimeout(veilOff, 1100);
+    },
+    true
+  );
+
   const rise = (cards) => {
     cards.slice(0, 60).forEach((card, i) => {
       if (card.classList.contains("nv-rise")) return;
       const row = card.parentElement ? Array.from(card.parentElement.children).indexOf(card) : i;
-      card.style.setProperty("--nv-delay", `${Math.min(Math.max(row, 0), MAX_STAGGER) * 38}ms`);
+      card.style.setProperty("--nv-delay", `${Math.min(Math.max(row, 0), MAX_STAGGER) * 55}ms`);
       card.classList.add("nv-rise");
       setTimeout(() => {
         card.classList.remove("nv-rise");
         card.style.removeProperty("--nv-delay");
-      }, 900);
+      }, 1300);
     });
   };
 
   const screenShown = (screen) => {
     lastEnter = Date.now();
     const back = globalThis.__nuvioNavDir === "back";
-    restart(screen, back ? "nv-screen-back" : "nv-screen-in", 520);
+    restart(screen, back ? "nv-screen-back" : "nv-screen-in", 720);
     // Posters that were drawn before the screen appeared rise in too.
     if (!back) rise(Array.from(screen.querySelectorAll(CARD_SELECTOR)));
   };
 
   const animateAdded = (node) => {
     if (node.nodeType !== 1 || node.closest?.("#playerUiRoot, .player-screen")) return;
+    // A screen first shows its spinner and fills in when the data arrives:
+    // the filled-in page glides in too, and that is when the veil lifts.
+    if (node.parentElement?.classList?.contains("screen")) {
+      veilLift();
+      lastEnter = Date.now();
+      restart(node, "nv-content-in", 760);
+      rise(Array.from(node.querySelectorAll(CARD_SELECTOR)));
+      return;
+    }
     const cls = typeof node.className === "string" ? node.className : "";
     if (cls && POP_CLASS.test(cls)) {
       node.classList.add("nv-pop");
@@ -103,6 +154,8 @@ export function installWebMotion(doc = globalThis.document) {
   return () => {
     observer.disconnect();
     doc.removeEventListener("load", onLoad, true);
+    veil.remove();
+    globalThis.__nvNav = null;
     root.__nvMotion = false;
     root.classList.remove("nv-motion");
   };

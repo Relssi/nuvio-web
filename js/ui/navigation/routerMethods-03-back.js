@@ -174,6 +174,7 @@ export function createRouterMethods03() {
 
       const fromRoute = this.current;
       globalThis.__nuvioNavDir = "back";
+      globalThis.__nvNav?.start?.();
       const guardId = this.beginRouteReturnBackGuard?.(true);
       try {
         this.captureCurrentRouteState();
@@ -186,6 +187,7 @@ export function createRouterMethods03() {
         });
 
         await this.routes[previousRoute].mount(previousParams, navigationContext);
+        globalThis.__nvNav?.end?.();
       } finally {
         this.completeRouteReturnBackGuard?.(guardId);
       }

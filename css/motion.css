@@ -2,13 +2,13 @@
    adds only on phones and computers, and never with "reduce motion" on. */
 
 html.nv-motion {
-  --nv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nv-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes nvScreenIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.992);
+    transform: translate3d(0, 36px, 0) scale(0.97);
   }
   to {
     opacity: 1;
@@ -19,7 +19,7 @@ html.nv-motion {
 @keyframes nvScreenBack {
   from {
     opacity: 0;
-    transform: translate3d(-22px, 0, 0);
+    transform: translate3d(-44px, 0, 0) scale(0.985);
   }
   to {
     opacity: 1;
@@ -30,7 +30,7 @@ html.nv-motion {
 @keyframes nvPop {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.96);
+    transform: translate3d(0, 18px, 0) scale(0.9);
   }
   to {
     opacity: 1;
@@ -41,7 +41,7 @@ html.nv-motion {
 @keyframes nvRise {
   from {
     opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.97);
+    transform: translate3d(0, 34px, 0) scale(0.94);
   }
   to {
     opacity: 1;
@@ -59,16 +59,20 @@ html.nv-motion {
 }
 
 html.nv-motion .nv-screen-in {
-  animation: nvScreenIn 460ms var(--nv-ease) both;
+  animation: nvScreenIn 650ms var(--nv-ease) both;
 }
 html.nv-motion .nv-screen-back {
-  animation: nvScreenBack 380ms var(--nv-ease) both;
+  animation: nvScreenBack 520ms var(--nv-ease) both;
 }
+html.nv-motion .nv-content-in {
+  animation: nvScreenIn 700ms var(--nv-ease) both;
+}
+
 html.nv-motion .nv-pop {
-  animation: nvPop 280ms var(--nv-ease) both;
+  animation: nvPop 380ms var(--nv-ease) both;
 }
 html.nv-motion .nv-rise {
-  animation: nvRise 520ms var(--nv-ease) both;
+  animation: nvRise 700ms var(--nv-ease) both;
   animation-delay: var(--nv-delay, 0ms);
 }
 html.nv-motion img.nv-img-in {
@@ -123,5 +127,29 @@ html.nv-motion :where(details > *:not(summary)) {
   html.nv-motion :where(button, [role="button"], .focusable):active,
   html.nv-motion.desktop-web :where(.home-content-card, .library-grid-card, .discover-card):hover {
     scale: 1;
+  }
+}
+
+/* The veil: answers a tap before the next screen has loaded. */
+#nvVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  pointer-events: none;
+  opacity: 0;
+  background: color-mix(in srgb, var(--bg-color, #000) 82%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: opacity 480ms var(--nv-ease, ease-out);
+}
+
+#nvVeil.on {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nvVeil {
+    display: none;
   }
 }
