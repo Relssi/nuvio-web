@@ -80,12 +80,23 @@ function installNavPill(doc, root) {
     if (!frame) frame = requestAnimationFrame(place);
   };
 
+  // Only the bottom bar matters. Reacting to every change on the page made the
+  // Home (thousands of cards loading) stall while posters were still arriving.
+  const touchesBar = (node) =>
+    node?.nodeType === 1 &&
+    (Boolean(node.closest?.(".home-sidebar")) || Boolean(node.querySelector?.(".home-sidebar")));
   const observer = new MutationObserver((records) => {
     for (const record of records) {
-      const target = record.target;
-      if (record.type === "attributes" && !target.closest?.(".home-sidebar")) continue;
-      schedule(record.type === "childList" ? 900 : 0);
-      return;
+      if (record.type === "attributes") {
+        if (!record.target.closest?.(".home-sidebar")) continue;
+        schedule(0);
+        return;
+      }
+      const nodes = [...record.addedNodes, ...record.removedNodes];
+      if (touchesBar(record.target) || nodes.some(touchesBar)) {
+        schedule(900);
+        return;
+      }
     }
   });
   observer.observe(doc.body, {

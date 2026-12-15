@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Home do celular carrega mais leve (B149)
+
+- **O que mudou:** a Home do celular não segura mais o carregamento dos pôsteres por causa da linha vermelha da barra de baixo.
+- **Como foi feito:** `js/ui/motion/webMotion.js` (observador só olha a barra).
+- **O que precisa fazer:** recarregar o site no celular (puxar para atualizar ou fechar e abrir).
+- **Não testado:** no celular real; a causa dos pôsteres vazios é a mais provável, não confirmada.
+
+---
+
 ## 16/12/2026 — Sem bola vermelha no botão Controle (B148)
 
 - **O que mudou:** o botão Controle da barra de baixo do celular não tem mais a bola vermelha; fica igual aos outros ícones.

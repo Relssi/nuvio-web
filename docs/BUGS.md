@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B149 — Home do celular demorava a carregar os pôsteres (cards vazios) [manual]
+
+- **Problema:** a linha vermelha da barra de baixo (B143) observava toda mudança da página e a cada uma recalculava a posição, forçando layout. Com a Home montando milhares de cards, isso segurava o carregamento e os pôsteres ficavam vazios.
+- **Feito:** o observador agora só reage a mudanças dentro da barra de baixo (`webMotion.js`, `installNavPill`).
+
 ## B148 — Bola vermelha atrás do ícone Controle na barra de baixo [manual]
 
 - **Problema:** o botão Controle tinha uma bola vermelha atrás do ícone, destoando dos outros.
