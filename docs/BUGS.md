@@ -853,6 +853,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B118 — Celular controle remoto não tinha lista de fontes própria [manual]
+
+**Sintoma:** para escolher outra fonte o celular abria a tela de fontes comum, bagunçada.
+
+**Correção:** lista de fontes dentro do controle (lê as fontes da tela que carrega por trás e usa o mesmo envio). Se nada for enviado em 30s, a lista aparece sozinha.
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

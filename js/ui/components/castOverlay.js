@@ -1,4 +1,8 @@
 import { CastManager, getCastDeviceName, setCastDeviceName } from "../../core/cast/castManager.js";
+import {
+  getStreamDescriptionLines,
+  getStreamHeadline
+} from "../screens/stream/streamScreenHelpers-02-flatten-streams.js";
 
 function esc(value = "") {
   return String(value)
@@ -50,7 +54,9 @@ const ICON = {
   swap: svg('<path d="M7 7h12l-3-3"/><path d="M17 17H5l3 3"/>', 18),
   stop: solid('<rect x="6" y="6" width="12" height="12" rx="2"/>', 16),
   down: svg('<path d="m6 9 6 6 6-6"/>', 16),
-  up: svg('<path d="m6 15 6-6 6 6"/>', 16)
+  up: svg('<path d="m6 15 6-6 6 6"/>', 16),
+  left: svg('<path d="m15 6-6 6 6 6"/>', 16),
+  list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', 18)
 };
 
 const CAST_ICON_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>`;
@@ -241,8 +247,10 @@ function renderBar(st) {
           <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">${pb?.muted || vol === 0 ? ICON.mute : ICON.vol}</button>
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="${pb?.muted ? 0 : vol}" style="--pct:${pb?.muted ? 0 : vol}%">
         </div>
-        <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Escolher outra fonte</span></button>
-        <button type="button" class="nv-rm-stop" id="nv-cb-stop">${ICON.stop}<span>Parar e escolher outro filme</span></button>
+        <div class="nv-rm-actions">
+          <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
+          <button type="button" class="nv-rm-stop is-quiet" id="nv-cb-stop">${ICON.stop}<span>Parar</span></button>
+        </div>
       </div>`;
     return;
   }
@@ -487,51 +495,166 @@ export function installCastOverlay() {
   } catch {}
 }
 
-// Cover shown on the phone while the first source is picked and sent to the TV,
-// so the source list never flashes in remote mode (B117).
-let sendingEl = null;
-let sendingTimer = null;
+// Sheet on the phone while the source is picked and sent to the TV: first a
+// short "sending" cover, or the in-remote source list when the person wants to
+// choose. It sits over the real source screen, which keeps loading underneath
+// and does the resolving; the phone never shows that screen itself (B117/B118).
+let sheetEl = null;
+let sheetTimer = null;
+let sheetCtx = null;
+let sheetMode = "sending";
+let sheetSig = "";
+let sheetShownAt = 0;
 
 export function hideCastSending() {
-  if (sendingTimer) {
-    clearInterval(sendingTimer);
-    sendingTimer = null;
+  if (sheetTimer) {
+    clearInterval(sheetTimer);
+    sheetTimer = null;
   }
-  if (sendingEl) sendingEl.hidden = true;
+  sheetCtx = null;
+  sheetSig = "";
+  if (sheetEl) sheetEl.hidden = true;
 }
 
-export function showCastSending({ backdrop, title, tvName, isActive, onManual, onCancel } = {}) {
-  if (typeof document === "undefined") return;
-  if (!sendingEl) {
-    sendingEl = document.createElement("div");
-    sendingEl.id = "nv-cast-sending";
-    document.body.appendChild(sendingEl);
+function sheetStreams() {
+  const screen = sheetCtx?.getScreen?.();
+  if (!screen || typeof screen.getFilteredStreams !== "function")
+    return { screen: null, list: [], busy: true };
+  let list = [];
+  try {
+    list = (screen.getFilteredStreams() || []).filter((entry) => entry && !entry.partyShared);
+  } catch {}
+  return { screen, list, busy: !screen.streamSearchCompleted };
+}
+
+function renderSheet() {
+  if (!sheetEl || !sheetCtx) return;
+  const { backdrop, title, tvName } = sheetCtx;
+  const bg = backdrop
+    ? `<div class="nv-rm-bg" style="background-image:url('${esc(backdrop)}')"></div>`
+    : "";
+  if (sheetMode === "sending") {
+    sheetEl.innerHTML = `${bg}
+      <div class="nv-cs-card" role="status" aria-live="polite">
+        <div class="nv-cs-spin" aria-hidden="true"></div>
+        <h3>Enviando para ${esc(tvName || "a TV")}</h3>
+        <p>${esc(title || "")}</p>
+        <small>Escolhendo a melhor fonte automaticamente</small>
+        <div class="nv-cs-actions">
+          <button type="button" class="nv-rm-stop" id="nv-cs-manual">${ICON.list}<span>Escolher fonte</span></button>
+          <button type="button" class="nv-rm-stop is-quiet" id="nv-cs-cancel">Cancelar</button>
+        </div>
+      </div>`;
+    return;
   }
-  sendingEl.hidden = false;
-  sendingEl.innerHTML = `
-    ${backdrop ? `<div class="nv-rm-bg" style="background-image:url('${esc(backdrop)}')"></div>` : ""}
-    <div class="nv-cs-card">
-      <div class="nv-cs-spin" aria-hidden="true"></div>
-      <h3>Enviando para ${esc(tvName || "a TV")}</h3>
-      <p>${esc(title || "")}</p>
-      <small>Escolhendo a melhor fonte automaticamente</small>
-      <div class="nv-cs-actions">
-        <button type="button" class="nv-rm-stop" id="nv-cs-manual">Escolher fonte</button>
-        <button type="button" class="nv-rm-stop" id="nv-cs-cancel">Cancelar</button>
+  const { list, busy } = sheetStreams();
+  const rows = list
+    .map((entry, idx) => {
+      const lines = getStreamDescriptionLines(entry).slice(0, 2);
+      return `<button type="button" class="nv-sp-row" data-sid="${esc(entry.id)}">
+        <span class="nv-sp-head">${esc(getStreamHeadline(entry))}</span>
+        ${lines.map((l) => `<span class="nv-sp-line">${esc(l)}</span>`).join("")}
+        <span class="nv-sp-meta">${esc(entry.addonName || "")}${idx === 0 ? `<i>Sugerida</i>` : ""}</span>
+      </button>`;
+    })
+    .join("");
+  const state = list.length
+    ? ""
+    : busy
+      ? `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>Buscando fontes…</p></div>`
+      : `<div class="nv-sp-empty"><p>Nenhuma fonte encontrada para este título.</p></div>`;
+  sheetEl.innerHTML = `${bg}
+    <div class="nv-sp">
+      <div class="nv-sp-top">
+        <button type="button" class="nv-rm-chip" id="nv-cs-cancel">${ICON.left}<span>Voltar</span></button>
+        ${busy && list.length ? `<span class="nv-sp-busy">Buscando mais fontes…</span>` : ""}
       </div>
+      <h3>Escolha a fonte</h3>
+      <p class="nv-sp-sub">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</p>
+      <div class="nv-sp-list">${rows}${state}</div>
     </div>`;
-  sendingEl.querySelector("#nv-cs-manual").onclick = () => {
+}
+
+function sheetSignature() {
+  if (sheetMode !== "pick") return sheetMode;
+  const { list, busy } = sheetStreams();
+  return `${list.length}|${busy}|${list[0]?.id || ""}|${list[list.length - 1]?.id || ""}`;
+}
+
+function setSheetMode(mode) {
+  sheetMode = mode;
+  sheetSig = "";
+  const keepScroll = sheetEl?.querySelector(".nv-sp-list")?.scrollTop || 0;
+  renderSheet();
+  sheetSig = sheetSignature();
+  const listEl = sheetEl?.querySelector(".nv-sp-list");
+  if (listEl) listEl.scrollTop = keepScroll;
+}
+
+function onSheetClick(ev) {
+  const target = ev.target instanceof Element ? ev.target : null;
+  if (!target || !sheetCtx) return;
+  if (target.closest("#nv-cs-manual")) {
+    const { screen } = sheetStreams();
+    if (screen) {
+      // Stop the automatic pick: the person chooses now.
+      screen.autoPlayAttempted = true;
+      screen.cancelAutoPlaySelectionWait?.();
+      screen.cancelAutoPlayCountdown?.();
+    }
+    setSheetMode("pick");
+    return;
+  }
+  if (target.closest("#nv-cs-cancel")) {
+    const cancel = sheetCtx.onCancel;
     hideCastSending();
-    onManual?.();
-  };
-  sendingEl.querySelector("#nv-cs-cancel").onclick = () => {
-    hideCastSending();
-    onCancel?.();
-  };
-  if (sendingTimer) clearInterval(sendingTimer);
-  const startedAt = Date.now();
-  sendingTimer = setInterval(() => {
-    // Gone as soon as the film left or the screen changed; never stuck for long.
-    if (!isActive?.() || Date.now() - startedAt > 30000) hideCastSending();
-  }, 400);
+    cancel?.();
+    return;
+  }
+  const row = target.closest(".nv-sp-row");
+  if (row) {
+    const { screen } = sheetStreams();
+    if (!screen) return;
+    screen.autoPlayAttempted = true;
+    screen.cancelAutoPlaySelectionWait?.();
+    sheetCtx.startedAt = Date.now();
+    setSheetMode("sending");
+    void screen.playStream(row.dataset.sid);
+  }
+}
+
+export function showCastSending(ctx = {}) {
+  if (typeof document === "undefined") return;
+  if (!sheetEl) {
+    sheetEl = document.createElement("div");
+    sheetEl.id = "nv-cast-sending";
+    sheetEl.addEventListener("click", onSheetClick);
+    document.body.appendChild(sheetEl);
+  }
+  sheetCtx = { ...ctx, startedAt: Date.now() };
+  sheetShownAt = Date.now();
+  sheetEl.hidden = false;
+  setSheetMode(ctx.pick ? "pick" : "sending");
+  if (sheetTimer) clearInterval(sheetTimer);
+  sheetTimer = setInterval(() => {
+    if (!sheetCtx || (Date.now() - sheetShownAt > 3000 && !sheetCtx.isActive?.())) {
+      hideCastSending();
+      return;
+    }
+    if (sheetMode === "sending" && Date.now() - sheetCtx.startedAt > 30000) {
+      // Nothing was sent: show the list so the person can pick another one.
+      setSheetMode("pick");
+      return;
+    }
+    if (sheetMode === "pick") {
+      const sig = sheetSignature();
+      if (sig !== sheetSig) {
+        sheetSig = sig;
+        const keep = sheetEl.querySelector(".nv-sp-list")?.scrollTop || 0;
+        renderSheet();
+        const listEl = sheetEl.querySelector(".nv-sp-list");
+        if (listEl) listEl.scrollTop = keep;
+      }
+    }
+  }, 500);
 }

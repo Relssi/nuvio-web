@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Escolher a fonte dentro do controle do celular
+
+**O que mudou:** o controle do celular agora tem uma lista de fontes própria, no padrão do site. Ela abre por "Escolher fonte" (na tela "Enviando para a TV") ou por "Trocar fonte" (no controle). Mostra nome, detalhes e addon de cada fonte, com a primeira marcada como "Sugerida". Tocar numa fonte envia para a TV; a lista continua carregando fontes novas sozinha. O celular nunca mais mostra a tela de fontes comum. Também ajustei botões, foco e toque do controle.
+
+**Como foi feito:** `castOverlay.js` lê a lista da tela de fontes que carrega por trás e chama o mesmo `playStream`; guarda do roteador; `components-68.css`.
+
+**O que alguém precisa fazer:** nada.
+
+**Não testado:** com celular e TV reais.
+
+---
+
 ## 15/12/2026 — Sem lista de fontes no controle remoto e visual novo
 
 **O que mudou:** ao dar Play com o celular de controle, aparece uma capa "Enviando para a TV" em vez da lista de fontes (com botões para escolher a fonte ou cancelar). Os emojis do controle e da janela de espelhar viraram ícones no padrão do site.

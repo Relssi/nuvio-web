@@ -109,21 +109,19 @@ export function createRouterMethods02() {
     },
 
     async navigate(routeName, params = {}, options = {}) {
-      if (routeName === "stream" && !params?.fromCastPicker) {
+      if (routeName === "stream") {
         // Remembered so the phone remote can reopen the source list (B117).
-        CastManager.rememberStreamRoute(params, (next) => this.navigate("stream", next));
-        if (CastManager.isControllerActive() && !params?.manualSelection) {
+        if (!params?.fromCastPicker) {
+          CastManager.rememberStreamRoute(params, (next) => this.navigate("stream", next));
+        }
+        if (CastManager.isControllerActive()) {
           showCastSending({
+            pick: Boolean(params?.manualSelection),
             backdrop: params?.backdrop || params?.poster,
             title: params?.itemTitle,
             tvName: CastManager.getState().peerName,
+            getScreen: () => (this.getCurrent?.() === "stream" ? this.getCurrentScreen?.() : null),
             isActive: () => CastManager.isControllerActive() && this.getCurrent?.() === "stream",
-            onManual: () =>
-              this.navigate(
-                "stream",
-                { ...params, manualSelection: true, fromCastPicker: true },
-                { replaceHistory: true, skipStackPush: true }
-              ),
             onCancel: () => void this.back?.({ skipConsume: true })
           });
         }
