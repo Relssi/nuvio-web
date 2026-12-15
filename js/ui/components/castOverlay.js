@@ -204,6 +204,7 @@ function renderBar(st) {
           <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">${pb?.muted || vol === 0 ? "🔇" : "🔊"}</button>
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="${pb?.muted ? 0 : vol}" style="--pct:${pb?.muted ? 0 : vol}%">
         </div>
+        <button type="button" class="nv-rm-stop" id="nv-cb-pick">🔄 Escolher outra fonte</button>
         <button type="button" class="nv-rm-stop" id="nv-cb-stop">⏹ Parar e escolher outro</button>
       </div>`;
     return;
@@ -370,6 +371,14 @@ export function installCastOverlay() {
     }
     if (target.closest("#nv-cb-mute")) {
       void CastManager.sendCommand("mute");
+      return;
+    }
+    if (target.closest("#nv-cb-pick")) {
+      const pos = CastManager.getState().playback?.currentTime || 0;
+      if (CastManager.openSourcePicker(pos)) {
+        remoteMin = true;
+        renderBar(CastManager.getState());
+      }
       return;
     }
     if (target.closest("#nv-cb-stop")) {

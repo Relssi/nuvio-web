@@ -108,6 +108,10 @@ export function createRouterMethods02() {
     },
 
     async navigate(routeName, params = {}, options = {}) {
+      if (routeName === "stream" && !params?.fromCastPicker) {
+        // Remembered so the phone remote can reopen the source list (B117).
+        CastManager.rememberStreamRoute(params, (next) => this.navigate("stream", next));
+      }
       if (routeName === "player" && !params?.fromCast && CastManager.isControllerActive()) {
         // The phone is only the remote now: once the film went to the TV, leave
         // the source list instead of leaving it sitting there (B116).

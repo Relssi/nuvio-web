@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Escolher a fonte pelo celular
+
+**O que mudou:** no controle remoto do celular há o botão "Escolher outra fonte". Ele abre a lista de fontes do filme que está na TV; ao tocar numa fonte, ela passa a tocar na TV a partir do ponto atual e o celular volta ao controle. O Play normal continua tocando a primeira fonte sozinho.
+
+**Como foi feito:** o roteador guarda a última tela de fontes (`castManager.js`); o botão reabre essa tela em modo manual (`castOverlay.js`).
+
+**O que alguém precisa fazer:** nada.
+
+**Não testado:** com celular e TV reais.
+
+---
+
 ## 15/12/2026 — Celular vira controle remoto de verdade
 
 **O que mudou:** quando o celular está conectado a uma TV/PC, o Play toca direto a primeira fonte na TV, sem mostrar a lista de fontes. O celular vira um controle em tela cheia (play/pausa, voltar/avançar 15s, barra de progresso, volume, parar). Na TV/PC, a janela do QR fecha sozinha ao conectar.

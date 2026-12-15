@@ -108,6 +108,8 @@ function sanitizePlayerParams(params = {}) {
   };
 }
 
+let lastStreamRoute = null;
+
 const state = {
   mode: null, // null | "tv" | "ctrl"
   code: null,
@@ -424,6 +426,24 @@ export const CastManager = {
     listeners.add(listener);
     listener(this.getState());
     return () => listeners.delete(listener);
+  },
+
+  rememberStreamRoute(params, open) {
+    lastStreamRoute = { params: { ...params }, open };
+  },
+
+  // Reopens the source list of the film now on the TV, starting where it is.
+  openSourcePicker(positionSec = 0) {
+    if (!lastStreamRoute) return false;
+    const ms = Math.max(0, Math.floor(Number(positionSec) || 0) * 1000);
+    lastStreamRoute.open({
+      ...lastStreamRoute.params,
+      manualSelection: true,
+      fromCastPicker: true,
+      resumePositionMs: ms,
+      startFromBeginning: false
+    });
+    return true;
   },
 
   isControllerActive() {
