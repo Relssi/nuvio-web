@@ -921,6 +921,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** em celular e PC reais.
 
+## B126 — Lista de fontes do celular ficava vazia mesmo com as fontes buscadas [manual]
+
+- **Sintoma:** no celular como controle, todas as fontes apareciam como "ok" mas nenhuma opção (FenixFlix etc.) para escolher.
+- **Causa:** a lista só mostrava uma fonte por idioma da qualidade escolhida; se o filtro não devolvia nada, ficava vazia.
+- **Correção:** se o filtro não achar nada, mostra todas as fontes; novo botão "Todas (n)" lista cada fonte de todos os addons.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

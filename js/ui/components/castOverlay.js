@@ -636,6 +636,16 @@ export function hideCastSending() {
   if (sheetEl) sheetEl.hidden = true;
 }
 
+const ALL_SOURCES = "__all";
+
+function streamHeadline(entry) {
+  const raw = String(entry.title || entry.name || entry.description || "")
+    .split("\n")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return raw.slice(0, 2).join(" · ") || languageLabel(entry);
+}
+
 function sheetStreams() {
   const screen = sheetCtx?.getScreen?.();
   if (!screen || typeof screen.getFilteredStreams !== "function")
@@ -667,16 +677,25 @@ function sheetChoices() {
   } catch {
     ordered = list;
   }
+  if (!ordered.length) ordered = list;
   const filters = availableResolutions(ordered);
-  const resolution = chosenResolution(sheetRes, ordered, null);
-  return {
-    screen,
-    busy,
-    filters,
-    resolution,
-    rows: languageChoices(ordered, resolution, null),
-    total: ordered.length
-  };
+  const showAll = sheetRes === ALL_SOURCES;
+  const resolution = showAll ? ALL_SOURCES : chosenResolution(sheetRes, ordered, null);
+  let rows = [];
+  if (!showAll) {
+    try {
+      rows = languageChoices(ordered, resolution, null);
+    } catch {
+      rows = [];
+    }
+  }
+  // Never leave the person with an empty list while streams exist: show them all.
+  let plain = showAll;
+  if (!rows.length && ordered.length) {
+    rows = ordered;
+    plain = true;
+  }
+  return { screen, busy, filters, resolution, rows, total: ordered.length, showAll: plain };
 }
 
 function renderSheet() {
@@ -699,12 +718,12 @@ function renderSheet() {
       </div>`;
     return;
   }
-  const { screen, filters, resolution, rows, busy, total } = sheetChoices();
+  const { screen, filters, resolution, rows, busy, total, showAll } = sheetChoices();
   const cards = rows
     .map(
       (entry, idx) => `
         <button type="button" class="nv-sp-row" data-sid="${esc(entry.id)}">
-          <span class="nv-sp-head">${esc(languageLabel(entry))}</span>
+          <span class="nv-sp-head">${esc(showAll ? streamHeadline(entry) : languageLabel(entry))}</span>
           <span class="nv-sp-meta">${esc(entry.addonName || "")}${idx === 0 ? "<i>Sugerida</i>" : ""}</span>
         </button>`
     )
@@ -739,6 +758,7 @@ function renderSheet() {
               `<button type="button" role="tab" aria-selected="${id === resolution}" class="nv-sp-chip${id === resolution ? " is-on" : ""}" data-res="${esc(id)}">${esc(resolutionLabel(id))}</button>`
           )
           .join("")}
+        ${total ? `<button type="button" role="tab" aria-selected="${resolution === ALL_SOURCES}" class="nv-sp-chip${resolution === ALL_SOURCES ? " is-on" : ""}" data-res="${ALL_SOURCES}">Todas (${total})</button>` : ""}
       </div>
       <div class="player-sources-list">
         ${cards}${empty}

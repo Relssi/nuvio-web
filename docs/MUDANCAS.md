@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Fontes no controle do celular (B126)
+
+- A lista de fontes do controle nunca mais fica vazia quando há fontes: se o filtro não achar nada, mostra todas.
+- Novo botão "Todas (n)" na lista, com as fontes de todos os addons (FenixFlix, Torrentio etc.).
+
 ## 15/12/2026 — Botão de espelhar só com o ícone
 
 **O que mudou:** o botão de espelhar virou só o ícone, sem texto, fundo nem contorno. Na Home do celular fica no cabeçalho, junto do sininho e do perfil. Nas outras telas, no canto superior direito (no PC, ao lado do sininho). Verde quando conectado. Some no player.

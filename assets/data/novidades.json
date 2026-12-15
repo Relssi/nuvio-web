@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-o",
+    "date": "15 dez 2026",
+    "title": "Todas as fontes no controle",
+    "items": [
+      "A lista de fontes do controle do celular mostra todas as fontes, inclusive de cada addon."
+    ]
+  },
+  {
     "id": "2026-12-15-n",
     "date": "15 dez 2026",
     "title": "Espelhar só com o ícone",
