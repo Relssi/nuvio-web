@@ -8,6 +8,8 @@ const TV_CODE_KEY = "nuvioCastTvCodeV1";
 // TV turns itself on again, and a phone reconnects to the last TV by itself.
 const ROLE_KEY = "nuvioCastRoleV1";
 const LAST_TV_KEY = "nuvioCastLastTvV1";
+// Set when a phone was disconnected by hand: no automatic reconnecting until it connects again by hand.
+const AUTO_OFF_KEY = "nuvioCastAutoOffV1";
 
 function lsGet(key) {
   try {
@@ -478,7 +480,10 @@ export const CastManager = {
   autoStart() {
     if (autoStarted) return;
     autoStarted = true;
-    const isTv = lsGet(ROLE_KEY) === "tv";
+    // Computers and TVs are receivers by default; phones are remotes. A choice
+    // made by hand ("off") is respected.
+    const saved = lsGet(ROLE_KEY);
+    const isTv = saved === "tv" || (!saved && !isMobileBrowser());
     const tick = async (attempt = 0) => {
       if (state.mode) return;
       if (!getAccountId()) {
@@ -489,11 +494,16 @@ export const CastManager = {
         await CastManager.startTvMode();
         return;
       }
-      const last = readLastTv();
-      if (!last) return;
+      if (lsGet(AUTO_OFF_KEY) === "1" || saved === "off") return;
       await CastManager.refreshDevices();
-      const dev = state.devices.find((d) => d.code === last.code);
-      if (dev && !state.mode) await CastManager.connectToTv(dev.code, dev.name || last.name);
+      const last = readLastTv();
+      const online = state.devices.filter((d) => d.sameAccount !== false);
+      // The TV used before, or the only one online.
+      const dev =
+        online.find((d) => last && d.code === last.code) ||
+        (online.length === 1 ? online[0] : null);
+      if (dev && !state.mode)
+        await CastManager.connectToTv(dev.code, dev.name || last?.name || "", { auto: true });
     };
     void tick();
     if (!isTv) {
@@ -627,7 +637,8 @@ export const CastManager = {
     }
   },
 
-  async connectToTv(rawCode, tvName = "") {
+  async connectToTv(rawCode, tvName = "", { auto = false } = {}) {
+    if (!auto) lsSet(AUTO_OFF_KEY, "");
     const code = normalizeCode(rawCode);
     if (code.length < 4) {
       state.error = "Digite o código de 4 caracteres exibido na TV/Laptop.";
@@ -663,8 +674,9 @@ export const CastManager = {
   async disconnect() {
     const wasTv = state.mode === "tv";
     const oldCode = state.code;
-    // Turned off by hand: stop reconnecting by itself until set up again.
-    lsSet(wasTv ? ROLE_KEY : LAST_TV_KEY, "");
+    // Turned off by hand: stop doing it by itself until it is set up again.
+    if (wasTv) lsSet(ROLE_KEY, "off");
+    else if (state.mode === "ctrl") lsSet(AUTO_OFF_KEY, "1");
     closeConnectionOnly();
     state.error = "";
     emit();

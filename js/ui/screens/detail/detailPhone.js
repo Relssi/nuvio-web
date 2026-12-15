@@ -1,3 +1,4 @@
+import { handleCastDetailClick } from "../../components/castOverlay.js";
 // Title page on phones and tablets: trailer picture on top, name and facts,
 // "Baixar", progress, credits and "Compartilhar". Drawn always, shown only by
 // css/phone-detail.css, so the computer and TV page stays as it was.
@@ -97,6 +98,10 @@ export function installDetailPhone(screen) {
     event.stopPropagation();
     if (button.dataset.phoneAction === "share") {
       void share(screen, button);
+      return;
+    }
+    if (button.dataset.phoneAction === "cast") {
+      void handleCastDetailClick();
       return;
     }
     if (button.dataset.phoneAction === "trailer") {

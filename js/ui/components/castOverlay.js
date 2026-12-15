@@ -337,6 +337,50 @@ function renderBar(st) {
   }
 }
 
+// "Espelhar" button on the film page, next to Play: connects to the TV in one
+// tap (or shows who is connected), so nobody has to open the cast window first.
+function castDetailView(st) {
+  const ua = String(globalThis.navigator?.userAgent || "");
+  const phone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  if (st.mode === "tv" || (!phone && st.mode !== "ctrl"))
+    return { hidden: true, label: "", on: false };
+  return st.mode === "ctrl"
+    ? { hidden: false, label: st.peerName || "TV", on: true }
+    : { hidden: false, label: "Espelhar na TV", on: false };
+}
+
+export function castDetailButtonMarkup() {
+  const v = castDetailView(CastManager.getState());
+  const label = v.on ? `Espelhando em ${v.label}` : "Espelhar na TV";
+  return `<button type="button" class="series-circle-btn focusable nv-cast-detail${v.on ? " is-on" : ""}" data-native-click data-phone-action="cast" aria-label="${esc(label)}" title="${esc(label)}"${v.hidden ? " hidden" : ""}>${CAST_ICON_SVG}</button>`;
+}
+
+function syncCastDetailButtons(st) {
+  const v = castDetailView(st);
+  const label = v.on ? `Espelhando em ${v.label}` : "Espelhar na TV";
+  document.querySelectorAll(".nv-cast-detail").forEach((btn) => {
+    btn.hidden = v.hidden;
+    btn.classList.toggle("is-on", v.on);
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+  });
+}
+
+export async function handleCastDetailClick() {
+  const st = CastManager.getState();
+  if (st.mode === "ctrl") {
+    openCastModal();
+    return;
+  }
+  const devices = (await CastManager.refreshDevices()) || [];
+  const mine = devices.filter((d) => d.sameAccount !== false);
+  if (mine.length === 1) {
+    await CastManager.connectToTv(mine[0].code, mine[0].name);
+    return;
+  }
+  openCastModal();
+}
+
 export function openCastModal() {
   ensureElements();
   modalEl.hidden = false;
@@ -381,6 +425,7 @@ export function installCastOverlay() {
     renderButton(st);
     renderModal(st);
     renderBar(st);
+    syncCastDetailButtons(st);
   });
 
   document.addEventListener("click", (ev) => {

@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Sempre emparelhado e atalho de espelhar no filme
+
+**O que mudou:** PC e TV ficam em Modo TV por padrão (não precisa mais ligar). O celular conecta sozinho à TV usada antes ou à única TV online. Na página do filme, ao lado do Play, há um botão só com o ícone de espelhar: um toque conecta à TV (fica verde quando conectado).
+
+**Como foi feito:** `castManager.js` (`autoStart` com padrão por tipo de aparelho), `castOverlay.js`, `detailPhone.js` e a página do filme.
+
+**O que alguém precisa fazer:** deixar o site aberto no PC/TV. Para desligar o Modo TV num PC, use "Desativar Modo TV".
+
+**Não testado:** com celular e TV reais. Detalhes em B122.
+
+---
+
 ## 15/12/2026 — Voltar certo na TV/PC e aba acima da barra de baixo
 
 **O que mudou:** quando um filme enviado pelo celular termina ou você aperta Voltar no PC/TV, volta para a página do filme (ou Home), e não mais para a tela de fontes. No celular, a abinha do controle fica acima da barra Home/Library. A lista de fontes do controle abre em 1080p e nunca fica vazia quando existem fontes.

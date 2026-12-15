@@ -3,6 +3,7 @@ import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisode
 import { renderRtDetailBadges } from "../../../core/rt/rtScores.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { castDetailButtonMarkup } from "../../components/castOverlay.js";
 import { installDetailPhone, phoneButtonsMarkup, phoneCreditsMarkup, phoneHeadMarkup, phoneProgressMarkup } from "./detailPhone.js";
 
 export function createMetaDetailsScreenMethods07() {
@@ -259,6 +260,7 @@ export function createMetaDetailsScreenMethods07() {
                   <span class="series-btn-icon">${renderPlayGlyph()}</span>
                   <span>${escapeHtml(playLabel)}</span>
                 </button>
+                ${castDetailButtonMarkup()}
                 ${showShuffleButton ? `<button class="series-secondary-btn focusable" data-action="shuffleEpisodes" aria-label="${escapeAttribute(t("random_episode_title"))}">${escapeHtml(t(shuffleSettings.enabled ? (shuffleSettings.includeWatched ? "shuffle_enabled_all" : "shuffle_enabled_unwatched") : "random_episode_title"))}</button>` : ""}
                 ${this.getActiveResumeProgress() ? `<button class="series-secondary-btn focusable" data-action="playFromBeginning">${escapeHtml(t("detail.playFromBeginning", {}, "Play from Beginning"))}</button>` : ""}
                 <button class="series-circle-btn focusable${this.isSavedInLibrary ? " is-library-selected" : ""}" data-action="toggleLibrary">

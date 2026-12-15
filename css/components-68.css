@@ -1041,3 +1041,19 @@ html.nv-on-player #nv-cast-btn:hover {
     transition-delay: 0s;
   }
 }
+
+/* Botão de espelhar na página do filme, ao lado do Play (só o ícone) */
+.nv-cast-detail[hidden] {
+  display: none;
+}
+
+.nv-cast-detail svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nv-cast-detail.is-on {
+  border-color: #2fbf71;
+  color: #6be39d;
+  background: rgba(47, 191, 113, 0.16);
+}

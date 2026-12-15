@@ -889,6 +889,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B122 — Parear toda hora: PC não ficava em Modo TV e faltava espelhar na página do filme [manual]
+
+**Sintoma:** era preciso ligar o Modo TV no PC e conectar o celular manualmente, e não havia atalho na página do filme.
+
+**Correção:** PC/TV (qualquer aparelho que não seja celular) fica em Modo TV por padrão ao abrir o site; só deixa de ser se você desativar. O celular conecta sozinho à TV usada antes ou à única TV online da conta. Na página do filme, ao lado do Play, há um botão só com o ícone de espelhar: um toque conecta (ou abre a lista se houver mais de uma TV); verde quando conectado. "Desconectar" desliga o automático até conectar de novo.
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
