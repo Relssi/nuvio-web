@@ -258,7 +258,10 @@ export function createPlayerScreenMethods21() {
       this.playerBackNavigationInProgress = false;
       this.playerFallbackNavigationInFlight = false;
     },
-    navigateBackToStreamScreen({ forceDetail = false } = {}) {
+    navigateBackToStreamScreen({ forceDetail: forceDetailOption = false } = {}) {
+      // A film sent from the phone never passed through the source list on this
+      // screen, so Back goes to the film's page (or Home), not to Sources (B121).
+      const forceDetail = forceDetailOption || this.params?.fromCast === true;
       if (this.playerBackNavigationInProgress) {
         if (Router.pendingHistoryReturn || Router.pendingPostPlayNavigation || this.playerFallbackNavigationInFlight) {
           // The first Back already requested the browser pop or fallback route

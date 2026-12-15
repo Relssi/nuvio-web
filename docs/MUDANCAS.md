@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Voltar certo na TV/PC e aba acima da barra de baixo
+
+**O que mudou:** quando um filme enviado pelo celular termina ou você aperta Voltar no PC/TV, volta para a página do filme (ou Home), e não mais para a tela de fontes. No celular, a abinha do controle fica acima da barra Home/Library. A lista de fontes do controle abre em 1080p e nunca fica vazia quando existem fontes.
+
+**Como foi feito:** `playerScreenMethods-21` (volta do player com `fromCast`), `castOverlay.js` e `components-68.css`.
+
+**O que alguém precisa fazer:** recarregar o site no celular e no PC.
+
+**Não testado:** com celular e TV reais. Detalhes em B121.
+
+---
+
 ## 15/12/2026 — Controle do celular mais suave e sem a tela de fontes
 
 **O que mudou:** o controle abre e fecha com animação suave. Ao minimizar, sobra só uma aba pequena no rodapé (toque nela para abrir de novo). O botão de play/pausa foi consertado (ficava torto e perdia toques) e responde na hora. "Trocar fonte" volta a funcionar, com a lista "Qualidade e idioma" no estilo do site. A tela de fontes comum não aparece mais no celular, nem ao voltar de outras telas.

@@ -879,6 +879,16 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B121 — "Voltar" no PC/TV depois de um filme enviado pelo celular caía na tela de fontes; aba do controle por cima da barra de baixo [manual]
+
+**Sintoma:** no PC que recebe o filme, o "Voltar" do player levava para a tela de fontes. No celular, a aba do controle ficava em cima da barra Home/Library.
+
+**Causa:** o player sempre volta para a tela de fontes, mas um filme enviado pelo celular nunca passou por ela naquele aparelho. A aba usava uma posição fixa no rodapé.
+
+**Correção:** filme que veio do celular (`fromCast`) volta para a página do filme (ou Home). A aba mede a barra de baixo e sobe acima dela. A lista de fontes do controle ganhou reservas: nunca fica vazia se existem fontes e escolhe 1080p por padrão.
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

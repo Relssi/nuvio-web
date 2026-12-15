@@ -646,7 +646,7 @@ function renderSheet() {
       </div>`;
     return;
   }
-  const { filters, resolution, rows, busy, total } = sheetChoices();
+  const { screen, filters, resolution, rows, busy, total } = sheetChoices();
   const cards = rows
     .map(
       (entry, idx) => `
@@ -658,7 +658,7 @@ function renderSheet() {
     .join("");
   const empty = rows.length
     ? ""
-    : `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>${busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título."}</p></div>`;
+    : `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>${screen ? (busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título.") : "Abrindo as fontes…"}</p></div>`;
   sheetEl.innerHTML = `${bg}
     <div class="nv-sp">
       <div class="nv-sp-top">
@@ -744,10 +744,31 @@ function onSheetClick(ev) {
 
 let sheetSuppressUntil = 0;
 
+// The small tab must sit above the phone's bottom bar (Home, Library...).
+function liftTabAboveNav() {
+  if (!barEl || barEl.hidden) return;
+  let lift = 0;
+  const nav = document.querySelector(".home-sidebar");
+  if (nav) {
+    const rect = nav.getBoundingClientRect();
+    if (
+      rect.height > 0 &&
+      rect.width >= window.innerWidth * 0.9 &&
+      rect.bottom >= window.innerHeight - 2
+    ) {
+      lift = Math.round(rect.height);
+    }
+  }
+  const value = `${lift}px`;
+  if (barEl.style.getPropertyValue("--nv-tab-lift") !== value)
+    barEl.style.setProperty("--nv-tab-lift", value);
+}
+
 // Safety net: whatever way the source screen was reached (a link, a back step,
 // a slow load), the phone remote covers it within a fraction of a second.
 function watchSourceScreen() {
   setInterval(() => {
+    liftTabAboveNav();
     const router = CastManager.getRouter?.();
     if (!router || !CastManager.isControllerActive()) return;
     if (router.getCurrent?.() !== "stream") return;

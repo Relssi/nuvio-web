@@ -903,7 +903,7 @@ html.nv-on-player #nv-cast-btn:hover {
 .nv-rm-tab {
   position: absolute;
   left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--nv-tab-lift, 0px));
   transform: translateX(-50%);
   pointer-events: auto;
   display: inline-flex;
@@ -924,6 +924,7 @@ html.nv-on-player #nv-cast-btn:hover {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   transition:
     transform 0.5s var(--nv-ease),
+    bottom 0.3s var(--nv-ease),
     opacity 0.3s ease;
 }
 
