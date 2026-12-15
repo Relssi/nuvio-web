@@ -4,8 +4,8 @@ import { DebridStreamPresentation } from "../../core/debrid/directDebridStreamPr
 import {
   availableResolutions,
   chosenResolution,
-  languageChoices,
   languageLabel,
+  resolutionId,
   resolutionLabel
 } from "../../core/streams/playerQualityMenu.js";
 import {
@@ -13,7 +13,6 @@ import {
   preferDubbedStreams,
   sortStreamsBySizeAscending
 } from "../../core/streams/streamOrdering.js";
-import { offeredSources } from "../screens/player/playableSources.js";
 
 function esc(value = "") {
   return String(value)
@@ -684,39 +683,29 @@ function sheetStreams() {
   return { screen, list, busy, chips, tvList };
 }
 
-// The same two choices as the player's source panel: the resolutions that
-// exist, then one source per language of the chosen resolution.
 function sheetChoices() {
-  const { screen, list, busy } = sheetStreams();
+  const { screen, list, busy, chips } = sheetStreams();
+  const clean = hideBrokenStreams(list);
+  const baseList = clean.length ? clean : list;
   let ordered = [];
   try {
     ordered = preferDubbedStreams(
       sortStreamsBySizeAscending(
-        orderStreamsByAddonOrder(offeredSources(hideBrokenStreams(list)), [], {
+        orderStreamsByAddonOrder(baseList, [], {
           isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
         })
       )
     );
   } catch {
-    ordered = list;
+    ordered = baseList;
   }
-  if (!ordered.length) ordered = list;
+  if (!ordered.length) ordered = baseList;
   const filters = availableResolutions(ordered);
-  const showAll = sheetRes === ALL_SOURCES;
+  const showAll = !sheetRes || sheetRes === ALL_SOURCES;
   const resolution = showAll ? ALL_SOURCES : chosenResolution(sheetRes, ordered, null);
-  let rows = [];
-  if (!showAll) {
-    try {
-      rows = languageChoices(ordered, resolution, null);
-    } catch {
-      rows = [];
-    }
-  }
-  // Never leave the person with an empty list while streams exist: show them all.
-  let plain = showAll;
+  let rows = showAll ? ordered : ordered.filter((stream) => resolutionId(stream) === resolution);
   if (!rows.length && ordered.length) {
     rows = ordered;
-    plain = true;
   }
   return {
     screen,
@@ -725,8 +714,8 @@ function sheetChoices() {
     resolution,
     rows,
     total: ordered.length,
-    showAll: plain,
-    chips: sheetStreams().chips
+    showAll: true,
+    chips
   };
 }
 
@@ -802,13 +791,13 @@ function renderSheet() {
       <h3>Qualidade e idioma</h3>
       <p class="nv-sp-sub">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</p>
       <div class="nv-sp-chips" role="tablist">
+        ${total ? `<button type="button" role="tab" aria-selected="${resolution === ALL_SOURCES}" class="nv-sp-chip${resolution === ALL_SOURCES ? " is-on" : ""}" data-res="${ALL_SOURCES}">Todas (${total})</button>` : ""}
         ${filters
           .map(
             (id) =>
               `<button type="button" role="tab" aria-selected="${id === resolution}" class="nv-sp-chip${id === resolution ? " is-on" : ""}" data-res="${esc(id)}">${esc(resolutionLabel(id))}</button>`
           )
           .join("")}
-        ${total ? `<button type="button" role="tab" aria-selected="${resolution === ALL_SOURCES}" class="nv-sp-chip${resolution === ALL_SOURCES ? " is-on" : ""}" data-res="${ALL_SOURCES}">Todas (${total})</button>` : ""}
       </div>
       <div class="player-sources-list">
         ${cards}${empty}
@@ -988,7 +977,7 @@ export function showCastSending(ctx = {}) {
   }
   sheetCtx = { ...ctx, startedAt: Date.now() };
   sheetShownAt = Date.now();
-  sheetRes = "";
+  sheetRes = ALL_SOURCES;
   sheetEl.hidden = false;
   setSheetMode(ctx.pick ? "pick" : "sending");
   if (CastManager.isControllerActive() && (ctx.streamParams?.videoId || ctx.streamParams?.itemId)) {
