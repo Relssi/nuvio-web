@@ -1,0 +1,576 @@
+// Cast / Screen-Mirroring client manager (Netflix / YouTube style).
+// Phone acts as controller; TV or Laptop acts as receiver.
+
+const DEVICE_ID_KEY = "nuvioCastDeviceIdV1";
+const DEVICE_NAME_KEY = "nuvioCastDeviceNameV1";
+const TV_CODE_KEY = "nuvioCastTvCodeV1";
+
+const listeners = new Set();
+
+function randomId() {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+function getOrCreateDeviceId() {
+  try {
+    let id = globalThis.localStorage?.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      id = randomId();
+      globalThis.localStorage?.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return randomId();
+  }
+}
+
+function isMobileBrowser() {
+  const ua = String(globalThis.navigator?.userAgent || "");
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+}
+
+export function getCastDeviceName() {
+  try {
+    const saved = globalThis.localStorage?.getItem(DEVICE_NAME_KEY);
+    if (saved && saved.trim()) return saved.trim();
+  } catch {}
+  return isMobileBrowser() ? "Celular" : "TV / Laptop";
+}
+
+export function setCastDeviceName(name) {
+  const clean = String(name || "")
+    .trim()
+    .slice(0, 40);
+  if (!clean) return;
+  try {
+    globalThis.localStorage?.setItem(DEVICE_NAME_KEY, clean);
+  } catch {}
+}
+
+function normalizeCode(code) {
+  return String(code || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 6);
+}
+
+function sanitizePlayerParams(params = {}) {
+  const safeCandidates = Array.isArray(params.streamCandidates)
+    ? params.streamCandidates.slice(0, 12).map((c) => ({
+        id: c.id || null,
+        url: c.url || c.externalUrl || null,
+        headers: c.headers || null,
+        title: c.title || "",
+        name: c.name || "",
+        addonName: c.addonName || "",
+        quality: c.quality || ""
+      }))
+    : [];
+  const safeEpisodes = Array.isArray(params.episodes)
+    ? params.episodes.slice(0, 60).map((ep) => ({
+        id: ep.id || null,
+        season: ep.season ?? null,
+        episode: ep.episode ?? null,
+        title: ep.title || ep.name || "",
+        overview: ep.overview || "",
+        thumbnail: ep.thumbnail || ep.still || null
+      }))
+    : null;
+
+  return {
+    streamUrl: params.streamUrl || null,
+    streamHeaders: params.streamHeaders || null,
+    itemId: params.itemId || null,
+    itemType: params.itemType || "movie",
+    imdbId: params.imdbId || null,
+    tmdbId: params.tmdbId || null,
+    traktId: params.traktId || null,
+    contentLanguage: params.contentLanguage || null,
+    videoId: params.videoId || null,
+    resumePositionMs: Number(params.resumePositionMs || 0) || 0,
+    resumeProgressPercent: params.resumeProgressPercent ?? null,
+    resumeDurationMs: Number(params.resumeDurationMs || 0) || 0,
+    startFromBeginning: Boolean(params.startFromBeginning),
+    episodeLabel: params.episodeLabel || null,
+    playerTitle: params.playerTitle || "Sem título",
+    playerSubtitle: params.playerSubtitle || "",
+    playerEpisodeTitle: params.playerEpisodeTitle || "",
+    playerReleaseYear: params.playerReleaseYear || "",
+    playerBackdropUrl: params.playerBackdropUrl || null,
+    playerLogoUrl: params.playerLogoUrl || null,
+    season: params.season ?? null,
+    episode: params.episode ?? null,
+    episodes: safeEpisodes,
+    streamCandidates: safeCandidates,
+    selectedStreamIndex: Number.isInteger(params.selectedStreamIndex)
+      ? params.selectedStreamIndex
+      : 0
+  };
+}
+
+const state = {
+  mode: null, // null | "tv" | "ctrl"
+  code: null,
+  deviceId: getOrCreateDeviceId(),
+  peerName: "",
+  connected: false,
+  error: "",
+  devices: [],
+  now: null,
+  playback: null
+};
+
+let eventSource = null;
+let routerRef = null;
+let authStateRef = null;
+let tvHeartbeatTimer = null;
+let tvStateTimer = null;
+let tvVideoBound = null;
+let reconnectTimer = null;
+let pendingPlayParams = null;
+
+function emit() {
+  const snapshot = { ...state, devices: [...state.devices] };
+  for (const listener of [...listeners]) {
+    try {
+      listener(snapshot);
+    } catch (error) {
+      console.warn("[cast] listener error", error);
+    }
+  }
+}
+
+function getAccountId() {
+  try {
+    return String(authStateRef?.getUserId?.() || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+async function apiPost(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.error || `HTTP ${response.status}`);
+  }
+  return data;
+}
+
+async function sendCastMessage(type, payload = {}) {
+  if (!state.code) return false;
+  try {
+    await apiPost("/api/cast/send", {
+      code: state.code,
+      fromDeviceId: state.deviceId,
+      type,
+      payload
+    });
+    return true;
+  } catch (error) {
+    console.warn("[cast] send failed", type, error);
+    return false;
+  }
+}
+
+function readVideoPlaybackState() {
+  const video = document.getElementById("videoPlayer");
+  if (!video) return null;
+  const currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  const duration = Number.isFinite(video.duration) ? video.duration : 0;
+  return {
+    paused: Boolean(video.paused),
+    ended: Boolean(video.ended),
+    muted: Boolean(video.muted),
+    volume: Number.isFinite(video.volume) ? video.volume : 1,
+    currentTime,
+    duration,
+    buffering: video.readyState < 3 && !video.paused,
+    onPlayerScreen: routerRef?.getCurrent?.() === "player"
+  };
+}
+
+function pushTvPlaybackState() {
+  if (state.mode !== "tv" || !state.code) return;
+  const playback = readVideoPlaybackState();
+  if (!playback) return;
+  state.playback = playback;
+  void sendCastMessage("state", playback);
+}
+
+function unbindTvVideoListeners() {
+  if (tvStateTimer) {
+    clearInterval(tvStateTimer);
+    tvStateTimer = null;
+  }
+  if (tvVideoBound) {
+    const events = ["play", "pause", "seeked", "volumechange", "loadedmetadata", "ended"];
+    events.forEach((ev) => tvVideoBound.removeEventListener(ev, pushTvPlaybackState));
+    tvVideoBound = null;
+  }
+}
+
+function bindTvVideoListeners() {
+  unbindTvVideoListeners();
+  const video = document.getElementById("videoPlayer");
+  if (video) {
+    const events = ["play", "pause", "seeked", "volumechange", "loadedmetadata", "ended"];
+    events.forEach((ev) => video.addEventListener(ev, pushTvPlaybackState));
+    tvVideoBound = video;
+  }
+  tvStateTimer = setInterval(pushTvPlaybackState, 1200);
+}
+
+function executeTvCommand(payload = {}) {
+  const cmd = String(payload.cmd || "");
+  const video = document.getElementById("videoPlayer");
+  if (cmd === "stop") {
+    state.now = null;
+    state.playback = null;
+    if (routerRef?.getCurrent?.() === "player") {
+      try {
+        void routerRef.back();
+      } catch {}
+    }
+    emit();
+    return;
+  }
+  if (!video) return;
+
+  if (cmd === "toggle") {
+    if (video.paused) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  } else if (cmd === "play") {
+    void video.play().catch(() => {});
+  } else if (cmd === "pause") {
+    video.pause();
+  } else if (cmd === "seekDelta") {
+    const delta = Number(payload.value || 0);
+    const maxTime =
+      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
+    video.currentTime = Math.max(0, Math.min(maxTime, (video.currentTime || 0) + delta));
+  } else if (cmd === "seekTo") {
+    const target = Number(payload.value || 0);
+    const maxTime =
+      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
+    video.currentTime = Math.max(0, Math.min(maxTime, target));
+  } else if (cmd === "mute") {
+    video.muted = !video.muted;
+  } else if (cmd === "volume") {
+    video.volume = Math.max(0, Math.min(1, Number(payload.value ?? 1)));
+    if (video.volume > 0 && video.muted) video.muted = false;
+  }
+  setTimeout(pushTvPlaybackState, 80);
+}
+
+function handleTvIncomingEvent(msg) {
+  if (!msg || state.mode !== "tv") return;
+  const { type, payload } = msg;
+  if (type === "hello") {
+    state.peerName = String(payload?.from || "Celular");
+    void sendCastMessage("welcome", {
+      name: getCastDeviceName(),
+      now: state.now,
+      playback: readVideoPlaybackState()
+    });
+    emit();
+    return;
+  }
+  if (type === "play" && payload?.streamUrl) {
+    state.peerName = String(payload.from || state.peerName || "Celular");
+    state.now = payload;
+    emit();
+    if (routerRef?.navigate) {
+      void routerRef.navigate("player", {
+        ...payload,
+        fromCast: true
+      });
+      setTimeout(() => {
+        bindTvVideoListeners();
+        pushTvPlaybackState();
+      }, 400);
+    }
+    return;
+  }
+  if (type === "cmd") {
+    executeTvCommand(payload);
+  }
+}
+
+function handleControllerIncomingEvent(msg) {
+  if (!msg || state.mode !== "ctrl") return;
+  const { type, payload } = msg;
+  if (type === "welcome") {
+    if (payload?.name) state.peerName = payload.name;
+    if (payload?.now) state.now = payload.now;
+    if (payload?.playback) state.playback = payload.playback;
+    emit();
+    return;
+  }
+  if (type === "state") {
+    state.playback = payload;
+    emit();
+    return;
+  }
+  if (type === "tv-offline") {
+    state.error = "A TV/Laptop foi desconectada.";
+    closeConnectionOnly();
+    emit();
+  }
+}
+
+function closeConnectionOnly() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (tvHeartbeatTimer) {
+    clearInterval(tvHeartbeatTimer);
+    tvHeartbeatTimer = null;
+  }
+  unbindTvVideoListeners();
+  if (eventSource) {
+    try {
+      eventSource.close();
+    } catch {}
+    eventSource = null;
+  }
+  state.mode = null;
+  state.code = null;
+  state.peerName = "";
+  state.connected = false;
+  state.now = null;
+  state.playback = null;
+  pendingPlayParams = null;
+}
+
+function openEventStream(code, role) {
+  if (eventSource) {
+    try {
+      eventSource.close();
+    } catch {}
+    eventSource = null;
+  }
+  const url = `/api/cast/events?code=${encodeURIComponent(code)}&role=${encodeURIComponent(role)}&deviceId=${encodeURIComponent(state.deviceId)}`;
+  const es = new EventSource(url);
+  eventSource = es;
+
+  es.addEventListener("connected", (ev) => {
+    if (eventSource !== es) return;
+    let info = {};
+    try {
+      info = JSON.parse(ev.data || "{}");
+    } catch {}
+    state.connected = true;
+    state.error = "";
+    if (role === "ctrl") {
+      if (info.tvName) state.peerName = info.tvName;
+      if (info.lastPlay) state.now = info.lastPlay;
+      if (info.lastState) state.playback = info.lastState;
+      void sendCastMessage("hello", { from: getCastDeviceName() });
+      if (pendingPlayParams) {
+        const toPlay = pendingPlayParams;
+        pendingPlayParams = null;
+        void CastManager.playOnTv(toPlay);
+      }
+    } else if (role === "tv") {
+      bindTvVideoListeners();
+    }
+    emit();
+  });
+
+  es.addEventListener("cast", (ev) => {
+    if (eventSource !== es) return;
+    let msg = null;
+    try {
+      msg = JSON.parse(ev.data || "null");
+    } catch {}
+    if (!msg) return;
+    if (role === "tv") handleTvIncomingEvent(msg);
+    else handleControllerIncomingEvent(msg);
+  });
+
+  es.onerror = () => {
+    if (eventSource !== es) return;
+    state.connected = false;
+    emit();
+    if (role === "tv" && state.mode === "tv") {
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        if (state.mode === "tv") void CastManager.startTvMode(getCastDeviceName());
+      }, 2500);
+    }
+  };
+}
+
+export const CastManager = {
+  init({ Router, AuthState } = {}) {
+    if (Router) routerRef = Router;
+    if (AuthState) authStateRef = AuthState;
+  },
+
+  getState() {
+    return { ...state, devices: [...state.devices] };
+  },
+
+  subscribe(listener) {
+    listeners.add(listener);
+    listener(this.getState());
+    return () => listeners.delete(listener);
+  },
+
+  isControllerActive() {
+    return state.mode === "ctrl" && Boolean(state.code);
+  },
+
+  isTvActive() {
+    return state.mode === "tv" && Boolean(state.code);
+  },
+
+  async refreshDevices() {
+    try {
+      const accountId = encodeURIComponent(getAccountId());
+      const exclude = encodeURIComponent(state.deviceId);
+      const res = await fetch(
+        `/api/cast/devices?accountId=${accountId}&excludeDeviceId=${exclude}`,
+        {
+          cache: "no-store"
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.devices)) {
+        state.devices = data.devices;
+        emit();
+      }
+    } catch {}
+    return state.devices;
+  },
+
+  async startTvMode(customName) {
+    if (customName) setCastDeviceName(customName);
+    const prevCode = (() => {
+      try {
+        return globalThis.localStorage?.getItem(TV_CODE_KEY) || "";
+      } catch {
+        return "";
+      }
+    })();
+
+    closeConnectionOnly();
+    state.error = "";
+    try {
+      const res = await apiPost("/api/cast/register", {
+        code: prevCode,
+        deviceId: state.deviceId,
+        name: getCastDeviceName(),
+        accountId: getAccountId()
+      });
+      state.mode = "tv";
+      state.code = res.code;
+      try {
+        globalThis.localStorage?.setItem(TV_CODE_KEY, res.code);
+      } catch {}
+      openEventStream(res.code, "tv");
+      tvHeartbeatTimer = setInterval(() => {
+        if (state.mode !== "tv") return;
+        void apiPost("/api/cast/register", {
+          code: state.code,
+          deviceId: state.deviceId,
+          name: getCastDeviceName(),
+          accountId: getAccountId()
+        }).catch(() => {});
+      }, 45 * 1000);
+      emit();
+      return res.code;
+    } catch (error) {
+      state.error = error?.message || "Não foi possível ativar o Modo TV.";
+      emit();
+      return null;
+    }
+  },
+
+  async connectToTv(rawCode, tvName = "") {
+    const code = normalizeCode(rawCode);
+    if (code.length < 4) {
+      state.error = "Digite o código de 4 caracteres exibido na TV/Laptop.";
+      emit();
+      return false;
+    }
+    closeConnectionOnly();
+    state.mode = "ctrl";
+    state.code = code;
+    state.peerName = tvName || `TV ${code}`;
+    state.error = "";
+    emit();
+
+    try {
+      const check = await fetch(
+        `/api/cast/events?code=${encodeURIComponent(code)}&role=ctrl&deviceId=${encodeURIComponent(state.deviceId)}`,
+        {
+          method: "HEAD"
+        }
+      ).catch(() => null);
+      // EventSource handles GET + 404 detection cleanly below
+      void check;
+      openEventStream(code, "ctrl");
+      return true;
+    } catch (error) {
+      state.error = error?.message || "Não foi possível conectar.";
+      closeConnectionOnly();
+      emit();
+      return false;
+    }
+  },
+
+  async disconnect() {
+    const wasTv = state.mode === "tv";
+    const oldCode = state.code;
+    closeConnectionOnly();
+    state.error = "";
+    emit();
+    if (wasTv && oldCode) {
+      void apiPost("/api/cast/unregister", { code: oldCode, deviceId: state.deviceId }).catch(
+        () => {}
+      );
+    }
+  },
+
+  async playOnTv(playerParams) {
+    if (state.mode !== "ctrl" || !state.code) {
+      pendingPlayParams = sanitizePlayerParams(playerParams);
+      return false;
+    }
+    const clean = sanitizePlayerParams(playerParams);
+    if (!clean.streamUrl) return false;
+    state.now = clean;
+    state.playback = {
+      paused: false,
+      currentTime: (clean.resumePositionMs || 0) / 1000,
+      duration: (clean.resumeDurationMs || 0) / 1000,
+      muted: false,
+      volume: 1
+    };
+    emit();
+    return sendCastMessage("play", {
+      ...clean,
+      from: getCastDeviceName()
+    });
+  },
+
+  async sendCommand(cmd, value) {
+    if (state.mode !== "ctrl" || !state.code) return false;
+    if (cmd === "stop") {
+      state.now = null;
+      state.playback = null;
+      emit();
+    }
+    return sendCastMessage("cmd", { cmd, value });
+  }
+};

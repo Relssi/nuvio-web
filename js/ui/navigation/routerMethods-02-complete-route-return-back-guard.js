@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./router.js";
+import { CastManager } from "../../core/cast/castManager.js";
 
 export function createRouterMethods02() {
   const {
@@ -107,6 +108,13 @@ export function createRouterMethods02() {
     },
 
     async navigate(routeName, params = {}, options = {}) {
+      if (routeName === "player" && !params?.fromCast && CastManager.isControllerActive()) {
+        void CastManager.playOnTv(params);
+        return;
+      }
+      if (typeof document !== "undefined" && document.documentElement?.classList) {
+        document.documentElement.classList.toggle("nv-on-player", routeName === "player");
+      }
       if (routeName === "detail" && params?.itemType === "collection") {
         const ref = String(params.itemId || "").match(/^server:([^:]+):([^:]+)$/);
         if (ref) {

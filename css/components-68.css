@@ -1,0 +1,393 @@
+/* ===== Cast / Espelhar na TV ou Laptop ===== */
+#nv-cast-btn {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(14, 14, 20, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease;
+}
+
+#nv-cast-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+#nv-cast-btn.is-ctrl {
+  background: #e50914;
+  border-color: #e50914;
+  box-shadow: 0 4px 18px rgba(229, 9, 20, 0.45);
+}
+
+#nv-cast-btn.is-tv {
+  background: #143d29;
+  border-color: #2fbf71;
+  color: #d8ffea;
+}
+
+#nv-cast-btn .nv-cast-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: none;
+}
+
+#nv-cast-btn.is-ctrl .nv-cast-dot,
+#nv-cast-btn.is-tv .nv-cast-dot {
+  display: inline-block;
+}
+
+html.nv-on-player #nv-cast-btn {
+  opacity: 0.25;
+}
+
+html.nv-on-player #nv-cast-btn:hover {
+  opacity: 1;
+}
+
+#nv-cast-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#nv-cast-modal[hidden] {
+  display: none;
+}
+
+.nv-cast-panel {
+  width: min(460px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #13131a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 20px;
+  color: #f4f4f6;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.nv-cast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nv-cast-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#nv-cast-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#nv-cast-close:hover {
+  background: #e50914;
+  border-color: #e50914;
+}
+
+#nv-cast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nv-cast-sec {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nv-cast-sec.nv-cast-active {
+  border-color: #e50914;
+}
+
+.nv-cast-sec h4 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a3a3b2;
+}
+
+.nv-cast-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.nv-cast-row input {
+  flex: 1;
+  min-width: 0;
+  background: #1d1d26;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.nv-cast-row input.nv-cast-codein {
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  font-weight: 800;
+  text-align: center;
+  font-size: 17px;
+}
+
+.nv-cast-btn-pri,
+.nv-cast-btn-sec {
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.nv-cast-btn-pri {
+  background: #e50914;
+  color: #fff;
+}
+
+.nv-cast-btn-sec {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.nv-cast-link-btn {
+  background: none;
+  border: 0;
+  color: #a3a3b2;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.nv-cast-devs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nv-cast-dev {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.nv-cast-dev:hover {
+  background: rgba(229, 9, 20, 0.18);
+  border-color: #e50914;
+}
+
+.nv-cast-dev b {
+  display: block;
+  font-size: 14px;
+}
+
+.nv-cast-dev small {
+  color: #a3a3b2;
+  font-size: 12px;
+}
+
+.nv-cast-go {
+  color: #ff6b72;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.nv-cast-hint {
+  font-size: 12.5px;
+  color: #a3a3b2;
+  line-height: 1.4;
+}
+
+.nv-cast-err {
+  font-size: 12.5px;
+  color: #ff8e94;
+}
+
+.nv-cast-tvbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.nv-cast-code {
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 0.25em;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+.nv-cast-qr {
+  width: 160px;
+  height: 160px;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+}
+
+/* ===== Barra de Controle Remoto no Celular ===== */
+#nv-cast-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: min(560px, calc(100vw - 24px));
+  background: rgba(19, 19, 26, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+}
+
+#nv-cast-bar[hidden] {
+  display: none;
+}
+
+.nv-cb-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nv-cb-top img {
+  width: 52px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+}
+
+.nv-cb-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.nv-cb-meta b {
+  display: block;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nv-cb-meta small {
+  display: block;
+  font-size: 12px;
+  color: #a3a3b2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nv-cb-prog {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.nv-cb-fill {
+  height: 100%;
+  background: #e50914;
+  transition: width 0.4s linear;
+}
+
+.nv-cb-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nv-cb-ctrl button {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-radius: 9px;
+  padding: 7px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nv-cb-ctrl button.pri {
+  background: #e50914;
+  border-color: #e50914;
+}
+
+.nv-cb-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: #a3a3b2;
+  font-variant-numeric: tabular-nums;
+}

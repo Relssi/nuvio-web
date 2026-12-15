@@ -68,6 +68,8 @@ import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js"
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installWebMotion } from "./ui/motion/webMotion.js";
 import { installWhatsNew } from "./ui/components/whatsNewBell.js";
+import { CastManager } from "./core/cast/castManager.js";
+import { installCastOverlay } from "./ui/components/castOverlay.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
 import {
   hasPendingLaunchDeepLink,
@@ -985,6 +987,8 @@ async function bootstrapApp() {
   if (Platform.isBrowser()) {
     installWebMotion();
     void installWhatsNew();
+    CastManager.init({ Router, AuthState });
+    installCastOverlay();
   }
   watchTvFramePace();
   startTvArtworkLazyLoader();
