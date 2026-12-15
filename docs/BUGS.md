@@ -947,6 +947,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Sintoma:** com 299+ fontes, a lista do controle era só um bloco de títulos, sem tamanho, qualidade nem filtro por addon.
 - **Correção:** cada fonte mostra nome, descrição, qualidade, tamanho e addon (com logo); chips de qualidade e de addon filtram a lista.
 
+## B131 — Lista de fontes do controle sem os filtros do player [manual]
+
+- **Sintoma:** o player do PC tem "Filtros" (idioma, tamanho, imagem, som, formato, origem, TorBox, ordem); a lista do controle não.
+- **Correção:** botão "Filtros" abre os mesmos grupos e a ordem; contador "X de Y" e "Limpar". Os chips por addon já existiam.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

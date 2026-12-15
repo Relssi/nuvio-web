@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Filtros no controle do celular (B131)
+
+- A lista de fontes do controle ganhou o botão "Filtros" (idioma, tamanho, imagem, som, formato, origem, TorBox) e a ordem (menor/maior arquivo), como no player.
+
 ## 15/12/2026 — Lista de fontes do celular reformulada (B130)
 
 - Cada fonte mostra nome, descrição, qualidade, tamanho e addon com logo.

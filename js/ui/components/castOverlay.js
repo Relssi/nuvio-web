@@ -10,6 +10,12 @@ import {
 } from "../../core/streams/playerQualityMenu.js";
 import { getStreamDescriptionLines } from "../screens/stream/streamScreenHelpers-02-flatten-streams.js";
 import {
+  SORTS,
+  activeCount,
+  applyFilters,
+  filterGroups
+} from "../screens/player/playerStreamFilters.js";
+import {
   getStreamSizeBytes,
   orderStreamsByAddonOrder,
   preferDubbedStreams,
@@ -645,6 +651,9 @@ export function hideCastSending() {
 
 const ALL_SOURCES = "__all";
 let sheetAddon = "";
+let sheetFilters = {};
+let sheetFiltersOpen = false;
+const asRows = (streams) => streams.map((source) => ({ source }));
 
 function fmtSize(bytes) {
   if (!bytes) return "";
@@ -725,7 +734,15 @@ function sheetChoices() {
   if (sheetAddon && !seenAddons.has(sheetAddon)) sheetAddon = "";
   let rows = showAll ? ordered : ordered.filter((stream) => resolutionId(stream) === resolution);
   if (sheetAddon) rows = rows.filter((stream) => stream.addonName === sheetAddon);
+  const groups = filterGroups(asRows(rows), sheetFilters).filter(
+    (group) => group.id !== "addon" && group.id !== "quality"
+  );
+  const beforeFilters = rows.length;
+  rows = applyFilters(asRows(rows), sheetFilters).map((row) => row.source);
   return {
+    groups,
+    beforeFilters,
+    activeFilters: activeCount(sheetFilters) + (sheetFilters.sort ? 1 : 0),
     addons,
     screen,
     busy,
@@ -743,6 +760,21 @@ function sendingProgress() {
   if (!chips.length) return "";
   const done = chips.filter((chip) => chip.status !== "loading").length;
   return `<small class="nv-cs-progress">Fontes consultadas: ${done} de ${chips.length}</small>`;
+}
+
+function filterPanelMarkup(groups) {
+  const chip = (group, value, label, on) =>
+    `<button type="button" class="nv-sp-chip is-small${on ? " is-on" : ""}" data-fgroup="${esc(group)}" data-fvalue="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const lines = groups.map(
+    (group) => `<div class="nv-sp-fline"><span>${esc(group.label)}</span><div>
+      ${chip(group.id, "", "Todos", !sheetFilters[group.id])}
+      ${group.options.map((o) => chip(group.id, o.value, o.label, o.selected)).join("")}
+    </div></div>`
+  );
+  lines.push(`<div class="nv-sp-fline"><span>Ordem</span><div>
+      ${SORTS.map((o) => chip("sort", o.id, o.label, (sheetFilters.sort || "") === o.id)).join("")}
+    </div></div>`);
+  return `<div class="nv-sp-fpanel">${lines.join("")}</div>`;
 }
 
 function renderSheet() {
@@ -775,7 +807,10 @@ function renderSheet() {
     total,
     showAll,
     chips: rawChips,
-    addons
+    addons,
+    groups,
+    beforeFilters,
+    activeFilters
   } = sheetChoices();
   const cards = rows
     .map((entry, idx) => {
@@ -844,6 +879,16 @@ function renderSheet() {
       </div>`
           : ""
       }
+      ${
+        total
+          ? `<div class="nv-sp-fbar">
+        <button type="button" class="nv-sp-chip is-small${sheetFiltersOpen ? " is-open" : ""}" data-fopen="1" aria-expanded="${sheetFiltersOpen}">Filtros${activeFilters ? ` (${activeFilters})` : ""}</button>
+        ${activeFilters ? `<button type="button" class="nv-sp-chip is-small" data-fclear="1">Limpar</button>` : ""}
+        <span class="nv-sp-count">${rows.length} de ${beforeFilters}</span>
+      </div>
+      ${sheetFiltersOpen ? filterPanelMarkup(groups) : ""}`
+          : ""
+      }
       <div class="player-sources-list">
         ${cards}${empty}
         ${busy && total ? `<div class="nv-sp-more">Buscando mais fontes…</div>` : ""}
@@ -855,7 +900,7 @@ function sheetSignature() {
   if (sheetMode !== "pick") return sheetMode;
   const { rows, busy, resolution, total } = sheetChoices();
   const chips = (sheetStreams().screen?.sourceChips || []).map((c) => c.status).join("");
-  return `${total}|${sheetStreams().screen?.streams?.length ?? 0}|${busy}|${resolution}|${sheetAddon}|${rows.map((r) => r.id).join(",")}|${chips}`;
+  return `${total}|${sheetStreams().screen?.streams?.length ?? 0}|${busy}|${resolution}|${sheetAddon}|${JSON.stringify(sheetFilters)}|${rows.map((r) => r.id).join(",")}|${chips}`;
 }
 
 function setSheetMode(mode) {
@@ -887,6 +932,22 @@ function onSheetClick(ev) {
     sheetSuppressUntil = Date.now() + 2000;
     hideCastSending();
     cancel?.();
+    return;
+  }
+  if (target.closest("[data-fopen]")) {
+    sheetFiltersOpen = !sheetFiltersOpen;
+    setSheetMode("pick");
+    return;
+  }
+  if (target.closest("[data-fclear]")) {
+    sheetFilters = {};
+    setSheetMode("pick");
+    return;
+  }
+  const fbtn = target.closest("[data-fgroup]");
+  if (fbtn) {
+    sheetFilters = { ...sheetFilters, [fbtn.dataset.fgroup]: fbtn.dataset.fvalue };
+    setSheetMode("pick");
     return;
   }
   const addonBtn = target.closest("[data-addon]");
@@ -1030,6 +1091,8 @@ export function showCastSending(ctx = {}) {
   sheetShownAt = Date.now();
   sheetRes = ALL_SOURCES;
   sheetAddon = "";
+  sheetFilters = {};
+  sheetFiltersOpen = false;
   sheetEl.hidden = false;
   setSheetMode(ctx.pick ? "pick" : "sending");
   if (CastManager.isControllerActive() && (ctx.streamParams?.videoId || ctx.streamParams?.itemId)) {

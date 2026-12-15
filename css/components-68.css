@@ -1196,3 +1196,56 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
     animation: none;
   }
 }
+
+/* Filtros da lista de fontes (mesmos do player) */
+.nv-sp-chip.is-small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.nv-sp-chip.is-open {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.nv-sp-fbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.nv-sp-count {
+  margin-left: auto;
+  color: #9a9aab;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nv-sp-fpanel {
+  max-height: 34dvh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(20, 20, 28, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: nv-cs-in 0.25s var(--nv-ease, ease);
+}
+
+.nv-sp-fline > span {
+  display: block;
+  margin-bottom: 6px;
+  color: #9a9aab;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nv-sp-fline > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
