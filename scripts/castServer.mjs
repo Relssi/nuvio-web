@@ -4,7 +4,7 @@
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const ROOM_TTL_MS = 3 * 60 * 1000;
 const HEARTBEAT_MS = 20 * 1000;
-const MAX_BODY_BYTES = 512 * 1024;
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const rooms = new Map();
 

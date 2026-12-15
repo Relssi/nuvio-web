@@ -120,6 +120,7 @@ export function createRouterMethods02() {
             backdrop: params?.backdrop || params?.poster,
             title: params?.itemTitle,
             tvName: CastManager.getState().peerName,
+            streamParams: params,
             getScreen: () => (this.getCurrent?.() === "stream" ? this.getCurrentScreen?.() : null),
             isActive: () => CastManager.isControllerActive() && this.getCurrent?.() === "stream",
             onCancel: () => void this.back?.({ skipConsume: true })

@@ -166,12 +166,14 @@ const state = {
   error: "",
   devices: [],
   now: null,
-  playback: null
+  playback: null,
+  tvStreams: { requestId: "", streams: [], chips: [], done: false }
 };
 
 let eventSource = null;
 let routerRef = null;
 let authStateRef = null;
+let fetchStreamsRef = null;
 let tvHeartbeatTimer = null;
 let tvStateTimer = null;
 let tvVideoBound = null;
@@ -355,9 +357,47 @@ function handleTvIncomingEvent(msg) {
     }
     return;
   }
+  if (type === "fetch-streams" && payload?.requestId && fetchStreamsRef) {
+    void (async () => {
+      try {
+        await adoptProfileRef?.(payload.profileId);
+      } catch {}
+      try {
+        await fetchStreamsRef(payload, (chunk) => {
+          void sendCastMessage("streams-result", {
+            requestId: payload.requestId,
+            ...chunk
+          });
+        });
+      } catch (error) {
+        void sendCastMessage("streams-result", {
+          requestId: payload.requestId,
+          streams: [],
+          chips: [],
+          done: true,
+          error: error?.message || "Falha ao buscar fontes na TV"
+        });
+      }
+    })();
+    return;
+  }
   if (type === "cmd") {
     executeTvCommand(payload);
   }
+}
+
+function mergeTvStreamList(existing = [], incoming = []) {
+  const seen = new Set();
+  const out = [];
+  for (const item of [...existing, ...incoming]) {
+    if (!item || typeof item !== "object") continue;
+    const key =
+      String(item.id || "") || `${item.url || item.externalUrl || ""}|${item.addonName || ""}`;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
 }
 
 function handleControllerIncomingEvent(msg) {
@@ -372,6 +412,23 @@ function handleControllerIncomingEvent(msg) {
   }
   if (type === "state") {
     state.playback = payload;
+    emit();
+    return;
+  }
+  if (type === "streams-result" && payload?.requestId) {
+    if (payload.requestId !== state.tvStreams.requestId) return;
+    const nextStreams = Array.isArray(payload.streams)
+      ? mergeTvStreamList(state.tvStreams.streams, payload.streams)
+      : state.tvStreams.streams;
+    const nextChips =
+      Array.isArray(payload.chips) && payload.chips.length ? payload.chips : state.tvStreams.chips;
+    state.tvStreams = {
+      requestId: payload.requestId,
+      streams: nextStreams,
+      chips: nextChips,
+      done: Boolean(payload.done) || state.tvStreams.done,
+      error: payload.error || state.tvStreams.error || ""
+    };
     emit();
     return;
   }
@@ -404,6 +461,7 @@ function closeConnectionOnly() {
   state.connected = false;
   state.now = null;
   state.playback = null;
+  state.tvStreams = { requestId: "", streams: [], chips: [], done: false };
   pendingPlayParams = null;
 }
 
@@ -475,11 +533,39 @@ function openEventStream(code, role) {
 }
 
 export const CastManager = {
-  init({ Router, AuthState, getProfileId, adoptProfile } = {}) {
+  init({ Router, AuthState, getProfileId, adoptProfile, fetchStreams } = {}) {
     if (Router) routerRef = Router;
     if (AuthState) authStateRef = AuthState;
     if (getProfileId) getProfileIdRef = getProfileId;
     if (adoptProfile) adoptProfileRef = adoptProfile;
+    if (fetchStreams) fetchStreamsRef = fetchStreams;
+  },
+
+  getTvStreams() {
+    return state.tvStreams;
+  },
+
+  clearTvStreams() {
+    state.tvStreams = { requestId: "", streams: [], chips: [], done: false };
+    emit();
+  },
+
+  async requestTvStreams(params = {}) {
+    if (state.mode !== "ctrl" || !state.code) return "";
+    const requestId = randomId();
+    state.tvStreams = { requestId, streams: [], chips: [], done: false, error: "" };
+    emit();
+    const ok = await sendCastMessage("fetch-streams", {
+      requestId,
+      itemType: params.itemType || "movie",
+      itemId: params.itemId || null,
+      videoId: params.videoId || params.itemId || null,
+      season: params.season ?? null,
+      episode: params.episode ?? null,
+      forceRefresh: Boolean(params.forceRefresh),
+      profileId: getProfileIdRef?.() ?? null
+    });
+    return ok ? requestId : "";
   },
 
   // A computer or TV is a receiver unless it was turned off by hand.

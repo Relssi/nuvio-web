@@ -654,17 +654,34 @@ function streamHeadline(entry) {
 
 function sheetStreams() {
   const screen = sheetCtx?.getScreen?.();
-  if (!screen || typeof screen.getFilteredStreams !== "function")
-    return { screen: null, list: [], busy: true };
-  let list = [];
-  try {
-    list = (screen.getFilteredStreams("all") || []).filter((entry) => entry && !entry.partyShared);
-  } catch {}
-  // The screen's filtered list is cached; never let a stale empty one hide results.
-  if (!list.length && Array.isArray(screen.streams) && screen.streams.length) {
-    list = screen.streams.filter((entry) => entry && !entry.partyShared);
+  const tvData = CastManager.getTvStreams?.() || { streams: [], chips: [], done: false };
+  const tvList = Array.isArray(tvData.streams) ? tvData.streams : [];
+  let localList = [];
+  if (screen && typeof screen.getFilteredStreams === "function") {
+    try {
+      localList = (screen.getFilteredStreams("all") || []).filter(
+        (entry) => entry && !entry.partyShared
+      );
+    } catch {}
+    if (!localList.length && Array.isArray(screen.streams) && screen.streams.length) {
+      localList = screen.streams.filter((entry) => entry && !entry.partyShared);
+    }
   }
-  return { screen, list, busy: !screen.streamSearchCompleted };
+  const seen = new Set();
+  const list = [];
+  for (const entry of [...localList, ...tvList]) {
+    if (!entry || typeof entry !== "object") continue;
+    const key =
+      String(entry.id || "") || `${entry.url || entry.externalUrl || ""}|${entry.addonName || ""}`;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    list.push(entry);
+  }
+  const localBusy = screen ? !screen.streamSearchCompleted : true;
+  const tvBusy = CastManager.isControllerActive() ? !tvData.done : false;
+  const busy = localBusy && tvBusy;
+  const chips = (screen?.sourceChips?.length ? screen.sourceChips : tvData.chips) || [];
+  return { screen, list, busy, chips, tvList };
 }
 
 // The same two choices as the player's source panel: the resolutions that
@@ -701,7 +718,16 @@ function sheetChoices() {
     rows = ordered;
     plain = true;
   }
-  return { screen, busy, filters, resolution, rows, total: ordered.length, showAll: plain };
+  return {
+    screen,
+    busy,
+    filters,
+    resolution,
+    rows,
+    total: ordered.length,
+    showAll: plain,
+    chips: sheetStreams().chips
+  };
 }
 
 function sendingProgress() {
@@ -732,7 +758,16 @@ function renderSheet() {
       </div>`;
     return;
   }
-  const { screen, filters, resolution, rows, busy, total, showAll } = sheetChoices();
+  const {
+    screen,
+    filters,
+    resolution,
+    rows,
+    busy,
+    total,
+    showAll,
+    chips: rawChips
+  } = sheetChoices();
   const cards = rows
     .map(
       (entry, idx) => `
@@ -742,7 +777,7 @@ function renderSheet() {
         </button>`
     )
     .join("");
-  const chips = (screen?.sourceChips || [])
+  const chips = (rawChips || [])
     .map((chip) => {
       const mark =
         chip.status === "success" ? "ok" : chip.status === "error" ? "falhou" : "buscando";
@@ -829,17 +864,61 @@ function onSheetClick(ev) {
   if (target.closest("#nv-sp-reload") || target.closest("#nv-sp-retry")) {
     const { screen } = sheetStreams();
     void screen?.loadStreams?.({ forceRefresh: true });
+    if (sheetCtx?.streamParams) {
+      void CastManager.requestTvStreams({ ...sheetCtx.streamParams, forceRefresh: true });
+    }
     return;
   }
   const row = target.closest("[data-sid]");
   if (row) {
-    const { screen } = sheetStreams();
-    if (!screen) return;
-    screen.autoPlayAttempted = true;
-    screen.cancelAutoPlaySelectionWait?.();
-    sheetCtx.startedAt = Date.now();
-    setSheetMode("sending");
-    void screen.playStream(row.dataset.sid);
+    const { screen, list } = sheetStreams();
+    const sid = row.dataset.sid;
+    const inLocal = Boolean(screen?.streams?.some((s) => String(s?.id || "") === String(sid)));
+    if (screen && inLocal) {
+      screen.autoPlayAttempted = true;
+      screen.cancelAutoPlaySelectionWait?.();
+      sheetCtx.startedAt = Date.now();
+      setSheetMode("sending");
+      void screen.playStream(sid);
+      return;
+    }
+    const chosen = list.find((s) => String(s?.id || "") === String(sid));
+    if (chosen && (chosen.url || chosen.externalUrl)) {
+      const p = sheetCtx.streamParams || screen?.params || {};
+      sheetCtx.startedAt = Date.now();
+      setSheetMode("sending");
+      void CastManager.playOnTv({
+        streamUrl: chosen.url || chosen.externalUrl,
+        streamHeaders: chosen.headers || null,
+        itemId: p.itemId || null,
+        itemType: p.itemType || "movie",
+        imdbId: p.imdbId || null,
+        tmdbId: p.tmdbId || null,
+        traktId: p.traktId || null,
+        contentLanguage: p.contentLanguage || p.originalLanguage || null,
+        videoId: p.videoId || null,
+        episodeLabel: p.season && p.episode ? `S${p.season}E${p.episode}` : null,
+        playerTitle: p.itemTitle || p.playerTitle || "Untitled",
+        playerSubtitle: p.episodeTitle || p.playerSubtitle || "",
+        playerEpisodeTitle: p.episodeTitle || "",
+        playerReleaseYear: p.year || "",
+        playerBackdropUrl: p.backdrop || p.poster || null,
+        playerLogoUrl: p.logo || null,
+        season: p.season == null ? null : Number(p.season),
+        episode: p.episode == null ? null : Number(p.episode),
+        episodes: Array.isArray(p.episodes) ? p.episodes : [],
+        streamCandidates: list,
+        selectedStreamIndex: Math.max(0, list.indexOf(chosen))
+      }).then((sent) => {
+        if (sent) {
+          hideCastSending();
+          const router = CastManager.getRouter?.();
+          if (router?.getCurrent?.() === "stream") {
+            void router.back?.({ skipConsume: true });
+          }
+        }
+      });
+    }
   }
 }
 
@@ -891,6 +970,7 @@ function watchSourceScreen() {
       backdrop: params.backdrop || params.poster,
       title: params.itemTitle,
       tvName: CastManager.getState().peerName,
+      streamParams: params,
       getScreen: () => (router.getCurrent?.() === "stream" ? router.getCurrentScreen?.() : null),
       isActive: () => CastManager.isControllerActive() && router.getCurrent?.() === "stream",
       onCancel: () => void router.back?.({ skipConsume: true })
@@ -911,6 +991,9 @@ export function showCastSending(ctx = {}) {
   sheetRes = "";
   sheetEl.hidden = false;
   setSheetMode(ctx.pick ? "pick" : "sending");
+  if (CastManager.isControllerActive() && (ctx.streamParams?.videoId || ctx.streamParams?.itemId)) {
+    void CastManager.requestTvStreams(ctx.streamParams);
+  }
   if (sheetTimer) clearInterval(sheetTimer);
   sheetTimer = setInterval(() => {
     if (!sheetCtx || (Date.now() - sheetShownAt > 3000 && !sheetCtx.isActive?.())) {

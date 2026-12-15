@@ -70,6 +70,7 @@ import { installWebMotion } from "./ui/motion/webMotion.js";
 import { installWhatsNew } from "./ui/components/whatsNewBell.js";
 import { CastManager } from "./core/cast/castManager.js";
 import { installCastOverlay } from "./ui/components/castOverlay.js";
+import { streamRepository } from "./data/repository/streamRepository.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
 import {
   hasPendingLaunchDeepLink,
@@ -1022,7 +1023,74 @@ async function bootstrapApp() {
       Router,
       AuthState,
       getProfileId: () => ProfileManager.getActiveProfileId(),
-      adoptProfile: adoptCastProfile
+      adoptProfile: adoptCastProfile,
+      fetchStreams: async (req, emitChunk) => {
+        const type =
+          String(req.itemType || "movie").toLowerCase() === "tv"
+            ? "series"
+            : String(req.itemType || "movie").toLowerCase();
+        const videoId = String(req.videoId || req.itemId || "");
+        if (!videoId) {
+          emitChunk({ streams: [], chips: [], done: true });
+          return;
+        }
+        const chips = new Map();
+        const toCompact = (groups = []) => {
+          const out = [];
+          for (const g of groups) {
+            const addonName = String(g?.addonName || "").trim();
+            if (addonName && Array.isArray(g?.streams) && g.streams.length) {
+              chips.set(addonName, { name: addonName, status: "success" });
+            }
+            for (const s of Array.isArray(g?.streams) ? g.streams : []) {
+              if (!s || typeof s !== "object") continue;
+              const url = s.url || s.externalUrl || null;
+              if (!url && !s.infoHash) continue;
+              out.push({
+                id: s.id || `${addonName}|${url || s.infoHash}|${s.title || s.name || ""}`,
+                url,
+                externalUrl: s.externalUrl || null,
+                headers: s.headers || null,
+                title: s.title || "",
+                name: s.name || "",
+                description: s.description || "",
+                addonName: s.addonName || addonName,
+                quality: s.quality || "",
+                sizeBytes: s.sizeBytes ?? null,
+                infoHash: s.infoHash || null,
+                fileIdx: s.fileIdx ?? null,
+                sources: s.sources || null,
+                behaviorHints: s.behaviorHints || null
+              });
+            }
+          }
+          return out;
+        };
+        const result = await streamRepository.getStreamsFromAllAddons(type, videoId, {
+          itemId: String(req.itemId || ""),
+          season: req.season ?? null,
+          episode: req.episode ?? null,
+          forceRefresh: Boolean(req.forceRefresh),
+          onAddon: (addon) => {
+            const name = String(addon?.displayName || addon?.name || "").trim();
+            if (name && !chips.has(name)) {
+              chips.set(name, { name, status: "loading" });
+            }
+          },
+          onChunk: (chunk) => {
+            if (chunk?.status !== "success") return;
+            const streams = toCompact(Array.isArray(chunk.data) ? chunk.data : []);
+            if (streams.length) {
+              emitChunk({ streams, chips: [...chips.values()], done: false });
+            }
+          }
+        });
+        const finalStreams = toCompact(Array.isArray(result?.data) ? result.data : []);
+        for (const [k, v] of chips.entries()) {
+          if (v.status === "loading") chips.set(k, { name: k, status: "error" });
+        }
+        emitChunk({ streams: finalStreams, chips: [...chips.values()], done: true });
+      }
     });
     installCastOverlay();
     CastManager.autoStart();
