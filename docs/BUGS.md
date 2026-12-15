@@ -970,6 +970,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Causa:** o ícone redondo só aparecia se a barra de baixo encostasse nas bordas da tela; a barra do site é flutuante, com margens.
 - **Correção:** a barra é reconhecida pela posição (parte de baixo, larga) e o ícone se centraliza na altura dos botões dela.
 
+## B135 — Controle não se integrava à barra de baixo do celular [manual]
+
+- **Pedido:** ao conectar, o ícone do controle deve virar parte da barra (Home | Controle | Settings), com efeito líquido, em vez de flutuar por cima.
+- **Feito:** botão "Controle" inserido na própria barra: os outros abrem espaço e o ícone brota como uma gota; o controle aberto cresce a partir dele. Sai com animação ao desconectar.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-x",
+    "date": "15 dez 2026",
+    "title": "Controle dentro da barra",
+    "items": [
+      "O controle vira um botão da barra de baixo, com efeito de líquido."
+    ]
+  },
+  {
     "id": "2026-12-15-w",
     "date": "15 dez 2026",
     "title": "Controle sem cobrir a barra",

@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Controle dentro da barra de baixo (B135)
+
+- Ao conectar, a barra de baixo ganha o botão "Controle": os outros botões abrem espaço e o ícone brota como uma gota. O controle abre a partir dele.
+
 ## 15/12/2026 — Ícone do controle na barra flutuante (B134)
 
 - O ícone redondo do controle agora também aparece na barra de baixo flutuante do celular, entre Home e Settings.

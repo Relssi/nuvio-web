@@ -1249,3 +1249,74 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* O controle como um botão da própria barra de baixo: a barra abre espaço e o ícone "brota" */
+.nv-rm-tab.is-in-nav {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-layout="mobile"] .home-sidebar .nv-nav-cast {
+  flex: 1 1 0;
+  overflow: visible;
+  transition:
+    flex-grow 0.7s cubic-bezier(0.34, 1.45, 0.5, 1),
+    opacity 0.35s ease;
+}
+
+html[data-layout="mobile"] .home-sidebar .nv-nav-cast.is-entering,
+html[data-layout="mobile"] .home-sidebar .nv-nav-cast.is-leaving {
+  flex-grow: 0;
+  opacity: 0;
+}
+
+.nv-nav-blob {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px 0;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, rgba(229, 9, 20, 0.55), rgba(229, 9, 20, 0.2) 70%);
+  box-shadow: 0 0 0 1px rgba(229, 9, 20, 0.5);
+  animation: nv-blob-in 0.8s cubic-bezier(0.34, 1.56, 0.5, 1) backwards;
+}
+
+.nv-nav-blob svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nv-nav-cast:active .nv-nav-blob {
+  transform: scale(0.85, 0.92);
+  transition: transform 0.12s ease;
+}
+
+.nv-nav-cast.is-leaving .nv-nav-blob {
+  transform: scale(0.2);
+  transition: transform 0.4s ease;
+}
+
+@keyframes nv-blob-in {
+  0% {
+    transform: scale(0.1, 0.4);
+    border-radius: 50% 50% 30% 70%;
+  }
+  55% {
+    transform: scale(1.25, 0.85);
+    border-radius: 40% 60% 55% 45%;
+  }
+  100% {
+    transform: none;
+    border-radius: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-layout="mobile"] .home-sidebar .nv-nav-cast,
+  .nv-nav-blob {
+    transition-duration: 0.01s;
+    animation: none;
+  }
+}

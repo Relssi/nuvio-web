@@ -311,7 +311,8 @@ function renderBar(st) {
   const { panel, tab, seek, vol, text } = barRefs;
   if (panel.classList.contains("is-open") !== open) {
     // The remote grows out of (and shrinks back into) the tab, like a drop of liquid.
-    const r = tab.getBoundingClientRect();
+    const navItem = document.querySelector(".nv-nav-cast");
+    const r = (navItem || tab).getBoundingClientRect();
     panel.style.setProperty("--ox", `${Math.round(r.left + r.width / 2)}px`);
     panel.style.setProperty("--oy", `${Math.round(r.top + r.height / 2)}px`);
   }
@@ -1040,6 +1041,42 @@ function dockCastButton() {
 }
 
 // The small tab must sit above the phone's bottom bar (Home, Library...).
+// The remote lives in the bottom bar as one more button: when a TV is connected
+// the bar makes room for it (the others slide apart) and the icon blooms in.
+let navCastShown = false;
+
+function syncNavCast() {
+  const list = document.querySelector(".home-sidebar .home-nav-list");
+  const st = CastManager.getState();
+  const active = Boolean(list) && st.mode === "ctrl" && Boolean(barEl) && !barEl.hidden;
+  const existing = list?.querySelector(".nv-nav-cast");
+  if (active && !existing) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `home-nav-item nv-nav-cast${navCastShown ? "" : " is-entering"}`;
+    navCastShown = true;
+    btn.setAttribute("aria-label", "Abrir controle remoto");
+    btn.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-blob">${ICON.tv}</span></span><span class="home-nav-label">Controle</span>`;
+    btn.addEventListener("click", () => {
+      if (CastManager.getState().now) {
+        remoteMin = false;
+        renderBar(CastManager.getState());
+      } else {
+        openCastModal();
+      }
+    });
+    const kids = list.children;
+    list.insertBefore(btn, kids[Math.ceil(kids.length / 2)] || null);
+    requestAnimationFrame(() => requestAnimationFrame(() => btn.classList.remove("is-entering")));
+  } else if (!active) {
+    navCastShown = false;
+  }
+  if (!active && existing && !existing.classList.contains("is-leaving")) {
+    existing.classList.add("is-leaving");
+    setTimeout(() => existing.remove(), 450);
+  }
+}
+
 function liftTabAboveNav() {
   if (!barEl || barEl.hidden || !barRefs) return;
   // On the phone the tab becomes a round icon inside the bottom bar, between its buttons.
@@ -1062,6 +1099,10 @@ function liftTabAboveNav() {
     }
   }
   barRefs.tab.classList.toggle("is-docked", docked);
+  barRefs.tab.classList.toggle(
+    "is-in-nav",
+    docked && Boolean(document.querySelector(".nv-nav-cast"))
+  );
   const value = docked ? `${bottom}px` : "";
   if (barRefs.tab.style.getPropertyValue("--nv-dock-bottom") !== value) {
     if (value) barRefs.tab.style.setProperty("--nv-dock-bottom", value);
@@ -1073,6 +1114,7 @@ function liftTabAboveNav() {
 // a slow load), the phone remote covers it within a fraction of a second.
 function watchSourceScreen() {
   setInterval(() => {
+    syncNavCast();
     liftTabAboveNav();
     dockCastButton();
     const router = CastManager.getRouter?.();
