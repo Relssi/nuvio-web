@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Controle sempre pareado com a TV (B144)
+
+- **O que mudou:** o celular fica pareado com a TV em toda visita e reconecta sozinho se o link cair; só solta se você tocar em desconectar.
+- **Como foi feito:** `js/core/cast/castManager.js` (desconexão manual guardada em localStorage; nova busca da TV após ~30 s sem link).
+- **O que precisa fazer:** recarregar o site no celular.
+- **Não testado:** com TV e celular reais.
+
+---
+
 ## 15/12/2026 — Barra de baixo do celular mais suave (B143)
 
 - **O que mudou:** no celular, uma linha vermelha desliza de uma aba para outra na barra de baixo; sumiu o quadrado branco ao tocar; a troca de página ficou mais leve e fluida (sem zoom nem piscada escura).

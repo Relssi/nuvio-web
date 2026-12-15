@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B144 — Controle do celular soltava a TV sozinho [manual]
+
+- **Problema:** desconectar a TV pelo celular só valia até fechar a página (sessionStorage), e se a TV voltasse com outro código o controle ficava preso no código antigo.
+- **Feito:** o celular continua pareado a cada visita até você desconectar à mão; a escolha de desconectar agora fica guardada (localStorage, chave nova) até você conectar de novo à mão. Se o link cair por mais de ~30 s, ele procura de novo a mesma TV (pelo código ou pelo nome) e reconecta.
+
 ## B143 — Barra de baixo do celular: sem linha deslizante, quadrado branco no toque e troca de página travada [manual]
 
 - **Problema:** a linha vermelha da aba ativa só aparecia parada (cada tela redesenha a barra, então ela piscava); tocar numa aba mostrava um quadrado branco em volta; a troca de página dava zoom (scale) na tela inteira e um véu preto de 55% piscava, o que parecia travado.

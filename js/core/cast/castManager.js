@@ -8,16 +8,16 @@ const TV_CODE_KEY = "nuvioCastTvCodeV1";
 // TV turns itself on again, and a phone reconnects to the last TV by itself.
 const ROLE_KEY = "nuvioCastRoleV1";
 const LAST_TV_KEY = "nuvioCastLastTvV1";
-// Set when a phone was disconnected by hand: no automatic reconnecting until it connects again by hand.
-const AUTO_OFF_KEY = "nuvioCastAutoOffV1";
 const TV_OFF_SESSION_KEY = "nuvioCastTvOffSessionV1";
 
-// Turned off by hand only lasts until the page is closed; the next visit is a receiver again.
-// The phone side: disconnecting by hand only lasts until the page is closed,
-// so the next visit connects by itself again (an old saved "off" is ignored).
+// The phone side: once paired it stays paired, on every visit, until the person
+// disconnects by hand. That choice is kept (not just for this visit) until they
+// connect again by hand. (A new key: old per-visit values must not count.)
+const CTRL_OFF_KEY = "nuvioCastCtrlOffV2";
+
 function ctrlTurnedOffThisSession() {
   try {
-    return globalThis.sessionStorage?.getItem(AUTO_OFF_KEY) === "1";
+    return globalThis.localStorage?.getItem(CTRL_OFF_KEY) === "1";
   } catch {
     return false;
   }
@@ -25,8 +25,8 @@ function ctrlTurnedOffThisSession() {
 
 function setCtrlOff(on) {
   try {
-    if (on) globalThis.sessionStorage?.setItem(AUTO_OFF_KEY, "1");
-    else globalThis.sessionStorage?.removeItem(AUTO_OFF_KEY);
+    if (on) globalThis.localStorage?.setItem(CTRL_OFF_KEY, "1");
+    else globalThis.localStorage?.removeItem(CTRL_OFF_KEY);
   } catch {}
 }
 
@@ -830,8 +830,31 @@ export const CastManager = {
       }, 20000);
     }
     if (!isTv) {
+      let lostTicks = 0;
       setInterval(() => {
-        if (!state.mode && !globalThis.document?.hidden) void tick(40);
+        if (globalThis.document?.hidden) return;
+        if (!state.mode) {
+          void tick(40);
+          return;
+        }
+        // Paired but the link is down for a while (the TV came back with another
+        // code, or the server restarted): look the TV up again and rejoin it.
+        if (state.mode === "ctrl" && !state.connected) lostTicks += 1;
+        else lostTicks = 0;
+        if (lostTicks >= 2 && !ctrlTurnedOffThisSession()) {
+          lostTicks = 0;
+          void (async () => {
+            await CastManager.refreshDevices();
+            const last = readLastTv();
+            const online = state.devices.filter((d) => d.sameAccount !== false);
+            const dev =
+              online.find((d) => last && d.code === last.code) ||
+              online.find((d) => last?.name && d.name === last.name) ||
+              null;
+            if (dev && state.mode === "ctrl" && !state.connected)
+              await CastManager.connectToTv(dev.code, dev.name || last?.name || "", { auto: true });
+          })();
+        }
       }, 15000);
       globalThis.document?.addEventListener?.("visibilitychange", () => {
         if (!globalThis.document.hidden && !state.mode) void tick(40);
