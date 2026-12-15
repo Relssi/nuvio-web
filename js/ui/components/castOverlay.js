@@ -867,10 +867,28 @@ function firstLine(value) {
   );
 }
 
+let streamsMemo = null;
+
 function sheetStreams() {
   const screen = sheetCtx?.getScreen?.();
   const tvData = CastManager.getTvStreams?.() || { streams: [], chips: [], done: false };
   const tvList = Array.isArray(tvData.streams) ? tvData.streams : [];
+  const localRaw = screen?.streams;
+  const memo = streamsMemo;
+  const localBusy = screen ? !screen.streamSearchCompleted : true;
+  if (
+    memo &&
+    memo.screen === screen &&
+    memo.localRaw === localRaw &&
+    memo.localLen === (localRaw?.length ?? 0) &&
+    memo.tvList === tvList &&
+    memo.tvLen === tvList.length &&
+    memo.localBusy === localBusy
+  ) {
+    const tvBusyNow = CastManager.isControllerActive() ? !tvData.done : false;
+    const chipsNow = (screen?.sourceChips?.length ? screen.sourceChips : tvData.chips) || [];
+    return { ...memo.result, busy: localBusy && tvBusyNow, chips: chipsNow };
+  }
   let localList = [];
   if (screen && typeof screen.getFilteredStreams === "function") {
     try {
@@ -892,15 +910,32 @@ function sheetStreams() {
     seen.add(key);
     list.push(entry);
   }
-  const localBusy = screen ? !screen.streamSearchCompleted : true;
   const tvBusy = CastManager.isControllerActive() ? !tvData.done : false;
   const busy = localBusy && tvBusy;
   const chips = (screen?.sourceChips?.length ? screen.sourceChips : tvData.chips) || [];
-  return { screen, list, busy, chips, tvList };
+  const result = { screen, list, busy, chips, tvList };
+  streamsMemo = {
+    screen,
+    localRaw,
+    localLen: localRaw?.length ?? 0,
+    tvList,
+    tvLen: tvList.length,
+    localBusy,
+    result
+  };
+  return result;
 }
+
+let orderedMemo = { list: null, len: -1, ordered: null };
 
 function sheetChoices() {
   const { screen, list, busy, chips } = sheetStreams();
+  const ordered = orderedFor(list);
+  return filterChoices({ screen, busy, chips, ordered });
+}
+
+function orderedFor(list) {
+  if (orderedMemo.list === list && orderedMemo.len === list.length) return orderedMemo.ordered;
   const clean = hideBrokenStreams(list);
   const baseList = clean.length ? clean : list;
   let ordered = [];
@@ -916,6 +951,11 @@ function sheetChoices() {
     ordered = baseList;
   }
   if (!ordered.length) ordered = baseList;
+  orderedMemo = { list, len: list.length, ordered };
+  return ordered;
+}
+
+function filterChoices({ screen, busy, chips, ordered }) {
   const filters = availableResolutions(ordered);
   const showAll = !sheetRes || sheetRes === ALL_SOURCES;
   const resolution = showAll ? ALL_SOURCES : chosenResolution(sheetRes, ordered, null);
@@ -1044,9 +1084,12 @@ function renderSheet() {
       return `<li class="is-${esc(chip.status || "loading")}"><span>${esc(chip.name)}</span><i>${mark}</i></li>`;
     })
     .join("");
+  const filteredOut = !rows.length && total > 0;
   const empty = rows.length
     ? ""
-    : `<div class="nv-sp-empty">
+    : filteredOut
+      ? `<div class="nv-sp-empty"><p>Nenhuma fonte com esses filtros.</p><button type="button" class="nv-rm-chip" data-fclear="1"><span>Limpar filtros</span></button></div>`
+      : `<div class="nv-sp-empty">
         ${busy || !screen ? '<div class="nv-cs-spin" aria-hidden="true"></div>' : ""}
         <p>${screen ? (busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título.") : "Abrindo as fontes…"}</p>
         ${chips ? `<ul class="nv-sp-status">${chips}</ul>` : ""}
@@ -1097,9 +1140,9 @@ function renderSheet() {
 
 function sheetSignature() {
   if (sheetMode !== "pick") return sheetMode;
-  const { rows, busy, resolution, total } = sheetChoices();
-  const chips = (sheetStreams().screen?.sourceChips || []).map((c) => c.status).join("");
-  return `${total}|${sheetStreams().screen?.streams?.length ?? 0}|${busy}|${resolution}|${sheetAddon}|${JSON.stringify(sheetFilters)}|${rows.map((r) => r.id).join(",")}|${chips}`;
+  const { rows, busy, resolution, total, screen } = sheetChoices();
+  const chips = (screen?.sourceChips || []).map((c) => c.status).join("");
+  return `${total}|${screen?.streams?.length ?? 0}|${busy}|${resolution}|${sheetAddon}|${JSON.stringify(sheetFilters)}|${rows.map((r) => r.id).join(",")}|${chips}`;
 }
 
 function setSheetMode(mode) {
@@ -1379,10 +1422,10 @@ export function showCastSending(ctx = {}) {
     }
     if (sheetMode === "pick") {
       // Nothing came back: search again once by itself, so nobody has to ask.
-      const { screen, rows, busy } = sheetChoices();
+      const { screen, total: totalNow, busy } = sheetChoices();
       if (
         screen &&
-        !rows.length &&
+        !totalNow &&
         !sheetCtx.retried &&
         (!busy || Date.now() - sheetShownAt > 20000)
       ) {

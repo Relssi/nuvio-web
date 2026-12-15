@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Filtros do controle mais rápidos (B142)
+
+- Filtrar as fontes no celular ficou bem mais rápido.
+- Quando nenhuma fonte combina com os filtros, aparece só um aviso curto com "Limpar filtros", sem a lista de addons embaixo.
+
 ## 15/12/2026 — Legendas e velocidade no controle (B141)
 
 - O controle do celular tem atalhos para Áudio, Legendas e Velocidade, com as mesmas opções do player.

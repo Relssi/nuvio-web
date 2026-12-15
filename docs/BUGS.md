@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B142 — Filtros do celular lentos e com aviso errado [manual]
+
+- **Problema:** ao filtrar e sobrar 0 fontes, aparecia a lista de status dos addons, "recebidas N · na lista M" e "Tentar de novo"; além disso o timer refazia a busca nas fontes toda vez que o filtro zerava a lista, e a ordenação das ~400 fontes era recalculada a cada toque e a cada 500 ms.
+- **Feito:** com filtro zerando a lista aparece só "Nenhuma fonte com esses filtros" e o botão "Limpar filtros"; a nova busca automática só acontece se não há fonte nenhuma; a lista mesclada e a ordenação ficam em cache, e só o filtro é recalculado.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
