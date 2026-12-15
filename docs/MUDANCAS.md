@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Emparelhamento automático de verdade (B139)
+
+- O PC/TV liga o Modo TV sozinho e o celular o encontra pela conta, sem apertar nada.
+
 ## 15/12/2026 — Títulos em português e troca de episódio no controle (B138)
 
 - O controle do celular mostra o nome do filme/série e do episódio em português (TMDB).

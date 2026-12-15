@@ -1021,9 +1021,9 @@ async function bootstrapApp() {
     void installWhatsNew();
     CastManager.init({
       Router,
-      AuthState,
       getProfileId: () => ProfileManager.getActiveProfileId(),
       adoptProfile: adoptCastProfile,
+      getAccountId: () => AuthManager.getEffectiveUserId(),
       fetchStreams: async (req, emitChunk) => {
         const type =
           String(req.itemType || "movie").toLowerCase() === "tv"

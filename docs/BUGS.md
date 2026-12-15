@@ -991,6 +991,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Títulos:** o controle mostrava o título e o nome do episódio como vieram do catálogo (inglês). Agora busca no TMDB (pt-BR, a língua das configurações) e mostra em português; sem TMDB, mostra o original.
 - **Episódios:** botões "Ep. anterior" e "Próximo ep." no controle, sempre que existirem, não só no fim do episódio.
 
+## B139 — Emparelhamento só funcionava apertando na TV (id da conta nunca existia) [manual]
+
+- **Sintoma:** o PC/TV só recebia depois de apertar o botão nele; nada era automático.
+- **Causa:** o espelhamento pedia o id da conta a uma função que não existe (`AuthState.getUserId`); o id vinha sempre vazio, então a ligação automática esperava para sempre e desistia, e o PC e o celular nunca se reconheciam como da mesma conta.
+- **Correção:** o id vem do login real (`AuthManager.getEffectiveUserId`). Sem conta, o PC liga o Modo TV mesmo assim após ~1 min (só pela mesma rede).
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

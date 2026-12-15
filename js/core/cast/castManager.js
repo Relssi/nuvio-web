@@ -199,7 +199,6 @@ const state = {
 
 let eventSource = null;
 let routerRef = null;
-let authStateRef = null;
 let fetchStreamsRef = null;
 let tvHeartbeatTimer = null;
 let tvStateTimer = null;
@@ -218,12 +217,24 @@ function emit() {
   }
 }
 
+// The account id is looked up once (it needs the signed-in session) and then
+// kept, so the rest of the code can read it without waiting.
+let accountIdFnRef = null;
+let accountIdCache = "";
+
 function getAccountId() {
+  return accountIdCache;
+}
+
+async function refreshAccountId() {
+  if (accountIdCache) return accountIdCache;
   try {
-    return String(authStateRef?.getUserId?.() || "").trim();
+    const id = await accountIdFnRef?.();
+    accountIdCache = String(id || "").trim();
   } catch {
-    return "";
+    accountIdCache = "";
   }
+  return accountIdCache;
 }
 
 async function apiPost(path, body) {
@@ -623,9 +634,9 @@ function openEventStream(code, role) {
 }
 
 export const CastManager = {
-  init({ Router, AuthState, getProfileId, adoptProfile, fetchStreams } = {}) {
+  init({ Router, getProfileId, adoptProfile, fetchStreams, getAccountId: accountFn } = {}) {
+    if (accountFn) accountIdFnRef = accountFn;
     if (Router) routerRef = Router;
-    if (AuthState) authStateRef = AuthState;
     if (getProfileId) getProfileIdRef = getProfileId;
     if (adoptProfile) adoptProfileRef = adoptProfile;
     if (fetchStreams) fetchStreamsRef = fetchStreams;
@@ -690,8 +701,8 @@ export const CastManager = {
     const isTv = saved === "tv" || !isMobileBrowser();
     const tick = async (attempt = 0) => {
       if (state.mode) return;
-      if (!getAccountId()) {
-        if (attempt < 40) setTimeout(() => void tick(attempt + 1), 1500);
+      if (!(await refreshAccountId()) && attempt < 40) {
+        setTimeout(() => void tick(attempt + 1), 1500);
         return;
       }
       if (isTv) {
@@ -784,6 +795,7 @@ export const CastManager = {
 
   async refreshDevices() {
     try {
+      await refreshAccountId();
       const accountId = encodeURIComponent(getAccountId());
       const exclude = encodeURIComponent(state.deviceId);
       const res = await fetch(
@@ -816,6 +828,7 @@ export const CastManager = {
 
     closeConnectionOnly();
     state.error = "";
+    await refreshAccountId();
     try {
       const res = await apiPost("/api/cast/register", {
         code: prevCode,
