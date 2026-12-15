@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Logo e ícone do Vip's Club
+
+- **O que mudou:** o site agora usa o logo VIP'S CLUB (login, telas de início, carregamento) em todos os temas, o ícone "V" na aba do navegador e ao salvar na tela inicial do celular, e o título da aba virou "Vip's Club".
+- **Como:** arquivos `assets/brand/vips-club-logo.svg` e `vips-club-icon*.svg/png`, `manifest.webmanifest`, `css/brand.css` e `brandWordmark.js` (B110). Os arquivos vieram do Google Drive.
+- **O que alguém precisa fazer:** quem já salvou o site na tela inicial do iPhone precisa remover e salvar de novo para pegar o ícone novo.
+- **O que ainda não foi testado:** o logo em cada tela e tema (testei só a tela de login), e o ícone num iPhone de verdade.
+
 ## 15/12/2026 — Páginas de filme e série em vidro
 
 - **O que mudou:** a página de cada filme ou série ganhou, ao fundo, o pôster borrado (estilo vidro da Apple) tingido com a cor do tema escolhido. Botões e sinopse viram painéis de vidro, e as marcas que eram vermelhas (barrinha e sublinhado das abas) seguem o tema. O texto cinza ficou mais claro para ler sobre qualquer pôster.

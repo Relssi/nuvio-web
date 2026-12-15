@@ -1,0 +1,17 @@
+/* The Vips Club logo is nearly as tall as it is wide (B110); the old
+   wordmark was a long strip, so every place that sized it by width alone
+   gets a height ceiling. */
+.theme-brand-wordmark {
+  object-fit: contain;
+}
+
+.experience-mode-logo,
+.app-loading-logo {
+  max-height: 22vh;
+  width: auto;
+}
+
+.member-brand-logo {
+  height: clamp(44px, 6vh, 72px);
+  width: auto;
+}

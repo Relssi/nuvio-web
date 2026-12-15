@@ -21,7 +21,7 @@ export function renderMemberBrandWordmark({
   access = MemberAccessRepository.getCurrentAccess(),
   imageClass = "",
   wrapperClass = "",
-  imageAlt = "Nuvio"
+  imageAlt = "Vip's Club"
 } = {}) {
   const tier = String(access?.tier || "")
     .trim()

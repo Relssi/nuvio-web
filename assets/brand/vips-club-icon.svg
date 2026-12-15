@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="leftLeg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B80710"/>
+      <stop offset="65%" stop-color="#9A050D"/>
+      <stop offset="100%" stop-color="#700308"/>
+    </linearGradient>
+
+    <linearGradient id="rightLeg" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C90812"/>
+      <stop offset="60%" stop-color="#9A050D"/>
+      <stop offset="100%" stop-color="#6B0308"/>
+    </linearGradient>
+
+    <linearGradient id="ribbonMain" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#FF1E29"/>
+      <stop offset="45%" stop-color="#E50914"/>
+      <stop offset="100%" stop-color="#B0060F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Haste esquerda do V -->
+  <path d="M 108 76 L 192 76 L 266 436 L 194 436 C 186 436 181 431 179 423 L 108 76 Z" fill="url(#leftLeg)"/>
+
+  <!-- Haste direita do V -->
+  <path d="M 404 76 L 320 76 L 246 436 L 318 436 C 326 436 331 431 333 423 L 404 76 Z" fill="url(#rightLeg)"/>
+
+  <!-- Fita diagonal principal estilo streaming -->
+  <path d="M 108 76 L 192 76 L 333 423 C 331 431 326 436 318 436 L 246 436 L 108 76 Z" fill="url(#ribbonMain)"/>
+
+  <!-- Filete especular sutil na borda superior -->
+  <path d="M 108 76 L 192 76 L 193.5 80 L 109.5 80 Z" fill="#FF5A63" opacity="0.45"/>
+</svg>

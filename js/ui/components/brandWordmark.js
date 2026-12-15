@@ -1,11 +1,13 @@
 import { ThemeStore } from "../../data/local/themeStore.js";
 
+// One logo for every theme (B110): Vip's Club, red and cream.
+const BRAND_LOGO = "assets/brand/vips-club-logo.svg";
 const BRAND_WORDMARK_ASSETS = Object.freeze({
-  GOLD: "assets/brand/app_logo_wordmark_gold.png",
-  JADE: "assets/brand/app_logo_wordmark_jade.png",
-  ROSE_GOLD: "assets/brand/app_logo_wordmark_rose_gold.png",
-  ARCTIC_BLUE: "assets/brand/app_logo_wordmark_arctic_blue.png",
-  GRAPHITE: "assets/brand/app_logo_wordmark_graphite.png"
+  GOLD: BRAND_LOGO,
+  JADE: BRAND_LOGO,
+  ROSE_GOLD: BRAND_LOGO,
+  ARCTIC_BLUE: BRAND_LOGO,
+  GRAPHITE: BRAND_LOGO
 });
 
 function escapeHtml(value = "") {
@@ -23,7 +25,7 @@ export function getBrandWordmarkAsset(themeName = null) {
   const normalizedThemeName = String(storedThemeName || "WHITE")
     .trim()
     .toUpperCase();
-  return BRAND_WORDMARK_ASSETS[normalizedThemeName] || "assets/brand/app_logo_wordmark.png";
+  return BRAND_WORDMARK_ASSETS[normalizedThemeName] || BRAND_LOGO;
 }
 
 export function syncBrandWordmarks(themeName) {
@@ -36,7 +38,7 @@ export function syncBrandWordmarks(themeName) {
   });
 }
 
-export function renderBrandWordmarkImage({ className = "", alt = "Nuvio" } = {}) {
+export function renderBrandWordmarkImage({ className = "", alt = "Vip's Club" } = {}) {
   const safeClassName = className ? ` ${escapeHtml(className)}` : "";
   return `<img src="${getBrandWordmarkAsset()}" class="theme-brand-wordmark${safeClassName}" data-theme-brand-wordmark alt="${escapeHtml(alt)}" />`;
 }
