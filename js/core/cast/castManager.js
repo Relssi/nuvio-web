@@ -256,6 +256,22 @@ async function sendCastMessage(type, payload = {}) {
 }
 
 // What the TV shows right now: the same skip button and next-episode card, at the same moment.
+function previousEpisodeOf(screen) {
+  try {
+    const list = Array.isArray(screen.episodes) ? screen.episodes : [];
+    const current = screen.resolveCurrentEpisodeEntry?.();
+    const at = current
+      ? list.findIndex((e) => String(e?.id || "") === String(current.id || ""))
+      : -1;
+    if (at <= 0) return null;
+    for (let i = at - 1; i >= 0; i -= 1) {
+      const ep = list[i];
+      if (ep?.id && !(Number(ep.season) === 0 && Number(current.season) > 0)) return ep;
+    }
+  } catch {}
+  return null;
+}
+
 function readSkipState() {
   try {
     if (routerRef?.getCurrent?.() !== "player") return {};
@@ -274,6 +290,7 @@ function readSkipState() {
     return {
       skip,
       canNext: Boolean(next?.videoId && next.hasAired !== false),
+      canPrev: Boolean(previousEpisodeOf(screen)),
       nextCard: Boolean(screen.nextEpisodeCardTriggered && !screen.nextEpisodeLaunching)
     };
   } catch {
@@ -373,6 +390,17 @@ function executeTvCommand(payload = {}) {
   } else if (cmd === "nextEpisode") {
     try {
       void routerRef?.getCurrentScreen?.()?.playNextEpisode?.({ userInitiated: true });
+    } catch {}
+  } else if (cmd === "prevEpisode") {
+    try {
+      const screen = routerRef?.getCurrentScreen?.();
+      const prev = screen && previousEpisodeOf(screen);
+      if (prev) {
+        // The player plays whatever it is told is "next": point it at the one before.
+        screen.params = { ...screen.params, nextEpisodeVideoId: prev.id };
+        screen.shuffleNextCache = null;
+        void screen.playNextEpisode({ userInitiated: true });
+      }
     } catch {}
   } else if (cmd === "mute") {
     video.muted = !video.muted;

@@ -1,4 +1,7 @@
 import { CastManager, getCastDeviceName, setCastDeviceName } from "../../core/cast/castManager.js";
+import { TmdbService } from "../../core/tmdb/tmdbService.js";
+import { TmdbMetadataService } from "../../core/tmdb/tmdbMetadataService.js";
+import { TmdbSettingsStore } from "../../data/local/tmdbSettingsStore.js";
 import { hideBrokenStreams } from "../../core/streams/brokenStreamStore.js";
 import { DebridStreamPresentation } from "../../core/debrid/directDebridStreamPresentation.js";
 import {
@@ -63,6 +66,7 @@ const ICON = {
     30
   ),
   back15s: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', 20),
+  skipBack: svg('<path d="M19 4L9 12l10 8z"/><path d="M5 5v14"/>', 20),
   skip: svg('<path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>', 20),
   fwd15s: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>', 20),
   vol: svg(
@@ -248,6 +252,10 @@ function buildBar() {
           </button>
           <button type="button" class="nv-rm-round" id="nv-cb-fwd" aria-label="Avançar 15 segundos">${ICON.fwd15}</button>
         </div>
+        <div class="nv-rm-eps" id="nv-rm-eps" hidden>
+          <button type="button" class="nv-rm-ep" id="nv-cb-prevep">${ICON.skipBack}<span>Ep. anterior</span></button>
+          <button type="button" class="nv-rm-ep" id="nv-cb-nextep"><span>Próximo ep.</span>${ICON.skip}</button>
+        </div>
         <div class="nv-rm-vol">
           <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">
             <span class="ico-vol">${ICON.vol}</span><span class="ico-mute">${ICON.mute}</span>
@@ -269,6 +277,9 @@ function buildBar() {
     bg: q(".nv-rm-bg"),
     tab: q("#nv-cb-tab"),
     skips: q("#nv-rm-skips"),
+    eps: q("#nv-rm-eps"),
+    prevEp: q("#nv-cb-prevep"),
+    nextEp: q("#nv-cb-nextep"),
     skipBtn: q("#nv-cb-skip"),
     nextBtn: q("#nv-cb-next"),
     skipText: q('[data-r="skip"]'),
@@ -297,6 +308,45 @@ function setRange(input, value, max, enabled) {
     "--pct",
     `${max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0}%`
   );
+}
+
+// Titles in Portuguese (TMDB), looked up once per title/episode and shown in the remote.
+const ptTitles = new Map();
+
+function ptTitleFor(now) {
+  if (!now?.itemId) return null;
+  const key = `${now.itemId}|${now.season ?? ""}|${now.episode ?? ""}`;
+  const hit = ptTitles.get(key);
+  if (hit !== undefined) return hit;
+  ptTitles.set(key, null);
+  void (async () => {
+    try {
+      const settings = TmdbSettingsStore.get();
+      if (!settings.enabled) return;
+      const type = now.itemType || "movie";
+      const tmdbId =
+        now.tmdbId ||
+        (await TmdbService.ensureTmdbId(now.itemId, type, { fallbackImdbId: now.imdbId }));
+      if (!tmdbId) return;
+      const info = await TmdbMetadataService.fetchEnrichment({
+        tmdbId,
+        contentType: type,
+        language: settings.language
+      });
+      let episodeTitle = "";
+      if (now.season != null && now.episode != null) {
+        const map = await TmdbMetadataService.fetchEpisodeEnrichment({
+          tmdbId,
+          seasonNumbers: [Number(now.season)],
+          language: settings.language
+        });
+        episodeTitle = map?.get?.(`${Number(now.season)}:${Number(now.episode)}`)?.title || "";
+      }
+      ptTitles.set(key, { title: info?.localizedTitle || "", episodeTitle });
+      if (barEl && !barEl.hidden) renderBar(CastManager.getState());
+    } catch {}
+  })();
+  return null;
 }
 
 function renderBar(st) {
@@ -330,8 +380,10 @@ function renderBar(st) {
   if ("inert" in panel) panel.inert = !open;
   tab.classList.toggle("is-hidden", open);
 
-  const title = now?.playerTitle || "";
-  const ep = now?.episodeLabel || "";
+  const pt = ptTitleFor(now);
+  const title = pt?.title || now?.playerTitle || "";
+  const epName = pt?.episodeTitle || now?.playerEpisodeTitle || "";
+  const ep = [now?.episodeLabel, epName].filter(Boolean).join(" · ");
   setText(text.device, st.peerName || "TV");
   setText(text.title, title);
   setText(text.episode, ep);
@@ -363,6 +415,9 @@ function renderBar(st) {
   skipBtn.hidden = !showSkip;
   nextBtn.hidden = !showNext;
   skips.hidden = !showSkip && !showNext;
+  barRefs.prevEp.hidden = !pb?.canPrev;
+  barRefs.nextEp.hidden = !pb?.canNext;
+  barRefs.eps.hidden = !pb?.canPrev && !pb?.canNext;
   const volume = Math.round((pb?.volume ?? 1) * 100);
   const muted = Boolean(pb?.muted) || volume === 0;
   panel.classList.toggle("is-muted", muted);
@@ -579,6 +634,14 @@ export function installCastOverlay() {
     if (target.closest("#nv-cb-next")) {
       void CastManager.sendCommand("nextEpisode");
       barRefs.nextBtn.hidden = true;
+      return;
+    }
+    if (target.closest("#nv-cb-prevep")) {
+      void CastManager.sendCommand("prevEpisode");
+      return;
+    }
+    if (target.closest("#nv-cb-nextep")) {
+      void CastManager.sendCommand("nextEpisode");
       return;
     }
     if (target.closest("#nv-cb-pick")) {

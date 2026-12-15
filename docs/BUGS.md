@@ -986,6 +986,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no controle os botões de pular, no mesmo momento em que aparecem na TV.
 - **Feito:** a TV/PC informa ao celular o intervalo ativo (abertura, resumo, créditos) e se o cartão de próximo episódio está na tela; o controle mostra "Pular abertura/resumo/créditos" e "Próximo episódio" só enquanto aparecem na TV, e o toque executa a mesma ação do player.
 
+## B138 — Títulos em inglês no controle e sem botões de episódio anterior/próximo [manual]
+
+- **Títulos:** o controle mostrava o título e o nome do episódio como vieram do catálogo (inglês). Agora busca no TMDB (pt-BR, a língua das configurações) e mostra em português; sem TMDB, mostra o original.
+- **Episódios:** botões "Ep. anterior" e "Próximo ep." no controle, sempre que existirem, não só no fim do episódio.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

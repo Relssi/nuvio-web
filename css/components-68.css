@@ -1385,3 +1385,39 @@ html.nv-on-profiles #nv-cast-btn {
     transform: translateY(10px) scale(0.85);
   }
 }
+
+/* Episódio anterior / próximo, sempre que existirem */
+.nv-rm-eps {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nv-rm-eps[hidden],
+.nv-rm-ep[hidden] {
+  display: none;
+}
+
+.nv-rm-ep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background-color 0.2s ease;
+}
+
+.nv-rm-ep:active {
+  transform: scale(0.94);
+  background: rgba(229, 9, 20, 0.3);
+}

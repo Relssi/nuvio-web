@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Títulos em português e troca de episódio no controle (B138)
+
+- O controle do celular mostra o nome do filme/série e do episódio em português (TMDB).
+- Botões "Ep. anterior" e "Próximo ep." no controle, a qualquer momento.
+
 ## 15/12/2026 — Pular abertura e próximo episódio no controle (B137)
 
 - O controle do celular mostra "Pular abertura", "Pular resumo", "Pular créditos" e "Próximo episódio" no mesmo momento em que aparecem na TV.
