@@ -66,6 +66,11 @@ const ICON = {
     30
   ),
   back15s: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', 20),
+  subs: svg(
+    '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 11h4M13 11h4M7 15h2M11 15h6"/>',
+    20
+  ),
+  speed: svg('<path d="M12 14l4-5"/><path d="M4 18a9 9 0 1 1 16 0"/>', 20),
   skipBack: svg('<path d="M19 4L9 12l10 8z"/><path d="M5 5v14"/>', 20),
   skip: svg('<path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>', 20),
   fwd15s: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>', 20),
@@ -262,8 +267,12 @@ function buildBar() {
           </button>
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="100" aria-label="Volume">
         </div>
+        <div class="nv-rm-tools">
+          <button type="button" class="nv-rm-ep" data-opt="audio">${ICON.vol}<span>Áudio</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
+        </div>
         <div class="nv-rm-actions">
-          <button type="button" class="nv-rm-stop" id="nv-cb-audio">${ICON.vol}<span>Áudio</span></button>
           <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
           <button type="button" class="nv-rm-stop is-quiet" id="nv-cb-stop">${ICON.stop}<span>Parar</span></button>
         </div>
@@ -271,7 +280,7 @@ function buildBar() {
     </div>
     <div class="nv-au" id="nv-au" hidden>
       <div class="nv-au-card" role="dialog" aria-label="Faixa de áudio">
-        <div class="nv-au-top"><h3>Faixa de áudio</h3><button type="button" class="nv-rm-chip" id="nv-au-close">Fechar</button></div>
+        <div class="nv-au-top"><h3 id="nv-au-title">Faixa de áudio</h3><button type="button" class="nv-rm-chip" id="nv-au-close">Fechar</button></div>
         <div class="nv-au-list" id="nv-au-list"></div>
       </div>
     </div>
@@ -285,6 +294,8 @@ function buildBar() {
     tab: q("#nv-cb-tab"),
     au: q("#nv-au"),
     auList: q("#nv-au-list"),
+    auTitle: q("#nv-au-title"),
+    speedLabel: q('[data-r="speedLabel"]'),
     skips: q("#nv-rm-skips"),
     eps: q("#nv-rm-eps"),
     prevEp: q("#nv-cb-prevep"),
@@ -362,27 +373,63 @@ function ptTitleFor(now) {
   return null;
 }
 
-let audioSig = "";
+let optKind = "";
+let optSig = "";
 
-function renderAudioList(rows = []) {
-  const sig = JSON.stringify(rows.map((r) => [r.id, r.selected]));
-  if (sig === audioSig) return;
-  audioSig = sig;
+const OPT_TITLES = { audio: "Faixa de áudio", subs: "Legendas", speed: "Velocidade" };
+const OPT_EMPTY = {
+  audio: "Este vídeo só tem uma faixa de áudio.",
+  subs: "Nenhuma legenda disponível ainda."
+};
+
+function optionRows(pb) {
+  if (optKind === "audio") return pb?.audio;
+  if (optKind === "subs") return pb?.subs;
+  if (optKind === "speed") {
+    const cur = Number(pb?.speed || 1);
+    return (pb?.speeds || []).map((value) => ({
+      id: String(value),
+      title: `${value}x`,
+      detail: "",
+      section: "",
+      selected: Number(value) === cur
+    }));
+  }
+  return null;
+}
+
+function renderOptionList(pb) {
+  if (!optKind || !barRefs) return;
+  const rows = optionRows(pb);
+  const sig = `${optKind}|${rows ? JSON.stringify(rows.map((r) => [r.id, r.selected])) : "-"}`;
+  if (sig === optSig) return;
+  optSig = sig;
   const list = barRefs.auList;
   const keep = list.scrollTop;
-  list.innerHTML = rows.length
-    ? rows
-        .map(
-          (row, index) =>
-            `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
-        <button type="button" class="nv-sp-row${row.selected ? " is-on" : ""}" data-audio="${esc(row.id)}">
-          <span class="nv-sp-line"><span class="nv-sp-head">${esc(row.title)}</span>${row.selected ? "<i>Tocando</i>" : ""}</span>
+  list.innerHTML = !rows
+    ? `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>Carregando…</p></div>`
+    : rows.length
+      ? rows
+          .map(
+            (row, index) =>
+              `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
+        <button type="button" class="nv-sp-row${row.selected ? " is-on" : ""}" data-opt-id="${esc(row.id)}">
+          <span class="nv-sp-line"><span class="nv-sp-head">${esc(row.title)}</span>${row.selected ? "<i>Ativo</i>" : ""}</span>
           ${row.detail ? `<span class="nv-sp-desc">${esc(row.detail)}</span>` : ""}
         </button>`
-        )
-        .join("")
-    : `<div class="nv-sp-empty"><p>Este vídeo só tem uma faixa de áudio.</p></div>`;
+          )
+          .join("")
+      : `<div class="nv-sp-empty"><p>${esc(OPT_EMPTY[optKind] || "Nada por aqui.")}</p></div>`;
   list.scrollTop = keep;
+}
+
+function openOptions(kind) {
+  optKind = kind;
+  optSig = "";
+  barRefs.auTitle.textContent = OPT_TITLES[kind] || "";
+  barRefs.au.hidden = false;
+  void CastManager.sendCommand("options");
+  renderOptionList(CastManager.getState().playback);
 }
 
 function renderBar(st) {
@@ -446,7 +493,8 @@ function renderBar(st) {
   ];
   const showSkip = Boolean(skipLabel);
   const showNext = Boolean(pb?.nextCard);
-  renderAudioList(pb?.audio || []);
+  renderOptionList(pb);
+  setText(barRefs.speedLabel, `${Number(pb?.speed || 1)}x`);
   const { skips, skipBtn, nextBtn, skipText } = barRefs;
   if (skipLabel) setText(skipText, skipLabel);
   skipBtn.hidden = !showSkip;
@@ -673,18 +721,22 @@ export function installCastOverlay() {
       barRefs.nextBtn.hidden = true;
       return;
     }
-    if (target.closest("#nv-cb-audio")) {
-      barRefs.au.hidden = false;
+    const optBtn = target.closest("[data-opt]");
+    if (optBtn) {
+      openOptions(optBtn.dataset.opt);
       return;
     }
     if (target.closest("#nv-au-close")) {
       barRefs.au.hidden = true;
+      optKind = "";
       return;
     }
-    const audioBtn = target.closest("[data-audio]");
-    if (audioBtn) {
-      void CastManager.sendCommand("audio", audioBtn.dataset.audio);
+    const optRow = target.closest("[data-opt-id]");
+    if (optRow) {
+      const cmd = { audio: "audio", subs: "subtitle", speed: "speed" }[optKind];
+      if (cmd) void CastManager.sendCommand(cmd, optRow.dataset.optId);
       barRefs.au.hidden = true;
+      optKind = "";
       return;
     }
     if (target.closest("#nv-cb-prevep")) {

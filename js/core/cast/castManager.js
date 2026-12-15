@@ -284,6 +284,40 @@ function previousEpisodeOf(screen) {
   return null;
 }
 
+// The big lists (sounds, subtitles, speeds) travel only while the phone has them open.
+let optionsUntil = 0;
+
+function readSubtitleOptions(screen) {
+  const out = [];
+  try {
+    const all = screen.collectSubtitleOptionItems?.() || [];
+    const off = all.find((o) => o.sourceType === "off");
+    if (off) {
+      out.push({
+        id: String(off.id),
+        title: "Sem legenda",
+        detail: "",
+        section: "",
+        selected: Boolean(off.selected)
+      });
+    }
+    for (const lang of screen.getSubtitleLanguageRailItems?.() || []) {
+      if (lang.key === "__off__") continue;
+      for (const opt of screen.getSubtitleOptionsForLanguage?.(lang.key) || []) {
+        if (out.length >= 160) return out;
+        out.push({
+          id: String(opt.id),
+          title: String(opt.title || lang.label || "Legenda"),
+          detail: String(opt.secondary || ""),
+          section: String(lang.label || ""),
+          selected: Boolean(opt.selected)
+        });
+      }
+    }
+  } catch {}
+  return out;
+}
+
 const audioRowId = (row) => `${row.kind}:${row.index ?? row.key ?? ""}`;
 
 function audioRowsOf(screen) {
@@ -309,16 +343,28 @@ function readSkipState() {
       else skip = "intro";
     }
     const next = screen.resolveNextEpisodeInfo?.();
-    const audio = audioRowsOf(screen).map((row) => ({
+    const audio = (Date.now() < optionsUntil ? audioRowsOf(screen) : []).map((row) => ({
       id: audioRowId(row),
       title: row.title,
       detail: row.detail,
       section: row.section || "",
       selected: Boolean(row.selected)
     }));
+    const wantOptions = Date.now() < optionsUntil;
+    let speed = 1;
+    try {
+      speed = Number(screen.getPlaybackSpeed?.() || 1);
+    } catch {}
     return {
       skip,
-      audio,
+      speed,
+      ...(wantOptions
+        ? {
+            audio,
+            subs: readSubtitleOptions(screen),
+            speeds: screen.getPlaybackSpeedOptions?.() || []
+          }
+        : {}),
       canNext: Boolean(next?.videoId && next.hasAired !== false),
       canPrev: Boolean(previousEpisodeOf(screen)),
       nextCard: Boolean(screen.nextEpisodeCardTriggered && !screen.nextEpisodeLaunching)
@@ -420,6 +466,30 @@ function executeTvCommand(payload = {}) {
   } else if (cmd === "nextEpisode") {
     try {
       void routerRef?.getCurrentScreen?.()?.playNextEpisode?.({ userInitiated: true });
+    } catch {}
+  } else if (cmd === "options") {
+    optionsUntil = Date.now() + 60000;
+  } else if (cmd === "subtitle") {
+    try {
+      const screen = routerRef?.getCurrentScreen?.();
+      const option = screen
+        ?.collectSubtitleOptionItems?.()
+        .find((o) => String(o.id) === String(payload.value));
+      if (option?.sourceType === "off") {
+        const offEntry = screen.getSubtitleEntries().find((e) => e.off) || { id: "off", off: true };
+        screen.applySubtitleEntry(offEntry);
+        screen.rememberSubtitleTrackSelection?.({
+          sourceType: "off",
+          languageKey: "__off__",
+          entry: offEntry
+        });
+      } else if (option) {
+        screen.selectSubtitleOption(option, { focusOptions: false });
+      }
+    } catch {}
+  } else if (cmd === "speed") {
+    try {
+      void routerRef?.getCurrentScreen?.()?.applyPlaybackSpeed?.(Number(payload.value) || 1);
     } catch {}
   } else if (cmd === "audio") {
     try {

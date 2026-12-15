@@ -1002,6 +1002,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Áudio:** botão "Áudio" no controle abre a lista de faixas do player (as do arquivo e as dubladas de outros arquivos/vozes), na mesma ordem e com "Tocando" na ativa; tocar numa troca na TV/PC.
 - **Títulos:** a tela de fontes e a de "Enviando" também usam o título em português (TMDB), como o controle.
 
+## B141 — Controle do celular sem legendas e velocidade [manual]
+
+- **Pedido:** ter no celular as opções do player.
+- **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

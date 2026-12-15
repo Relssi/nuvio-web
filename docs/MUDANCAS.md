@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Legendas e velocidade no controle (B141)
+
+- O controle do celular tem atalhos para Áudio, Legendas e Velocidade, com as mesmas opções do player.
+
 ## 15/12/2026 — Faixa de áudio no controle (B140)
 
 - Botão "Áudio" no controle do celular: escolhe a faixa de áudio (inclusive dublada) do vídeo que toca no PC/TV.
