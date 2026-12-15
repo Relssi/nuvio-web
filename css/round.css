@@ -29,6 +29,15 @@ html.desktop-web:not([data-layout="mobile"]) .home-sidebar .sidebar-brand-logo {
   flex: 0 0 auto;
 }
 
+/* Opened rail: the profile slides right, so the logo follows it. */
+html.desktop-web:not([data-layout="mobile"]) .home-sidebar .sidebar-brand-logo {
+  transition: transform 145ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.desktop-web:not([data-layout="mobile"]) .home-sidebar.expanded .sidebar-brand-logo {
+  transform: translateX(30px);
+}
+
 /* Profile picker: the full logo, top-left. */
 .profile-corner-logo {
   display: block;

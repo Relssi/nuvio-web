@@ -1,0 +1,42 @@
+{
+  "name": "vips-club-desktop",
+  "version": "1.0.0",
+  "description": "Vip's Club para Windows: o mesmo site, em janela própria.",
+  "main": "main.js",
+  "author": "Vip's Club",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "build": {
+    "appId": "club.vips.desktop",
+    "productName": "Vips Club",
+    "icon": "icon.png",
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true
+    }
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}

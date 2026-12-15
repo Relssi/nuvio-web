@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — App para Windows e logo alinhado ao perfil
+
+- **O que mudou:** novo app de PC "Vips Club" (pasta `desktop/`): abre o site numa janela própria, sem navegador. Como carrega o site publicado, conta, perfis e atualizações são sempre os mesmos do site. No PC o logo acompanha o perfil quando o menu abre.
+- **Como:** Electron (`desktop/main.js`), empacotado com `@electron/packager`. Para refazer: `cd desktop && npm install && npx electron-packager . "Vips Club" --platform=win32 --arch=x64 --icon=icon.ico --out=release --overwrite`.
+- **O que alguém precisa fazer:** nada; para atualizar o app basta publicar o site.
+- **O que ainda não foi testado:** instalador (`electron-builder` falha sem privilégio de links simbólicos no Windows), assinatura do app (o Windows pode avisar "app desconhecido") e tocar um filme dentro do app.
+
 ## 15/12/2026 — Logo à esquerda e sininho no canto direito (PC)
 
 - **O que mudou:** no PC o logo VIP'S CLUB ficou alinhado à esquerda do menu lateral e o sininho saiu do menu e foi para o canto superior direito da tela.
