@@ -356,32 +356,39 @@ function readSkipState() {
       else if (type === "recap") skip = "recap";
       else skip = "intro";
     }
-    const next = screen.resolveNextEpisodeInfo?.();
-    const audio = (Date.now() < optionsUntil ? audioRowsOf(screen) : []).map((row) => ({
-      id: audioRowId(row),
-      title: row.title,
-      detail: row.detail,
-      section: row.section || "",
-      selected: Boolean(row.selected)
-    }));
+    // Each piece on its own: one failing must never leave the phone loading forever.
+    const safe = (fn, fallback) => {
+      try {
+        return fn() ?? fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    const next = safe(() => screen.resolveNextEpisodeInfo?.(), null);
     const wantOptions = Date.now() < optionsUntil;
-    let speed = 1;
-    try {
-      speed = Number(screen.getPlaybackSpeed?.() || 1);
-    } catch {}
+    const audio = wantOptions
+      ? safe(() => audioRowsOf(screen), []).map((row) => ({
+          id: audioRowId(row),
+          title: row.title,
+          detail: row.detail,
+          section: row.section || "",
+          selected: Boolean(row.selected)
+        }))
+      : [];
+    const speed = safe(() => Number(screen.getPlaybackSpeed?.() || 1), 1);
     return {
       skip,
       speed,
       ...(wantOptions
         ? {
             audio,
-            levels: readLevelOptions(screen),
-            subs: readSubtitleOptions(screen),
-            speeds: screen.getPlaybackSpeedOptions?.() || []
+            levels: safe(() => readLevelOptions(screen), []),
+            subs: safe(() => readSubtitleOptions(screen), []),
+            speeds: safe(() => screen.getPlaybackSpeedOptions?.(), [])
           }
         : {}),
       canNext: Boolean(next?.videoId && next.hasAired !== false),
-      canPrev: Boolean(previousEpisodeOf(screen)),
+      canPrev: safe(() => Boolean(previousEpisodeOf(screen)), false),
       nextCard: Boolean(screen.nextEpisodeCardTriggered && !screen.nextEpisodeLaunching)
     };
   } catch {

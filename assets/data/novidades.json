@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zj",
+    "date": "16 dez 2026",
+    "title": "Controle: listas carregam",
+    "items": [
+      "Áudio, legendas e velocidade no controle não ficam mais carregando para sempre."
+    ]
+  },
+  {
     "id": "2026-12-16-zi",
     "date": "16 dez 2026",
     "title": "Nivelar volume no controle",

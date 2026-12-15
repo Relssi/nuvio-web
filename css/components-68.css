@@ -1502,3 +1502,10 @@ html.nv-on-profiles #nv-cast-btn {
   justify-content: center;
   padding: 0 6px;
 }
+
+/* The loading circle of the phone remote must spin even when the page is in
+   "performance-constrained" mode (it freezes every animation with 0.01ms). */
+.nv-au .nv-cs-spin,
+.performance-constrained .nv-au .nv-cs-spin {
+  animation: nv-cs-rot 0.9s linear infinite !important;
+}

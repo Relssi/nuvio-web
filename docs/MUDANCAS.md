@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Lista de áudio/legendas do controle não trava mais (B147)
+
+- **O que mudou:** abrir Áudio, Legendas, Velocidade ou Nivelar no controle carrega de verdade; o círculo gira e, se a TV não responder, aparece aviso com "Tentar de novo".
+- **Como foi feito:** `castManager.js` (cada leitura isolada), `castOverlay.js` (repete o pedido e mostra o aviso) e `components-68.css` (círculo gira no modo leve).
+- **O que precisa fazer:** recarregar o site no celular **e na TV/PC** (os dois precisam da versão nova).
+- **Não testado:** com TV e celular reais.
+
+---
+
 ## 16/12/2026 — Nivelar o volume pelo controle do celular (B146)
 
 - **O que mudou:** o controle do celular ganhou o botão "Nivelar" (Normal, Nivelado, Noite), igual ao "Volume das cenas" do player.

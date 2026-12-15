@@ -431,9 +431,35 @@ function renderOptionList(pb) {
   list.scrollTop = keep;
 }
 
+// The TV answers a second after "options"; if nothing came back, ask again
+// instead of spinning forever, and say so after a while.
+let optTimer = 0;
+function watchOptionsLoad() {
+  clearInterval(optTimer);
+  let waited = 0;
+  optTimer = setInterval(() => {
+    if (!optKind || barRefs?.au.hidden) {
+      clearInterval(optTimer);
+      return;
+    }
+    waited += 1;
+    if (optionRows(CastManager.getState().playback)) {
+      // Keep the TV sending the list while the sheet stays open (it stops after a minute).
+      if (waited % 10 === 0) void CastManager.sendCommand("options");
+      return;
+    }
+    void CastManager.sendCommand("options");
+    if (waited >= 4 && barRefs.auList.querySelector(".nv-cs-spin")) {
+      optSig = "stalled";
+      barRefs.auList.innerHTML = `<div class="nv-sp-empty"><p>A TV não respondeu. Confira se o vídeo está tocando e recarregue o site na TV.</p><button type="button" class="nv-rm-chip" data-opt-retry>Tentar de novo</button></div>`;
+    }
+  }, 2000);
+}
+
 function openOptions(kind) {
   optKind = kind;
   optSig = "";
+  watchOptionsLoad();
   barRefs.auTitle.textContent = OPT_TITLES[kind] || "";
   barRefs.au.hidden = false;
   void CastManager.sendCommand("options");
@@ -737,6 +763,10 @@ export function installCastOverlay() {
     if (target.closest("#nv-au-close")) {
       barRefs.au.hidden = true;
       optKind = "";
+      return;
+    }
+    if (target.closest("[data-opt-retry]")) {
+      openOptions(optKind);
       return;
     }
     const optRow = target.closest("[data-opt-id]");
