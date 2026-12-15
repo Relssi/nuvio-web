@@ -1,23 +1,30 @@
 import { isAnimeContext } from "./audioDefault.js";
 // The source screen is organised by what the person wants to watch (4K,
 // 1080p, dubbed or not) instead of by add-on (B61).
-import { dubRank, streamResolutionScore } from "./streamOrdering.js";
+import { dubRank, isForeignOnly, streamResolutionScore } from "./streamOrdering.js";
 
-// In the order they are shown.
+// In the order they are shown (B145): everything dubbed first, best picture
+// first; then the original/English versions, best picture first; then the
+// sources that only announce another language.
 const CATEGORIES = [
   { id: "__cat_4k_dub", label: "4K Dublado" },
   { id: "__cat_1080_dub", label: "1080p Dublado" },
-  { id: "__cat_4k", label: "4K" },
-  { id: "__cat_1080", label: "1080p" },
+  { id: "__cat_720_dub", label: "720p Dublado" },
   { id: "__cat_other_dub", label: "Outras dubladas" },
-  { id: "__cat_other", label: "Outras" }
+  { id: "__cat_4k", label: "4K Original" },
+  { id: "__cat_1080", label: "1080p Original" },
+  { id: "__cat_720", label: "720p Original" },
+  { id: "__cat_other", label: "Outras originais" },
+  { id: "__cat_foreign", label: "Outros idiomas" }
 ];
 
 export function streamCategoryId(stream = {}) {
   const resolution = streamResolutionScore(stream);
   // 0-2: TorBox confirmed Portuguese, or the name says PT-BR / dubbed / Dual.
   const dubbed = dubRank(stream) <= 2;
-  const size = resolution >= 2160 ? "4k" : resolution === 1080 ? "1080" : "other";
+  if (!dubbed && isForeignOnly(stream)) return "__cat_foreign";
+  const size =
+    resolution >= 2160 ? "4k" : resolution >= 1080 ? "1080" : resolution >= 720 ? "720" : "other";
   return `__cat_${size}${dubbed ? "_dub" : ""}`;
 }
 
@@ -29,7 +36,11 @@ export function streamCategoryLabel(id) {
 export function sortStreamsByCategory(streams = []) {
   const position = (stream) =>
     CATEGORIES.findIndex((category) => category.id === streamCategoryId(stream));
-  return [...streams].sort((left, right) => position(left) - position(right));
+  // Inside a category the best picture comes first; ties keep the old order.
+  return [...streams].sort(
+    (left, right) =>
+      position(left) - position(right) || streamResolutionScore(right) - streamResolutionScore(left)
+  );
 }
 
 // Only the categories that have at least one source, in display order.
@@ -49,23 +60,16 @@ export function streamCategoryHeader(stream, previous = null) {
 const AUTO_PLAY_ORDER = [
   "__cat_1080_dub",
   "__cat_4k_dub",
+  "__cat_720_dub",
   "__cat_other_dub",
   "__cat_1080",
   "__cat_4k",
-  "__cat_other"
+  "__cat_720",
+  "__cat_other",
+  "__cat_foreign"
 ];
 
-const FOREIGN =
-  /🇯🇵|🇰🇷|🇨🇳|🇷🇺|🇮🇳|🇮🇹|🇫🇷|🇩🇪|🇪🇸|🇲🇽|\b(jpn|japanese|korean|chinese|rus|russian|hindi|tamil|telugu|italian|ita|french|truefrench|vostfr|german|latino|castellano)\b/i;
-const HOME_LANGUAGES = /🇧🇷|🇵🇹|🇺🇸|🇬🇧|\b(pt[\s._-]?br|dublado|dual|multi|eng|english)\b/i;
-
-// The name announces a foreign language and neither English nor Portuguese.
-export function isForeignOnly(stream = {}) {
-  const text = [stream.name, stream.title, stream.description, stream.behaviorHints?.filename]
-    .map((value) => String(value || ""))
-    .join(" ");
-  return FOREIGN.test(text) && !HOME_LANGUAGES.test(text);
-}
+export { isForeignOnly };
 
 export function orderStreamsForAutoPlay(streams = []) {
   // Anime: the versions without dubbing first (B83).

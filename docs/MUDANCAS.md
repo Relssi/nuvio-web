@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Fontes mais organizadas (B145)
+
+- **O que mudou:** as fontes agora vêm em ordem: dublado (da maior qualidade para a menor), depois original/inglês (maior para menor) e no fim os outros idiomas.
+- **Como foi feito:** `js/core/streams/streamCategories.js` (grupos novos) e `streamOrdering.js` (ordem do controle do celular); testes atualizados.
+- **O que precisa fazer:** recarregar o site.
+- **Não testado:** com fontes reais; só testes automáticos.
+
+---
+
 ## 15/12/2026 — Controle sempre pareado com a TV (B144)
 
 - **O que mudou:** o celular fica pareado com a TV em toda visita e reconecta sozinho se o link cair; só solta se você tocar em desconectar.

@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B145 — Fontes fora de ordem: inglês em 4K vinha antes de dublado em 720p [manual]
+
+- **Problema:** a tela de fontes só separava 4K/1080p/outras, então um 4K em inglês aparecia antes de um dublado 720p; fontes só em outro idioma (japonês, russo...) se misturavam com as demais, e no controle do celular também.
+- **Feito:** nova ordem: dublado (4K, 1080p, 720p, outras), depois original/inglês (4K, 1080p, 720p, outras), por último "Outros idiomas". Dentro de cada grupo a maior qualidade vem primeiro. Vale na tela de fontes (grupos com título), no controle do celular e na escolha automática.
+
 ## B144 — Controle do celular soltava a TV sozinho [manual]
 
 - **Problema:** desconectar a TV pelo celular só valia até fechar a página (sessionStorage), e se a TV voltasse com outro código o controle ficava preso no código antigo.

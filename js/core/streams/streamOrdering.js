@@ -436,6 +436,18 @@ export function streamResolutionScore(stream = {}) {
   return 0;
 }
 
+const FOREIGN =
+  /🇯🇵|🇰🇷|🇨🇳|🇷🇺|🇮🇳|🇮🇹|🇫🇷|🇩🇪|🇪🇸|🇲🇽|\b(jpn|japanese|korean|chinese|rus|russian|hindi|tamil|telugu|italian|ita|french|truefrench|vostfr|german|latino|castellano)\b/i;
+const HOME_LANGUAGES = /🇧🇷|🇵🇹|🇺🇸|🇬🇧|\b(pt[\s._-]?br|dublado|dual|multi|eng|english)\b/i;
+
+// The name announces a foreign language and neither English nor Portuguese.
+export function isForeignOnly(stream = {}) {
+  const text = [stream.name, stream.title, stream.description, stream.behaviorHints?.filename]
+    .map((value) => String(value || ""))
+    .join(" ");
+  return FOREIGN.test(text) && !HOME_LANGUAGES.test(text);
+}
+
 // Language first (dubRank), then the highest resolution, then the existing
 // order (B35, B36): the top of the list is the best-quality Portuguese source.
 export function preferDubbedStreams(streams = [], { enabled = prefersPortugueseAudio() } = {}) {
@@ -450,9 +462,17 @@ export function preferDubbedStreams(streams = [], { enabled = prefersPortugueseA
       rank: dubRank(stream),
       resolution: streamResolutionScore(stream)
     }))
+    .map((entry) => ({
+      ...entry,
+      // Dubbed, then original/English, then only another language (B145).
+      lang: entry.rank <= 2 ? 0 : isForeignOnly(entry.stream) ? 2 : 1
+    }))
     .sort(
       (left, right) =>
-        left.rank - right.rank || right.resolution - left.resolution || left.index - right.index
+        left.lang - right.lang ||
+        left.rank - right.rank ||
+        right.resolution - left.resolution ||
+        left.index - right.index
     )
     .map((entry) => entry.stream);
 }
