@@ -640,6 +640,10 @@ function sheetStreams() {
   try {
     list = (screen.getFilteredStreams("all") || []).filter((entry) => entry && !entry.partyShared);
   } catch {}
+  // The screen's filtered list is cached; never let a stale empty one hide results.
+  if (!list.length && Array.isArray(screen.streams) && screen.streams.length) {
+    list = screen.streams.filter((entry) => entry && !entry.partyShared);
+  }
   return { screen, list, busy: !screen.streamSearchCompleted };
 }
 
@@ -701,9 +705,21 @@ function renderSheet() {
         </button>`
     )
     .join("");
+  const chips = (screen?.sourceChips || [])
+    .map((chip) => {
+      const mark =
+        chip.status === "success" ? "ok" : chip.status === "error" ? "falhou" : "buscando";
+      return `<li class="is-${esc(chip.status || "loading")}"><span>${esc(chip.name)}</span><i>${mark}</i></li>`;
+    })
+    .join("");
   const empty = rows.length
     ? ""
-    : `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>${screen ? (busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título.") : "Abrindo as fontes…"}</p></div>`;
+    : `<div class="nv-sp-empty">
+        ${busy || !screen ? '<div class="nv-cs-spin" aria-hidden="true"></div>' : ""}
+        <p>${screen ? (busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título.") : "Abrindo as fontes…"}</p>
+        ${chips ? `<ul class="nv-sp-status">${chips}</ul>` : ""}
+        ${screen ? `<button type="button" class="nv-rm-chip" id="nv-sp-retry">${ICON.reload}<span>Tentar de novo</span></button>` : ""}
+      </div>`;
   sheetEl.innerHTML = `${bg}
     <div class="nv-sp">
       <div class="nv-sp-top">
@@ -730,7 +746,8 @@ function renderSheet() {
 function sheetSignature() {
   if (sheetMode !== "pick") return sheetMode;
   const { rows, busy, resolution, total } = sheetChoices();
-  return `${total}|${busy}|${resolution}|${rows.map((r) => r.id).join(",")}`;
+  const chips = (sheetStreams().screen?.sourceChips || []).map((c) => c.status).join("");
+  return `${total}|${busy}|${resolution}|${rows.map((r) => r.id).join(",")}|${chips}`;
 }
 
 function setSheetMode(mode) {
@@ -770,7 +787,7 @@ function onSheetClick(ev) {
     setSheetMode("pick");
     return;
   }
-  if (target.closest("#nv-sp-reload")) {
+  if (target.closest("#nv-sp-reload") || target.closest("#nv-sp-retry")) {
     const { screen } = sheetStreams();
     void screen?.loadStreams?.({ forceRefresh: true });
     return;
@@ -856,6 +873,17 @@ export function showCastSending(ctx = {}) {
       return;
     }
     if (sheetMode === "pick") {
+      // Nothing came back: search again once by itself, so nobody has to ask.
+      const { screen, rows, busy } = sheetChoices();
+      if (
+        screen &&
+        !rows.length &&
+        !sheetCtx.retried &&
+        (!busy || Date.now() - sheetShownAt > 20000)
+      ) {
+        sheetCtx.retried = true;
+        void screen.loadStreams?.({ forceRefresh: true });
+      }
       const sig = sheetSignature();
       if (sig !== sheetSig) {
         sheetSig = sig;

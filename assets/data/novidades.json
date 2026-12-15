@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-15-m",
+    "date": "15 dez 2026",
+    "title": "Fontes do controle mais confiáveis",
+    "items": [
+      "Se a lista vier vazia, ela busca de novo sozinha e mostra o que falhou.",
+      "Novo botão Tentar de novo."
+    ]
+  },
+  {
     "id": "2026-12-15-l",
     "date": "15 dez 2026",
     "title": "PC/TV usa o perfil do celular",

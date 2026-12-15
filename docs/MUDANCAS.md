@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Lista de fontes do controle mais confiável
+
+**O que mudou:** se a lista de fontes do controle do celular vier vazia, ela mostra o estado de cada addon (ok, falhou, buscando), busca de novo sozinha uma vez e tem o botão "Tentar de novo". Também deixou de depender da lista em cache da tela de fontes.
+
+**Como foi feito:** `castOverlay.js` e `components-68.css`.
+
+**O que alguém precisa fazer:** recarregar o site no celular. Se a lista continuar vazia, mandar um print: agora ele mostra qual addon falhou.
+
+**Não testado:** com celular e TV reais. Detalhes em B124.
+
+---
+
 ## 15/12/2026 — PC/TV usa o perfil do celular sozinho
 
 **O que mudou:** ao conectar ou enviar um filme, o celular manda o perfil dele e o PC/TV troca para esse perfil automaticamente (com as configurações e a chave do TorBox), saindo da tela de escolher perfil. PC/TV que já usou um perfil não mostra mais a escolha ao abrir. O vídeo não trava mais por falta de perfil.

@@ -905,6 +905,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B124 — Lista de fontes do controle ficava vazia sem explicar [manual]
+
+**Sintoma:** no celular a lista ficava em "Buscando fontes…" sem sair.
+
+**Correção:** a lista usa as fontes brutas da tela de busca se a lista filtrada (em cache) vier vazia; mostra o estado de cada addon (ok / falhou / buscando); busca de novo sozinha uma vez se nada voltar (ou após 20s) e tem o botão "Tentar de novo".
+
+**Não testado:** fluxo real celular + TV; a causa exata do caso reportado não foi reproduzida.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
