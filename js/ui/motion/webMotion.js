@@ -1,0 +1,109 @@
+// Motion for the website (B109): screens glide in instead of cutting, dialogs
+// and toasts pop in, posters rise one after another, pictures fade in.
+// Only phones and computers; TVs and slow devices keep the plain cuts, and so
+// does anyone who asked their system for reduced motion.
+
+const POP_CLASS =
+  /(^|[\s_-])(dialog|modal|toast|snackbar|popover|dropdown|sheet|context-menu|hold-menu|action-sheet)([\s_-]|$)/i;
+const CARD_SELECTOR =
+  ".home-content-card, .home-continue-card, .library-grid-card, .discover-card, .search-result-card, .detail-episode-card, .detail-cast-card, .profile-card";
+const STAGGER_WINDOW_MS = 900;
+const MAX_STAGGER = 12;
+
+export function motionAllowed(root = globalThis.document?.documentElement) {
+  if (!root) return false;
+  if (root.classList.contains("tizen-tv") || root.classList.contains("webos-tv")) return false;
+  if (root.classList.contains("legacy-tizen")) return false;
+  try {
+    if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return false;
+  } catch (_) {}
+  return true;
+}
+
+function restart(node, cls, ms) {
+  node.classList.remove(cls);
+  // Reading a layout property makes the browser notice the class was removed.
+  void node.offsetWidth;
+  node.classList.add(cls);
+  setTimeout(() => node.classList.remove(cls), ms);
+}
+
+export function installWebMotion(doc = globalThis.document) {
+  const root = doc?.documentElement;
+  if (!root || root.__nvMotion || !motionAllowed(root)) return () => {};
+  root.__nvMotion = true;
+  root.classList.add("nv-motion");
+  let lastEnter = 0;
+
+  const rise = (cards) => {
+    cards.slice(0, 60).forEach((card, i) => {
+      if (card.classList.contains("nv-rise")) return;
+      const row = card.parentElement ? Array.from(card.parentElement.children).indexOf(card) : i;
+      card.style.setProperty("--nv-delay", `${Math.min(Math.max(row, 0), MAX_STAGGER) * 38}ms`);
+      card.classList.add("nv-rise");
+      setTimeout(() => {
+        card.classList.remove("nv-rise");
+        card.style.removeProperty("--nv-delay");
+      }, 900);
+    });
+  };
+
+  const screenShown = (screen) => {
+    lastEnter = Date.now();
+    const back = globalThis.__nuvioNavDir === "back";
+    restart(screen, back ? "nv-screen-back" : "nv-screen-in", 520);
+    // Posters that were drawn before the screen appeared rise in too.
+    if (!back) rise(Array.from(screen.querySelectorAll(CARD_SELECTOR)));
+  };
+
+  const animateAdded = (node) => {
+    if (node.nodeType !== 1 || node.closest?.("#playerUiRoot, .player-screen")) return;
+    const cls = typeof node.className === "string" ? node.className : "";
+    if (cls && POP_CLASS.test(cls)) {
+      node.classList.add("nv-pop");
+      setTimeout(() => node.classList.remove("nv-pop"), 400);
+      return;
+    }
+    if (Date.now() - lastEnter > STAGGER_WINDOW_MS) return;
+    const cards = node.matches?.(CARD_SELECTOR)
+      ? [node]
+      : Array.from(node.querySelectorAll?.(CARD_SELECTOR) || []);
+    rise(cards);
+  };
+
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === "attributes") {
+        const el = record.target;
+        if (el.classList?.contains("screen") && record.attributeName === "style") {
+          const shown = el.style.display === "block";
+          if (shown && !el.__nvShown) screenShown(el);
+          el.__nvShown = shown;
+        }
+        continue;
+      }
+      record.addedNodes.forEach(animateAdded);
+    }
+  });
+  observer.observe(doc.getElementById("app") || doc.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["style"]
+  });
+
+  const onLoad = (event) => {
+    const img = event.target;
+    if (img?.tagName !== "IMG" || img.closest?.("#playerUiRoot, .player-screen")) return;
+    if (img.naturalWidth < 40) return;
+    restart(img, "nv-img-in", 560);
+  };
+  doc.addEventListener("load", onLoad, true);
+
+  return () => {
+    observer.disconnect();
+    doc.removeEventListener("load", onLoad, true);
+    root.__nvMotion = false;
+    root.classList.remove("nv-motion");
+  };
+}

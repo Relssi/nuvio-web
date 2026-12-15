@@ -723,6 +723,22 @@ async function main() {
     const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
     if (!player.includes("pickLightDownload(")) return "the heavy playing file is downloaded again";
   });
+  await check("B109", "the website opens the details page before anything plays", async () => {
+    const detail = await source(
+      "js/ui/screens/detail/metaDetailsScreenMethods-05-resolve-initial-selected-season.js"
+    );
+    if (!/detailsFirst\(\) \|\|\s+!this\.params\?\.playOnLoad/.test(detail))
+      return "Play on the home highlight starts the title without the details page";
+    if (!detail.includes("this.detailsFirst() || !this.params?.autoOpenContinueWatching"))
+      return "a Continue Watching card starts the title without the details page";
+    const home = await source("js/ui/screens/home/homeScreenMethods-08-open-hold-menu-for-node.js");
+    if (
+      !home.includes(
+        "return this.openContinueWatchingDetails(item);\n      }\n\n      const params"
+      )
+    )
+      return "Continue Watching skips the details page again";
+  });
   await check("B91", "series keep the choice and prepare the next episode", async () => {
     const next = await source(
       "js/ui/screens/player/playerScreenMethods-23-maybe-autoplay-next-episode.js"

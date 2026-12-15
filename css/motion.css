@@ -1,0 +1,118 @@
+/* Motion (B109). Everything lives under .nv-motion, which js/ui/motion/webMotion.js
+   adds only on phones and computers, and never with "reduce motion" on. */
+
+html.nv-motion {
+  --nv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nvScreenIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nvScreenBack {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nvPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nvRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nvImgIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html.nv-motion .nv-screen-in {
+  animation: nvScreenIn 460ms var(--nv-ease) both;
+}
+html.nv-motion .nv-screen-back {
+  animation: nvScreenBack 380ms var(--nv-ease) both;
+}
+html.nv-motion .nv-pop {
+  animation: nvPop 280ms var(--nv-ease) both;
+}
+html.nv-motion .nv-rise {
+  animation: nvRise 520ms var(--nv-ease) both;
+  animation-delay: var(--nv-delay, 0ms);
+}
+html.nv-motion img.nv-img-in {
+  animation: nvImgIn 520ms ease-out both;
+}
+
+/* Buttons and tiles answer a press and a hover. Zero specificity (:where), so
+   any transition a screen already sets keeps winning. `scale` is its own
+   property and does not fight the `transform` those screens use. */
+html.nv-motion :where(button, [role="button"], .focusable, a) {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    opacity 200ms ease,
+    box-shadow 220ms ease,
+    scale 180ms var(--nv-ease);
+}
+
+html.nv-motion :where(button, [role="button"], .focusable):active {
+  scale: 0.96;
+}
+
+html.nv-motion.desktop-web :where(.home-content-card, .library-grid-card, .discover-card):hover {
+  scale: 1.03;
+}
+
+html.nv-motion
+  :where(.home-content-card, .home-continue-card, .library-grid-card, .discover-card):active {
+  scale: 0.97;
+}
+
+html.nv-motion :where(.screen) {
+  scroll-behavior: smooth;
+}
+
+/* Lists, rows and bars that appear or fold away. */
+html.nv-motion :where(details > *:not(summary)) {
+  animation: nvPop 260ms var(--nv-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nv-motion * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

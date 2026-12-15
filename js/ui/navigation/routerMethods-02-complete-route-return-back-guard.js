@@ -149,6 +149,8 @@ export function createRouterMethods02() {
         return;
       }
 
+      // Tells the screen-enter motion which way to glide (B109).
+      globalThis.__nuvioNavDir = options?.isBackNavigation ? "back" : "forward";
       const routeReturnBackGuardNavigationId = this.beginRouteReturnBackGuard(options?.isBackNavigation);
 
       const bootGuard = globalThis.NuvioBootGuard;

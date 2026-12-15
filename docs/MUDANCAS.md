@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Tela de detalhes primeiro e movimento no site
+
+- **O que mudou:** no site, todo filme ou série (Play do destaque, Continuar assistindo, cartões) abre antes a tela de detalhes, com Retomar / Começar do início / Baixar. Também entrou movimento: telas deslizam ao entrar (e voltam suaves), pôsteres sobem um após o outro, janelas e avisos aparecem com animação, imagens surgem aos poucos e botões e cartões reagem ao toque e ao mouse.
+- **Como:** `detailsFirst()` na tela de detalhes (B109), `js/ui/motion/webMotion.js` e `css/motion.css`. Fica desligado em TVs e quando o aparelho pede "reduzir movimento".
+- **O que alguém precisa fazer:** nada; recarregar o site depois do deploy.
+- **O que ainda não foi testado:** num iPhone de verdade e com Continuar assistindo preenchido (o teste automático não tinha histórico).
+
 ## 15/12/2026 — Tela de escolher perfil em quadrados
 
 - **O que mudou:** a tela "Who's watching?" agora tem fundo preto e perfis em quadrados com o nome embaixo. No celular são 2 por linha, no tablet 3, no PC e na TV todos em uma linha. O lápis no canto liga e desliga o modo de gerenciar perfis (celular, tablet e PC).

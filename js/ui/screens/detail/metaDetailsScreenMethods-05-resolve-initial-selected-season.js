@@ -1,3 +1,4 @@
+import { Environment } from "../../../platform/environment.js";
 import { detailShuffleSettings, selectDetailShuffle, detailShuffleResume } from "./detailEpisodeShuffle.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
@@ -224,8 +225,13 @@ export function createMetaDetailsScreenMethods05() {
       }
       return this.nextEpisodeToWatch || this.episodes[0] || null;
     },
+    // On the website every title stops at the details page first (B109): the
+    // page has Resume / Play from beginning / Baixar, so nothing starts by itself.
+    detailsFirst() {
+      return typeof Environment !== "undefined" && Boolean(Environment.isBrowser?.());
+    },
     maybeAutoOpenContinueWatchingStream() {
-      if (!this.params?.autoOpenContinueWatching || this.autoOpenedContinueWatchingStream || this.isBackNavigation) {
+      if (this.detailsFirst() || !this.params?.autoOpenContinueWatching || this.autoOpenedContinueWatchingStream || this.isBackNavigation) {
         return;
       }
       this.autoOpenedContinueWatchingStream = true;
@@ -252,7 +258,13 @@ export function createMetaDetailsScreenMethods05() {
       this.navigateToStreamScreenForMovie(extraParams);
     },
     maybePlayOnLoad(token = this.detailLoadToken) {
-      if (!this.params?.playOnLoad || this.playOnLoadTriggered || this.autoOpenedContinueWatchingStream || this.isBackNavigation) {
+      if (
+        this.detailsFirst() ||
+        !this.params?.playOnLoad ||
+        this.playOnLoadTriggered ||
+        this.autoOpenedContinueWatchingStream ||
+        this.isBackNavigation
+      ) {
         return;
       }
       this.playOnLoadTriggered = true;

@@ -791,6 +791,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** no site, baixa a menor versão 720p/1080p com o mesmo tipo de som (`lightDownload.js`), de preferência MP4; o botão mostra o tamanho.
 - **Verificar:** `lightDownload.test.mjs`, `check-regressions` B106; no celular, tocar em Baixar e conferir o tamanho.
 
+## B109 — Filmes e séries começavam sem passar pela tela de detalhes [manual]
+
+- **Sintoma:** o botão Play do destaque da home e os cartões de "Continuar assistindo" abriam o player direto, sem a tela com Retomar / Começar do início / Baixar.
+- **Causa:** a tela de detalhes abria o player sozinha (`playOnLoad` e `autoOpenContinueWatching`).
+- **Correção:** no site, a tela de detalhes nunca inicia sozinha (`detailsFirst()`); Continuar assistindo abre os detalhes direto.
+- **Verificar:** na home, tocar em Play no destaque e em um cartão de Continuar assistindo; deve abrir os detalhes, e o player só começa no botão Retomar/Play.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

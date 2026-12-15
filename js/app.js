@@ -66,6 +66,7 @@ import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
 import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
+import { installWebMotion } from "./ui/motion/webMotion.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
 import {
   hasPendingLaunchDeepLink,
@@ -980,6 +981,7 @@ async function bootstrapApp() {
     markBootStage("PluginService starts on first plugin use");
   }
   applyPerformanceMode();
+  if (Platform.isBrowser()) installWebMotion();
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();

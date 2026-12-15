@@ -173,6 +173,7 @@ export function createRouterMethods03() {
       }
 
       const fromRoute = this.current;
+      globalThis.__nuvioNavDir = "back";
       const guardId = this.beginRouteReturnBackGuard?.(true);
       try {
         this.captureCurrentRouteState();

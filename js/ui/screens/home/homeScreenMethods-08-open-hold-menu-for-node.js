@@ -1,3 +1,4 @@
+import { Environment } from "../../../platform/environment.js";
 import { continueWatchingClickOpensDetails } from "./continueWatchingClickAction.js";
 import * as internals from "./homeScreenContext.js";
 
@@ -197,6 +198,11 @@ export function createHomeScreenMethods08() {
           console.warn("Cloud Continue Watching playback failed", error);
         });
         return true;
+      }
+
+      // The website always shows the details page first (B109).
+      if (typeof Environment !== "undefined" && Environment.isBrowser?.()) {
+        return this.openContinueWatchingDetails(item);
       }
 
       const params = continueWatchingStreamParams(normalized, options);
