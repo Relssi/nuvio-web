@@ -164,6 +164,7 @@ export function createMetaDetailsScreenMethods07() {
       this.container.innerHTML = `
           <div class="series-detail-shell${detailDirectionClass}${this.getTrailerShellStateClasses()}">
             <button type="button" class="nuvio-web-back-btn" data-action="navigateBack" aria-label="Voltar">&#8592; Voltar</button>
+            <div class="detail-glass" aria-hidden="true">${meta && (meta.poster || meta.background) ? `<div class="detail-glass-art" style="background-image:url('${escapeAttribute(String(meta.poster || meta.background).replace(/'/g, "%27"))}')"></div>` : ""}<div class="detail-glass-tint"></div></div>
             <div class="series-detail-backdrop" data-backdrop-url="${escapeAttribute(backdrop || "")}"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
             <div class="detail-trailer-layer"></div>
             <div class="detail-trailer-loading-spinner" aria-hidden="true">${renderLoadingIndicator({ className: "player-loading-spinner-ring" })}</div>

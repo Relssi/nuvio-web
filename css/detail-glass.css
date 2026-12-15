@@ -1,0 +1,146 @@
+/* Title pages as frosted glass (B109): the poster, blurred, tinted with the
+   colour of the theme the user picked, behind translucent panels.
+   Phones and computers only; TVs keep the plain background. */
+
+.detail-glass {
+  display: none;
+}
+
+html.desktop-web .detail-glass,
+html[data-layout="mobile"] .detail-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  background: var(--bg-color);
+}
+
+.detail-glass-art {
+  position: absolute;
+  inset: -14%;
+  background-position: center;
+  background-size: cover;
+  filter: blur(54px) saturate(1.45) brightness(0.78);
+  transform: translateZ(0);
+  opacity: 0;
+  animation: detailGlassIn 900ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+/* The theme colour goes over the poster: its hues turn toward the accent. */
+.detail-glass-tint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 70% at 12% 0%, var(--secondary-color) 0%, transparent 62%),
+    linear-gradient(
+      160deg,
+      var(--secondary-color),
+      var(--secondary-variant, var(--secondary-color))
+    );
+  mix-blend-mode: color;
+  opacity: 0.6;
+}
+
+/* Darkens toward the bottom so text stays readable on any poster. */
+.detail-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-color) 48%, transparent) 0%,
+    color-mix(in srgb, var(--bg-color) 70%, transparent) 45%,
+    color-mix(in srgb, var(--bg-color) 90%, transparent) 100%
+  );
+}
+
+@keyframes detailGlassIn {
+  to {
+    opacity: 1;
+  }
+}
+
+html.desktop-web .series-detail-shell .series-detail-content,
+html[data-layout="mobile"] .series-detail-shell .series-detail-content {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell {
+  background: var(--bg-color);
+}
+
+/* Glass panels on the phone. */
+html[data-layout="mobile"]:root:root .series-detail-shell .series-secondary-btn,
+html[data-layout="mobile"]:root:root .series-detail-shell .detail-phone-download {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border-radius: 12px;
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .series-primary-btn {
+  border-radius: 12px;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--secondary-color) 35%, transparent);
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .series-detail-description {
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .series-episode-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .series-season-btn {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .series-season-btn.selected {
+  background: color-mix(in srgb, var(--secondary-color) 55%, transparent);
+}
+
+/* On the computer the big picture stays on top; the glass shows once the
+   page is scrolled and in the panels. */
+html.desktop-web .series-detail-shell .series-detail-description {
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-glass-art {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* Theme colour on the marks that used to be red, and secondary text that
+   stays readable over any poster and any theme. */
+html[data-layout="mobile"]:root:root .series-detail-shell {
+  --mobile-red: var(--secondary-color);
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .detail-phone-facts,
+html[data-layout="mobile"]:root:root .series-detail-shell .detail-phone-credits,
+html[data-layout="mobile"]:root:root .series-detail-shell .series-insight-tab,
+html[data-layout="mobile"]:root:root .series-detail-shell .series-episode-meta,
+html[data-layout="mobile"]:root:root .series-detail-shell .series-episode-overview {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+html[data-layout="mobile"]:root:root .series-detail-shell .series-insight-tab.selected {
+  color: #ffffff;
+}

@@ -110,9 +110,18 @@ html.nv-motion :where(details > *:not(summary)) {
   animation: nvPop 260ms var(--nv-ease) both;
 }
 
+/* Reduced motion keeps the change of state, as a short fade without travel. */
 @media (prefers-reduced-motion: reduce) {
-  html.nv-motion * {
-    animation: none !important;
-    transition: none !important;
+  html.nv-motion .nv-screen-in,
+  html.nv-motion .nv-screen-back,
+  html.nv-motion .nv-pop,
+  html.nv-motion .nv-rise {
+    animation: nvImgIn 160ms linear both;
+    animation-delay: 0ms;
+  }
+
+  html.nv-motion :where(button, [role="button"], .focusable):active,
+  html.nv-motion.desktop-web :where(.home-content-card, .library-grid-card, .discover-card):hover {
+    scale: 1;
   }
 }

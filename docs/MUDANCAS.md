@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Páginas de filme e série em vidro
+
+- **O que mudou:** a página de cada filme ou série ganhou, ao fundo, o pôster borrado (estilo vidro da Apple) tingido com a cor do tema escolhido. Botões e sinopse viram painéis de vidro, e as marcas que eram vermelhas (barrinha e sublinhado das abas) seguem o tema. O texto cinza ficou mais claro para ler sobre qualquer pôster.
+- **Como:** `css/detail-glass.css` e uma camada `.detail-glass` na página de detalhes. A skill impeccable revisou: tirei o blur dos cartões de episódio (pesado no celular), reforcei o escurecimento e troquei o "desligar tudo" do movimento reduzido por um fade curto.
+- **O que alguém precisa fazer:** nada; recarregar o site.
+- **O que ainda não foi testado:** num iPhone de verdade e com todos os temas (testei padrão, dourado e azul).
+
 ## 15/12/2026 — Tela de detalhes primeiro e movimento no site
 
 - **O que mudou:** no site, todo filme ou série (Play do destaque, Continuar assistindo, cartões) abre antes a tela de detalhes, com Retomar / Começar do início / Baixar. Também entrou movimento: telas deslizam ao entrar (e voltam suaves), pôsteres sobem um após o outro, janelas e avisos aparecem com animação, imagens surgem aos poucos e botões e cartões reagem ao toque e ao mouse.
