@@ -4,7 +4,7 @@ import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { showDownloadLink } from "./playerDownloadLink.js";
 import { offeredSources } from "./playableSources.js";
 import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
-import { getStreamSizeBytes } from "../../../core/streams/streamOrdering.js";
+import { dubRank, getStreamSizeBytes, isStreamPtBrAvailable, streamResolutionScore } from "../../../core/streams/streamOrdering.js";
 import { toggleDubAudio } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 import { openStreamWindow } from "./playerStreamWindow.js";
@@ -341,32 +341,83 @@ export function createPlayerScreenMethods68() {
         return;
       }
 
-      this.showAspectToast?.("Preparando download...", 1800);
       try {
         const context = {
           season: this.params?.season == null ? null : Number(this.params.season),
           episode: this.params?.episode == null ? null : Number(this.params.episode)
         };
-        // Website: a lighter release than the one playing, when there is one (B106).
-        let chosen = Environment.isBrowser()
-          ? pickLightDownload(offeredSources(this.streamCandidates || [], candidate), candidate, {
-              isSeries: context.season != null
-            })
+        const pool = offeredSources(this.streamCandidates || [], candidate);
+        const allCandidates = pool.includes(candidate) ? pool : [candidate, ...pool];
+        const lightChoice = Environment.isBrowser()
+          ? pickLightDownload(allCandidates, candidate, { isSeries: context.season != null })
           : null;
-        let result = chosen ? await DirectDebridResolver.resolveDownloadUrl(chosen, context).catch(() => null) : null;
-        if (result?.status !== "success" || !result.url) {
-          chosen = candidate;
-          result = await DirectDebridResolver.resolveDownloadUrl(candidate, context);
+
+        const ordered = [];
+        const pushUnique = (entry) => {
+          if (entry && !ordered.includes(entry)) ordered.push(entry);
+        };
+        pushUnique(lightChoice);
+        pushUnique(candidate);
+        for (const entry of allCandidates) {
+          pushUnique(entry);
         }
-        if (result?.status === "success" && result.url) {
-          const size = formatDownloadSize(getStreamSizeBytes(chosen));
-          if (Environment.isBrowser() && showDownloadLink(this, { ...result, size })) return;
+        const toCheck = ordered.slice(0, 10);
+
+        if (Environment.isBrowser()) {
+          showDownloadLink(this, { loading: true, total: toCheck.length });
+        } else {
+          this.showAspectToast?.("Verificando downloads disponíveis...", 1800);
+        }
+
+        const resolvedResults = await Promise.allSettled(
+          toCheck.map(async (source) => {
+            const res = await DirectDebridResolver.resolveDownloadUrl(source, context);
+            return { source, res };
+          })
+        );
+
+        const seenUrls = new Set();
+        const availableItems = [];
+        let sawUnsupportedHls = false;
+        for (const settled of resolvedResults) {
+          if (settled.status !== "fulfilled") continue;
+          const { source, res } = settled.value || {};
+          if (res?.status === "unsupported_hls") {
+            sawUnsupportedHls = true;
+            continue;
+          }
+          if (res?.status !== "success" || !res.url || seenUrls.has(res.url)) {
+            continue;
+          }
+          seenUrls.add(res.url);
+          const resolution = streamResolutionScore(source);
+          const resLabel = resolution >= 2160 ? "4K" : resolution >= 1080 ? "1080p" : resolution >= 720 ? "720p" : "";
+          const rank = dubRank(source);
+          const langLabel = rank === 0 ? "PT-BR" : isStreamPtBrAvailable(source) ? "Dual / PT-BR" : "Original";
+          const size = formatDownloadSize(getStreamSizeBytes(source));
+          const addon = String(source.addonName || source.pluginSourceName || "").trim();
+          const labelParts = [resLabel, langLabel, size, addon].filter(Boolean);
+          const badge = source === lightChoice ? "Mais leve" : source === candidate ? "Stream atual" : "";
+          availableItems.push({
+            url: res.url,
+            filename: res.filename || source.behaviorHints?.filename || source.filename || "",
+            size,
+            label: labelParts.join(" • ") || "Baixar arquivo",
+            badge
+          });
+        }
+
+        if (availableItems.length > 0) {
+          if (Environment.isBrowser() && showDownloadLink(this, { items: availableItems })) {
+            return;
+          }
+          const first = availableItems[0];
           const anchor = document.createElement("a");
-          anchor.href = result.url;
+          anchor.href = first.url;
           anchor.target = "_blank";
           anchor.rel = "noopener noreferrer";
-          if (result.filename) {
-            anchor.download = result.filename;
+          if (first.filename) {
+            anchor.download = first.filename;
           }
           document.body.appendChild(anchor);
           anchor.click();
@@ -374,13 +425,16 @@ export function createPlayerScreenMethods68() {
           this.showAspectToast?.("Download iniciado", 2000);
           return;
         }
-        if (result?.status === "unsupported_hls") {
-          this.showAspectToast?.("Fonte em streaming HLS não possui download direto", 2600);
+
+        this.uiRefs?.aspectToast?.parentElement?.querySelector(".player-download-box")?.remove();
+        if (sawUnsupportedHls) {
+          this.showAspectToast?.("Nenhuma fonte possui download direto (apenas HLS)", 2600);
           return;
         }
-        this.showAspectToast?.("Não foi possível gerar o link de download", 2400);
+        this.showAspectToast?.("Nenhum download disponível encontrado", 2400);
       } catch (_) {
-        this.showAspectToast?.("Erro ao preparar download", 2400);
+        this.uiRefs?.aspectToast?.parentElement?.querySelector(".player-download-box")?.remove();
+        this.showAspectToast?.("Erro ao verificar downloads", 2400);
       }
     }
   };
