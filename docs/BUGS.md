@@ -833,6 +833,16 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Correção:** no PC alinhado à margem do conteúdo; no celular/tablet 16px, igual nas duas regras.
 - **Verificar:** abrir um filme: a borda esquerda do "Voltar" coincide com a do título.
 
+## B116 — Espelhamento: QR da TV não fechava e o celular ficava na lista de fontes [manual]
+
+**Sintoma:** depois de conectar o celular, a janela do QR continuava aberta na TV/PC até apertar X. No celular, ao escolher um filme aparecia a lista de fontes com a barrinha do controle por cima, tudo bagunçado.
+
+**Causa:** o modal do QR só fechava manualmente. O celular mandava o filme para a TV mas continuava na tela de fontes, com só uma barra pequena de controle.
+
+**Correção:** o QR fecha sozinho assim que o celular conecta. Com o celular em modo controle, o Play manda a primeira fonte direto para a TV, o celular sai da lista de fontes e mostra um controle remoto em tela cheia (play/pausa, ±15s, barra de progresso, volume, parar). Dá para minimizar para uma barra pequena e abrir de novo.
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

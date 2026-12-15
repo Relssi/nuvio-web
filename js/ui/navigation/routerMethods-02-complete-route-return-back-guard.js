@@ -109,7 +109,12 @@ export function createRouterMethods02() {
 
     async navigate(routeName, params = {}, options = {}) {
       if (routeName === "player" && !params?.fromCast && CastManager.isControllerActive()) {
-        void CastManager.playOnTv(params);
+        // The phone is only the remote now: once the film went to the TV, leave
+        // the source list instead of leaving it sitting there (B116).
+        const sent = await CastManager.playOnTv(params);
+        if (sent && this.getCurrent?.() === "stream") {
+          void this.back?.({ skipConsume: true });
+        }
         return;
       }
       if (typeof document !== "undefined" && document.documentElement?.classList) {

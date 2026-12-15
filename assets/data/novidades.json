@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-15-d",
+    "date": "15 dez 2026",
+    "title": "Celular vira controle remoto",
+    "items": [
+      "Ao conectar na TV, o filme toca direto, sem lista de fontes no celular.",
+      "O celular mostra um controle completo: pausa, ±15s, progresso e volume.",
+      "A janela do QR fecha sozinha quando o celular conecta."
+    ]
+  },
+  {
     "id": "2026-12-15-c",
     "date": "15 dez 2026",
     "title": "Tutorial das fontes e telas mais suaves",

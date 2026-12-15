@@ -23,6 +23,10 @@ let btnEl = null;
 let modalEl = null;
 let barEl = null;
 let devicePollTimer = null;
+let tvPeerSeen = false;
+let remoteMin = false;
+let remoteDragging = false;
+let lastNowKey = "";
 
 function ensureElements() {
   if (!btnEl) {
@@ -147,24 +151,68 @@ function renderBar(st) {
   if (st.mode !== "ctrl") {
     barEl.hidden = true;
     barEl.innerHTML = "";
+    barEl.classList.remove("is-full");
+    lastNowKey = "";
     return;
   }
-  barEl.hidden = false;
   const now = st.now;
+  const nowKey = now ? `${now.itemId || ""}|${now.videoId || ""}|${now.streamUrl || ""}` : "";
+  // A new film opens the full remote by itself; "minimizar" keeps the slim bar.
+  if (nowKey !== lastNowKey) {
+    remoteMin = false;
+    lastNowKey = nowKey;
+  }
+  const full = Boolean(now) && !remoteMin;
+  // Do not rebuild the remote while a slider is being dragged.
+  if (full && remoteDragging && barEl.classList.contains("is-full")) return;
+  barEl.hidden = false;
+  barEl.classList.toggle("is-full", full);
   const pb = st.playback;
   const title = now ? now.playerTitle : `Conectado em ${st.peerName || "TV"}`;
   const sub = now
-    ? `${now.episodeLabel ? `${now.episodeLabel} · ` : ""}Espelhando em ${st.peerName || "TV"}`
+    ? `${now.episodeLabel ? `${now.episodeLabel} · ` : ""}Tocando em ${st.peerName || "TV"}`
     : "Escolha qualquer filme ou episódio no celular para tocar na TV";
   const thumb = now?.playerBackdropUrl || "";
   const cur = pb?.currentTime || 0;
   const dur = pb?.duration || 0;
   const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
 
+  if (full) {
+    const vol = Math.round((pb?.volume ?? 1) * 100);
+    barEl.innerHTML = `
+      ${thumb ? `<div class="nv-rm-bg" style="background-image:url('${esc(thumb)}')"></div>` : ""}
+      <div class="nv-rm">
+        <div class="nv-rm-top">
+          <button type="button" class="nv-rm-chip" id="nv-rm-min">⌄ Minimizar</button>
+          <button type="button" class="nv-rm-chip" id="nv-cb-disc">Desconectar</button>
+        </div>
+        <div class="nv-rm-info">
+          <div class="nv-rm-device">📺 ${esc(st.peerName || "TV")}</div>
+          <h2>${esc(title)}</h2>
+          <p>${esc(now.episodeLabel || "")}</p>
+        </div>
+        <div class="nv-rm-seekwrap">
+          <input type="range" id="nv-rm-seek" min="0" max="${Math.max(1, Math.floor(dur))}" step="1" value="${Math.floor(cur)}" ${dur > 0 ? "" : "disabled"} style="--pct:${pct.toFixed(1)}%">
+          <div class="nv-rm-times"><span>${fmtTime(cur)}</span><span>${dur > 0 ? fmtTime(dur) : "--:--"}</span></div>
+        </div>
+        <div class="nv-rm-main">
+          <button type="button" class="nv-rm-round" id="nv-cb-back" aria-label="Voltar 15 segundos">⏪<small>15</small></button>
+          <button type="button" class="nv-rm-play" id="nv-cb-play" aria-label="Play ou pausa">${pb?.paused ? "▶" : "⏸"}</button>
+          <button type="button" class="nv-rm-round" id="nv-cb-fwd" aria-label="Avançar 15 segundos">⏩<small>15</small></button>
+        </div>
+        <div class="nv-rm-vol">
+          <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">${pb?.muted || vol === 0 ? "🔇" : "🔊"}</button>
+          <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="${pb?.muted ? 0 : vol}" style="--pct:${pb?.muted ? 0 : vol}%">
+        </div>
+        <button type="button" class="nv-rm-stop" id="nv-cb-stop">⏹ Parar e escolher outro</button>
+      </div>`;
+    return;
+  }
+
   barEl.innerHTML = `
     <div class="nv-cb-top">
-      ${thumb ? `<img src="${esc(thumb)}" alt="">` : ""}
-      <div class="nv-cb-meta">
+      ${thumb ? `<img src="${esc(thumb)}" alt="" id="nv-cb-expand">` : ""}
+      <div class="nv-cb-meta" id="nv-cb-expand-meta">
         <b>${esc(title)}</b>
         <small>${esc(sub)}</small>
       </div>
@@ -178,7 +226,7 @@ function renderBar(st) {
         <button type="button" id="nv-cb-back">⏪ 15s</button>
         <button type="button" id="nv-cb-play" class="pri">${pb?.paused ? "▶ Play" : "⏸ Pausar"}</button>
         <button type="button" id="nv-cb-fwd">⏩ 15s</button>
-        <button type="button" id="nv-cb-mute">${pb?.muted ? "🔊 Som" : "🔇 Mudo"}</button>
+        <button type="button" id="nv-cb-expandbtn">⌃ Controle</button>
         <button type="button" id="nv-cb-stop">⏹ Parar</button>
         <span class="nv-cb-time">${fmtTime(cur)}${dur > 0 ? ` / ${fmtTime(dur)}` : ""}</span>
       </div>`
@@ -219,6 +267,13 @@ export function installCastOverlay() {
   ensureElements();
 
   CastManager.subscribe((st) => {
+    // On the TV/laptop the code screen closes by itself once a phone connects.
+    if (st.mode !== "tv" || !st.peerName) {
+      tvPeerSeen = false;
+    } else if (!tvPeerSeen) {
+      tvPeerSeen = true;
+      closeCastModal();
+    }
     renderButton(st);
     renderModal(st);
     renderBar(st);
@@ -268,7 +323,11 @@ export function installCastOverlay() {
       closeCastModal();
       return;
     }
-    if (target.id === "nv-tv-off" || target.id === "nv-cast-disc" || target.id === "nv-cb-disc") {
+    if (
+      target.id === "nv-tv-off" ||
+      target.id === "nv-cast-disc" ||
+      target.closest("#nv-cb-disc")
+    ) {
       void CastManager.disconnect();
       return;
     }
@@ -287,24 +346,66 @@ export function installCastOverlay() {
       }
       return;
     }
-    if (target.id === "nv-cb-play") {
+    if (target.closest("#nv-cb-play")) {
       void CastManager.sendCommand("toggle");
       return;
     }
-    if (target.id === "nv-cb-back") {
+    if (target.closest("#nv-cb-back")) {
       void CastManager.sendCommand("seekDelta", -15);
       return;
     }
-    if (target.id === "nv-cb-fwd") {
+    if (target.closest("#nv-cb-fwd")) {
       void CastManager.sendCommand("seekDelta", 15);
       return;
     }
-    if (target.id === "nv-cb-mute") {
+    if (target.id === "nv-rm-min") {
+      remoteMin = true;
+      renderBar(CastManager.getState());
+      return;
+    }
+    if (target.closest("#nv-cb-expand, #nv-cb-expand-meta, #nv-cb-expandbtn")) {
+      remoteMin = false;
+      renderBar(CastManager.getState());
+      return;
+    }
+    if (target.closest("#nv-cb-mute")) {
       void CastManager.sendCommand("mute");
       return;
     }
-    if (target.id === "nv-cb-stop") {
+    if (target.closest("#nv-cb-stop")) {
       void CastManager.sendCommand("stop");
+    }
+  });
+
+  const sliderDown = (ev) => {
+    if (ev.target instanceof Element && ev.target.matches("#nv-rm-seek, #nv-rm-vol")) {
+      remoteDragging = true;
+    }
+  };
+  const sliderUp = () => {
+    remoteDragging = false;
+  };
+  document.addEventListener("pointerdown", sliderDown, true);
+  document.addEventListener("touchstart", sliderDown, { capture: true, passive: true });
+  document.addEventListener("pointerup", sliderUp, true);
+  document.addEventListener("touchend", sliderUp, true);
+  document.addEventListener("pointercancel", sliderUp, true);
+  document.addEventListener("change", (ev) => {
+    const el = ev.target;
+    if (!(el instanceof HTMLInputElement)) return;
+    if (el.id === "nv-rm-seek") {
+      void CastManager.sendCommand("seekTo", Number(el.value));
+      remoteDragging = false;
+    } else if (el.id === "nv-rm-vol") {
+      void CastManager.sendCommand("volume", Number(el.value) / 100);
+      remoteDragging = false;
+    }
+  });
+  document.addEventListener("input", (ev) => {
+    const el = ev.target;
+    if (el instanceof HTMLInputElement && (el.id === "nv-rm-seek" || el.id === "nv-rm-vol")) {
+      const max = Number(el.max) || 100;
+      el.style.setProperty("--pct", `${(Number(el.value) / max) * 100}%`);
     }
   });
 

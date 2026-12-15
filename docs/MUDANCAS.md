@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Celular vira controle remoto de verdade
+
+**O que mudou:** quando o celular está conectado a uma TV/PC, o Play toca direto a primeira fonte na TV, sem mostrar a lista de fontes. O celular vira um controle em tela cheia (play/pausa, voltar/avançar 15s, barra de progresso, volume, parar). Na TV/PC, a janela do QR fecha sozinha ao conectar.
+
+**Como foi feito:** `castOverlay.js` (controle em tela cheia e fechamento do QR), guarda do roteador (sai da lista de fontes após enviar para a TV) e `components-68.css`.
+
+**O que alguém precisa fazer:** nada.
+
+**Não testado:** com celular e TV reais. Detalhes em B116.
+
+---
+
 ## 15/12/2026 — Botão Voltar alinhado
 
 - **O que mudou:** o "Voltar" da página do filme/série agora fica alinhado com o título e os botões (PC) e com margem igual no celular (B115).
