@@ -16,6 +16,43 @@ function fmtTime(sec) {
   return `${h ? `${h}:` : ""}${String(m).padStart(h ? 2 : 1, "0")}:${String(r).padStart(2, "0")}`;
 }
 
+const svg = (body, size = 22) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const solid = (body, size = 22) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${body}</svg>`;
+const ICON = {
+  tv: svg('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/>', 18),
+  play: (n = 30) =>
+    solid(
+      '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>',
+      n
+    ),
+  pause: (n = 30) =>
+    solid(
+      '<rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>',
+      n
+    ),
+  back15: svg(
+    '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text>',
+    30
+  ),
+  fwd15: svg(
+    '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text>',
+    30
+  ),
+  back15s: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>', 20),
+  fwd15s: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>', 20),
+  vol: svg(
+    '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    20
+  ),
+  mute: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>', 20),
+  swap: svg('<path d="M7 7h12l-3-3"/><path d="M17 17H5l3 3"/>', 18),
+  stop: solid('<rect x="6" y="6" width="12" height="12" rx="2"/>', 16),
+  down: svg('<path d="m6 9 6 6 6-6"/>', 16),
+  up: svg('<path d="m6 15 6-6 6 6"/>', 16)
+};
+
 const CAST_ICON_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>`;
 
 let mounted = false;
@@ -44,7 +81,7 @@ function ensureElements() {
     modalEl.setAttribute("aria-modal", "true");
     modalEl.setAttribute("aria-label", "Espelhar na TV ou Laptop");
     modalEl.hidden = true;
-    modalEl.innerHTML = `<div class="nv-cast-panel"><div class="nv-cast-head"><h3>📺 Espelhar na TV / Laptop</h3><button type="button" id="nv-cast-close" aria-label="Fechar">✕</button></div><div id="nv-cast-body"></div></div>`;
+    modalEl.innerHTML = `<div class="nv-cast-panel"><div class="nv-cast-head"><h3>Espelhar na TV / Laptop</h3><button type="button" id="nv-cast-close" aria-label="Fechar">✕</button></div><div id="nv-cast-body"></div></div>`;
     document.body.appendChild(modalEl);
   }
   if (!barEl) {
@@ -100,7 +137,7 @@ function renderModal(st) {
           (d) => `
       <button type="button" class="nv-cast-dev" data-tvcode="${esc(d.code)}" data-tvname="${esc(d.name)}">
         <span>
-          <b>📺 ${esc(d.name)}</b>
+          <b>${esc(d.name)}</b>
           <small>${d.sameAccount ? "Mesma conta" : "Mesma rede Wi-Fi"} · Código ${esc(d.code)}${d.title ? ` · ${esc(d.title)}` : ""}</small>
         </span>
         <span class="nv-cast-go">Conectar</span>
@@ -115,7 +152,7 @@ function renderModal(st) {
         ? `<div class="nv-cast-sec nv-cast-active">
             <h4>Conectado agora</h4>
             <div class="nv-cast-row" style="justify-content:space-between">
-              <b>📺 ${esc(st.peerName || "TV")} (${esc(st.code)})</b>
+              <b>${esc(st.peerName || "TV")} (${esc(st.code)})</b>
               <button type="button" class="nv-cast-btn-sec" id="nv-cast-disc">Desconectar</button>
             </div>
           </div>`
@@ -183,11 +220,11 @@ function renderBar(st) {
       ${thumb ? `<div class="nv-rm-bg" style="background-image:url('${esc(thumb)}')"></div>` : ""}
       <div class="nv-rm">
         <div class="nv-rm-top">
-          <button type="button" class="nv-rm-chip" id="nv-rm-min">⌄ Minimizar</button>
+          <button type="button" class="nv-rm-chip" id="nv-rm-min">${ICON.down}<span>Minimizar</span></button>
           <button type="button" class="nv-rm-chip" id="nv-cb-disc">Desconectar</button>
         </div>
         <div class="nv-rm-info">
-          <div class="nv-rm-device">📺 ${esc(st.peerName || "TV")}</div>
+          <div class="nv-rm-device">${ICON.tv}<span>${esc(st.peerName || "TV")}</span></div>
           <h2>${esc(title)}</h2>
           <p>${esc(now.episodeLabel || "")}</p>
         </div>
@@ -196,16 +233,16 @@ function renderBar(st) {
           <div class="nv-rm-times"><span>${fmtTime(cur)}</span><span>${dur > 0 ? fmtTime(dur) : "--:--"}</span></div>
         </div>
         <div class="nv-rm-main">
-          <button type="button" class="nv-rm-round" id="nv-cb-back" aria-label="Voltar 15 segundos">⏪<small>15</small></button>
-          <button type="button" class="nv-rm-play" id="nv-cb-play" aria-label="Play ou pausa">${pb?.paused ? "▶" : "⏸"}</button>
-          <button type="button" class="nv-rm-round" id="nv-cb-fwd" aria-label="Avançar 15 segundos">⏩<small>15</small></button>
+          <button type="button" class="nv-rm-round" id="nv-cb-back" aria-label="Voltar 15 segundos">${ICON.back15}</button>
+          <button type="button" class="nv-rm-play" id="nv-cb-play" aria-label="Play ou pausa">${pb?.paused ? ICON.play(34) : ICON.pause(34)}</button>
+          <button type="button" class="nv-rm-round" id="nv-cb-fwd" aria-label="Avançar 15 segundos">${ICON.fwd15}</button>
         </div>
         <div class="nv-rm-vol">
-          <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">${pb?.muted || vol === 0 ? "🔇" : "🔊"}</button>
+          <button type="button" class="nv-rm-round sm" id="nv-cb-mute" aria-label="Mudo">${pb?.muted || vol === 0 ? ICON.mute : ICON.vol}</button>
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="${pb?.muted ? 0 : vol}" style="--pct:${pb?.muted ? 0 : vol}%">
         </div>
-        <button type="button" class="nv-rm-stop" id="nv-cb-pick">🔄 Escolher outra fonte</button>
-        <button type="button" class="nv-rm-stop" id="nv-cb-stop">⏹ Parar e escolher outro</button>
+        <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Escolher outra fonte</span></button>
+        <button type="button" class="nv-rm-stop" id="nv-cb-stop">${ICON.stop}<span>Parar e escolher outro filme</span></button>
       </div>`;
     return;
   }
@@ -224,11 +261,11 @@ function renderBar(st) {
         ? `
       <div class="nv-cb-prog"><div class="nv-cb-fill" style="width:${pct.toFixed(1)}%"></div></div>
       <div class="nv-cb-ctrl">
-        <button type="button" id="nv-cb-back">⏪ 15s</button>
-        <button type="button" id="nv-cb-play" class="pri">${pb?.paused ? "▶ Play" : "⏸ Pausar"}</button>
-        <button type="button" id="nv-cb-fwd">⏩ 15s</button>
-        <button type="button" id="nv-cb-expandbtn">⌃ Controle</button>
-        <button type="button" id="nv-cb-stop">⏹ Parar</button>
+        <button type="button" id="nv-cb-back" aria-label="Voltar 15 segundos">${ICON.back15s}</button>
+        <button type="button" id="nv-cb-play" class="pri" aria-label="Play ou pausa">${pb?.paused ? ICON.play(20) : ICON.pause(20)}</button>
+        <button type="button" id="nv-cb-fwd" aria-label="Avançar 15 segundos">${ICON.fwd15s}</button>
+        <button type="button" id="nv-cb-expandbtn" aria-label="Abrir controle">${ICON.up}</button>
+        <button type="button" id="nv-cb-stop" aria-label="Parar">${ICON.stop}</button>
         <span class="nv-cb-time">${fmtTime(cur)}${dur > 0 ? ` / ${fmtTime(dur)}` : ""}</span>
       </div>`
         : ""
@@ -448,4 +485,53 @@ export function installCastOverlay() {
       void CastManager.connectToTv(castCode);
     }
   } catch {}
+}
+
+// Cover shown on the phone while the first source is picked and sent to the TV,
+// so the source list never flashes in remote mode (B117).
+let sendingEl = null;
+let sendingTimer = null;
+
+export function hideCastSending() {
+  if (sendingTimer) {
+    clearInterval(sendingTimer);
+    sendingTimer = null;
+  }
+  if (sendingEl) sendingEl.hidden = true;
+}
+
+export function showCastSending({ backdrop, title, tvName, isActive, onManual, onCancel } = {}) {
+  if (typeof document === "undefined") return;
+  if (!sendingEl) {
+    sendingEl = document.createElement("div");
+    sendingEl.id = "nv-cast-sending";
+    document.body.appendChild(sendingEl);
+  }
+  sendingEl.hidden = false;
+  sendingEl.innerHTML = `
+    ${backdrop ? `<div class="nv-rm-bg" style="background-image:url('${esc(backdrop)}')"></div>` : ""}
+    <div class="nv-cs-card">
+      <div class="nv-cs-spin" aria-hidden="true"></div>
+      <h3>Enviando para ${esc(tvName || "a TV")}</h3>
+      <p>${esc(title || "")}</p>
+      <small>Escolhendo a melhor fonte automaticamente</small>
+      <div class="nv-cs-actions">
+        <button type="button" class="nv-rm-stop" id="nv-cs-manual">Escolher fonte</button>
+        <button type="button" class="nv-rm-stop" id="nv-cs-cancel">Cancelar</button>
+      </div>
+    </div>`;
+  sendingEl.querySelector("#nv-cs-manual").onclick = () => {
+    hideCastSending();
+    onManual?.();
+  };
+  sendingEl.querySelector("#nv-cs-cancel").onclick = () => {
+    hideCastSending();
+    onCancel?.();
+  };
+  if (sendingTimer) clearInterval(sendingTimer);
+  const startedAt = Date.now();
+  sendingTimer = setInterval(() => {
+    // Gone as soon as the film left or the screen changed; never stuck for long.
+    if (!isActive?.() || Date.now() - startedAt > 30000) hideCastSending();
+  }, 400);
 }

@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Sem lista de fontes no controle remoto e visual novo
+
+**O que mudou:** ao dar Play com o celular de controle, aparece uma capa "Enviando para a TV" em vez da lista de fontes (com botões para escolher a fonte ou cancelar). Os emojis do controle e da janela de espelhar viraram ícones no padrão do site.
+
+**Como foi feito:** `castOverlay.js` (ícones e capa), guarda do roteador e `components-68.css`.
+
+**O que alguém precisa fazer:** recarregar o site no celular para pegar a versão nova.
+
+**Não testado:** com celular e TV reais. Detalhes em B117.
+
+---
+
 ## 15/12/2026 — Escolher a fonte pelo celular
 
 **O que mudou:** no controle remoto do celular há o botão "Escolher outra fonte". Ele abre a lista de fontes do filme que está na TV; ao tocar numa fonte, ela passa a tocar na TV a partir do ponto atual e o celular volta ao controle. O Play normal continua tocando a primeira fonte sozinho.

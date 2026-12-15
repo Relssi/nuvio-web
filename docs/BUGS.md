@@ -843,6 +843,16 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B117 — Lista de fontes aparecia no celular ao dar Play como controle remoto [manual]
+
+**Sintoma:** com o celular conectado à TV, ao dar Play a lista de fontes aparecia por alguns segundos, antes de ir para a TV. Os botões do controle usavam emojis.
+
+**Causa:** a tela de fontes é montada normalmente e o autoplay só escolhe depois que as fontes carregam.
+
+**Correção:** em modo controle, uma capa "Enviando para a TV" cobre a tela de fontes até a fonte ser enviada (com "Escolher fonte" e "Cancelar"; some sozinha em 30s). Emojis trocados por ícones.
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
