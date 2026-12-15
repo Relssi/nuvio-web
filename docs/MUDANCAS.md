@@ -8,6 +8,18 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Espelhamento automático e fontes iguais às do player
+
+**O que mudou:** depois de conectar uma vez, não precisa mais mexer na TV/PC: o aparelho que foi TV liga o Modo TV sozinho ao abrir o site, e o celular conecta sozinho à última TV quando ela estiver online. A lista de fontes do controle é a mesma do player ("Qualidade e idioma": 4K/1080p/720p e Dublado/Original). Para parar o automático, use "Desativar Modo TV" ou "Desconectar".
+
+**Como foi feito:** `castManager.js` (`autoStart`, memória da TV e do papel do aparelho), `app.js`, `castOverlay.js` e `components-68.css`.
+
+**O que alguém precisa fazer:** conectar uma última vez (TV: Modo TV; celular: conectar) e deixar o site aberto na TV/PC.
+
+**Não testado:** com celular e TV reais. Detalhes em B119.
+
+---
+
 ## 15/12/2026 — Escolher a fonte dentro do controle do celular
 
 **O que mudou:** o controle do celular agora tem uma lista de fontes própria, no padrão do site. Ela abre por "Escolher fonte" (na tela "Enviando para a TV") ou por "Trocar fonte" (no controle). Mostra nome, detalhes e addon de cada fonte, com a primeira marcada como "Sugerida". Tocar numa fonte envia para a TV; a lista continua carregando fontes novas sozinha. O celular nunca mais mostra a tela de fontes comum. Também ajustei botões, foco e toque do controle.

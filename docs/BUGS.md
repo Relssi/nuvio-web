@@ -861,6 +861,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 **Não testado:** fluxo real celular + TV.
 
+## B119 — Espelhamento pedia pareamento toda vez e a lista de fontes não era a do player [manual]
+
+**Sintoma:** para usar o celular como controle era preciso ligar o Modo TV na TV/PC e conectar de novo pelo celular. A lista de fontes do controle era diferente da do player.
+
+**Correção:** o aparelho que já foi TV liga o Modo TV sozinho ao abrir o site; o celular que já usou uma TV reconecta sozinho assim que ela fica online (checa a cada 15s e ao voltar para a aba) e tenta de novo se a conexão cair. "Desativar/Desconectar" manual desliga o automático até conectar de novo. A lista de fontes do controle agora é o mesmo painel "Qualidade e idioma" do player (resolução + um idioma por resolução).
+
+**Não testado:** fluxo real celular + TV.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.

@@ -989,6 +989,7 @@ async function bootstrapApp() {
     void installWhatsNew();
     CastManager.init({ Router, AuthState });
     installCastOverlay();
+    CastManager.autoStart();
   }
   watchTvFramePace();
   startTvArtworkLazyLoader();

@@ -4,6 +4,38 @@
 const DEVICE_ID_KEY = "nuvioCastDeviceIdV1";
 const DEVICE_NAME_KEY = "nuvioCastDeviceNameV1";
 const TV_CODE_KEY = "nuvioCastTvCodeV1";
+// Remembered so nobody has to repeat the pairing: a device that was set up as a
+// TV turns itself on again, and a phone reconnects to the last TV by itself.
+const ROLE_KEY = "nuvioCastRoleV1";
+const LAST_TV_KEY = "nuvioCastLastTvV1";
+
+function lsGet(key) {
+  try {
+    return globalThis.localStorage?.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+
+function lsSet(key, value) {
+  try {
+    if (value) globalThis.localStorage?.setItem(key, value);
+    else globalThis.localStorage?.removeItem(key);
+  } catch {}
+}
+
+function readLastTv() {
+  try {
+    const parsed = JSON.parse(lsGet(LAST_TV_KEY) || "null");
+    return parsed?.code ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastTv(code, name) {
+  if (code) lsSet(LAST_TV_KEY, JSON.stringify({ code, name: name || "" }));
+}
 
 const listeners = new Set();
 
@@ -109,6 +141,7 @@ function sanitizePlayerParams(params = {}) {
 }
 
 let lastStreamRoute = null;
+let autoStarted = false;
 
 const state = {
   mode: null, // null | "tv" | "ctrl"
@@ -374,6 +407,7 @@ function openEventStream(code, role) {
     state.error = "";
     if (role === "ctrl") {
       if (info.tvName) state.peerName = info.tvName;
+      saveLastTv(state.code, state.peerName);
       if (info.lastPlay) state.now = info.lastPlay;
       if (info.lastState) state.playback = info.lastState;
       void sendCastMessage("hello", { from: getCastDeviceName() });
@@ -403,6 +437,13 @@ function openEventStream(code, role) {
     if (eventSource !== es) return;
     state.connected = false;
     emit();
+    if (role === "ctrl" && state.mode === "ctrl" && state.code === code && es.readyState === 2) {
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        if (state.mode === "ctrl" && state.code === code && eventSource === es)
+          openEventStream(code, "ctrl");
+      }, 3000);
+    }
     if (role === "tv" && state.mode === "tv") {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
@@ -426,6 +467,39 @@ export const CastManager = {
     listeners.add(listener);
     listener(this.getState());
     return () => listeners.delete(listener);
+  },
+
+  // Called once at start. A device set up as TV turns itself on; a phone that
+  // used a TV before connects to it as soon as it is online. No code, no taps.
+  autoStart() {
+    if (autoStarted) return;
+    autoStarted = true;
+    const isTv = lsGet(ROLE_KEY) === "tv";
+    const tick = async (attempt = 0) => {
+      if (state.mode) return;
+      if (!getAccountId()) {
+        if (attempt < 40) setTimeout(() => void tick(attempt + 1), 1500);
+        return;
+      }
+      if (isTv) {
+        await CastManager.startTvMode();
+        return;
+      }
+      const last = readLastTv();
+      if (!last) return;
+      await CastManager.refreshDevices();
+      const dev = state.devices.find((d) => d.code === last.code);
+      if (dev && !state.mode) await CastManager.connectToTv(dev.code, dev.name || last.name);
+    };
+    void tick();
+    if (!isTv) {
+      setInterval(() => {
+        if (!state.mode && !globalThis.document?.hidden) void tick(40);
+      }, 15000);
+      globalThis.document?.addEventListener?.("visibilitychange", () => {
+        if (!globalThis.document.hidden && !state.mode) void tick(40);
+      });
+    }
   },
 
   rememberStreamRoute(params, open) {
@@ -497,6 +571,7 @@ export const CastManager = {
       try {
         globalThis.localStorage?.setItem(TV_CODE_KEY, res.code);
       } catch {}
+      lsSet(ROLE_KEY, "tv");
       openEventStream(res.code, "tv");
       tvHeartbeatTimer = setInterval(() => {
         if (state.mode !== "tv") return;
@@ -552,6 +627,8 @@ export const CastManager = {
   async disconnect() {
     const wasTv = state.mode === "tv";
     const oldCode = state.code;
+    // Turned off by hand: stop reconnecting by itself until set up again.
+    lsSet(wasTv ? ROLE_KEY : LAST_TV_KEY, "");
     closeConnectionOnly();
     state.error = "";
     emit();

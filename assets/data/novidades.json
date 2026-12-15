@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-15-h",
+    "date": "15 dez 2026",
+    "title": "Espelhamento automático",
+    "items": [
+      "Depois de conectar uma vez, o celular reconecta sozinho à TV ou ao PC.",
+      "A TV/PC liga o Modo TV sozinho ao abrir o site.",
+      "A lista de fontes do controle é igual à do player."
+    ]
+  },
+  {
     "id": "2026-12-15-g",
     "date": "15 dez 2026",
     "title": "Escolher a fonte no controle do celular",

@@ -56,6 +56,8 @@ const ICON = {
   down: svg('<path d="m6 9 6 6 6-6"/>', 16),
   up: svg('<path d="m6 15 6-6 6 6"/>', 16),
   left: svg('<path d="m15 6-6 6 6 6"/>', 16),
+  reload: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>', 18),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 18),
   list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', 18)
 };
 
@@ -505,6 +507,7 @@ let sheetCtx = null;
 let sheetMode = "sending";
 let sheetSig = "";
 let sheetShownAt = 0;
+let sheetRes = "";
 
 export function hideCastSending() {
   if (sheetTimer) {
@@ -522,9 +525,37 @@ function sheetStreams() {
     return { screen: null, list: [], busy: true };
   let list = [];
   try {
-    list = (screen.getFilteredStreams() || []).filter((entry) => entry && !entry.partyShared);
+    list = (screen.getFilteredStreams("all") || []).filter((entry) => entry && !entry.partyShared);
   } catch {}
   return { screen, list, busy: !screen.streamSearchCompleted };
+}
+
+// The same two choices as the player's source panel: the resolutions that
+// exist, then one source per language of the chosen resolution.
+function sheetChoices() {
+  const { screen, list, busy } = sheetStreams();
+  let ordered = [];
+  try {
+    ordered = preferDubbedStreams(
+      sortStreamsBySizeAscending(
+        orderStreamsByAddonOrder(offeredSources(hideBrokenStreams(list)), [], {
+          isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
+        })
+      )
+    );
+  } catch {
+    ordered = list;
+  }
+  const filters = availableResolutions(ordered);
+  const resolution = chosenResolution(sheetRes, ordered, null);
+  return {
+    screen,
+    busy,
+    filters,
+    resolution,
+    rows: languageChoices(ordered, resolution, null),
+    total: ordered.length
+  };
 }
 
 function renderSheet() {
@@ -547,47 +578,59 @@ function renderSheet() {
       </div>`;
     return;
   }
-  const { list, busy } = sheetStreams();
-  const rows = list
-    .map((entry, idx) => {
-      const lines = getStreamDescriptionLines(entry).slice(0, 2);
-      return `<button type="button" class="nv-sp-row" data-sid="${esc(entry.id)}">
-        <span class="nv-sp-head">${esc(getStreamHeadline(entry))}</span>
-        ${lines.map((l) => `<span class="nv-sp-line">${esc(l)}</span>`).join("")}
-        <span class="nv-sp-meta">${esc(entry.addonName || "")}${idx === 0 ? `<i>Sugerida</i>` : ""}</span>
-      </button>`;
-    })
+  const { filters, resolution, rows, busy, total } = sheetChoices();
+  const cards = rows
+    .map(
+      (entry) => `
+        <article class="player-source-card no-side" role="button" tabindex="0" data-sid="${esc(entry.id)}">
+          <div class="player-source-main">
+            <div class="player-source-title">${esc(languageLabel(entry))}</div>
+            <div class="player-source-desc">${esc(entry.addonName || "")}</div>
+          </div>
+        </article>`
+    )
     .join("");
-  const state = list.length
+  const empty = rows.length
     ? ""
-    : busy
-      ? `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>Buscando fontes…</p></div>`
-      : `<div class="nv-sp-empty"><p>Nenhuma fonte encontrada para este título.</p></div>`;
+    : `<div class="player-sources-empty">${busy ? "Buscando fontes…" : "Nenhuma fonte encontrada para este título."}</div>`;
   sheetEl.innerHTML = `${bg}
     <div class="nv-sp">
-      <div class="nv-sp-top">
-        <button type="button" class="nv-rm-chip" id="nv-cs-cancel">${ICON.left}<span>Voltar</span></button>
-        ${busy && list.length ? `<span class="nv-sp-busy">Buscando mais fontes…</span>` : ""}
+      <div class="player-sources-header">
+        <div class="player-sources-title">Qualidade e idioma</div>
+        <div class="player-sources-actions">
+          <button type="button" class="player-sources-top-btn" id="nv-sp-reload" aria-label="Recarregar fontes">${ICON.reload}</button>
+          <button type="button" class="player-sources-top-btn" id="nv-cs-cancel" aria-label="Fechar">${ICON.close}</button>
+        </div>
       </div>
-      <h3>Escolha a fonte</h3>
-      <p class="nv-sp-sub">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</p>
-      <div class="nv-sp-list">${rows}${state}</div>
+      <div class="player-source-current-meta">${esc(title || "")} · toca em ${esc(tvName || "a TV")}</div>
+      <div class="player-sources-filters">
+        ${filters
+          .map(
+            (id) =>
+              `<button type="button" class="player-sources-filter${id === resolution ? " selected" : ""}" data-res="${esc(id)}">${esc(resolutionLabel(id))}</button>`
+          )
+          .join("")}
+      </div>
+      <div class="player-sources-list">
+        ${cards}${empty}
+        ${busy && total ? `<div class="player-sources-empty player-sources-loading-more">Buscando mais fontes…</div>` : ""}
+      </div>
     </div>`;
 }
 
 function sheetSignature() {
   if (sheetMode !== "pick") return sheetMode;
-  const { list, busy } = sheetStreams();
-  return `${list.length}|${busy}|${list[0]?.id || ""}|${list[list.length - 1]?.id || ""}`;
+  const { rows, busy, resolution, total } = sheetChoices();
+  return `${total}|${busy}|${resolution}|${rows.map((r) => r.id).join(",")}`;
 }
 
 function setSheetMode(mode) {
   sheetMode = mode;
   sheetSig = "";
-  const keepScroll = sheetEl?.querySelector(".nv-sp-list")?.scrollTop || 0;
+  const keepScroll = sheetEl?.querySelector(".player-sources-list")?.scrollTop || 0;
   renderSheet();
   sheetSig = sheetSignature();
-  const listEl = sheetEl?.querySelector(".nv-sp-list");
+  const listEl = sheetEl?.querySelector(".player-sources-list");
   if (listEl) listEl.scrollTop = keepScroll;
 }
 
@@ -611,7 +654,18 @@ function onSheetClick(ev) {
     cancel?.();
     return;
   }
-  const row = target.closest(".nv-sp-row");
+  const res = target.closest("[data-res]");
+  if (res) {
+    sheetRes = res.dataset.res;
+    setSheetMode("pick");
+    return;
+  }
+  if (target.closest("#nv-sp-reload")) {
+    const { screen } = sheetStreams();
+    void screen?.loadStreams?.({ forceRefresh: true });
+    return;
+  }
+  const row = target.closest("[data-sid]");
   if (row) {
     const { screen } = sheetStreams();
     if (!screen) return;
@@ -633,6 +687,7 @@ export function showCastSending(ctx = {}) {
   }
   sheetCtx = { ...ctx, startedAt: Date.now() };
   sheetShownAt = Date.now();
+  sheetRes = "";
   sheetEl.hidden = false;
   setSheetMode(ctx.pick ? "pick" : "sending");
   if (sheetTimer) clearInterval(sheetTimer);
@@ -650,9 +705,9 @@ export function showCastSending(ctx = {}) {
       const sig = sheetSignature();
       if (sig !== sheetSig) {
         sheetSig = sig;
-        const keep = sheetEl.querySelector(".nv-sp-list")?.scrollTop || 0;
+        const keep = sheetEl.querySelector(".player-sources-list")?.scrollTop || 0;
         renderSheet();
-        const listEl = sheetEl.querySelector(".nv-sp-list");
+        const listEl = sheetEl.querySelector(".player-sources-list");
         if (listEl) listEl.scrollTop = keep;
       }
     }
