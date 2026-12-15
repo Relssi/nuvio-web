@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-15-y",
+    "date": "15 dez 2026",
+    "title": "Ajustes no espelhamento",
+    "items": [
+      "Filtros da lista de fontes sem sobreposição, botão fora da escolha de perfil e conexão automática no celular."
+    ]
+  },
+  {
     "id": "2026-12-15-x",
     "date": "15 dez 2026",
     "title": "Controle dentro da barra",

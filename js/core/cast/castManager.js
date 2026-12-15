@@ -13,6 +13,23 @@ const AUTO_OFF_KEY = "nuvioCastAutoOffV1";
 const TV_OFF_SESSION_KEY = "nuvioCastTvOffSessionV1";
 
 // Turned off by hand only lasts until the page is closed; the next visit is a receiver again.
+// The phone side: disconnecting by hand only lasts until the page is closed,
+// so the next visit connects by itself again (an old saved "off" is ignored).
+function ctrlTurnedOffThisSession() {
+  try {
+    return globalThis.sessionStorage?.getItem(AUTO_OFF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setCtrlOff(on) {
+  try {
+    if (on) globalThis.sessionStorage?.setItem(AUTO_OFF_KEY, "1");
+    else globalThis.sessionStorage?.removeItem(AUTO_OFF_KEY);
+  } catch {}
+}
+
 function tvTurnedOffThisSession() {
   try {
     return globalThis.sessionStorage?.getItem(TV_OFF_SESSION_KEY) === "1";
@@ -618,7 +635,7 @@ export const CastManager = {
         if (!tvTurnedOffThisSession()) await CastManager.startTvMode();
         return;
       }
-      if (lsGet(AUTO_OFF_KEY) === "1" || saved === "off") return;
+      if (ctrlTurnedOffThisSession()) return;
       await CastManager.refreshDevices();
       const last = readLastTv();
       const online = state.devices.filter((d) => d.sameAccount !== false);
@@ -769,7 +786,7 @@ export const CastManager = {
   },
 
   async connectToTv(rawCode, tvName = "", { auto = false } = {}) {
-    if (!auto) lsSet(AUTO_OFF_KEY, "");
+    if (!auto) setCtrlOff(false);
     const code = normalizeCode(rawCode);
     if (code.length < 4) {
       state.error = "Digite o código de 4 caracteres exibido na TV/Laptop.";
@@ -811,7 +828,7 @@ export const CastManager = {
       try {
         globalThis.sessionStorage?.setItem(TV_OFF_SESSION_KEY, "1");
       } catch {}
-    } else if (state.mode === "ctrl") lsSet(AUTO_OFF_KEY, "1");
+    } else if (state.mode === "ctrl") setCtrlOff(true);
     closeConnectionOnly();
     state.error = "";
     emit();

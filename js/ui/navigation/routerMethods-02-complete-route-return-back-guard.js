@@ -141,6 +141,7 @@ export function createRouterMethods02() {
       }
       if (typeof document !== "undefined" && document.documentElement?.classList) {
         document.documentElement.classList.toggle("nv-on-player", routeName === "player");
+        document.documentElement.classList.toggle("nv-on-profiles", routeName === "profileSelection");
       }
       if (routeName === "detail" && params?.itemType === "collection") {
         const ref = String(params.itemId || "").match(/^server:([^:]+):([^:]+)$/);

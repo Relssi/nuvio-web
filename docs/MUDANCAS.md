@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 15/12/2026 — Filtros, perfil e conexão automática (B136)
+
+- Painel de filtros da lista de fontes sem linhas sobrepostas.
+- Botão de espelhar não aparece mais sobre a escolha de perfil.
+- O celular volta a conectar sozinho mesmo depois de ter desconectado à mão em outra visita.
+
 ## 15/12/2026 — Controle dentro da barra de baixo (B135)
 
 - Ao conectar, a barra de baixo ganha o botão "Controle": os outros botões abrem espaço e o ícone brota como uma gota. O controle abre a partir dele.

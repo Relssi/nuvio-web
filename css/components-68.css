@@ -1320,3 +1320,20 @@ html[data-layout="mobile"] .home-sidebar .nv-nav-cast.is-leaving {
     animation: none;
   }
 }
+
+/* Seleção de perfil: o botão de espelhar não fica por cima */
+html.nv-on-profiles #nv-cast-btn {
+  display: none;
+}
+
+/* Filtros da lista de fontes: nenhuma linha encolhe nem se sobrepõe */
+.nv-sp-fpanel > *,
+.nv-sp-fline,
+.nv-sp-fline > div > * {
+  flex: none;
+}
+
+.nv-sp-fline > div > .nv-sp-chip {
+  min-height: 34px;
+  white-space: nowrap;
+}

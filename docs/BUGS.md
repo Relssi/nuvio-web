@@ -975,6 +975,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ao conectar, o ícone do controle deve virar parte da barra (Home | Controle | Settings), com efeito líquido, em vez de flutuar por cima.
 - **Feito:** botão "Controle" inserido na própria barra: os outros abrem espaço e o ícone brota como uma gota; o controle aberto cresce a partir dele. Sai com animação ao desconectar.
 
+## B136 — Filtros do celular sobrepostos, espelhar sobre o perfil e reconexão que não pegava [manual]
+
+- **Filtros:** as linhas do painel de filtros encolhiam (flex) e se pisavam; agora cada linha mantém sua altura.
+- **Perfil:** o botão de espelhar ficava por cima da tela de escolher perfil; some nessa tela.
+- **Reconexão:** "desconectar" no celular ficava gravado para sempre e travava a conexão automática; agora vale só até fechar a página.
+
 ## Teste que já falhava
 
 - `js/ui/screens/home/homeHeroBackdropBitmap.test.mjs` (2 testes de troca suave da imagem do destaque) falha também na versão do GitHub antes destas mudanças. Não investigado.
