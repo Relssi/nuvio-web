@@ -38,7 +38,7 @@ applySmartPlayLink();
 
 export function isSmartPlayOn() {
   applySmartPlayLink();
-  return Environment.isBrowser() && read(FLAG_KEY) !== "0";
+  return read(FLAG_KEY) !== "0";
 }
 
 // The qualities are offered on the movie page only, so a series ignores them.

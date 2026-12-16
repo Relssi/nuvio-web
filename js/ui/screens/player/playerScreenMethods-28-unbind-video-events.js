@@ -5,6 +5,7 @@ import { PartyRepository } from "../../../core/party/partyRepository.js";
 import { Environment } from "../../../platform/environment.js";
 import { webControlIcon } from "./playerWebIcons.js";
 import { isTvPlaybackIntentActive, resolvePlaybackControlPaused } from "./playerPlaybackState.js";
+import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
 
 export function createPlayerScreenMethods28() {
   const { PlayerController, Environment, t, clamp, escapeHtml } = internals;
@@ -83,7 +84,8 @@ export function createPlayerScreenMethods28() {
           title: "Idioma do áudio (Dublagem)"
         });
 
-      if (Array.isArray(this.playerChapters) && this.playerChapters.length > 1 && this.isLivePlayback?.() !== true) {
+      const smartPlay = isSmartPlayOn();
+      if (!smartPlay && Array.isArray(this.playerChapters) && this.playerChapters.length > 1 && this.isLivePlayback?.() !== true) {
         base.push({
           action: "chapters",
           icon: "assets/icons/ic_player_chapters.svg",
@@ -108,7 +110,7 @@ export function createPlayerScreenMethods28() {
         });
       }
 
-      if (this.isPartyButtonAvailable?.()) {
+      if (!smartPlay && this.isPartyButtonAvailable?.()) {
         base.push({
           action: "party",
           icon: "assets/icons/ic_player_party.svg",
@@ -127,22 +129,26 @@ export function createPlayerScreenMethods28() {
         });
       }
 
-      base.push({
-        action: "more",
-        svg: this.moreActionsVisible
-          ? '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>'
-          : '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>',
-        title: t("player_more_actions_title", {}, "More Actions")
-      });
-
-      if (Environment.isBrowser() && !this.moreActionsVisible) {
-        // Picking a stream by hand has its own button (website, B96).
+      if (!smartPlay) {
         base.push({
-          action: "streamList",
-          svg: '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zm-4 6h2v2H3v-2zm4 0h14v2H7v-2z"/></svg>',
-          className: "player-quality-btn",
-          title: "Escolher stream"
+          action: "more",
+          svg: this.moreActionsVisible
+            ? '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>'
+            : '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>',
+          title: t("player_more_actions_title", {}, "More Actions")
         });
+      }
+
+      if (Environment.isBrowser() && (!this.moreActionsVisible || smartPlay)) {
+        // Picking a stream by hand has its own button only in advanced mode (!smartPlay).
+        if (!smartPlay) {
+          base.push({
+            action: "streamList",
+            svg: '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zm-4 6h2v2H3v-2zm4 0h14v2H7v-2z"/></svg>',
+            className: "player-quality-btn",
+            title: "Escolher stream"
+          });
+        }
         base.push(qualityControl);
         base.push({
           action: "fullscreen",
@@ -152,7 +158,7 @@ export function createPlayerScreenMethods28() {
         });
       }
 
-      if (!this.moreActionsVisible) {
+      if (!this.moreActionsVisible || smartPlay) {
         return base;
       }
 
