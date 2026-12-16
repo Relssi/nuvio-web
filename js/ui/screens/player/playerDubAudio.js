@@ -102,7 +102,8 @@ export function findDubSources(
     (stream) =>
       dubRank(stream) <= 2 &&
       !sameStream(stream, current) &&
-      DirectDebridResolver.canResolveStream(stream) &&
+      (/^https?:\/\//i.test(String(stream?.url || "").trim()) ||
+        DirectDebridResolver.canResolveStream(stream)) &&
       !(rejected && rejected.has(streamKey(stream)))
   );
   if (!dubbed.length) return [];

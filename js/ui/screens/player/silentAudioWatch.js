@@ -9,7 +9,7 @@
 // for a few seconds and not one byte of audio was decoded, the player tells
 // the viewer and moves to the next source at the same moment of the movie.
 
-export const SILENT_AFTER_SECONDS = 6;
+export const SILENT_AFTER_SECONDS = 3;
 const CHECK_EVERY_MS = 1000;
 const MAX_SWITCHES = 4;
 
