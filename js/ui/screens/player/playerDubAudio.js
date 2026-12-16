@@ -12,6 +12,7 @@ import {
   prefersPortugueseAudio
 } from "../../../core/streams/streamOrdering.js";
 import { DubAudioSync, canAutoSyncDub, getDubAudioContext } from "./dubAudioSync.js";
+import { requestRemuxStream, wakeRemuxServer } from "./remuxDubClient.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -317,14 +318,6 @@ export async function toggleDubAudio(
     stopDubAudio(screen, { notify: true });
     return;
   }
-  // Out of sync is worse than no dub (B87): only where it can sync by itself.
-  if (video && !canAutoSyncDub(video)) {
-    screen?.showAspectToast?.(
-      "A dublagem de outra fonte não sincroniza neste aparelho. Mantive o áudio original",
-      3200
-    );
-    return;
-  }
   const current = screen?.getCurrentStreamCandidate?.() || null;
   const rejected = rejectedSet(screen);
   // A source picked in the menu is the only one tried (B80).
@@ -338,6 +331,12 @@ export async function toggleDubAudio(
         .slice(0, MAX_DUB_TRIES);
   if (!sources.length || !video) {
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
+    return;
+  }
+  // On iPhone/iPad, TV, or non-CORS streams where two-<video> WebAudio sync
+  // cannot run, combine video + dubbed audio on the VipsClub remux server.
+  if (video && !canAutoSyncDub(video)) {
+    await tryServerRemux(screen, video, current, sources);
     return;
   }
   // The tap on "Dub β" is what lets the browser start the audio engine.
@@ -382,6 +381,48 @@ export async function toggleDubAudio(
       ? "As fontes dubladas da lista são de outra versão do filme (duração diferente)"
       : "Não deu para carregar a dublagem",
     3200
+  );
+}
+
+async function tryServerRemux(screen, video, current, sources) {
+  const videoUrl = String(screen?.activePlaybackUrl || current?.url || "").trim();
+  if (!/^https?:\/\//i.test(videoUrl) || typeof screen?.playStreamByUrl !== "function") {
+    screen?.showAspectToast?.(
+      "Não foi possível combinar o áudio nesta fonte. Tente outra fonte dublada.",
+      3500
+    );
+    return;
+  }
+  wakeRemuxServer();
+  screen?.showAspectToast?.("Combinando vídeo + áudio dublado no servidor…", 5000);
+  const startSec = Math.max(0, Math.floor(Number(video?.currentTime || 0)));
+  for (const source of sources) {
+    const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
+      season: screen?.params?.season ?? null,
+      episode: screen?.params?.episode ?? null
+    }).catch(() => null);
+    if (resolved?.status !== "success" || !resolved.url) {
+      (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
+      continue;
+    }
+    const remux = await requestRemuxStream({
+      videoUrl,
+      audioUrl: resolved.url,
+      start: startSec
+    }).catch(() => null);
+    if (remux?.ok && remux.hlsUrl) {
+      screen.borrowedAudioKey = brokenStreamKey(source);
+      screen.showAspectToast?.("Áudio dublado pronto ✓", 2500);
+      await screen.playStreamByUrl(remux.hlsUrl, {
+        preservePlaybackState: true,
+        sourceCandidate: current
+      });
+      return;
+    }
+  }
+  screen?.showAspectToast?.(
+    "Servidor de dublagem ainda acordando ou fonte indisponível. Tente novamente em instantes.",
+    4000
   );
 }
 

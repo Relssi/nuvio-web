@@ -300,7 +300,7 @@ async function downloadDub(screen, row) {
 // Pre-testa em paralelo as fontes dubladas disponíveis (B202):
 // quem falha é escondido do menu e quem passa fica pronto em cache.
 export function precheckDubSources(screen) {
-  if (!Environment.isBrowser() || !canUseAudioEngine()) return;
+  if (!Environment.isBrowser()) return;
   const token = screen?.playerMountToken;
   if (!screen || screen.dubPrecheckToken === token) return;
   const current = screen.getCurrentStreamCandidate?.() || null;
@@ -344,12 +344,10 @@ export function audioRows(screen) {
       brokenStreamKey(source) !== playingKey &&
       !(current?.url && source.url === current.url)
   );
-  const dubSources = canUseAudioEngine()
-    ? findDubSources(current, screen.streamCandidates || [], {
-        title: screen.params?.playerTitle || "",
-        rejected: screen.dubRejected || null
-      })
-    : [];
+  const dubSources = findDubSources(current, screen.streamCandidates || [], {
+    title: screen.params?.playerTitle || "",
+    rejected: screen.dubRejected || null
+  });
   return buildAudioRows({
     tracks: screen.getAudioEntries?.() || [],
     files,
