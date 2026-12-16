@@ -277,16 +277,9 @@ export function watchDubDownloads(screen) {
   })();
 }
 
-// Once per film, when nothing ready is dubbed: say that one can be downloaded.
-export function announceDubDownload(screen) {
-  if (screen.dubDownloadNotice === screen.playerMountToken) return;
-  const playing = screen.getCurrentStreamCandidate?.() || null;
-  if (!playing || isDubbedChoice(playing)) return;
-  if ((screen.streamCandidates || []).some(isDubbedChoice)) return;
-  if (!dubDownloads(videoIdOf(screen)).length) return;
-  screen.dubDownloadNotice = screen.playerMountToken;
-  screen.showAspectToast?.("Tem versão dublada para baixar: veja na engrenagem", 5000);
-}
+// Uncached TorBox torrent downloads are too slow/unreliable for live audio
+// switching, so we no longer prompt the user to queue them.
+export function announceDubDownload() {}
 
 async function downloadDub(screen, row) {
   screen.showAspectToast?.("Pedindo o download ao TorBox…", 2200);
@@ -312,9 +305,7 @@ export function audioRows(screen) {
   return buildAudioRows({
     tracks: screen.getAudioEntries?.() || [],
     files,
-    downloads: dubDownloads(videoIdOf(screen)).filter(
-      (download) => download.state?.status !== "ready"
-    ),
+    downloads: [],
     sources: findDubSources(current, screen.streamCandidates || [], {
       title: screen.params?.playerTitle || "",
       rejected: screen.dubRejected || null

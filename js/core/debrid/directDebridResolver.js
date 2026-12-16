@@ -933,6 +933,10 @@ export const DirectDebridResolver = {
   // converted by TorBox at the lowest resolution (144p, little data) with its
   // Portuguese track; the player plays only its sound next to the better video.
   async resolveDubbedAudioSource(stream = {}, { season = null, episode = null } = {}) {
+    const directUrl = typeof stream?.url === "string" ? stream.url.trim() : "";
+    if (/^https?:\/\//i.test(directUrl)) {
+      return { status: "success", url: directUrl, confident: true };
+    }
     const settings = DebridSettingsStore.get();
     if (!settings.enabled) return failure("disabled");
     const resolve = getResolve(stream, season, episode, settings);
