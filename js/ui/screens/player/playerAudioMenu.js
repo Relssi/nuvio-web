@@ -27,10 +27,11 @@ import {
 } from "../../../core/debrid/torboxDubDownload.js";
 import { loadSeriesChoice, saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
+import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
 import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
-const DOWNLOAD_CHECK_MS = 5000;
+const DOWNLOAD_CHECK_MS = 1500;
 const WAIT_MS = 45000;
 const STEP_MS = 500;
 
@@ -222,6 +223,20 @@ export function watchDubDownloads(screen) {
         const state = await checkDubDownload(download.hash);
         if (state?.status === "ready") {
           addReadySources(screen);
+          const playing = screen.getCurrentStreamCandidate?.() || null;
+          if (
+            Environment.isBrowser() &&
+            !screen.dubAudio?.active &&
+            playing &&
+            !isDubbedChoice(playing)
+          ) {
+            const target = autoDubTargetFor(screen, [playing]);
+            if (target) {
+              screen.showAspectToast?.("Versão dublada pronta! Sincronizando áudio…", 3500);
+              void startAutoDub(screen, target);
+              continue;
+            }
+          }
           screen.showAspectToast?.("Versão dublada pronta! Está na engrenagem", 4000);
         }
       }

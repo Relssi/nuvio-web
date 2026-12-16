@@ -128,6 +128,10 @@ export async function startDubDownload(
 ) {
   const hash = hashOf(stream);
   if (!apiKey || !hash) return { ok: false, message: "TorBox não está conectado" };
+  const existing = savedDownload(hash);
+  if (existing && (existing.status === "ready" || existing.status === "downloading")) {
+    return { ok: true };
+  }
   const response = await api
     .torboxCreateTorrent(apiKey, magnetOf(stream), { onlyIfCached: false })
     .catch(() => null);
@@ -150,6 +154,9 @@ export async function startDubDownload(
     percent: 0
   };
   writeSaved(saved);
+  if (torrentId != null) {
+    await checkDubDownload(hash, { api, apiKey }).catch(() => null);
+  }
   return { ok: true };
 }
 
@@ -176,17 +183,18 @@ export async function checkDubDownload(hash, { api = DebridApi, apiKey = torboxK
   if (entry.status === "ready") return entry;
   let torrentId = entry.torrentId;
   let torrent = null;
-  if (torrentId != null) {
-    const response = await api.torboxGetTorrent(apiKey, torrentId).catch(() => null);
-    torrent = response?.ok ? response.data?.data : null;
-  } else {
+  if (torrentId == null) {
     // Queued on TorBox: ask again, which returns the torrent once it started.
     const response = await api
       .torboxCreateTorrent(apiKey, magnetOf(entry.stream), { onlyIfCached: false })
       .catch(() => null);
-    torrentId = response?.data?.data?.torrent_id ?? null;
-    if (torrentId != null) update(hash, { torrentId });
-    return savedDownload(hash);
+    torrentId = response?.data?.data?.torrent_id ?? response?.data?.data?.id ?? null;
+    if (torrentId != null) update(hash, { torrentId, status: "downloading" });
+  }
+  if (torrentId != null) {
+    const response = await api.torboxGetTorrent(apiKey, torrentId).catch(() => null);
+    const rawTorrent = response?.ok ? response.data?.data : null;
+    torrent = Array.isArray(rawTorrent) ? rawTorrent[0] || null : rawTorrent;
   }
   if (torrent) update(hash, { minutes: null, ...readTorrent(torrent) });
   return savedDownload(hash);
