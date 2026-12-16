@@ -1,0 +1,132 @@
+/* Play launch + player close (reference: Netflix iPad 13.3-16.8 s / 18.3-19.3 s).
+   Cut to pure black, small X top-left, thin grey 8-spoke spinner in the centre,
+   controls appear within one frame, close fades the player in ~230 ms. */
+
+html.nv-po #playerLoadingOverlay {
+  background: #000;
+  /* Cut: black is there on the first frame. */
+  transition: none;
+}
+
+html.nv-po #playerLoadingOverlay.hidden {
+  /* Ready: the veil lifts almost at once (<100 ms in the reference). */
+  transition: opacity 90ms linear;
+}
+
+html.nv-po #playerLoadingOverlay .player-loading-backdrop,
+html.nv-po #playerLoadingOverlay .player-loading-gradient,
+html.nv-po #playerLoadingOverlay .player-loading-identity,
+html.nv-po #playerLoadingOverlay .player-loading-subtitle {
+  display: none;
+}
+
+/* Only torrent stats can still show: keep them under the spinner. */
+html.nv-po #playerLoadingOverlay .player-loading-center {
+  top: calc(50% + clamp(34px, 4vw, 52px));
+  transform: translate(-50%, 0);
+}
+
+/* Spinner: 20 px on a 688 px wide screen = 2.9 vw. */
+.nv-po-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(26px, 2.9vw, 40px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #c4c4c4;
+}
+
+.nv-po-spin {
+  position: absolute;
+  inset: 0;
+  animation: nvPoSpin 800ms steps(8, end) infinite;
+  will-change: transform;
+}
+
+.nv-po-spin > i {
+  position: absolute;
+  left: 45%;
+  top: 4%;
+  width: 10%;
+  height: 28%;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: var(--o, 1);
+  transform-origin: 50% 164%;
+  transform: rotate(var(--a, 0deg));
+}
+
+@keyframes nvPoSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* components-44 shrinks every animation to 0.01 ms when the app is flagged
+   performance-constrained; this spinner must keep turning anyway. */
+html.performance-constrained .nv-po-spin,
+body.performance-constrained .nv-po-spin {
+  animation-duration: 800ms !important;
+  animation-iteration-count: infinite !important;
+}
+
+#playerLoadingOverlay.hidden .nv-po-spin,
+#playerUiRoot.post-play-visible .nv-po-spin {
+  animation: none !important;
+}
+
+/* X: 12 px at (20, 24) on 688 px wide = 1.75 vw, thin white strokes. */
+.nv-po-x {
+  position: absolute;
+  z-index: 3;
+  top: max(env(safe-area-inset-top, 0px), 0px);
+  left: max(env(safe-area-inset-left, 0px), 0px);
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nv-po-x svg {
+  width: clamp(14px, 1.8vw, 22px);
+  height: clamp(14px, 1.8vw, 22px);
+}
+
+.nv-po-x:active {
+  opacity: 0.6;
+}
+
+#playerLoadingOverlay.hidden .nv-po-x {
+  pointer-events: none;
+}
+
+/* Close: the whole player fades out while easing back a little. */
+@keyframes nvPoClose {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+#playerUiRoot.nv-po-closing {
+  animation: nvPoClose 230ms cubic-bezier(0.25, 0.1, 0.25, 1) forwards !important;
+  pointer-events: none;
+}
+
+html.nv-po body.performance-constrained #playerLoadingOverlay.hidden,
+html.nv-po.performance-constrained #playerLoadingOverlay.hidden {
+  transition: opacity 90ms linear !important;
+}

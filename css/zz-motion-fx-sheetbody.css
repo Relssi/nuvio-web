@@ -1,0 +1,83 @@
+/* Inside the title sheet (reference 21.5-25 s). Posters wait on a dark tile
+   (#1f1f1f with a faint sweep), then fade in column by column. */
+
+@keyframes nv-sb-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nv-sb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nv-sb-sweep {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* Text block: title, facts, buttons, progress, credits (short rise, 60 ms apart). */
+.series-detail-shell.nv-sb-hero .detail-phone-head,
+.series-detail-shell.nv-sb-hero .detail-phone-download,
+.series-detail-shell.nv-sb-hero .detail-phone-share,
+.series-detail-shell.nv-sb-hero .detail-phone-progress,
+.series-detail-shell.nv-sb-hero .detail-phone-credits {
+  animation: nv-sb-rise 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both !important;
+}
+.series-detail-shell.nv-sb-hero .detail-phone-download {
+  animation-delay: 60ms !important;
+}
+.series-detail-shell.nv-sb-hero .detail-phone-share {
+  animation-delay: 100ms !important;
+}
+.series-detail-shell.nv-sb-hero .detail-phone-progress {
+  animation-delay: 120ms !important;
+}
+.series-detail-shell.nv-sb-hero .detail-phone-credits {
+  animation-delay: 160ms !important;
+}
+
+/* Skeleton tile. */
+.nv-sb-skel {
+  position: relative;
+  overflow: hidden;
+  background-color: #1f1f1f;
+}
+.nv-sb-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  animation: nv-sb-sweep 1400ms linear infinite;
+  pointer-events: none;
+}
+.nv-sb-img {
+  opacity: 0;
+}
+.nv-sb-img.nv-sb-pop {
+  animation: nv-sb-fade 220ms ease-out both !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-sb-skel::after {
+    animation: none;
+  }
+  .nv-sb-img {
+    opacity: 1;
+  }
+}

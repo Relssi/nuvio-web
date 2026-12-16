@@ -1,0 +1,240 @@
+/* Profile chosen -> Home handoff (reference: Netflix iPad, 7.77-8.6 s, 30 fps).
+   Measured, t=0 is the frame where the tapped avatar lifts:
+     0-130 ms     the picker (backdrop, title, other avatars) fades to black
+     0-300 ms     the avatar flies to the top-centre (31 % of the height),
+                  grows to ~2.0x, then settles at ~1.72x (fast start, soft stop)
+     267-367 ms   thin red ring spinner fades in 22 % under the avatar
+     467 ms       exit: the avatar shrinks to a dot and drifts up-right (240 ms)
+     500-600 ms   the ring fades out
+     640-840 ms   the black veil lifts and Home is there (no rise, only a fade)
+   Everything is drawn by fx-profileout.js on a fixed stage above the app. */
+
+html.nv-fx-po-on #profileSelection .profile-card.is-activating .profile-avatar-ring {
+  visibility: hidden;
+}
+
+.nv-fx-po-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  pointer-events: auto;
+  contain: layout paint;
+}
+
+.nv-fx-po-shade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  animation: nv-fx-po-shade-in 130ms cubic-bezier(0.3, 0, 0.5, 1) forwards;
+}
+
+.nv-fx-po-avatar {
+  position: absolute;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font:
+    700 1.6rem/1 system-ui,
+    sans-serif;
+  animation: nv-fx-po-fly 300ms linear forwards;
+}
+
+.nv-fx-po-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nv-fx-po-ring {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: var(--po-stroke, 3px) solid #e50914;
+  border-right-color: transparent;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    nv-fx-po-ring-in 100ms linear 267ms forwards,
+    nv-fx-po-spin 800ms linear infinite;
+}
+
+/* Exit: the avatar shrinks away, the ring fades, the veil lifts. */
+.nv-fx-po-stage.is-exit .nv-fx-po-avatar {
+  animation: nv-fx-po-exit 240ms linear forwards;
+}
+
+.nv-fx-po-stage.is-exit .nv-fx-po-ring {
+  animation:
+    nv-fx-po-ring-out 100ms linear 33ms both,
+    nv-fx-po-spin 800ms linear infinite;
+}
+
+.nv-fx-po-stage.is-exit .nv-fx-po-shade {
+  opacity: 1;
+  animation: nv-fx-po-shade-out 200ms cubic-bezier(0.3, 0, 0.4, 1) 170ms forwards;
+}
+
+.nv-fx-po-stage.is-exit {
+  pointer-events: none;
+}
+
+/* The profile could not be opened: put the picker back. */
+.nv-fx-po-stage.is-abort {
+  pointer-events: none;
+}
+.nv-fx-po-stage.is-abort .nv-fx-po-shade {
+  opacity: 1;
+  animation: nv-fx-po-shade-out 160ms linear forwards;
+}
+.nv-fx-po-stage.is-abort .nv-fx-po-avatar,
+.nv-fx-po-stage.is-abort .nv-fx-po-ring {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes nv-fx-po-shade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nv-fx-po-shade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* P = share of the way to the rest spot, S = scale as a multiple of the rest
+   scale (--po-rs). Values are read from the 30 fps frames, one per 33 ms. */
+@keyframes nv-fx-po-fly {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  11% {
+    transform: translate3d(calc(var(--po-dx) * 0.185), calc(var(--po-dy) * 0.185), 0)
+      scale(calc(var(--po-rs) * 0.762));
+  }
+  22% {
+    transform: translate3d(calc(var(--po-dx) * 0.39), calc(var(--po-dy) * 0.39), 0)
+      scale(calc(var(--po-rs) * 0.965));
+  }
+  33% {
+    transform: translate3d(calc(var(--po-dx) * 0.59), calc(var(--po-dy) * 0.59), 0)
+      scale(calc(var(--po-rs) * 1.081));
+  }
+  44% {
+    transform: translate3d(calc(var(--po-dx) * 0.755), calc(var(--po-dy) * 0.755), 0)
+      scale(calc(var(--po-rs) * 1.163));
+  }
+  55% {
+    transform: translate3d(calc(var(--po-dx) * 0.874), calc(var(--po-dy) * 0.874), 0)
+      scale(calc(var(--po-rs) * 1.163));
+  }
+  67% {
+    transform: translate3d(calc(var(--po-dx) * 0.948), calc(var(--po-dy) * 0.948), 0)
+      scale(calc(var(--po-rs) * 1.122));
+  }
+  78% {
+    transform: translate3d(calc(var(--po-dx) * 0.985), calc(var(--po-dy) * 0.985), 0)
+      scale(calc(var(--po-rs) * 1.064));
+  }
+  89% {
+    transform: translate3d(var(--po-dx), var(--po-dy), 0) scale(calc(var(--po-rs) * 1.047));
+  }
+  100% {
+    transform: translate3d(var(--po-dx), var(--po-dy), 0) scale(var(--po-rs));
+  }
+}
+
+/* Frames 38-45 of the clip: it waits, then shoots up and right and shrinks. */
+@keyframes nv-fx-po-exit {
+  0% {
+    transform: translate3d(var(--po-dx), var(--po-dy), 0) scale(var(--po-rs));
+    opacity: 1;
+  }
+  14% {
+    transform: translate3d(var(--po-dx), var(--po-dy), 0) scale(calc(var(--po-rs) * 0.92));
+  }
+  29% {
+    transform: translate3d(var(--po-dx), var(--po-dy), 0) scale(calc(var(--po-rs) * 0.79));
+  }
+  43% {
+    transform: translate3d(
+        calc(var(--po-dx) + var(--po-w) * 0.012),
+        calc(var(--po-dy) - var(--po-h) * 0.042),
+        0
+      )
+      scale(calc(var(--po-rs) * 0.67));
+  }
+  57% {
+    transform: translate3d(
+        calc(var(--po-dx) + var(--po-w) * 0.049),
+        calc(var(--po-dy) - var(--po-h) * 0.167),
+        0
+      )
+      scale(calc(var(--po-rs) * 0.54));
+  }
+  71% {
+    transform: translate3d(
+        calc(var(--po-dx) + var(--po-w) * 0.067),
+        calc(var(--po-dy) - var(--po-h) * 0.2),
+        0
+      )
+      scale(calc(var(--po-rs) * 0.46));
+  }
+  86% {
+    transform: translate3d(
+        calc(var(--po-dx) + var(--po-w) * 0.11),
+        calc(var(--po-dy) - var(--po-h) * 0.1625),
+        0
+      )
+      scale(calc(var(--po-rs) * 0.25));
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(
+        calc(var(--po-dx) + var(--po-w) * 0.122),
+        calc(var(--po-dy) - var(--po-h) * 0.1125),
+        0
+      )
+      scale(calc(var(--po-rs) * 0.1));
+    opacity: 0;
+  }
+}
+
+@keyframes nv-fx-po-ring-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nv-fx-po-ring-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nv-fx-po-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-fx-po-stage {
+    display: none;
+  }
+}

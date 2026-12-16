@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B151 — Animações do app diferentes das do app de referência (Netflix) [manual]
+
+- **Pedido:** animações iguais às de um vídeo de referência (app da Netflix no iPad), com a logo animada separada.
+- **Feito:** 10 módulos novos em `js/ui/motion/fx-*.js` + `css/zz-motion-fx-*.css`, medidos frame a frame: logo (ícone e logo revelados), entrada dos perfis, escolha do perfil até a Home, entrada da Home (só fade), cartaz que cresce até o detalhe, blocos de carregamento e cartazes do detalhe, tela preta com X e círculo de 8 traços ao abrir o player, controles do player, troca de abas/busca, rolagem da Home (cabeçalho translúcido, filtros somem ao descer) e painel de Novidades. Ligados em `js/app.js`; cada um roda dentro de try/catch. Nenhum roda na TV, com "reduzir movimento" ou no modo leve (exceto o círculo do player).
+- **Limites:** sem navegador para ver rodando; o fundo atrás do detalhe é camada escura com desfoque (a Home é apagada pelo roteador); o cabeçalho fixo da rolagem precisa de ajuste no HTML da Home e ficou de fora.
+
 ## B150 — Tutorial do player pouco didático [manual]
 
 - **Problema:** o tutorial só mostrava desenhos num cartão, sem apontar os botões de verdade do player.

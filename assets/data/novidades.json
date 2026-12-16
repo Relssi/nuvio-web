@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zn",
+    "date": "16 dez 2026",
+    "title": "Animações novas",
+    "items": [
+      "Logo animada na abertura, perfis, Home, detalhe e player com movimentos novos."
+    ]
+  },
+  {
     "id": "2026-12-16-zm",
     "date": "16 dez 2026",
     "title": "Tutorial novo no player",

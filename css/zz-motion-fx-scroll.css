@@ -1,0 +1,111 @@
+/* Scroll-linked Home (reference: Netflix iPad, 10.7-15.0 s).
+   js/ui/motion/fx-scroll.js sets on .home-screen-shell:
+     --nv-scroll  scrollTop in px      --nv-bar   0..1 (first 80 px)
+     --nv-hero    0..1 of hero height  .nv-chips-hidden / .nv-scrolled
+   Everything is gated by html.nv-fx-scroll, which only exists when motion is allowed. */
+
+/* ---- chips row: slides up 14 px and fades in 260 ms while scrolling down --- */
+html.nv-fx-scroll .home-phone-tabs {
+  transition:
+    opacity 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
+}
+html.nv-fx-scroll .home-screen-shell.nv-chips-hidden .home-phone-tabs {
+  opacity: 0;
+  transform: translate3d(0, -14px, 0);
+  pointer-events: none;
+}
+
+/* ---- title bar: when the header sits outside the hero (direct child of the
+   shell) it is pinned and gets a blurred dark backdrop that follows --nv-bar -- */
+html.nv-fx-scroll .home-screen-shell > .home-phone-top {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+html.nv-fx-scroll .home-screen-shell > .home-phone-top > * {
+  pointer-events: auto;
+}
+html.nv-fx-scroll .home-screen-shell > .home-phone-top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.5) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  opacity: var(--nv-bar, 0);
+  /* With the chips gone the bar shrinks to the 46 px title line. */
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+html.nv-fx-scroll .home-screen-shell.nv-chips-hidden > .home-phone-top::before {
+  clip-path: inset(0 0 50px 0);
+}
+
+/* ---- highlight leaves with a fade and a light parallax --------------------- */
+html.nv-fx-scroll .home-screen-shell .home-hero-modern .home-hero-backdrop-wrap {
+  transform: translate3d(0, calc(var(--nv-scroll, 0) * 0.2px), 0);
+  will-change: transform;
+}
+html.nv-fx-scroll .home-screen-shell .home-hero-modern .home-modern-hero-copy {
+  opacity: calc(1 - var(--nv-hero, 0) * 1.5);
+  transform: translate3d(0, calc(var(--nv-scroll, 0) * 0.1px), 0);
+}
+
+/* ---- bottom pill dims a little while the page moves ------------------------ */
+html[data-layout="mobile"].nv-fx-scroll .home-sidebar {
+  transition: opacity 0.22s ease-out;
+}
+html[data-layout="mobile"].nv-fx-scroll.nv-is-scrolling .home-sidebar {
+  opacity: 0.86;
+}
+
+/* ---- Novidades panel: closest thing to the reference's vertical feed.
+   Reference 33.5-35.6 s: the previous page cross-fades out in ~300 ms, the page
+   fades in ~300 ms, the three round buttons arrive ~100 ms later. Here: panel
+   entries rise 12 px one after another (60 ms apart, 320 ms each). --------- */
+html.nv-fx-scroll .nv-news .nv-news-list > * {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-list > * {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.32s ease-out,
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-list > :nth-child(1) {
+  transition-delay: 0.1s;
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-list > :nth-child(2) {
+  transition-delay: 0.16s;
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-list > :nth-child(3) {
+  transition-delay: 0.22s;
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-list > :nth-child(4) {
+  transition-delay: 0.28s;
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-list > :nth-child(n + 5) {
+  transition-delay: 0.34s;
+}
+html.nv-fx-scroll .nv-news .nv-news-close {
+  opacity: 0;
+  transform: scale(0.8);
+}
+html.nv-fx-scroll .nv-news.is-open .nv-news-close {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.24s ease-out 0.12s,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s;
+}

@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Animações no estilo Netflix (B151)
+
+- **O que mudou:** o app ganhou animações recriadas de um vídeo da Netflix: logo animada na abertura (uma vez por sessão), entrada dos perfis, escolha do perfil até a Home, entrada da Home, cartaz que cresce até o detalhe, carregamento dos cartazes, tela preta com X e círculo ao abrir o player, controles do player, troca de abas e busca, cabeçalho da Home que fica translúcido ao rolar.
+- **Como foi feito:** `js/ui/motion/fx-*.js` e `css/zz-motion-fx-*.css` (10 módulos), ligados em `js/app.js`. Não rodam na TV nem com "reduzir movimento".
+- **O que precisa fazer:** recarregar o site (fechar e abrir) e olhar cada tela. Me dizer o que está diferente do vídeo.
+- **Não testado:** nada foi visto rodando (sem navegador); só testes automáticos e build. Pode haver ajustes de tempo e posição.
+
+---
+
 ## 16/12/2026 — Tutorial do player em tela cheia, estilo videogame (B150)
 
 - **O que mudou:** na primeira vez que o player abre, a tela escurece e um anel acende um botão de cada vez, com um aviso dizendo o que ele faz e como usar, passando por todos os botões. Tem botão "Abrir em tela cheia" no começo. O "?" no topo do player mostra o tutorial de novo. O vídeo fica pausado durante o tutorial.

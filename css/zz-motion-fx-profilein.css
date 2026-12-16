@@ -1,0 +1,77 @@
+/* Profile picker entrance (see js/ui/motion/fx-profilein.js for the numbers).
+   Everything is applied only while #profileSelection has .pfx-in. */
+
+#profileSelection.pfx-in .profile-main-layer {
+  transform-origin: 50% 55%;
+  animation: pfx-screen 450ms cubic-bezier(0.22, 0.8, 0.28, 1) 40ms backwards;
+  will-change: transform, opacity;
+}
+
+#profileSelection.pfx-in .profile-title {
+  animation: pfx-rise-sm 320ms cubic-bezier(0.22, 0.8, 0.28, 1) 110ms backwards;
+}
+
+#profileSelection.pfx-in .profile-card {
+  animation: pfx-rise 340ms cubic-bezier(0.22, 0.8, 0.28, 1) var(--pfx-delay, 90ms) backwards;
+}
+
+#profileSelection.pfx-in .profile-tutorial-btn {
+  animation: pfx-fade 300ms ease-out var(--pfx-footer-delay, 300ms) backwards;
+}
+
+#profileSelection.pfx-in .profile-corner-logo,
+#profileSelection.pfx-in .profile-edit-btn,
+#profileSelection.pfx-in .nv-bell-picker {
+  animation: pfx-fade 300ms ease-out 200ms backwards;
+}
+
+@keyframes pfx-screen {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pfx-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pfx-rise-sm {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pfx-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #profileSelection.pfx-in .profile-main-layer,
+  #profileSelection.pfx-in .profile-title,
+  #profileSelection.pfx-in .profile-card,
+  #profileSelection.pfx-in .profile-tutorial-btn {
+    animation: none;
+  }
+}

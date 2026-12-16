@@ -1,0 +1,134 @@
+/* Tab switching + Search, measured from the Netflix iPad reference (28.5-34 s).
+   Skeleton in 110 ms, page crossfade 150 ms ease-out with a +-10 px slide
+   towards the tab's side, posters 240-260 ms, almost no stagger. Phone/tablet only. */
+
+@keyframes nvTabInFwd {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nvTabInBack {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nvTabFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The page itself: a quick crossfade, not the 380 ms rise of before. */
+html.nv-motion.nv-tabs:is([data-layout="mobile"], [data-layout="tablet"]) .nv-screen-in {
+  animation: nvTabInFwd 150ms cubic-bezier(0.25, 0.8, 0.35, 1) both !important;
+}
+html.nv-motion.nv-tabs:is([data-layout="mobile"], [data-layout="tablet"])[data-nv-tabdir="back"]
+  .nv-screen-in {
+  animation-name: nvTabInBack !important;
+}
+html.nv-motion.nv-tabs:is([data-layout="mobile"], [data-layout="tablet"]) .nv-screen-back {
+  animation: nvTabInBack 150ms cubic-bezier(0.25, 0.8, 0.35, 1) both !important;
+}
+
+/* Posters and rows: plain fade, rows together (the old pop travelled 34 px). */
+html.nv-motion.nv-tabs-enter:is([data-layout="mobile"], [data-layout="tablet"]) .nv-rise {
+  animation: nvTabFade 240ms ease-out both !important;
+  animation-delay: calc(var(--nv-delay, 0ms) * 0.25) !important;
+}
+html.nv-motion.nv-tabs-enter:is([data-layout="mobile"], [data-layout="tablet"]) img.nv-img-in {
+  animation: nvTabFade 260ms ease-out both !important;
+}
+
+/* Library / Meu perfil shells: same 150 ms fade instead of 350 ms. */
+html.nv-motion.nv-tabs:is([data-layout="mobile"], [data-layout="tablet"])
+  :is(
+    .library-shell.library-route-enter,
+    .search-screen-shell.search-route-enter,
+    .settings-shell.settings-route-enter
+  ) {
+  animation: nvTabFade 150ms ease-out both !important;
+}
+
+/* Search: header first, chips + list together a beat later, thumbnails last. */
+html.nv-motion.nv-tabs-enter:is([data-layout="mobile"], [data-layout="tablet"]) .search-header {
+  animation: nvTabFade 150ms ease-out both !important;
+}
+html.nv-motion.nv-tabs-enter:is([data-layout="mobile"], [data-layout="tablet"])
+  :is(.search-recent-section, .search-results-row, .search-empty-state, .search-discover-btn) {
+  animation: nvTabFade 220ms ease-out 60ms both !important;
+}
+html.nv-motion.nv-tabs-enter:is([data-layout="mobile"], [data-layout="tablet"])
+  .search-result-poster {
+  animation: nvTabFade 260ms ease-out 120ms both !important;
+}
+
+/* The skeleton: hero block, title bar, row of cards on black (reference f286-f294). */
+#nvTabSkel {
+  position: fixed;
+  inset: 0;
+  z-index: 49; /* under the bottom bar (50) */
+  display: none;
+  pointer-events: none;
+  opacity: 0;
+  background: #000;
+  transition: opacity 170ms ease-out;
+}
+html.nv-tabs:is([data-layout="mobile"], [data-layout="tablet"]) #nvTabSkel {
+  display: block;
+}
+#nvTabSkel.on {
+  opacity: 1;
+  transition-duration: 110ms;
+}
+#nvTabSkel .nv-skel-hero {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  right: 0;
+  height: 36vh;
+  max-height: 230px;
+  background: #0b0b0b;
+}
+#nvTabSkel .nv-skel-title {
+  position: absolute;
+  top: calc(60px + 36vh + 14px);
+  left: 6px;
+  width: 22%;
+  height: 16px;
+  border-radius: 3px;
+  background: #101010;
+}
+#nvTabSkel .nv-skel-row {
+  position: absolute;
+  top: calc(60px + 36vh + 44px);
+  left: 6px;
+  right: 0;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+#nvTabSkel .nv-skel-card {
+  flex: 0 0 15%;
+  aspect-ratio: 2 / 3;
+  border-radius: 3px;
+  background: #101010;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nvTabSkel {
+    display: none !important;
+  }
+}

@@ -67,6 +67,16 @@ import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installWebMotion } from "./ui/motion/webMotion.js";
+import { installLogo } from "./ui/motion/fx-logo.js";
+import { installProfileIn } from "./ui/motion/fx-profilein.js";
+import { installProfileOut } from "./ui/motion/fx-profileout.js";
+import { installHomeIn } from "./ui/motion/fx-homein.js";
+import { installScroll } from "./ui/motion/fx-scroll.js";
+import { installSheet } from "./ui/motion/fx-sheet.js";
+import { installSheetbody } from "./ui/motion/fx-sheetbody.js";
+import { installPlayopen } from "./ui/motion/fx-playopen.js";
+import { installControls } from "./ui/motion/fx-controls.js";
+import { installTabs } from "./ui/motion/fx-tabs.js";
 import { installWhatsNew } from "./ui/components/whatsNewBell.js";
 import { CastManager } from "./core/cast/castManager.js";
 import { installCastOverlay } from "./ui/components/castOverlay.js";
@@ -1034,6 +1044,25 @@ async function bootstrapApp() {
       audioEngineModule = module;
     });
     installWebMotion();
+    // Animacoes estilo Netflix (B151): uma que falhar nao derruba as outras.
+    for (const installMotion of [
+      installLogo,
+      installProfileIn,
+      installProfileOut,
+      installHomeIn,
+      installScroll,
+      installSheet,
+      installSheetbody,
+      installPlayopen,
+      installControls,
+      installTabs
+    ]) {
+      try {
+        installMotion();
+      } catch (error) {
+        console.warn("[motion] animacao nao iniciou", error);
+      }
+    }
     void installWhatsNew();
     CastManager.init({
       Router,

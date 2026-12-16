@@ -1,0 +1,63 @@
+/* Home entrance (fx-homein.js). Reference: Netflix iPad, 8.3-9.0 s.
+   Opacity only, no travel, three beats: shell (220 ms) -> pictures (300 ms,
+   90-130 ms late) -> small avatar in the bottom bar (260 ms, 420 ms late).
+   Everything hangs on #home.hin-first, which the script sets for ~1.7 s after the
+   profile is picked. Fill mode is "backwards" so nothing is pinned afterwards. */
+
+@keyframes hinFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html.nv-motion #home.hin-first {
+  --hin-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* The old whole-page slide (240 ms, 2 % up) gives way to staged fades. */
+html.nv-motion #home.hin-first .home-route-content-enter {
+  animation: none;
+}
+
+/* Beat 1: the shell. */
+html.nv-motion #home.hin-first .home-sidebar,
+html.nv-motion #home.hin-first .home-phone-top,
+html.nv-motion #home.hin-first .home-hero-copy,
+html.nv-motion #home.hin-first .home-phone-genres,
+html.nv-motion #home.hin-first .home-phone-actions,
+html.nv-motion #home.hin-first .home-row-head,
+html.nv-motion #home.hin-first .home-hero-indicators {
+  animation: hinFade var(--hin-shell-ms, 220ms) var(--hin-ease) var(--hin-shell-delay, 0ms)
+    backwards;
+}
+
+/* Beat 2a: the hero picture. The wrapper fades, not the <img>, so it never
+   fights the image fade-in of webMotion.js or the backdrop swap. */
+html.nv-motion #home.hin-first .home-hero-backdrop-wrap,
+html.nv-motion #home.hin-first .home-hero-trailer-layer {
+  animation: hinFade var(--hin-hero-ms, 300ms) var(--hin-ease) var(--hin-hero-delay, 90ms) backwards;
+}
+
+/* Beat 2b: posters. Same animation name as the webMotion rise, so when its
+   .nv-rise class lands on the card the animation is not restarted; the rise
+   itself (34 px up, scale .94) is replaced by the plain fade of the reference. */
+html.nv-motion #home.hin-first .home-content-card,
+html.nv-motion #home.hin-first .home-content-card.nv-rise {
+  animation: hinFade var(--hin-posters-ms, 300ms) var(--hin-ease) var(--hin-posters-delay, 130ms)
+    backwards;
+}
+
+/* Beat 3: the small profile picture in the bottom bar arrives last. */
+html.nv-motion #home.hin-first .home-sidebar .home-profile-pill {
+  animation: hinFade var(--hin-avatar-ms, 260ms) var(--hin-ease) var(--hin-avatar-delay, 420ms)
+    backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nv-motion #home.hin-first * {
+    animation: none !important;
+  }
+}
