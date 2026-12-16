@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B157 — Destaque da Home sem imagem e com título "tt32558705" [manual]
+
+- **Problema:** a Home do celular mostrou um destaque vazio, com o código do filme no lugar do nome. O destaque era o primeiro item de um catálogo, mesmo sem nome nem imagem.
+- **Feito:** `collectHeroCandidates` (`homeScreenMethods-27-enrich-continue-watching.js`) agora pula itens sem nome (só o código `tt…`) ou sem imagem; só usa esses se nenhum outro servir.
+- **Não verificado:** o item exato do print (não tenho acesso à conta); a causa é a mais provável pelo print.
+
 ## B156 — Depois de escolher modo e visual ia direto para a Home [manual]
 
 - **Problema:** ao escolher Essencial/Avançado e o visual do catálogo, o app mandava para a Home, sem passar pela escolha de perfil.

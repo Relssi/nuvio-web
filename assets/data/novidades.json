@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zt",
+    "date": "16 dez 2026",
+    "title": "Destaque da Home corrigido",
+    "items": [
+      "O destaque do topo não mostra mais filme sem nome ou sem imagem."
+    ]
+  },
+  {
     "id": "2026-12-16-zs",
     "date": "16 dez 2026",
     "title": "Primeiro acesso mais claro",

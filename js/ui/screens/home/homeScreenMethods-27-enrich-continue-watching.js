@@ -298,16 +298,26 @@ export function createHomeScreenMethods27() {
       const flat = [];
       const selectedKeys = new Set(this.layoutPrefs?.heroCatalogKeys || []);
       const eligibleRows = selectedKeys.size ? (rows || []).filter((row) => selectedKeys.has(String(row?.homeCatalogKey || ""))) : rows;
+      // Destaque sem nome (so o codigo "tt123...") ou sem nenhuma imagem fica feio:
+      // passa para o proximo; so usa esses se nao houver nenhum melhor (B157).
+      const weak = [];
+      const isUsable = (entry) => {
+        const name = String(entry?.name || entry?.title || "").trim();
+        const id = String(entry?.id || "").trim();
+        const hasName = Boolean(name) && name !== id && !/^tt\d+$/i.test(name);
+        const hasArt = Boolean(entry?.background || entry?.backdrop || entry?.poster || entry?.logo);
+        return hasName && hasArt;
+      };
       eligibleRows.forEach((row) => {
         (row?.result?.data?.items || []).slice(0, 4).forEach((item) => {
           const normalized = normalizeHomeRowItem(row, item);
-          if (!normalized?.id || flat.some((entry) => entry.id === normalized.id)) {
+          if (!normalized?.id || flat.some((entry) => entry.id === normalized.id) || weak.some((entry) => entry.id === normalized.id)) {
             return;
           }
-          flat.push(normalized);
+          (isUsable(normalized) ? flat : weak).push(normalized);
         });
       });
-      return flat.slice(0, 10);
+      return (flat.length ? flat : weak).slice(0, 10);
     },
     async enrichHero(baseHero = null) {
       const nextBaseHero = baseHero || this.pickHeroItem(this.rows);

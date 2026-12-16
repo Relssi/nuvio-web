@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Destaque da Home sem imagem (B157)
+
+- **O que mudou:** o destaque do topo da Home não escolhe mais um filme sem nome ou sem imagem; passa para o próximo.
+- **Como foi feito:** `homeScreenMethods-27-enrich-continue-watching.js`.
+- **Não testado:** com a sua conta; só por testes e pela leitura do código.
+
+---
+
 ## 16/12/2026 — Depois do modo e do visual, escolhe o perfil (B156)
 
 - **O que mudou:** quem escolhe o modo (Essencial/Avançado) e o visual do catálogo agora cai na escolha de perfil, não direto na Home.
