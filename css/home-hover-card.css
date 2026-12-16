@@ -1,7 +1,7 @@
 /* Netflix-style hover card on the desktop Home (B54): js/ui/screens/home/homeHoverCard.js.
    Sizes are in the desktop canvas (the page is zoomed to the window). */
 
-.desktop-web .home-screen-shell.home-layout-modern .home-route-content {
+html[data-desktop-web="1"] .home-screen-shell.home-layout-modern .home-route-content {
   position: relative;
 }
 
@@ -208,4 +208,12 @@
 
 .home-hover-card .hhc-desc {
   -webkit-line-clamp: 4;
+}
+
+.home-hover-card .hhc-actions {
+  flex-wrap: wrap;
+}
+
+.home-hover-card .hhc-btn {
+  white-space: nowrap;
 }

@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B170 — Cartão de detalhes não abria em janela estreita [manual]
+
+- **Problema:** o cartão só valia no layout de PC; com a janela do navegador estreita o site usa o layout de celular e o cartão nunca abria.
+- **Feito:** `homeHoverCard.js` e `home-hover-card.css`: vale em qualquer tamanho de janela quando há mouse (`hover: hover` e `pointer: fine`); celular de toque e TV seguem sem ele. Passou a valer também em "Continuar assistindo". O cartão se encolhe para caber na janela e os botões quebram linha.
+- **Verificado:** no Chrome em janela de 414 px com mouse real, abriu após o 1 s com texto em português e coube na tela.
+
 ## B169 — Barra do topo vira pílula flutuante ao rolar [manual]
 
 - **Pedido:** a barra do cabeçalho flutuar, como a pílula de referência, quando se desce a tela.

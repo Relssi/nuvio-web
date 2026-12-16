@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Cartão de detalhes funciona em qualquer janela (B170)
+
+- **O que mudou:** o cartão de detalhes (parar 1 segundo em cima do filme) agora abre também com a janela estreita, e em "Continuar assistindo". Cabe na tela.
+- **Como foi feito:** `homeHoverCard.js`, `home-hover-card.css`.
+
+---
+
 ## 16/12/2026 — Cabeçalho flutuante em pílula (B169)
 
 - **O que mudou:** ao descer a tela, o cabeçalho vira uma pílula arredondada flutuando no topo, com a logo e os ícones dentro.

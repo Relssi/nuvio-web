@@ -19,7 +19,8 @@ const SHOW_DELAY_MS = 1000;
 const HIDE_DELAY_MS = 30;
 const SHRINK_MS = 230;
 // Posters only: Continue Watching cards are already wide pictures with the title.
-const CARD_SELECTOR = ".home-main .home-poster-card.focusable:not(.home-collection-card)";
+const CARD_SELECTOR =
+  ".home-main .home-poster-card.focusable:not(.home-collection-card), .home-main .home-continue-card.focusable:not(.home-continue-card-loading)";
 
 // Where the card goes, relative to its container, all in layout pixels. Pure,
 // unit tested: centered on the poster, never wider than the room there is and
@@ -61,10 +62,15 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+// Navegador com mouse (qualquer tamanho de janela). Antes so valia no layout
+// de PC: com a janela estreita o site usa o layout de celular e o cartao nunca
+// abria (B170). Celular/tablet de toque e TV continuam sem ele.
 function isDesktopWeb() {
-  const cl = globalThis.document?.documentElement?.classList;
-  const phone = globalThis.document?.documentElement?.getAttribute("data-layout") === "mobile";
-  return !phone && Boolean(cl?.contains("desktop-web"));
+  const root = globalThis.document?.documentElement;
+  if (!root || root.getAttribute("data-desktop-web") !== "1") return false;
+  const cl = root.classList;
+  if (cl.contains("tizen-tv") || cl.contains("webos-tv")) return false;
+  return Boolean(globalThis.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches);
 }
 
 // The line under the picture: type, genre, length, year, IMDb. Pure, unit tested.
@@ -235,7 +241,8 @@ export function installHomeHoverCard(screen) {
       height: rect.height / scale
     });
     const target = rel(frameRect.width > 0 ? frameRect : cardRect);
-    const width = Math.max(420, Math.round(target.width * 2.6));
+    const roomW = Math.max(240, Math.floor(host.offsetWidth - 16));
+    const width = Math.min(roomW, Math.max(420, Math.round(target.width * 2.6)));
     // The real height, measured with the final width (the card is still hidden).
     el.style.width = `${width}px`;
     const height = el.offsetHeight || Math.round((width * 9) / 16 + 108);
