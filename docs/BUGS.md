@@ -1007,6 +1007,50 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B187 — Spinner preso ao pular e pausar em seguida [manual]
+
+- **Causa:** no navegador o fim do carregamento do salto depende de `timeupdate`, que não vem com o filme pausado.
+- **Correção:** `onPause` e `finalizePendingPlaybackRestore` chamam `completeSeekLoadingIfReady`.
+- **Verificar:** pular 10s, pausar na hora: o spinner some quando a imagem chega.
+
+## B188 — Spinner continuava na tela ao pausar durante o buffering [manual]
+
+- **Causa:** `bufferingActive` só era limpo por progresso da reprodução.
+- **Correção:** `onPause` e `onPlayable` limpam o estado se o vídeo está pausado e com imagem.
+
+## B189 — "Ver créditos" depois do fim deixava o player congelado [manual]
+
+- **Causa:** `dismissNextEpisodeCard` não tratava o vídeo já terminado.
+- **Correção:** se o vídeo acabou, marca pausado e mostra os controles.
+
+## B190 — Trailer do fim recomeçava ao mover o foco entre os botões [manual]
+
+- **Causa:** o botão em foco fazia parte da assinatura de render; cada mudança recriava o HTML e o iframe.
+- **Correção:** o foco só troca a classe `focused`.
+
+## B191 — Próximo episódio podia ser um Especial [manual]
+
+- **Causa:** o episódio seguinte era calculado pelo índice bruto da lista, que inclui a temporada 0.
+- **Correção:** usa `getNextEpisodeInSequence`. Teste em `playerBrowserFixes.test.mjs`.
+
+## B192 — Info do stream ficava por cima da tela de erro [manual]
+
+- **Correção:** `showStartupError` fecha a info antes de mostrar o erro.
+
+## B193 — Controle remoto do celular dessincronizava o player [manual]
+
+- **Causa:** play, pausa e saltos mexiam direto no `<video>`.
+- **Correção:** `executeTvCommand` usa `togglePause` e `seekPlaybackSeconds` da tela do player.
+
+## B194 — "Sync Line" não achava falas em legenda ASS/SSA [manual]
+
+- **Correção:** converte com `convertAssBodyToVtt` antes de ler as falas.
+
+## B195 — SRT com milissegundos curtos não aparecia, e horários dentro da fala eram reescritos [manual]
+
+- **Causa:** a conversão só aceitava 3 dígitos e rodava no arquivo inteiro.
+- **Correção:** normaliza só as linhas com `-->`, aceitando 1 a 3 dígitos. Teste em `playerBrowserFixes.test.mjs`.
+
 ## B176 a B186 — Bugs do player achados pelos agentes do Antigravity [manual]
 
 Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:

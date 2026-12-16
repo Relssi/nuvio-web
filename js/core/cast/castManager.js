@@ -469,6 +469,29 @@ function executeTvCommand(payload = {}) {
   }
   if (!video) return;
 
+  // Play, pausa e saltos passam pelo player, para a tela e o filme nao
+  // discordarem; fora do player nao se mexe no <video> escondido (B193).
+  if (["toggle", "play", "pause", "seekDelta", "seekTo"].includes(cmd)) {
+    if (routerRef?.getCurrent && routerRef.getCurrent() !== "player") return;
+    const screen = routerRef?.getCurrentScreen?.();
+    if (
+      typeof screen?.togglePause === "function" &&
+      typeof screen?.seekPlaybackSeconds === "function"
+    ) {
+      const paused = screen.getPlaybackControlPaused();
+      if (cmd === "toggle" || (cmd === "play" && paused) || (cmd === "pause" && !paused)) {
+        screen.togglePause();
+      } else if (cmd === "seekDelta" || cmd === "seekTo") {
+        const base = cmd === "seekDelta" ? Number(screen.getPlaybackCurrentSeconds()) || 0 : 0;
+        const duration = Number(screen.getPlaybackDurationSeconds());
+        const target = Math.max(0, base + Number(payload.value || 0));
+        screen.seekPlaybackSeconds(duration > 0 ? Math.min(duration, target) : target);
+      }
+      pushTvPlaybackState();
+      return;
+    }
+  }
+
   if (cmd === "toggle") {
     if (video.paused) {
       void video.play().catch(() => {});

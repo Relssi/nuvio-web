@@ -190,6 +190,7 @@ export function createPlayerScreenMethods17() {
       ) {
         return;
       }
+      this.closeStreamInfo?.({ restore: false }); // nao fica por cima do erro (B192)
       // The website shows a plain sentence, never addresses or error codes (B71).
       const plain = Environment.isBrowser();
       this.startupErrorMessage = plain

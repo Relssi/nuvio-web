@@ -4,15 +4,8 @@ Achados pelos agentes do Antigravity em 16/12. São relatos deles: conferir no c
 
 ## Navegador (PC, iPhone, iPad)
 
-- Spinner de carregamento pode ficar preso depois de pular no filme e pausar logo em seguida (`playerScreenMethods-30`, `-31`).
-- Pausar durante o buffering deixa o spinner na tela (`playerVideoLifecycleHandlers.js`).
-- "Ver créditos" depois que o episódio terminou deixa o player parado no último quadro (`playerScreenMethods-22`, `-72`).
-- Trailer do fim do filme recomeça ao mover o foco entre botões (`playerScreenMethods-04`).
-- Próximo episódio pode apontar para um Especial (temporada 0) (`playerScreenMethods-24`, `-21`).
-- Info do stream fica por cima da tela de erro (`streamInfoOverlay.js`).
-- Controle remoto do celular (play/pause/seek) mexe direto no `<video>` e pode dessincronizar (`castManager.js`).
-- Legendas: "Sync Line" falha em ASS; auto-sync falha com falas duplicadas; SRT com milissegundos fora do padrão.
-- Celular: telas com `zoom: 0.5` misturado pesam na rolagem (`mobile.css`, `phone-detail.css`).
+- Legendas: o auto-sync falha quando a legenda tem falas duplicadas (`playerScreenMethods-74` compara a contagem de falas com a linha do tempo deduplicada de `subtitleAutoSyncEngine.js`).
+- Celular: telas com `zoom: 0.5` misturado pesam na rolagem (`mobile.css`, `phone-detail.css`). É uma refatoração grande de layout.
 
 ## Áudio e dublagem (não mexer sem pedir: o trabalho de áudio do player já foi revertido uma vez)
 

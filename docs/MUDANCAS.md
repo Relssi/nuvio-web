@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Mais correções no player (B187–B195)
+
+- **O que mudou:** o círculo de carregamento não fica preso ao pausar; "Ver créditos" não congela o player; o trailer do fim não recomeça; o próximo episódio pula os Especiais; o controle pelo celular fica em sincronia; legendas ASS e SRT fora do padrão corrigidas.
+- **Ainda não testado:** com filme de verdade no navegador, no iPhone e na TV (conferido por código, testes automáticos e build).
+- **Voltar atrás:** tag `checkpoint-antes-pendentes`.
+
+---
+
 ## 16/12/2026 — Botão Início, rolagem e bugs do player (B174–B186)
 
 - **O que mudou:** o botão Início sobe a página deslizando; rolagem e carrosséis mais leves (Gemini); 11 grupos de bugs do player corrigidos (atalhos do teclado, controles invisíveis clicáveis, toque no celular, "ainda está aí?", transmitir/parar, troca de fonte, legendas).

@@ -330,7 +330,7 @@ export function createPlayerScreenMethods67() {
         // Picked by hand: the next episodes follow this add-on (B105).
         if (selectedStream?.addonName) saveSeriesChoice(this.params?.itemId, { addon: selectedStream.addonName });
         const bestStream = streamDirectPlaybackUrl(bestStreamCandidate) || null;
-        const nextEpisode = this.episodes[this.episodePanelIndex + 1] || null;
+        const nextEpisode = this.getNextEpisodeInSequence(selected);
         await PlayerController.flushCurrentProgress({ allowCloudSync: false });
         void PlayerController.pushProgressIfDue?.(true);
         if (leftPlayer()) {

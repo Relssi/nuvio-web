@@ -210,6 +210,12 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (PlayerController.isLivePlaybackItemType?.() && PlayerController.isPlaying) {
       return;
     }
+    // Ja ha imagem suficiente: a pausa nao pode herdar o spinner (B188).
+    if (this.bufferingActive && !isTizenAvPlayPlayback() && video.paused && Number(video.readyState) >= 3) {
+      this.bufferingActive = false;
+      this.clearBufferingSpinnerTimer?.();
+      this.updateLoadingVisibility();
+    }
     if (this.isBufferingForPauseOverlay()) {
       this.dismissPauseOverlay();
       this.updateLoadingVisibility();
@@ -241,6 +247,10 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     }
     this.clearPlaybackStallGuard();
     this.paused = true;
+    // Pausado nao ha mais timeupdate para encerrar o carregamento do salto (B187).
+    if (this.seekLoading) {
+      this.completeSeekLoadingIfReady?.();
+    }
     this.updateMediaSessionPlaybackState();
     this.setControlsVisible(true, { focus: false });
     this.updateUiTick();
@@ -341,7 +351,11 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     }
     clearHdrAwaitingStreamStartIfReady();
     this.syncHdrPresentation?.({ recheck: true });
-    if (this.bufferingActive && isTizenAvPlayPlayback() && this.hasPresentedPlaybackFrame && this.getPlaybackCurrentSeconds() > 0) {
+    if (
+      this.bufferingActive &&
+      this.hasPresentedPlaybackFrame &&
+      (isTizenAvPlayPlayback() ? this.getPlaybackCurrentSeconds() > 0 : Boolean(video.paused) && !video.seeking)
+    ) {
       this.bufferingActive = false;
       this.clearBufferingSpinnerTimer();
       this.updateLoadingVisibility();

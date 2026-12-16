@@ -122,13 +122,18 @@ export function createPlayerScreenMethods04() {
         state.isChangingRecommendation,
         state.canReturnToPlayer,
         this.postPlayManualDialogVisible,
-        this.postPlaySynopsisVisible,
-        this.postPlayFocusedAction
+        this.postPlaySynopsisVisible
       ]);
       mount.classList.add("is-rendered");
       mount.classList.remove("is-exiting", "is-loading");
       mount.setAttribute("aria-hidden", "false");
       if (signature === this.postPlayRenderedSignature) {
+        // O foco muda so a classe: recriar o HTML recarregava o trailer (B190).
+        if (!this.postPlayManualDialogVisible && !this.postPlaySynopsisVisible) {
+          mount
+            .querySelectorAll?.(".player-post-play-action[data-player-post-play-action]")
+            ?.forEach?.((node) => node.classList.toggle("focused", node.dataset.playerPostPlayAction === this.postPlayFocusedAction));
+        }
         this.syncPostPlayDynamicState(mount, state, recommendation);
         this.syncPostPlayTrailerMedia();
         return;

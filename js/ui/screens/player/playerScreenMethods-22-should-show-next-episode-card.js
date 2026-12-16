@@ -207,6 +207,19 @@ export function createPlayerScreenMethods22() {
       }
       this.nextEpisodeCardDismissed = true;
       this.nextEpisodeBackExitArmed = Boolean(armExitOnNextBack);
+      // O episodio acabou durante a contagem: sem isto o player ficava no ultimo
+      // quadro achando que ainda tocava (B189).
+      const media = internals.PlayerController?.video;
+      if (internals.PlayerController?.isPlaybackEnded?.() || media?.ended) {
+        this.paused = true;
+        this.loadingVisible = false;
+        this.updateLoadingVisibility?.();
+        this.updateMediaSessionPlaybackState?.();
+        this.setControlsVisible(true, { focus: true });
+        this.renderControlButtons?.();
+        this.renderNextEpisodeCard();
+        return;
+      }
       if (revealControls) {
         this.setControlsVisible(true, { focus: true });
         return;

@@ -136,8 +136,14 @@ export function createPlayerScreenMethods42() {
       if (/^\s*WEBVTT/i.test(raw)) {
         return this.applySubtitleAssAlignmentToVtt(raw);
       }
-      const withHours = raw.replace(/(\b\d{1,2}:\d{2}:\d{2}),(\d{3}\b)/g, "$1.$2");
-      const normalized = withHours.replace(/(\b\d{1,2}:\d{2}),(\d{3}\b)/g, "00:$1.$2");
+      // So as linhas de tempo; aceita "00:01:02,5" e nao toca no texto das falas (B195).
+      const normalized = raw.replace(/^.*-->.*$/gm, (line) =>
+        line.replace(
+          /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[,.](\d{1,3})(?!\d)/g,
+          (_, hours, minutes, seconds, ms) =>
+            `${(hours || "0").padStart(2, "0")}:${minutes.padStart(2, "0")}:${seconds}.${ms.padEnd(3, "0")}`
+        )
+      );
       return this.applySubtitleAssAlignmentToVtt(`WEBVTT\n\n${normalized}`);
     },
     async fetchSubtitleRawBody(url, { timeoutMs = 0, languageHint = "", subtitleHeaders = {}, originalSubtitleUrl = url } = {}) {

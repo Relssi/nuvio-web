@@ -64,6 +64,9 @@ export function createPlayerScreenMethods31() {
       if (restore.paused) {
         PlayerController.pause();
         this.paused = true;
+        if (this.seekLoading) {
+          this.completeSeekLoadingIfReady?.();
+        }
         return;
       }
       this.paused = false;

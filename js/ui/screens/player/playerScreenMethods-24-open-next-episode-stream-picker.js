@@ -1,5 +1,4 @@
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
-import { Environment } from "../../../platform/environment.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -145,7 +144,8 @@ export function createPlayerScreenMethods24() {
           return false;
         }
         const nextEpisodeIndex = this.episodes.findIndex((episode) => String(episode?.id || "") === String(nextEpisode.videoId || ""));
-        const followingEpisode = nextEpisodeIndex >= 0 ? this.episodes[nextEpisodeIndex + 1] || null : null;
+        // Mesma regra da sequencia: Especiais (temporada 0) nao entram no meio (B191).
+        const followingEpisode = nextEpisodeIndex >= 0 ? this.getNextEpisodeInSequence(this.episodes[nextEpisodeIndex]) : null;
         this.consecutiveAutoPlayCount = userInitiated ? 0 : Number(this.consecutiveAutoPlayCount || 0) + 1;
         this.loadingVisible = true;
         this.updateLoadingVisibility();

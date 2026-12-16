@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-16-zzk",
+    "date": "16 dez 2026",
+    "title": "Mais correções no player",
+    "items": [
+      "O carregando não fica preso na tela quando você pausa.",
+      "O próximo episódio não pula mais para um Especial.",
+      "O trailer no fim do filme não recomeça sozinho.",
+      "Pausar e avançar pelo controle do celular ficou em sincronia."
+    ]
+  },
+  {
     "id": "2026-12-16-zzj",
     "date": "16 dez 2026",
     "title": "Player e rolagem",
