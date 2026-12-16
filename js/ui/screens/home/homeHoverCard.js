@@ -353,7 +353,11 @@ export function installHomeHoverCard(screen) {
     key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowUp" || key === "ArrowDown";
 
   const onKeyDown = (event) => {
-    hide({ immediate: true });
+    if (cardEl) hide({ immediate: true });
+    else {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
     if (!isDesktopWeb() || !isArrowKey(event?.key)) return;
     clearTimeout(showTimer);
     showTimer = setTimeout(() => {

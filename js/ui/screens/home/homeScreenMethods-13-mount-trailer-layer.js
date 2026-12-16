@@ -431,14 +431,15 @@ export function createHomeScreenMethods13() {
         // pause and hide now, destroy after the collapse/sidebar animation.
         this.scheduleTrailerLayerCleanup(trailerLayer);
         if (instant && target instanceof HTMLElement) {
-          void target.offsetWidth;
           requestAnimationFrame(() => {
-            if (target.isConnected) {
-              target.style.transition = previousCardTransition;
-            }
-            if (frame instanceof HTMLElement && frame.isConnected) {
-              frame.style.transition = previousFrameTransition;
-            }
+            requestAnimationFrame(() => {
+              if (target.isConnected) {
+                target.style.transition = previousCardTransition;
+              }
+              if (frame instanceof HTMLElement && frame.isConnected) {
+                frame.style.transition = previousFrameTransition;
+              }
+            });
           });
         }
       });

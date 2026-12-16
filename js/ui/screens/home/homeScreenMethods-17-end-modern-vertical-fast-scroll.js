@@ -106,7 +106,8 @@ export function createHomeScreenMethods17() {
         container: main,
         direction,
         raf: null,
-        lastTime: performance.now()
+        lastTime: performance.now(),
+        maxScrollTop: this.getModernVerticalFastScrollMaxScrollTop(main)
       };
       const tick = (now) => {
         if (this.modernVerticalFastScrollState !== state || !main.isConnected) {
@@ -114,7 +115,7 @@ export function createHomeScreenMethods17() {
         }
         const dtMs = Math.min(MODERN_HOME_CONSTANTS.verticalFastScrollMaxFrameMs, Math.max(0, now - state.lastTime));
         state.lastTime = now;
-        const maxScrollTop = this.getModernVerticalFastScrollMaxScrollTop(main);
+        const maxScrollTop = state.maxScrollTop;
         const current = Number(main.scrollTop || 0);
         const delta = direction * MODERN_HOME_CONSTANTS.verticalFastScrollVelocityPxPerSec * (dtMs / 1000);
         const next = Math.max(0, Math.min(maxScrollTop, current + delta));
