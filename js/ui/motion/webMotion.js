@@ -240,7 +240,8 @@ export function installWebMotion(doc = globalThis.document) {
     if (img.naturalWidth < 40 || img.__nvIn) return;
     img.__nvIn = true;
     if (Date.now() - lastEnter > 900) return;
-    restart(img, "nv-img-in", 560);
+    img.classList.add("nv-img-in");
+    setTimeout(() => img.classList.remove("nv-img-in"), 560);
   };
   doc.addEventListener("load", onLoad, true);
 

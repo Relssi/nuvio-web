@@ -343,6 +343,9 @@ export function createHomeScreenMethods19() {
           if (this.sidebarExpanded || this.isSidebarFocusActive()) {
             return;
           }
+          if (this.lastNativeScrollAt && Date.now() - this.lastNativeScrollAt < 240) {
+            return;
+          }
           this.markUserInteractionSinceHomePaint();
           this.setFocusedNode(target, { suppressDelegatedFocus: true });
           if (this.isMainNode(target)) {
@@ -358,18 +361,22 @@ export function createHomeScreenMethods19() {
         this.boundHomeWheelHandler = (event) => {
           const main = this.getHomeViewport();
           const target = event?.target;
-          if (!(target instanceof HTMLElement) || !main?.contains(target)) {
+          if (
+            !(target instanceof HTMLElement) ||
+            (!main?.contains(target) && !this.container?.querySelector(".home-main")?.contains(target))
+          ) {
             return;
           }
           this.markUserInteractionSinceHomePaint();
-          // LG Magic Remote wheel events scroll the hovered element natively.
-          // Consume them while the sidebar owns navigation so the background
-          // remains fixed, matching Android TV's blocked content input.
+          const nowTs = Date.now();
+          this.lastNativeScrollAt = nowTs;
+          this.lastHomeInputAt = nowTs;
           if (this.sidebarExpanded || this.isSidebarFocusActive()) {
-            event.preventDefault?.();
-            event.stopPropagation?.();
             return;
           }
+          this.cancelAllScrollAnimations?.();
+          this.endModernVerticalFastScroll?.({ land: false });
+          this.pauseActiveTrailerLayersForNavigation?.();
           this.cancelPendingHeroFocus();
           this.cancelFocusedPosterFlow();
           this.scheduleHomeViewportFocusSync();
@@ -403,7 +410,7 @@ export function createHomeScreenMethods19() {
       this.container.addEventListener("mousemove", this.boundHomeMouseMoveHandler, { passive: true });
       this.container.addEventListener("pointermove", this.boundHomeMouseMoveHandler, { passive: true });
       this.container.addEventListener("mouseover", this.boundHomeMouseOverHandler);
-      this.container.addEventListener("wheel", this.boundHomeWheelHandler, { passive: false });
+      this.container.addEventListener("wheel", this.boundHomeWheelHandler, { passive: true });
       this.boundHomeEventContainer = this.container;
       this.homeHeroActionsDispose?.();
       this.homeHeroActionsDispose = installHomeHeroActions(this);
@@ -504,7 +511,8 @@ export function createHomeScreenMethods19() {
     bindHomeViewportEvents() {
       this.installDesktopScrollProxy?.();
       const viewport = this.getHomeViewport();
-      if (this.boundHomeViewport === viewport) {
+      const mainScroller = this.container?.querySelector(".home-main") || null;
+      if (this.boundHomeViewport === viewport && this.boundHomeMainScroller === mainScroller) {
         return;
       }
       if (this.homeViewportScrollFrame) {
@@ -514,13 +522,17 @@ export function createHomeScreenMethods19() {
       if (this.boundHomeViewport && this.boundHomeViewportScrollHandler) {
         this.boundHomeViewport.removeEventListener("scroll", this.boundHomeViewportScrollHandler, true);
       }
+      if (this.boundHomeMainScroller && this.boundHomeMainScroller !== this.boundHomeViewport && this.boundHomeViewportScrollHandler) {
+        this.boundHomeMainScroller.removeEventListener("scroll", this.boundHomeViewportScrollHandler, true);
+      }
       this.boundHomeViewport = viewport || null;
+      this.boundHomeMainScroller = mainScroller && mainScroller !== viewport ? mainScroller : null;
       if (!viewport) {
         return;
       }
       if (!this.boundHomeViewportScrollHandler) {
         this.boundHomeViewportScrollHandler = (event) => {
-          if (event.target !== this.boundHomeViewport) {
+          if (event.target !== this.boundHomeViewport && event.target !== this.boundHomeMainScroller) {
             // Scroll does not bubble. Capture row scrolling so bounded image
             // prefetch follows the visible window, independently of focus.
             const track = event.target;
@@ -588,6 +600,12 @@ export function createHomeScreenMethods19() {
         };
       }
       viewport.addEventListener("scroll", this.boundHomeViewportScrollHandler, { passive: true, capture: true });
+      if (this.boundHomeMainScroller) {
+        this.boundHomeMainScroller.addEventListener("scroll", this.boundHomeViewportScrollHandler, {
+          passive: true,
+          capture: true
+        });
+      }
     },
     scheduleHomeViewportSettleHydration() {
       if (this.homeViewportSettleHydrationTimer) {

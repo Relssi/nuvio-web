@@ -127,7 +127,7 @@ export const AmbientMode = {
     this.lastInteraction = now();
     window.addEventListener("keydown", (event) => this.key(event, false), true);
     window.addEventListener("keyup", (event) => this.key(event, true), true);
-    for (const type of ["pointerdown", "mousedown", "click", "wheel", "touchstart"])
+    for (const type of ["pointerdown", "mousedown", "click"])
       document.addEventListener(
         type,
         (event) => {
@@ -143,12 +143,30 @@ export const AmbientMode = {
         },
         { capture: true, passive: false }
       );
+    for (const type of ["wheel", "touchstart"])
+      document.addEventListener(
+        type,
+        () => {
+          this.lastInteraction = now();
+          if (this.showing) {
+            this.dismiss();
+          }
+        },
+        { capture: true, passive: true }
+      );
+    let lastMouseMoveAt = 0;
     document.addEventListener(
       "mousemove",
       () => {
-        if (!this.showing) this.lastInteraction = now();
+        if (!this.showing) {
+          const ts = now();
+          if (ts - lastMouseMoveAt >= 1000) {
+            lastMouseMoveAt = ts;
+            this.lastInteraction = ts;
+          }
+        }
       },
-      true
+      { capture: true, passive: true }
     );
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {

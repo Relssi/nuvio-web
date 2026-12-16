@@ -226,14 +226,15 @@ export function fitSidebarLabel(node, minFontSizePx) {
 }
 
 export function fitRootSidebarText(container) {
+  const isMobile = typeof document !== "undefined" && document.documentElement?.getAttribute("data-layout") === "mobile";
   const targets = getSidebarTextFitTargets(container);
   targets.forEach((node) => {
     if (node.matches(".modern-sidebar-pill-label")) {
-      fitSidebarLabel(node, 28);
+      fitSidebarLabel(node, isMobile ? 9 : 28);
       return;
     }
-    // Android TV AutoResizeText uses a 9sp floor; the Web TV canvas is 2x.
-    fitSidebarLabel(node, 18);
+    // Android TV AutoResizeText uses a 9sp floor; the Web TV canvas is 2x, mobile is 1x.
+    fitSidebarLabel(node, isMobile ? 9 : 18);
   });
 }
 

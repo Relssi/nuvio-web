@@ -11,7 +11,7 @@ export function createHomeScreenMethods10() {
   const { MODERN_HOME_CONSTANTS, shouldEnrichModernHero, preloadHeroAssets, buildHeroIdentity } = internals;
 
   return {
-    scheduleModernHeroUpdate(node, { deferUntilVerticalSettle = false, immediate = false, dwellMs = null } = {}) {
+    scheduleModernHeroUpdate(node, { deferUntilVerticalSettle = false, immediate = false, dwellMs: _dwellMs = null } = {}) {
       if (this.layoutMode !== "modern") {
         return;
       }

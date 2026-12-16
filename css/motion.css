@@ -96,7 +96,8 @@ html.nv-motion :where(button, [role="button"], .focusable):active {
   scale: 0.96;
 }
 
-html.nv-motion.desktop-web :where(.home-content-card, .library-grid-card, .discover-card):hover {
+html.nv-motion.desktop-web:not(.nv-is-scrolling)
+  :where(.home-content-card, .library-grid-card, .discover-card):hover {
   scale: 1.03;
 }
 
@@ -106,7 +107,7 @@ html.nv-motion
 }
 
 html.nv-motion :where(.screen) {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 /* Lists, rows and bars that appear or fold away. */

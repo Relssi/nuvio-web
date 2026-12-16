@@ -514,6 +514,8 @@ html.nv-on-player #nv-cast-btn {
   margin: 0;
   color: #fff;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .nv-cs-card small {

@@ -70,6 +70,9 @@ function setArtworkSource(image, source) {
   if (String(source || "").startsWith("blob:")) {
     image.dataset.artworkObjectUrl = source;
   }
+  if (image.decoding !== "async") {
+    image.decoding = "async";
+  }
   image.src = source;
 }
 

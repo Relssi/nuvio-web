@@ -830,13 +830,14 @@ html[data-layout="mobile"]
   --nuvio-vh: calc(1vh / var(--mobile-ui-zoom));
 }
 
-/* Carousel drag (B32, assets/runtime/browser-viewport-scale.js): the page
-   moves rows sideways itself; the browser keeps vertical page scrolling. */
+/* Native compositor carousel pan (horizontal + vertical) on mobile. */
 html[data-layout="mobile"] .home-track,
 html[data-layout="mobile"] .series-episode-track,
 html[data-layout="mobile"] .series-cast-track,
 html[data-layout="mobile"] .movie-cast-track {
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   -webkit-user-select: none;
   user-select: none;
 }

@@ -25,7 +25,7 @@
   position: relative;
   z-index: 2;
   margin-bottom: 32px;
-  contain: layout;
+  contain: layout style;
 }
 
 /* Rows parked by homeRowWindow.js keep their height and leave rendering.
@@ -81,9 +81,11 @@
 .home-screen-shell .home-track {
   --home-track-gap: var(--home-row-gap);
   gap: var(--home-track-gap);
-  padding: 0 var(--home-track-end) 8px var(--home-content-start);
+  padding: 8px var(--home-track-end) 12px var(--home-content-start);
   overflow-x: auto;
-  overflow-y: visible;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   transform: translateZ(0);
 }

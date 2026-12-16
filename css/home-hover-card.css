@@ -7,7 +7,7 @@ html[data-desktop-web="1"] .home-screen-shell.home-layout-modern .home-route-con
 
 .home-hover-card {
   position: absolute;
-  z-index: 30;
+  z-index: 15;
   overflow: hidden;
   border-radius: 14px;
   background: #181a1f;

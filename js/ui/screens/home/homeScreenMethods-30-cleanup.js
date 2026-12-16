@@ -179,7 +179,12 @@ export function createHomeScreenMethods30() {
         this.boundHomeEventContainer.removeEventListener("pointermove", this.boundHomeMouseMoveHandler);
         this.boundHomeEventContainer.removeEventListener("mouseover", this.boundHomeMouseOverHandler);
         this.boundHomeEventContainer.removeEventListener("wheel", this.boundHomeWheelHandler);
+        this.boundHomeEventContainer.removeEventListener("nuvio:phone-hero-swipe", this.boundHomeHeroSwipeHandler);
         this.boundHomeEventContainer = null;
+      }
+      if (this.boundHomeMainScroller && this.boundHomeViewportScrollHandler) {
+        this.boundHomeMainScroller.removeEventListener("scroll", this.boundHomeViewportScrollHandler, true);
+        this.boundHomeMainScroller = null;
       }
       this.homeHeroActionsDispose?.();
       this.homeHeroActionsDispose = null;

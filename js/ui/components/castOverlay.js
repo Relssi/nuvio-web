@@ -1314,7 +1314,9 @@ let sheetSuppressUntil = 0;
 // profile); on every other screen it stays at the top right of the page.
 function dockCastButton() {
   if (!btnEl) return;
-  const slot = document.querySelector(".home-phone-right");
+  const home = document.getElementById("home");
+  const homeVisible = Boolean(home && home.style.display === "block");
+  const slot = homeVisible ? home.querySelector(".home-phone-right") : null;
   if (slot) {
     if (btnEl.parentElement !== slot) slot.prepend(btnEl);
     btnEl.classList.add("is-docked");
@@ -1396,8 +1398,12 @@ function liftTabAboveNav() {
 
 // Safety net: whatever way the source screen was reached (a link, a back step,
 // a slow load), the phone remote covers it within a fraction of a second.
+let sourceWatcherTimer = 0;
+
 function watchSourceScreen() {
-  setInterval(() => {
+  if (sourceWatcherTimer) return;
+  sourceWatcherTimer = setInterval(() => {
+    if (typeof document !== "undefined" && document.hidden) return;
     syncNavCast();
     liftTabAboveNav();
     dockCastButton();

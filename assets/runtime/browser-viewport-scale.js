@@ -184,6 +184,7 @@
   var DRAG_TRACKS =
     ".home-track, .home-grid-track, .series-episode-track, .series-cast-track, .movie-cast-track, .search-results-track, .seeall-track";
   var drag = null;
+  var activeGlide = 0;
   var suppressClickUntil = 0;
 
   function dragTrackFor(target) {
@@ -194,27 +195,25 @@
     return track;
   }
 
-  function stopGlide(state) {
-    if (state && state.glide) {
-      cancelAnimationFrame(state.glide);
-      state.glide = 0;
+  function stopGlide() {
+    if (activeGlide) {
+      cancelAnimationFrame(activeGlide);
+      activeGlide = 0;
     }
   }
 
   document.addEventListener(
     "pointerdown",
     function carouselDragStart(event) {
-      if (event.pointerType === "mouse" && event.button !== 0) {
-        return;
-      }
-      if (event.pointerType === "touch" && html.getAttribute("data-layout") !== "mobile") {
+      // Only desktop mouse uses click-and-drag; touch uses native compositor momentum scroll.
+      if (event.pointerType !== "mouse" || event.button !== 0) {
         return;
       }
       var track = dragTrackFor(event.target);
       if (!track) {
         return;
       }
-      stopGlide(drag);
+      stopGlide();
       drag = {
         track: track,
         id: event.pointerId,
@@ -226,11 +225,10 @@
         lastT: performance.now(),
         velocity: 0,
         moved: false,
-        horizontal: null,
-        glide: 0
+        horizontal: null
       };
     },
-    true
+    { capture: true, passive: true }
   );
 
   document.addEventListener(
@@ -280,20 +278,27 @@
     suppressClickUntil = Date.now() + 400;
     var velocity = state.velocity;
     var track = state.track;
+    var maxLeft = Math.max(0, track.scrollWidth - track.clientWidth);
     var last = performance.now();
     function glide(now) {
       var dt = Math.max(1, now - last);
       last = now;
       velocity *= Math.pow(0.94, dt / 16);
       if (Math.abs(velocity) < 0.02) {
-        state.glide = 0;
+        activeGlide = 0;
         return;
       }
-      track.scrollLeft -= velocity * dt;
-      state.glide = requestAnimationFrame(glide);
+      var prev = track.scrollLeft;
+      var next = Math.max(0, Math.min(maxLeft, prev - velocity * dt));
+      track.scrollLeft = next;
+      if (next === prev && (next <= 0 || next >= maxLeft)) {
+        activeGlide = 0;
+        return;
+      }
+      activeGlide = requestAnimationFrame(glide);
     }
     if (Math.abs(velocity) > 0.1) {
-      state.glide = requestAnimationFrame(glide);
+      activeGlide = requestAnimationFrame(glide);
     }
   }
 
@@ -378,5 +383,44 @@
     backButton.style.display = "";
   }
 
-  root.setInterval(updatePhoneBackButton, 400);
+  var backCheckFrame = 0;
+  function schedulePhoneBackButton() {
+    if (backCheckFrame || html.getAttribute("data-layout") !== "mobile") {
+      return;
+    }
+    backCheckFrame = requestAnimationFrame(function () {
+      backCheckFrame = 0;
+      updatePhoneBackButton();
+    });
+  }
+
+  root.addEventListener("popstate", schedulePhoneBackButton);
+  root.addEventListener("hashchange", schedulePhoneBackButton);
+  root.addEventListener("resize", schedulePhoneBackButton);
+
+  if (typeof MutationObserver === "function") {
+    var backObs = new MutationObserver(schedulePhoneBackButton);
+    var attachBackObs = function () {
+      var appEl = document.getElementById("app");
+      if (!appEl) {
+        setTimeout(attachBackObs, 200);
+        return;
+      }
+      var screenEls = appEl.children;
+      for (var s = 0; s < screenEls.length; s += 1) {
+        backObs.observe(screenEls[s], {
+          attributes: true,
+          attributeFilter: ["style", "class"]
+        });
+      }
+      schedulePhoneBackButton();
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", attachBackObs, { once: true });
+    } else {
+      attachBackObs();
+    }
+  } else {
+    root.setInterval(updatePhoneBackButton, 800);
+  }
 })();
