@@ -289,6 +289,9 @@ html[data-layout="mobile"]:root
 
 /* Back: a small round arrow over the picture. */
 html[data-layout="mobile"]:root .series-detail-shell .nuvio-web-back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   min-width: 0;
   height: 36px;
@@ -300,12 +303,21 @@ html[data-layout="mobile"]:root .series-detail-shell .nuvio-web-back-btn {
   background: rgba(0, 0, 0, 0.65);
   color: transparent;
   font-size: 0;
+  line-height: 0;
 }
 
+/* Icone proprio (assets/icons/back-arrow.svg): desenhado no centro exato do
+   circulo, em vez do caractere "←", que fica deslocado na fonte do iPhone. */
 html[data-layout="mobile"]:root .series-detail-shell .nuvio-web-back-btn::before {
-  content: "←";
-  color: #ffffff;
-  font-size: 20px;
+  content: "";
+  display: block;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  background-color: #ffffff;
+  -webkit-mask: url("../assets/icons/back-arrow.svg") center / contain no-repeat;
+  mask: url("../assets/icons/back-arrow.svg") center / contain no-repeat;
+  font-size: 0;
 }
 
 /* Tabs above the episodes, with the red mark on the chosen one. */

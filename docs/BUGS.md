@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B162 — Seta de voltar descentralizada no detalhe do celular [manual]
+
+- **Problema:** a seta do botão redondo de voltar (topo do título) era o caractere "←", que fica deslocado na fonte do iPhone.
+- **Feito:** ícone próprio `assets/icons/back-arrow.svg`, desenhado no centro do círculo (`css/phone-detail.css`).
+- **Verificado:** no Chrome em moldura de celular, ícone 20x20 centralizado no botão 36x36. No iPhone ainda não.
+
 ## B161 — Guia das fontes aparecia antes do player [manual]
 
 - **Problema:** ao abrir a lista de fontes pela primeira vez, aparecia um guia que repetia o tutorial do player logo depois.

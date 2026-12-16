@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Seta de voltar centralizada (B162)
+
+- **O que mudou:** a seta de voltar no topo da página do filme agora fica no centro do círculo, com um ícone novo.
+- **Como foi feito:** `assets/icons/back-arrow.svg` e `css/phone-detail.css`.
+
+---
+
 ## 16/12/2026 — Sem guia das fontes no início (B161)
 
 - **O que mudou:** a lista de fontes não mostra mais o guia "Estas são as fontes" na primeira vez; o tutorial do player já cobre isso.
