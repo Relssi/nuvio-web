@@ -69,3 +69,52 @@ test("desligado, a ordem é a de sempre", () => {
   smart.applySmartPlayLink("?teste=0");
   assert.equal(orderStreamsForAutoPlay(list)[0].name, "Filme 1080p Dublado");
 });
+
+test("anime: só outro idioma que não o japonês vai pro fim", () => {
+  for (const lang of ["Hindi", "ITA", "Russian"]) {
+    assert.equal(smart.languageTier(s(`Anime 1080p ${lang}`), true), 3);
+  }
+  assert.equal(smart.languageTier(s("Anime 1080p JPN"), true), 1);
+  assert.equal(smart.languageTier(s("Anime 1080p Dublado PT-BR"), true), 2);
+});
+
+test("uma fonte pequena confirmada em português não derruba o 4K dublado", async () => {
+  const probe = await import("../debrid/torboxDubProbeStore.js");
+  probe.resetDubProbeStoreForTests();
+  const low = { ...s("Filme 480p Dublado"), infoHash: "aaa" };
+  const all = [s("Filme 2160p Dublado"), s("Filme 1080p Dublado"), low];
+  probe.setDubProbe(low, true);
+  assert.equal(smart.automaticQuality(all, false), 2160);
+  probe.resetDubProbeStoreForTests();
+});
+
+test("a qualidade escolhida vale só em filme e só no perfil que escolheu", () => {
+  const all = [s("X 720p Dublado"), s("X 1080p Dublado")];
+  smart.applySmartPlayLink("?teste=1");
+  broken.setBrokenStreamScope({ itemId: "tt1", itemType: "movie" });
+  smart.chooseQuality(720);
+  assert.equal(orderStreamsForAutoPlay(all)[0].name, "X 720p Dublado");
+  broken.setBrokenStreamScope({ itemId: "tt9", itemType: "series", season: 1, episode: 1 });
+  assert.equal(orderStreamsForAutoPlay(all)[0].name, "X 1080p Dublado");
+  broken.setBrokenStreamScope({ itemId: "tt1", itemType: "movie" });
+  data.set("activeProfileId", "2");
+  assert.equal(smart.chosenQuality(), 0);
+  data.delete("activeProfileId");
+  assert.equal(smart.chosenQuality(), 720);
+  smart.chooseQuality(0);
+  smart.applySmartPlayLink("?teste=0");
+});
+
+test("com o teste ligado, a fonte certamente quebrada some na hora, só naquele título", () => {
+  smart.applySmartPlayLink("?teste=1");
+  data.delete("nuvioBrokenStreamsPorTitulo");
+  const a = s("morta 1080p");
+  const b = s("boa 1080p");
+  broken.setBrokenStreamScope({ itemId: "tt3" });
+  broken.markBrokenStream(a);
+  broken.markBrokenStream(a, { sure: true });
+  assert.deepEqual(names(broken.hideBrokenStreams([a, b])), ["boa 1080p"]);
+  broken.setBrokenStreamScope({ itemId: "tt4" });
+  assert.equal(broken.hideBrokenStreams([a, b]).length, 2);
+  smart.applySmartPlayLink("?teste=0");
+});

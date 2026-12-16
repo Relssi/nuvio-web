@@ -41,13 +41,30 @@ export function isSmartPlayOn() {
   return Environment.isBrowser() && read(FLAG_KEY) === "1";
 }
 
+// The qualities are offered on the movie page only, so a series ignores them.
+let series = false;
+export function setSmartPlayTitle(params = {}) {
+  series =
+    (params?.season != null && params.season !== "") ||
+    /^(series|tv)$/i.test(String(params?.itemType || ""));
+}
+
+// Each profile keeps its own choice.
+function qualityKey() {
+  return `${QUALITY_KEY}:${read("activeProfileId").replace(/"/g, "") || "1"}`;
+}
+
 // 0: the person has not chosen; the app picks.
 export function chosenQuality() {
-  const value = Number(read(QUALITY_KEY));
+  const value = Number(read(qualityKey()));
   return QUALITIES.some((entry) => entry.value === value) ? value : 0;
 }
 export function chooseQuality(value) {
-  write(QUALITY_KEY, String(value || ""));
+  write(qualityKey(), String(value || ""));
+}
+// The choice that applies to the title that is open.
+export function activeQuality() {
+  return series ? 0 : chosenQuality();
 }
 
 export function qualityOf(stream) {
@@ -74,11 +91,20 @@ const isCam = (stream) =>
     [stream?.name, stream?.title, stream?.description, stream?.behaviorHints?.filename].join(" ")
   );
 
+const isJapanese = (stream) =>
+  /🇯🇵|\b(jpn|japanese)\b/i.test(
+    [stream?.name, stream?.title, stream?.description, stream?.behaviorHints?.filename].join(" ")
+  );
+
 // 0: TorBox read a Portuguese track; 1: the name promises one; 2: unknown or
 // English (the dub can be borrowed); 3: only another language.
 export function languageTier(stream, anime = isAnimeContext()) {
   const rank = dubRank(stream);
-  if (anime) return isForeignOnly(stream) ? 1 : rank <= 2 ? 2 : 0;
+  if (anime) {
+    // Of the other languages, only Japanese is the original sound.
+    if (isForeignOnly(stream)) return isJapanese(stream) ? 1 : 3;
+    return rank <= 2 ? 2 : 0;
+  }
   if (rank === 0) return 0;
   if (rank <= 2) return 1;
   return isForeignOnly(stream) ? 3 : 2;
@@ -89,14 +115,16 @@ export function languageTier(stream, anime = isAnimeContext()) {
 export function automaticQuality(streams = [], phone = isPhone()) {
   const cap = phone ? 1080 : 2160;
   const usable = streams.filter((s) => !isCam(s) && qualityOf(s) && qualityOf(s) <= cap);
-  for (const tier of [0, 1, 2]) {
-    const found = usable.filter((s) => languageTier(s) === tier).map(qualityOf);
+  // Confirmed and promised by the name count together: one small source that
+  // happened to be checked first must not pull the quality down.
+  for (const tiers of [[0, 1], [2]]) {
+    const found = usable.filter((s) => tiers.includes(languageTier(s))).map(qualityOf);
     if (found.length) return Math.max(...found);
   }
   return cap;
 }
 
-export function orderSmart(streams = [], quality = chosenQuality(), phone = isPhone()) {
+export function orderSmart(streams = [], quality = activeQuality(), phone = isPhone()) {
   const target = quality || automaticQuality(streams, phone);
   // The chosen size first, then the smaller ones, then the bigger ones.
   const distance = (stream) => {

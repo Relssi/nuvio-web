@@ -1007,6 +1007,51 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B197 — Caça aos bugs no player: 5 agentes tentando quebrar [manual]
+
+Achados e corrigidos (cada área tem teste de regressão). Nada testado em TV nem iPhone.
+
+**Reprodução** (`playerCicloReproducao.test.mjs`)
+
+- Fallback automático antigo trocava a fonte escolhida na mão; a renovação de link expirado também.
+- Queda de rede no meio do filme congelava e o Play não fazia nada; agora avisa e o Play recarrega no mesmo ponto (hls.js não coberto).
+- A mesma queda escondia a fonte boa por 3 dias.
+- Travada de 9 s abria Fontes sem pausar o vídeo.
+- Duas trocas de fonte em menos de 900 ms misturavam as duas.
+- Segundo erro de mídia recuperável no hls.js era fatal.
+
+**Controles e séries** (`playerControlesNavegacao.test.mjs`)
+
+- S/T/C abriam menu por cima do painel de Episódios.
+- "Você ainda está aí?": clique fora dava play e o player fechava 60 s depois.
+- Watch party: barra, capítulos e controle pelo celular ignoravam a trava do anfitrião.
+- Segurar a seta e mexer o mouse congelava a barra.
+- "Episódio anterior" recusado no celular deixava o autoplay andando pra trás.
+- Sair do player mantinha tela cheia e rotação travada.
+- Voltar depois de passar de episódio caía nas fontes do E1.
+- Trocar de episódio começava em 0:00 e apagava o progresso salvo.
+- A contagem do próximo episódio corria com o vídeo pausado; Enter não adiantava.
+- Passar pelo card dos créditos não marcava o episódio; arrastar além de 90% sem querer parava de salvar o progresso.
+
+**Legendas** (`subtitleBugHunt.test.mjs`)
+
+- Acentos errados em latin-1 (`pob`, `charset=utf-8` mentindo, um byte inválido em UTF-8).
+- Atraso salvo zerava ao reabrir; pt-BR perdia pra pt-PT.
+- SRT servido como VTT não aparecia; SRT com espaço na linha separadora virava uma fala só.
+- Legenda da fonte anterior montava por cima da nova; `id` repetido entre addons.
+- Auto-sync falhava com fala duplicada.
+
+**Play automático (B196)**
+
+- Abrir a página do filme criava até 6 torrents no TorBox; agora a sonda é só depois do Play, no máximo 2.
+- Dublagem ligava com "Original" escolhido e voltava depois de desligada.
+- Anime em hindi/ITA na frente da dublada; uma 480p derrubava a qualidade automática.
+- Qualidade escolhida vazava pra séries e outros perfis, e era ignorada com link lembrado.
+
+**Pendente:** mudo do controle pelo celular não silencia a dublagem (área de áudio); legenda sem idioma informado ainda pode sair com acento errado; colisão de `id` entre legenda do próprio stream e addon; `audioIntent` não zera entre títulos.
+
+- **Voltar atrás:** tag `checkpoint-antes-caca-bugs`.
+
 ## B196 — Play automático, em teste (desligado por padrão) [manual]
 
 - **Pedido:** escolher só a qualidade e apertar Assistir; o app decide fonte e dublagem.

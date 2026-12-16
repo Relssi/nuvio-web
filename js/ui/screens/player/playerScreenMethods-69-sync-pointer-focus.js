@@ -171,8 +171,17 @@ export function createPlayerScreenMethods69() {
       }
       this.seekPreviewSeconds = null;
       this.seekRepeatCount = 0;
-      this.seekPlaybackSeconds(duration * clamp(ratio, 0, 1));
+      if (!this.userSeekTo(duration * clamp(ratio, 0, 1))) return false;
       this.resetControlsAutoHide();
+      return true;
+    },
+    /** Salto pedido pela pessoa (barra, capitulo, celular): vale a regra da watch party. */
+    userSeekTo(seconds) {
+      const requestedMs = Math.round(Number(seconds) * 1000);
+      const targetMs = this.partyUserSeekTarget ? this.partyUserSeekTarget(requestedMs) : requestedMs;
+      if (targetMs == null) return false;
+      this.seekPlaybackSeconds(targetMs / 1000);
+      this.publishPartyPlayback?.({ positionMs: targetMs });
       return true;
     },
     onPointerMove() {
@@ -203,6 +212,10 @@ export function createPlayerScreenMethods69() {
     onPointerSurfaceActivate(target) {
       if (!target || this.isExternalFrameMode()) {
         return false;
+      }
+      // So os botoes do aviso respondem, senao o timer de 60 s fecha o player depois.
+      if (this.stillWatchingPromptVisible) {
+        return true;
       }
       if (this.isDialogOpen() && target === this.uiRefs?.modalBackdrop) {
         this.consumeBackRequest();

@@ -281,7 +281,10 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
     }
 
     if (this.tryServerPlaybackFallback?.(currentSourceCandidate)) return;
-    this.markPlaybackSourceFailed(this.activePlaybackUrl);
+    // A connection drop after the picture was up does not prove a broken source.
+    const connectionDropped = this.hasPresentedPlaybackFrame && mediaErrorCode === 2 && !terminalHlsHttpFailure;
+    if (!connectionDropped) this.markPlaybackSourceFailed(this.activePlaybackUrl);
+    if (connectionDropped && video?.error) this.showAspectToast?.("A conexão caiu. Toque em Play para continuar.", 6000);
 
     this.clearPlaybackStallGuard();
     this.releaseStartupAudioGate({ resume: false });

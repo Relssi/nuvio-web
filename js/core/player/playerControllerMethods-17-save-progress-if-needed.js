@@ -43,6 +43,7 @@ export function createPlayerControllerMethods17() {
       if (!this.playbackSessionActive) {
         return;
       }
+      this.lastProgressSeekAt = Date.now();
       this.progressSeekSyncTimer = setTimeout(() => {
         this.progressSeekSyncTimer = null;
         if (!this.playbackSessionActive) {

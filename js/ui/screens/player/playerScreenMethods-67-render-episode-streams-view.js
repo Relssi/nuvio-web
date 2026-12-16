@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
+import { episodeResumeParams } from "./episodeResume.js";
 import { bindWindowFilters, isPlayingTarget, playWindowStream, streamWindowTarget, windowFilterMarkup } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods67() {
@@ -333,6 +334,11 @@ export function createPlayerScreenMethods67() {
         const nextEpisode = this.getNextEpisodeInSequence(selected);
         await PlayerController.flushCurrentProgress({ allowCloudSync: false });
         void PlayerController.pushProgressIfDue?.(true);
+        const resumeParams = await episodeResumeParams(this.params?.itemId, {
+          videoId: selected.id,
+          season: selected.season,
+          episode: selected.episode
+        });
         if (leftPlayer()) {
           return;
         }
@@ -351,6 +357,7 @@ export function createPlayerScreenMethods67() {
             traktId: this.params?.traktId || this.params?.trakt_id || null,
             contentLanguage: this.contentLanguage || null,
             videoId: selected.id,
+            ...resumeParams,
             season: selected.season ?? null,
             episode: selected.episode ?? null,
             episodeLabel: `S${selected.season}E${selected.episode}`,

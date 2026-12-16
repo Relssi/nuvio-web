@@ -16,15 +16,8 @@ export function createPlayerScreenMethods42() {
     createSubtitleObjectUrl(body, sourceUrl = "", contentType = "") {
       const normalizedContentType = String(contentType || "").toLowerCase();
       const assBody = isAssSubtitle(body, { sourceUrl, contentType: normalizedContentType });
-      const shouldConvertToVtt =
-        this.isLikelySrtSubtitleUrl(sourceUrl) ||
-        normalizedContentType.includes("subrip") ||
-        (!normalizedContentType.includes("vtt") && !/^\s*WEBVTT/i.test(body));
-      const vttText = assBody
-        ? convertAssBodyToVtt(body)
-        : shouldConvertToVtt
-          ? this.convertSrtToVtt(body)
-          : this.applySubtitleAssAlignmentToVtt(body);
+      // Decided by the body: servers label SRT as text/vtt. convertSrtToVtt passes real VTT through.
+      const vttText = assBody ? convertAssBodyToVtt(body) : this.convertSrtToVtt(body);
       const objectUrl = URL.createObjectURL(new Blob([vttText], { type: "text/vtt" }));
       this.externalSubtitleObjectUrls.push(objectUrl);
       return objectUrl;
@@ -137,7 +130,9 @@ export function createPlayerScreenMethods42() {
         return this.applySubtitleAssAlignmentToVtt(raw);
       }
       // So as linhas de tempo; aceita "00:01:02,5" e nao toca no texto das falas (B195).
-      const normalized = raw.replace(/^.*-->.*$/gm, (line) =>
+      // Uma linha so com espacos antes do proximo bloco conta como linha em branco.
+      const separated = raw.replace(/\n[ \t]+(?=\n(?:[ \t]*\d+[ \t]*\n)?[^\n]*-->)/g, "\n");
+      const normalized = separated.replace(/^.*-->.*$/gm, (line) =>
         line.replace(
           /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[,.](\d{1,3})(?!\d)/g,
           (_, hours, minutes, seconds, ms) =>

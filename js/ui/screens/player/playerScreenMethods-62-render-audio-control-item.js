@@ -351,6 +351,7 @@ export function createPlayerScreenMethods62() {
       streamRepository.setLocalPluginSearchPaused(false);
       this.cancelSeekPreview({ commit: false });
       this.closeChaptersPanel?.({ restoreFocus: false });
+      if (this.episodePanelVisible) this.hideEpisodePanel();
       this.sourcesPanelVisible = true;
       this.sourcesLastNavigationRepeatAt = 0;
       this.subtitleDialogVisible = false;

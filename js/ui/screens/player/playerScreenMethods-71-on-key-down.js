@@ -256,6 +256,7 @@ export function createPlayerScreenMethods71() {
         if (this.subtitleDialogVisible) {
           this.closeSubtitleDialog();
         } else {
+          if (this.episodePanelVisible) this.hideEpisodePanel();
           this.openSubtitleDialog();
         }
         return;
@@ -335,6 +336,7 @@ export function createPlayerScreenMethods71() {
         return;
       }
       if (nextOverlayFocused && nextOverlayFocusable && isSelectKeyCode(keyCode)) {
+        this.nextEpisodeSkipCountdown = true;
         await this.playNextEpisode({ userInitiated: true });
         return;
       }
@@ -349,6 +351,7 @@ export function createPlayerScreenMethods71() {
 
       if (!this.controlsVisible && this.isNextEpisodeCardVisible()) {
         if (isSelectKeyCode(keyCode)) {
+          this.nextEpisodeSkipCountdown = true;
           await this.playNextEpisode({ userInitiated: true });
           return;
         }

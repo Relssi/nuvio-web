@@ -213,6 +213,7 @@ export function createPlayerScreenMethods68() {
         if (this.subtitleDialogVisible) {
           this.closeSubtitleDialog();
         } else {
+          if (this.episodePanelVisible) this.hideEpisodePanel();
           this.openSubtitleDialog();
         }
         return;

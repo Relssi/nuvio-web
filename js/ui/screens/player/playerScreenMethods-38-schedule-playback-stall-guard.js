@@ -275,6 +275,8 @@ export function createPlayerScreenMethods38() {
         this.bufferingActive = false;
         this.clearBufferingSpinnerTimer?.();
         this.paused = true;
+        // Otherwise the element resumes by itself, with sound, behind the Sources panel.
+        PlayerController.pause?.();
         this.dismissPauseOverlay();
         this.updateLoadingVisibility();
         this.updateMediaSessionPlaybackState();

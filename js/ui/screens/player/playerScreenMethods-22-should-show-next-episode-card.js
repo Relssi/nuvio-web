@@ -310,6 +310,10 @@ export function createPlayerScreenMethods22() {
       // Website: time to say no; a tap on the card goes right away (B102).
       const seconds = Environment.isBrowser() ? 10 : 3;
       this.nextEpisodeSkipCountdown = false;
+      // Pausar (depois que a contagem comecou) ou abrir um painel segura a contagem.
+      // No fim natural o video fica pausado sozinho e a contagem segue.
+      const startedPaused = Boolean(this.paused);
+      const held = () => Boolean(this.isDialogOpen?.()) || (Boolean(this.paused) && !startedPaused && !this.postPlayPlaybackEnded);
       for (let remaining = seconds; remaining >= 1 && !this.nextEpisodeSkipCountdown; remaining -= 1) {
         if (!this.isNextEpisodeLaunchActive(token)) {
           return false;
@@ -317,6 +321,9 @@ export function createPlayerScreenMethods22() {
         this.nextEpisodeCardCountdownSec = remaining;
         this.renderNextEpisodeCard();
         await new Promise((resolve) => setTimeout(resolve, 1000));
+        while (held() && !this.nextEpisodeSkipCountdown && this.isNextEpisodeLaunchActive(token)) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
       }
       return this.isNextEpisodeLaunchActive(token);
     }

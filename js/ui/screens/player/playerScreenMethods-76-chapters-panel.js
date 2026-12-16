@@ -311,7 +311,7 @@ export function createPlayerScreenMethods76() {
       }
       // Android dismisses the panel when a chapter is selected.
       this.closeChaptersPanel({ restoreFocus: false });
-      this.seekPlaybackSeconds(startSeconds);
+      this.userSeekTo ? this.userSeekTo(startSeconds) : this.seekPlaybackSeconds(startSeconds);
       this.resetControlsAutoHide?.();
       return true;
     },
@@ -337,7 +337,8 @@ export function createPlayerScreenMethods76() {
       if (!Number.isFinite(Number(targetMs))) {
         return false;
       }
-      this.seekPlaybackSeconds(Number(targetMs) / 1000);
+      if (this.userSeekTo) this.userSeekTo(Number(targetMs) / 1000);
+      else this.seekPlaybackSeconds(Number(targetMs) / 1000);
       this.resetControlsAutoHide?.();
       return true;
     },

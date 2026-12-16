@@ -16,8 +16,19 @@ import {
   sortStreamsBySizeDescending
 } from "../../../core/streams/streamOrdering.js";
 import { getDubProbe, dubProbeKey } from "../../../core/debrid/torboxDubProbeStore.js";
+import { activeQuality, isSmartPlayOn, qualityOf } from "../../../core/streams/smartPlay.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
+
+// Play automático (B196): the remembered source is not reused when another
+// quality was chosen on the movie page.
+function isOtherQuality(stream) {
+  const chosen = isSmartPlayOn() ? activeQuality() : 0;
+  const quality = chosen ? qualityOf(stream) : 0;
+  return Boolean(chosen && quality && quality !== chosen);
+}
+// How long the chosen quality is waited for while add-ons are still answering.
+const CHOSEN_QUALITY_WAIT_MS = 7000;
 
 export function createStreamScreenMethods05() {
   const {
@@ -57,6 +68,7 @@ export function createStreamScreenMethods05() {
       );
       if (!cached) return false;
       const candidate = cachedStreamLinkCandidate(cached);
+      if (isOtherQuality(candidate)) return false;
       if (
         cached.infoHash &&
         !DirectDebridResolver.canResolveStream(candidate) &&
@@ -114,12 +126,12 @@ export function createStreamScreenMethods05() {
       // even when the selected progress source cannot carry stream metadata.
       const match =
         identityMatch || (canReusePreferredStream ? this.streams.find((stream) => String(stream?.id || "") === preferredStreamId) : null);
-      if (match?.id) {
+      if (match?.id && !isOtherQuality(match)) {
         this.autoResumeAttempted = true;
         void this.playStream(match.id, { autoSelected: true });
         return;
       }
-      if (!allLoaded && !this.streamSearchCompleted) {
+      if (!match?.id && !allLoaded && !this.streamSearchCompleted) {
         return;
       }
       // The remembered source is no longer available. Fall back to the normal
@@ -156,6 +168,26 @@ export function createStreamScreenMethods05() {
           .filter(Boolean)
       );
       const playable = this.getFilteredStreams().filter((stream) => !stream.partyShared);
+      // Play automático (B196): a slower add-on may still bring the chosen quality.
+      const wanted = isSmartPlayOn() ? activeQuality() : 0;
+      if (
+        wanted &&
+        !allLoaded &&
+        !this.streamSearchCompleted &&
+        !preferredBingeGroup &&
+        this.smartQualityWaited !== this.loadToken &&
+        !playable.some((stream) => qualityOf(stream) === wanted)
+      ) {
+        if (!this.autoPlaySelectionWaitTimer) {
+          const token = this.loadToken;
+          this.autoPlaySelectionWaitTimer = setTimeout(() => {
+            this.autoPlaySelectionWaitTimer = null;
+            this.smartQualityWaited = token;
+            this.maybeAutoPlayStream();
+          }, CHOSEN_QUALITY_WAIT_MS);
+        }
+        return;
+      }
       // A series keeps what was chosen on earlier episodes (B91).
       const choice = Environment.isBrowser() ? loadSeriesChoice(this.params?.itemId) : null;
       const selected = selectAutoPlayStream(choice ? orderForSeries(playable, choice) : orderStreamsForAutoPlay(playable), {

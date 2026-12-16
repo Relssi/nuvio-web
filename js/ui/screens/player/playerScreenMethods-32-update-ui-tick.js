@@ -1,6 +1,7 @@
 import { syncPlayerPlaybackBadges } from "./playerPlaybackBadges.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import { buildPlayerSlowTickStateKey, shouldRunPlayerSlowTick } from "./playerUiTickCadence.js";
+import { Environment } from "../../../platform/environment.js";
 import { MediaServerScrobbleService } from "../../../data/mediaserver/mediaServerScrobbleService.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -35,6 +36,29 @@ export function createPlayerScreenMethods32() {
     formatEndsAt,
     clamp
   } = internals;
+
+  function reloadAfterMediaError(screen) {
+    // An element with a MediaError never plays again: the source is loaded anew.
+    const video = PlayerController.video;
+    if (!video?.error || !Environment.isBrowser() || !screen.hasPresentedPlaybackFrame || !screen.activePlaybackUrl) {
+      return false;
+    }
+    screen.pendingPlaybackRestore = {
+      timeSeconds: Math.max(0, Number(screen.getPlaybackCurrentSeconds()) || 0),
+      paused: false,
+      attempts: 0,
+      lastAttemptAt: 0
+    };
+    screen.paused = false;
+    screen.sourcesError = null;
+    screen.lastPlaybackErrorAt = 0;
+    void screen.playStreamByUrl(screen.activePlaybackUrl, {
+      preservePendingRestore: true,
+      preservePlaybackRecoveryState: true,
+      resetSilentAudioState: false
+    });
+    return true;
+  }
 
   return {
     requestUiTick() {
@@ -314,6 +338,7 @@ export function createPlayerScreenMethods32() {
         this.seekOverlayTimer = null;
       }
 
+      this.seekPreviewAwaitingRelease = Boolean(commitOnRelease);
       if (commitOnRelease) {
         clearTimeout(this.seekCommitTimer);
         this.seekCommitTimer = null;
@@ -369,6 +394,7 @@ export function createPlayerScreenMethods32() {
       }
 
       this.seekPreviewSeconds = null;
+      this.seekPreviewAwaitingRelease = false;
       this.seekRepeatCount = 0;
       if (this.seekCommitTimer) {
         clearTimeout(this.seekCommitTimer);
@@ -414,6 +440,7 @@ export function createPlayerScreenMethods32() {
       }
 
       this.seekPreviewSeconds = null;
+      this.seekPreviewAwaitingRelease = false;
       this.seekPreviewDirection = 0;
       this.seekRepeatCount = 0;
       this.seekOverlayVisible = false;
@@ -424,6 +451,11 @@ export function createPlayerScreenMethods32() {
     togglePause({ focusControls = true } = {}) {
       const preserveProgressFocus = this.controlFocusZone === "progress";
       if (this.isExternalFrameMode()) {
+        return;
+      }
+      // Play vindo do celular ou da midia com o aviso aberto vale como "continuar".
+      if (this.stillWatchingPromptVisible) {
+        void this.onStillWatchingContinue();
         return;
       }
       if (this.isPartyControlLocked?.()) {
@@ -438,6 +470,9 @@ export function createPlayerScreenMethods32() {
     togglePauseLocally({ focusControls = true, preserveProgressFocus = false } = {}) {
       if (this.getPlaybackControlPaused()) {
         this.dismissPauseOverlay();
+        if (reloadAfterMediaError(this)) {
+          return;
+        }
         const resumed = PlayerController.resume();
         if (resumed === false) {
           this.paused = !this.tizenAvPlayConnectionRetryTimer;

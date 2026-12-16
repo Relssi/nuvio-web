@@ -1,4 +1,5 @@
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
+import { episodeResumeParams } from "./episodeResume.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -76,12 +77,37 @@ export function createPlayerScreenMethods24() {
       }
       return true;
     },
-    async playNextEpisode({ userInitiated = false } = {}) {
+    resolveEpisodeLaunchTarget(targetVideoId = null) {
+      if (!targetVideoId) return this.resolveNextEpisodeInfo();
+      const params = this.params;
+      this.params = { ...params, nextEpisodeVideoId: targetVideoId };
+      this.shuffleNextCache = null;
+      try {
+        return this.resolveNextEpisodeInfo();
+      } finally {
+        this.params = params;
+        this.shuffleNextCache = null;
+      }
+    },
+    async flushBeforeNextEpisode() {
+      // O cartao pode aparecer antes dos 90% (creditos longos): sair por ele conclui o episodio.
+      const duration = Number(this.getPlaybackDurationSeconds?.() || 0);
+      const current = Number(this.getPlaybackCurrentSeconds?.() || 0);
+      if (duration > 0 && current / duration >= 0.8 && this.getNextEpisodeCardThresholdReached?.(current, duration)) {
+        const durationMs = Math.floor(duration * 1000);
+        await PlayerController.flushProgress(durationMs, durationMs, false, PlayerController.createProgressContext(), {
+          allowCloudSync: false
+        });
+        return;
+      }
+      await PlayerController.flushCurrentProgress({ allowCloudSync: false });
+    },
+    async playNextEpisode({ userInitiated = false, targetVideoId = null } = {}) {
       if (this.isPartyControlLocked?.()) {
         if (userInitiated) this.partyBlocksControl();
         return false;
       }
-      const nextEpisode = this.resolveNextEpisodeInfo();
+      const nextEpisode = this.resolveEpisodeLaunchTarget(targetVideoId);
       const itemType = normalizeItemType(this.params?.itemType || "movie");
       if (!nextEpisode?.videoId || !isSeriesItemType(itemType) || nextEpisode.hasAired === false || this.nextEpisodeLaunching) {
         return false;
@@ -152,7 +178,8 @@ export function createPlayerScreenMethods24() {
         this.refreshLoadingOverlayPresentation();
         this.setControlsVisible(false);
         this.renderNextEpisodeCard();
-        await PlayerController.flushCurrentProgress({ allowCloudSync: false });
+        await this.flushBeforeNextEpisode();
+        const resumeParams = await episodeResumeParams(this.params?.itemId, nextEpisode);
         if (!this.isNextEpisodeLaunchActive(launchToken)) {
           return false;
         }
@@ -172,6 +199,7 @@ export function createPlayerScreenMethods24() {
             traktId: this.params?.traktId || this.params?.trakt_id || null,
             contentLanguage: this.contentLanguage || null,
             videoId: nextEpisode.videoId,
+            ...resumeParams,
             season: nextEpisode.season,
             episode: nextEpisode.episode,
             episodeLabel: nextEpisode.episodeLabel || null,

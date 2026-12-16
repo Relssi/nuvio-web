@@ -267,7 +267,10 @@ export function createRouterMethods02() {
         const state = {
           route: this.current,
           params: this.currentParams,
-          previousRoute: previousRoute || null
+          // player -> player com replace: o que esta por baixo continua o mesmo,
+          // senao o Voltar acha que veio de outro player e deixa a lista de fontes para tras.
+          previousRoute:
+            replaceHistory && previousRoute === this.current ? window.history.state?.previousRoute || null : previousRoute || null
         };
         if (!this.historyInitialized) {
           window.history.replaceState(state, "");

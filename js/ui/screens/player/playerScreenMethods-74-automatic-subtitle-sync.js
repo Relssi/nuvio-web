@@ -242,11 +242,21 @@ export function createPlayerScreenMethods74() {
       }
 
       const cues = Array.isArray(this.htmlSubtitleCues) ? this.htmlSubtitleCues : [];
-      if (String(this.htmlSubtitleSelectedId || "") !== source.subtitleId || !cues.length || cues.length !== timeline.cues.length) {
+      if (String(this.htmlSubtitleSelectedId || "") !== source.subtitleId || !cues.length) {
+        return false;
+      }
+      // Matched by original timing, not by index: the engine drops duplicated cues.
+      const retimedByOriginal = new Map(timeline.cues.map((cue) => [`${cue.originalStartTimeMs}:${cue.originalEndTimeMs}`, cue]));
+      const cueKeys = cues.map((cue) => {
+        const startMs = Math.max(0, Math.round(Number(cue.start) * 1000));
+        return `${startMs}:${Math.max(startMs + 1, Math.round(Number(cue.end) * 1000))}`;
+      });
+      const usedKeys = new Set(cueKeys);
+      if (usedKeys.size !== retimedByOriginal.size || cueKeys.some((key) => !retimedByOriginal.has(key))) {
         return false;
       }
       const retimedCues = cues.map((cue, index) => {
-        const retimed = timeline.cues[index];
+        const retimed = retimedByOriginal.get(cueKeys[index]);
         return {
           ...cue,
           start: retimed.startTimeMs / 1000,

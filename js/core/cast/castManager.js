@@ -485,7 +485,9 @@ function executeTvCommand(payload = {}) {
         const base = cmd === "seekDelta" ? Number(screen.getPlaybackCurrentSeconds()) || 0 : 0;
         const duration = Number(screen.getPlaybackDurationSeconds());
         const target = Math.max(0, base + Number(payload.value || 0));
-        screen.seekPlaybackSeconds(duration > 0 ? Math.min(duration, target) : target);
+        const seconds = duration > 0 ? Math.min(duration, target) : target;
+        if (typeof screen.userSeekTo === "function") screen.userSeekTo(seconds);
+        else screen.seekPlaybackSeconds(seconds);
       }
       pushTvPlaybackState();
       return;
@@ -563,10 +565,8 @@ function executeTvCommand(payload = {}) {
       const screen = routerRef?.getCurrentScreen?.();
       const prev = screen && previousEpisodeOf(screen);
       if (prev) {
-        // The player plays whatever it is told is "next": point it at the one before.
-        screen.params = { ...screen.params, nextEpisodeVideoId: prev.id };
-        screen.shuffleNextCache = null;
-        void screen.playNextEpisode({ userInitiated: true });
+        // Alvo so desta chamada: se a troca nao acontecer, o "proximo" continua o mesmo.
+        void screen.playNextEpisode({ userInitiated: true, targetVideoId: prev.id });
       }
     } catch {}
   } else if (cmd === "mute") {

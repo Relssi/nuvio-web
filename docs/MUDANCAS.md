@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Caça aos bugs no player (B197)
+
+- **O que mudou:** o player não congela quando a internet cai, não troca a fonte que você escolheu, não apaga o ponto onde você parou ao trocar de episódio; legendas em português com acento e atraso certos; correções no play automático em teste.
+- **Voltar atrás:** tag `checkpoint-antes-caca-bugs`.
+- **Ainda não testado:** em TV, iPhone e com filme de verdade.
+
+---
+
 ## 16/12/2026 — Play automático, em teste (B196)
 
 - **O que mudou:** nada para quem usa normalmente. Abrindo o site com `?teste=1`, a página do filme mostra 4K / 1080p / 720p embaixo do Play e o app escolhe a fonte e a dublagem sozinho.

@@ -36,6 +36,8 @@ const LANGUAGE_CHARSETS = new Map([
 const WESTERN_LANGUAGES = new Set([
   "por",
   "pt",
+  "pob",
+  "pb",
   "spa",
   "spn",
   "esp",
@@ -84,7 +86,7 @@ function languageBase(value) {
 function charsetFromLanguage(languageHint) {
   const normalized = normalizeLanguage(languageHint);
   const language = languageBase(normalized);
-  if (WESTERN_LANGUAGES.has(language)) {
+  if (WESTERN_LANGUAGES.has(language) || /^portugu/.test(normalized)) {
     return "windows-1252";
   }
   if (
@@ -188,6 +190,20 @@ function isFastValidUtf8(bytes) {
     return false;
   }
   return true;
+}
+
+// A handful of stray bytes (a latin-1 credit line appended to a UTF-8 file) must
+// not send the whole file to a legacy charset.
+function isMostlyValidUtf8(bytes) {
+  const text = decodeWithCharset(bytes, "utf-8") || "";
+  let valid = 0;
+  let invalid = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code === 0xfffd) invalid += 1;
+    else if (code >= 0x80) valid += 1;
+  }
+  return valid > 0 && invalid * 100 < valid;
 }
 
 function decodeCleanly(bytes, charset) {
@@ -413,8 +429,15 @@ export function decodeSubtitleBytes(value, { languageHint = "", contentType = ""
     return repairDoubleEncodedUtf8IfNeeded(decodeWithCharset(bytes, "utf-8") || "", languageHint);
   }
 
+  if (isMostlyValidUtf8(bytes)) {
+    return repairDoubleEncodedUtf8IfNeeded(decodeWithCharset(bytes, "utf-8") || "", languageHint);
+  }
+
+  // The bytes are already known not to be UTF-8: a `charset=utf-8` header would
+  // turn every accented letter into U+FFFD.
+  const headerCharset = charsetFromContentType(contentType);
   const charset =
-    charsetFromContentType(contentType) ||
+    (headerCharset !== "utf-8" && headerCharset) ||
     charsetFromLanguage(languageHint) ||
     detectUniversalCharset(bytes);
   return repairDoubleEncodedUtf8IfNeeded(decodeWithCharset(bytes, charset) || "", languageHint);

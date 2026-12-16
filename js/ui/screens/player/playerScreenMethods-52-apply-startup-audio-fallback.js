@@ -99,6 +99,14 @@ export function createPlayerScreenMethods52() {
           continue;
         }
 
+        if (String(target).includes("-")) {
+          // A regional target (pt-br) takes its own variant before a same-base one (pt).
+          const exact = (sourceType) =>
+            options.find((entry) => entry.sourceType === sourceType && !entry.isForced && entry.languageKey === target);
+          const exactMatch = exact("internal") || exact("addon");
+          if (exactMatch) return exactMatch;
+        }
+
         const internalMatch = findMatch(target, { sourceType: "internal", forced: false });
         if (internalMatch) return internalMatch;
         const addonMatch = findMatch(target, { sourceType: "addon", forced: false });

@@ -39,7 +39,8 @@ export function createPlayerScreenMethods72() {
         // Match Android TV: preview while holding a direction, seek on release.
         if (
           this.seekPreviewSeconds != null &&
-          (!this.controlsVisible || this.controlFocusZone === "progress") &&
+          // O mouse pode ter aberto os controles com a seta ainda apertada.
+          (!this.controlsVisible || this.controlFocusZone === "progress" || this.seekPreviewAwaitingRelease) &&
           !this.isExternalFrameMode() &&
           !this.isStartupErrorVisible() &&
           !this.isPostPlayVisible() &&

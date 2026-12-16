@@ -138,3 +138,23 @@ test("asks a tt-only add-on with the resolved IMDb id of a tmdb title", async (t
   });
   assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/tt0111161.json`]);
 });
+
+test("subtitles of different add-ons sharing an id get distinct ids", async (t) => {
+  const originalAddons = addonRepository.getInstalledAddons;
+  const originalFetch = subtitleRepository.fetchSubtitlesFromAddon;
+  addonRepository.getInstalledAddons = async () =>
+    ["a", "b"].map((name) => ({ id: name, resources: [{ name: "subtitles" }] }));
+  subtitleRepository.fetchSubtitlesFromAddon = async (addon) => [
+    { id: "1", url: `https://${addon.id}.test/1.srt`, lang: addon.id === "a" ? "eng" : "pob" },
+    { id: `only-${addon.id}`, url: `https://${addon.id}.test/2.srt`, lang: "eng" }
+  ];
+  t.after(() => {
+    addonRepository.getInstalledAddons = originalAddons;
+    subtitleRepository.fetchSubtitlesFromAddon = originalFetch;
+  });
+  const result = await subtitleRepository.getSubtitles("movie", "tt1234567");
+  assert.deepEqual(
+    result.map((subtitle) => subtitle.id),
+    ["1", "only-a", "1::https://b.test/1.srt", "only-b"]
+  );
+});

@@ -37,7 +37,14 @@ export function createPlayerControllerMethods20() {
       // flush cannot latch completion in a newly opened episode or replay.
       const session = active.progressSession || (this.watchProgressSession ||= { completedKeys: new Set() });
       const progressKey = this.buildProgressSnapshotKey(active);
-      if (!clear && session.completedKeys.has(progressKey)) return false;
+      if (!clear && session.completedKeys.has(progressKey)) {
+        // Conclusao que veio de um salto (arrastou a barra sem querer) se desfaz
+        // quando a pessoa volta para o meio; a que veio assistindo continua valendo.
+        const backToMiddle = Number(positionMs) >= 5000 && Number(durationMs) > 0 && Number(positionMs) / Number(durationMs) < 0.85;
+        if (!backToMiddle || !session.seekCompletedKeys?.has(progressKey)) return false;
+        session.completedKeys.delete(progressKey);
+        session.seekCompletedKeys.delete(progressKey);
+      }
 
       const safePosition = Number(positionMs || 0);
       const safeDuration = Number(durationMs || 0);
@@ -63,6 +70,9 @@ export function createPlayerControllerMethods20() {
 
       if (isCompleted) {
         session.completedKeys.add(progressKey);
+        if (Date.now() - Number(this.lastProgressSeekAt || 0) < 5000) {
+          (session.seekCompletedKeys ||= new Set()).add(progressKey);
+        }
         // Playback scrobbling owns provider history, matching Android's
         // broadcastTrackingHistory = false completion path. Keep this local
         // completion from duplicating the provider history write.

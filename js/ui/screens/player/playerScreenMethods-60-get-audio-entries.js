@@ -310,6 +310,7 @@ export function createPlayerScreenMethods60() {
       this.renderAudioDialog();
     },
     openAudioDialog() {
+      if (this.episodePanelVisible) this.hideEpisodePanel();
       this.cancelSeekPreview({ commit: false });
       this.syncTrackState();
       this.applyAudioAmplification();

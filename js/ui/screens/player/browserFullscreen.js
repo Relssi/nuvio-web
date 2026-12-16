@@ -31,6 +31,18 @@ function unlockWhenFullscreenEnds() {
   document.addEventListener?.("fullscreenchange", onChange);
 }
 
+/** Saida do player pela navegacao do app: devolve a tela cheia e a rotacao. */
+export function exitBrowserFullscreen() {
+  if (typeof document === "undefined" || !fullscreenElement()) return;
+  try {
+    globalThis.screen?.orientation?.unlock?.();
+  } catch (_) {
+    // Orientation lock is not supported everywhere.
+  }
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  void Promise.resolve(exit?.call(document)).catch(() => {});
+}
+
 export async function toggleBrowserFullscreen(video = null) {
   if (fullscreenElement()) {
     try {

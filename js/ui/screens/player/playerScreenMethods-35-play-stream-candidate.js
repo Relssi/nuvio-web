@@ -67,6 +67,8 @@ export function createPlayerScreenMethods35() {
       if (!this.isActiveMountToken(mountToken)) {
         return;
       }
+      // A fallback still searching belongs to the previous source and will give up.
+      this.sourceFallbackInFlight = false;
       // A new source has its own sound: turn the borrowed dub off (B37).
       stopDubAudio(this);
       this.dubRejected = null;
@@ -351,6 +353,9 @@ export function createPlayerScreenMethods35() {
         bingeGroup: this.getCurrentStreamBingeGroup?.() || null
       };
       const mountToken = this.playerMountToken;
+      // A source chosen while the link is fetched again wins over this refresh.
+      let switchToken = this.sourceSwitchToken;
+      const isCurrent = () => this.isActiveMountToken(mountToken) && switchToken === this.sourceSwitchToken;
       const resolveContext = {
         season: this.params?.season == null ? null : Number(this.params.season),
         episode: this.params?.episode == null ? null : Number(this.params.episode)
@@ -360,7 +365,7 @@ export function createPlayerScreenMethods35() {
       this.updateLoadingVisibility?.();
       this.refreshLoadingOverlayPresentation?.();
       const showError = () => {
-        if (this.isActiveMountToken(mountToken)) {
+        if (isCurrent()) {
           this.showStartupError(message, errorOptions);
         }
       };
@@ -381,7 +386,7 @@ export function createPlayerScreenMethods35() {
                 new Promise((resolve) => setTimeout(() => resolve(null), EXPIRED_LINK_REFRESH_TIMEOUT_MS))
               ])
             : null;
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!isCurrent()) {
             return;
           }
           const freshStreams = result ? flattenStreamGroups(result) : [];
@@ -396,7 +401,7 @@ export function createPlayerScreenMethods35() {
             : null;
           if (refreshed && !streamDirectPlaybackUrl(refreshed)) {
             const resolved = await DirectDebridResolver.resolve(refreshed, { ...resolveContext, forceRefresh: true });
-            if (!this.isActiveMountToken(mountToken)) {
+            if (!isCurrent()) {
               return;
             }
             refreshed =
@@ -418,7 +423,9 @@ export function createPlayerScreenMethods35() {
             this.autoSelectedSourceKey = sourceFallbackKey(refreshed);
           }
           // Continues from the saved position; the new link is saved for reuse once it starts.
-          await this.playStreamCandidate(refreshed, { preservePlaybackState: true, mountToken });
+          const refreshPlay = this.playStreamCandidate(refreshed, { preservePlaybackState: true, mountToken });
+          switchToken = this.sourceSwitchToken;
+          await refreshPlay;
         } catch (error) {
           console.warn("Expired link refresh failed", error);
           showError();
@@ -446,6 +453,7 @@ export function createPlayerScreenMethods35() {
       }
       const candidate = this.getCurrentStreamCandidate?.();
       this.markPlaybackSourceFailed(url, candidate);
+      markBrokenStream(candidate, { sure: true });
       this.hasPresentedPlaybackFrame = false;
       if (candidate) this.autoSelectedSourceKey = sourceFallbackKey(candidate);
       PlayerController.video?.pause?.();
@@ -525,6 +533,9 @@ export function createPlayerScreenMethods35() {
         season: this.params?.season == null ? null : Number(this.params.season),
         episode: this.params?.episode == null ? null : Number(this.params.episode)
       };
+      // A source chosen while this searches wins; playStreamCandidate clears the in-flight flag.
+      const switchToken = this.sourceSwitchToken;
+      const isCurrent = () => this.isActiveMountToken(mountToken) && switchToken === this.sourceSwitchToken;
       this.sourceFallbackInFlight = true;
       this.loadingVisible = true;
       // The website keeps the plain loading screen while it moves on (B71).
@@ -532,6 +543,7 @@ export function createPlayerScreenMethods35() {
       this.updateLoadingVisibility?.();
       this.refreshLoadingOverlayPresentation?.();
       this.syncLoadingOverlayStatus?.();
+      let handedOver = false;
       void (async () => {
         try {
           // Joins the source search, so results already found are reused.
@@ -541,7 +553,7 @@ export function createPlayerScreenMethods35() {
           for (let polls = 0; this.sourcesLoading && polls < SOURCE_FALLBACK_POLL_COUNT; polls += 1) {
             await new Promise((resolve) => setTimeout(resolve, SOURCE_FALLBACK_POLL_INTERVAL_MS));
           }
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!isCurrent()) {
             return;
           }
           const installedAddonNames = new Set(
@@ -549,7 +561,7 @@ export function createPlayerScreenMethods35() {
               .map((addon) => String(addon?.displayName || addon?.name || "").trim())
               .filter(Boolean)
           );
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!isCurrent()) {
             return;
           }
           while (this.sourceFallbackAttempts < maxSources) {
@@ -580,7 +592,7 @@ export function createPlayerScreenMethods35() {
                 continue;
               }
               const resolved = await DirectDebridResolver.resolve(playable, resolveContext);
-              if (!this.isActiveMountToken(mountToken)) {
+              if (!isCurrent()) {
                 return;
               }
               if (resolved?.status !== "success" || !resolved.stream) {
@@ -605,6 +617,7 @@ export function createPlayerScreenMethods35() {
             // The failed video is stopped: the next one must not start paused
             // (B72). The resume position, if any, is kept.
             if (Environment.isBrowser()) this.paused = false;
+            handedOver = true;
             await this.playStreamCandidate(
               playable,
               Environment.isBrowser() ? { preservePendingRestore: true, mountToken } : { preservePlaybackState: true, mountToken }
@@ -618,6 +631,10 @@ export function createPlayerScreenMethods35() {
           this.loadingTorrentStatus = "";
         }
         if (!this.isActiveMountToken(mountToken)) {
+          return;
+        }
+        // Once the next source was handed over, the token is its own.
+        if (!handedOver && switchToken !== this.sourceSwitchToken) {
           return;
         }
         this.sourceFallbackInFlight = false;

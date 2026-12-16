@@ -133,11 +133,19 @@ class SubtitleRepository {
       )
     );
 
+    // The id is the selection identity in the player, and add-ons reuse ids ("1", "2").
     const mergedResults = [];
+    const urlById = new Map();
     allResults.forEach((items) => {
-      if (Array.isArray(items) && items.length) {
-        mergedResults.push(...items);
-      }
+      (Array.isArray(items) ? items : []).forEach((subtitle) => {
+        const id = String(subtitle.id);
+        if (!urlById.has(id)) urlById.set(id, subtitle.url);
+        mergedResults.push(
+          urlById.get(id) === subtitle.url
+            ? subtitle
+            : { ...subtitle, id: `${id}::${subtitle.url}` }
+        );
+      });
     });
     return mergedResults;
   }

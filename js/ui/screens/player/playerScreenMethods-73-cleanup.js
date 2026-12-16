@@ -3,9 +3,10 @@ import * as internals from "./playerScreenContext.js";
 import { stopDubAudio } from "./playerDubAudio.js";
 import { stopSilentAudioWatch } from "./silentAudioWatch.js";
 import { closePlayerCoach } from "../../onboarding/playerCoachTour.js";
+import { exitBrowserFullscreen } from "./browserFullscreen.js";
 
 export function createPlayerScreenMethods73() {
-  const { PlayerController, streamRepository, TrackingScrobbleService, ENGINEFS_NAVIGATION_CLEANUP_GRACE_MS } = internals;
+  const { PlayerController, Router, streamRepository, TrackingScrobbleService, ENGINEFS_NAVIGATION_CLEANUP_GRACE_MS } = internals;
 
   return {
     stopTrackingBeforeTeardown() {
@@ -16,6 +17,11 @@ export function createPlayerScreenMethods73() {
       }
     },
     cleanup() {
+      // Proximo episodio e player -> player e continua em tela cheia; a rota
+      // nova so e conhecida depois do cleanup.
+      setTimeout(() => {
+        if (Router?.getCurrent?.() !== "player") exitBrowserFullscreen();
+      }, 0);
       closePlayerCoach();
       if (this.persistSettingsTimer) {
         clearTimeout(this.persistSettingsTimer);

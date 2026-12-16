@@ -3,7 +3,7 @@
 // that plays again is forgotten, and a list is never emptied: when every
 // source of a title failed, all of them are shown again.
 
-import { isSmartPlayOn } from "./smartPlay.js";
+import { isSmartPlayOn, setSmartPlayTitle } from "./smartPlay.js";
 
 const STORAGE_KEY = "nuvioBrokenStreams";
 // Play automático (B196, em teste): a falha vale só para o filme ou episódio
@@ -15,6 +15,7 @@ let scope = "";
 export function setBrokenStreamScope(params = {}) {
   const id = params?.videoId || params?.itemId || "";
   if (!id) return;
+  setSmartPlayTitle(params);
   scope = [id, params?.season ?? "", params?.episode ?? ""].join("/");
 }
 
@@ -86,7 +87,9 @@ export function brokenStreamKey(stream = {}) {
   return `${stream?.addonName || raw.addonName || ""}|${name}`;
 }
 
-export function markBrokenStream(stream) {
+// sure: the answer leaves no doubt (not found, a fake video), so there is no
+// second chance.
+export function markBrokenStream(stream, { sure = false } = {}) {
   // Without internet every source "fails": remember nothing then.
   if (globalThis.navigator?.onLine === false) return;
   const key = brokenStreamKey(stream);
@@ -97,8 +100,9 @@ export function markBrokenStream(stream) {
     const before = entries[id];
     const now = Date.now();
     // Several reports of the same failed try count once.
-    if (before && now - before.at < STRIKE_GAP_MS) return;
-    saveScoped({ ...entries, [id]: { at: now, strikes: (before?.strikes || 0) + 1 } });
+    if (!sure && before && now - before.at < STRIKE_GAP_MS) return;
+    const strikes = Math.max((before?.strikes || 0) + 1, sure ? 2 : 0);
+    saveScoped({ ...entries, [id]: { at: now, strikes } });
     return;
   }
   save({ ...load(), [key]: Date.now() });

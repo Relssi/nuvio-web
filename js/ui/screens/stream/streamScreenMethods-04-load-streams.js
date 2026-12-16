@@ -1,6 +1,6 @@
 import { Router } from "../../navigation/routerState.js";
 import { testSourceLinks } from "../../../core/streams/linkCheck.js";
-import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
+import { hideBrokenStreams, markBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
@@ -326,7 +326,8 @@ export function createStreamScreenMethods04() {
           { season: this.params?.season ?? null, episode: this.params?.episode ?? null },
           {
             isStillOpen: () => token === this.loadToken && Boolean(this.container) && Router.getCurrent() === "stream",
-            onBroken: () => {
+            onBroken: (stream) => {
+              markBrokenStream(stream, { sure: true });
               this.streams = hideBrokenStreams(this.streams);
               this._filteredStreamsCache = null;
               this.requestRender();

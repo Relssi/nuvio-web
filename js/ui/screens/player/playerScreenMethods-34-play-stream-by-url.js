@@ -87,6 +87,8 @@ export function createPlayerScreenMethods34() {
         };
       }
 
+      // A newer call owns the player: this one must stop after any await.
+      const playToken = (this.playStreamByUrlToken = {});
       const awaitingStreamStartToken = Number(this.hdrAwaitingStreamStartToken || 0) + 1;
       this.hdrAwaitingStreamStartToken = awaitingStreamStartToken;
       this.hdrAwaitingStreamStart = "pending-bootstrap";
@@ -120,7 +122,7 @@ export function createPlayerScreenMethods34() {
           await this.releaseCurrentEngineFsStream("source-change", {
             removeTorrent: removePreviousTorrent
           });
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!this.isActiveMountToken(mountToken) || playToken !== this.playStreamByUrlToken) {
             return;
           }
         }
@@ -206,6 +208,8 @@ export function createPlayerScreenMethods34() {
         this.audioDialogVisible = false;
         this.speedDialogVisible = false;
         if (!preserveWebOsTrackSelections) {
+          // Invalidate a subtitle download still in flight for the previous source.
+          this.subtitleSelectionToken = Number(this.subtitleSelectionToken || 0) + 1;
           this.selectedAddonSubtitleId = null;
           this.selectedSubtitleTrackIndex = -1;
           this.selectedEmbeddedSubtitleTrackIndex = -1;
@@ -324,7 +328,7 @@ export function createPlayerScreenMethods34() {
             mountToken,
             sourceCandidate
           });
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!this.isActiveMountToken(mountToken) || playToken !== this.playStreamByUrlToken) {
             return;
           }
         }
@@ -343,7 +347,7 @@ export function createPlayerScreenMethods34() {
             }
           });
           await this.waitForInitialEmbeddedTrackBootstrap();
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!this.isActiveMountToken(mountToken) || playToken !== this.playStreamByUrlToken) {
             return;
           }
         }

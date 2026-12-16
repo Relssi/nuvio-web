@@ -150,6 +150,7 @@ export function createPlayerControllerMethods13() {
       this.playbackEngine = "hls.js";
       let networkRecoveryAttempts = 0;
       let mediaRecoveryAttempts = 0;
+      let lastMediaRecoveryAt = 0;
       let startupMediaFailures = 0;
 
       const emitFatalHlsNetworkError = (data = {}, responseCode = 0) => {
@@ -250,6 +251,7 @@ export function createPlayerControllerMethods13() {
           }
           try {
             mediaRecoveryAttempts += 1;
+            lastMediaRecoveryAt = Date.now();
             hls.recoverMediaError();
             return;
           } catch (_) {
@@ -270,6 +272,8 @@ export function createPlayerControllerMethods13() {
       hls.on(Hls.Events.FRAG_BUFFERED, () => {
         networkRecoveryAttempts = 0;
         startupMediaFailures = 0;
+        // A minute of healthy playback gives the decoder recovery back.
+        if (Date.now() - lastMediaRecoveryAt > 60000) mediaRecoveryAttempts = 0;
       });
 
       hls.on(Hls.Events.MEDIA_ATTACHED, () => {

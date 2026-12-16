@@ -244,7 +244,8 @@ export function createPlayerScreenMethods53() {
         return;
       }
       this.resetSubtitleAutoSyncState();
-      if (Number(this.subtitleDelayMs || 0) === 0) {
+      // The automatic selection at startup is not a change of subtitle: keep the saved delay.
+      if (this.startupSubtitlePreferenceApplying || Number(this.subtitleDelayMs || 0) === 0) {
         return;
       }
       this.subtitleDelayMs = 0;
