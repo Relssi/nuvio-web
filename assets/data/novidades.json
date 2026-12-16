@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zzp",
+    "date": "16 dez 2026",
+    "title": "Dublagem chega mais rápido",
+    "items": [
+      "Se o áudio dublado está baixando devagar, o site tenta uma versão mais rápida junto e usa a que terminar primeiro."
+    ]
+  },
+  {
     "id": "2026-12-16-zzo",
     "date": "16 dez 2026",
     "title": "Dublagem travada em 0%",

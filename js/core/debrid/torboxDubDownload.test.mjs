@@ -123,9 +123,9 @@ test("a download at 0% for over a minute is replaced by the next most shared", a
   assert.equal(await rescueDubDownload("tt11", options), null);
 });
 
-test("a slow download that is advancing is left alone", async () => {
+test("a download that will finish in a couple of minutes is left alone", async () => {
   const [first] = film("tt12", [40, 9]);
-  const torrent = { progress: 0.02, download_state: "downloading" };
+  const torrent = { progress: 0.02, eta: 120, download_state: "downloading" };
   const options = { api: fakeApi(torrent), apiKey: "k" };
   await startDubDownload("tt12", first, options);
   age("tt12h0", 200000);

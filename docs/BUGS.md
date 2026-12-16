@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B200 — Áudio dublado baixando MUITO devagar (16/12/2026)
+
+- **Sintoma:** depois do B199 o download saía do 0%, mas ficava em 1% por muito tempo.
+- **Causa:** o plano B do B199 só entrava com o download parado (5 min se já tinha 1%); um torrent mal compartilhado andando devagar nunca era trocado.
+- **Correção:** após 30 s, se falta mais de 3 min (ou está abaixo de 15% sem previsão), outra versão dublada corre junto (até 3 ao mesmo tempo, 4 no total). Primeiro as que o TorBox já tem, depois arquivo pequeno com muita gente compartilhando. A primeira que termina é usada.
+- **Testes:** `js/ui/screens/player/dubDownloadSimulation.test.mjs` roda o acompanhamento real do player contra um TorBox simulado (0%, 1%, lento, fila, erro, tudo morto). Não testado contra o TorBox real.
+
 ## B199 — Áudio dublado travado em 0% (16/12/2026)
 
 - **Sintoma:** filme em 4K com dublagem só "pra emprestar"; o download da versão dublada no TorBox ficava em 0% para sempre.

@@ -246,7 +246,10 @@ export function watchDubDownloads(screen) {
       if (!gaveUp && Date.now() >= retryAt && screen.playerMountToken === token) {
         const rescue = await rescueDubDownload(videoId);
         if (rescue?.started) {
-          screen.showAspectToast?.("Esse download não anda. Tentando outra versão dublada…", 4500);
+          screen.showAspectToast?.(
+            "Download lento. Tentando uma versão dublada mais rápida junto…",
+            4500
+          );
         } else if (rescue?.failed) {
           retryAt = Date.now() + 60000;
         } else if (rescue?.exhausted) {

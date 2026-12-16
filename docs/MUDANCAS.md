@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Dublagem baixando devagar (B200)
+
+- Se o áudio dublado está baixando devagar, o site põe uma versão mais rápida pra baixar junto e usa a que terminar primeiro.
+- Prefere o que o TorBox já tem e arquivos menores com muita gente compartilhando.
+- Voltar atrás: `git revert` do commit do B200.
+
+---
+
 ## 16/12/2026 — Dublagem travada em 0% (B199)
 
 - Se o download do áudio dublado fica 1 minuto em 0%, o site tenta sozinho outra versão dublada (até 4).
