@@ -8,7 +8,8 @@ export const SCROLL_CLASS = "nv-fx-scroll";
 export const SCROLLING_CLASS = "nv-is-scrolling";
 
 export const TUNING = Object.freeze({
-  barRamp: 80, // px of scroll until the bar background is fully opaque
+  barRamp: 60, // px of scroll until the bar background is fully opaque
+  blurLead: 30, // px before the rows touch the header where the blur starts
   chipsHideAfter: 60, // never hide the chips above this scroll position
   hideDelta: 14, // px scrolled down in one go that hides the chips
   showDelta: 8, // px scrolled up in one go that brings them back
@@ -111,6 +112,11 @@ export function installScroll() {
     }
     const top = Math.max(0, Math.round(target.scrollTop));
     state = nextScrollState(state, top);
+    // O fundo desfocado so aparece quando as fileiras de filmes chegam na altura
+    // do cabecalho; sobre o destaque o cabecalho fica limpo (B158).
+    const headerH = shell.querySelector(".home-phone-top")?.offsetHeight || 100;
+    const blurStart = heroH > 0 ? Math.max(0, heroH - headerH - TUNING.blurLead) : 0;
+    state = { ...state, bar: barProgress(top - blurStart, TUNING.barRamp) };
     const hero = heroProgress(top, heroH);
     if (written.scroll !== top) {
       shell.style.setProperty("--nv-scroll", String(Math.min(top, TUNING.maxTop)));

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zu",
+    "date": "16 dez 2026",
+    "title": "Cabeçalho com desfoque só nos filmes",
+    "items": [
+      "O cabeçalho da Home só ganha desfoque quando os filmes chegam nele."
+    ]
+  },
+  {
     "id": "2026-12-16-zt",
     "date": "16 dez 2026",
     "title": "Destaque da Home corrigido",

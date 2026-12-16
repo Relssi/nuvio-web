@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B158 — Desfoque do cabeçalho aparecia cedo demais [manual]
+
+- **Problema:** o fundo desfocado da barra do topo (B153) aparecia logo nos primeiros 80 px de rolagem, ainda sobre o destaque.
+- **Feito:** `fx-scroll.js` agora só liga o desfoque quando as fileiras de filmes chegam na altura do cabeçalho (começa 30 px antes, cheio em 60 px). Sobre o destaque o cabeçalho fica limpo.
+- **Verificado:** no Chrome em moldura de celular: desfoque 0 até ~500 px, 0,9 em 560 px, 1 em 620 px (destaque de 636 px).
+
 ## B157 — Destaque da Home sem imagem e com título "tt32558705" [manual]
 
 - **Problema:** a Home do celular mostrou um destaque vazio, com o código do filme no lugar do nome. O destaque era o primeiro item de um catálogo, mesmo sem nome nem imagem.

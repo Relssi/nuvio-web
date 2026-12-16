@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { barProgress, heroProgress, nextScrollState, TUNING } from "./fx-scroll.js";
 
-test("barProgress ramps 0..1 over the first 80px", () => {
+test("barProgress ramps 0..1 over TUNING.barRamp px", () => {
   assert.equal(barProgress(0), 0);
-  assert.equal(barProgress(40), 0.5);
+  assert.equal(barProgress(TUNING.barRamp / 2), 0.5);
   assert.equal(barProgress(500), 1);
   assert.equal(barProgress(-20), 0);
   assert.equal(barProgress(NaN), 0);

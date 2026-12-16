@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Desfoque do cabeçalho só nos filmes (B158)
+
+- **O que mudou:** o cabeçalho do topo da Home fica limpo sobre o destaque e só ganha fundo desfocado quando as fileiras de filmes chegam nele.
+- **Como foi feito:** `fx-scroll.js`.
+- **Testado:** no Chrome em tamanho de celular.
+
+---
+
 ## 16/12/2026 — Destaque da Home sem imagem (B157)
 
 - **O que mudou:** o destaque do topo da Home não escolhe mais um filme sem nome ou sem imagem; passa para o próximo.
