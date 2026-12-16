@@ -195,7 +195,7 @@ export function createFramePreview({
       if (media !== node) return;
       clearTimeout(loadTimer);
       loadTimer = null;
-      if (node.videoWidth === 0) {
+      if (node.readyState >= 2 && node.videoWidth === 0) {
         fail(); // so audio, ou codec sem imagem
         return;
       }
@@ -292,10 +292,10 @@ export function createFramePreview({
     },
     hide({ immediate = false } = {}) {
       if (!box) return;
-      clearTimeout(startTimer);
-      startTimer = null;
       const doHide = () => {
         hideTimer = null;
+        clearTimeout(startTimer);
+        startTimer = null;
         if (!box) return;
         box.classList.remove("is-visible");
         if (media && !idleTimer) {
@@ -415,10 +415,12 @@ export function installSeekFramePreview(
   const doc = globalThis.document;
   if (doc?.addEventListener) {
     const onMove = (event) => {
-      if (event.pointerType !== "mouse") return;
-      const shell = event.target?.closest?.("#playerProgressShell");
-      if (shell && shell === screenObject.uiRefs?.progressShell) {
-        hoverRatio = ratioForShell(shell, event.clientX);
+      if (event.pointerType === "touch") return;
+      const activeShell = screenObject.uiRefs?.progressShell;
+      const hitShell = event.target?.closest?.("#playerProgressShell");
+      const scrubbing = Boolean(activeShell?.classList?.contains("is-scrubbing"));
+      if ((hitShell && hitShell === activeShell) || (scrubbing && activeShell)) {
+        hoverRatio = ratioForShell(activeShell, event.clientX);
         sync(screenObject);
       } else if (hoverRatio != null) {
         hoverRatio = null;

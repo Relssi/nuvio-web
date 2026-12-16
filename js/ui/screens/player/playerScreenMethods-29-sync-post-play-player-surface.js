@@ -419,8 +419,11 @@ export function createPlayerScreenMethods29() {
       setTimeout(run, 0);
     },
     isStartupLoadingVisible() {
-      // Android also shows the loading overlay while an episode picked in the panel finds its source.
-      return Boolean((this.loadingVisible && !this.hasPresentedPlaybackFrame) || this.episodeAutoPlaySearching);
+      // Keep the movie banner + pulsing logo up until playback actually advances;
+      // otherwise a black buffering spinner flashes at 0:00 before the first frame.
+      return Boolean(
+        (this.loadingVisible && (!this.hasPresentedPlaybackFrame || !this.startupPlaybackHasAdvanced)) || this.episodeAutoPlaySearching
+      );
     },
     isBufferingSpinnerVisible() {
       if ((Environment.isWebOS() && PlayerController.isWebOsDtsAudioBuffering?.()) || PlayerController.isTizenDtsAudioBuffering?.()) {

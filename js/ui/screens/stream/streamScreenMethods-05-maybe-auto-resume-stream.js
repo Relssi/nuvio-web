@@ -168,15 +168,19 @@ export function createStreamScreenMethods05() {
           .filter(Boolean)
       );
       const playable = this.getFilteredStreams().filter((stream) => !stream.partyShared);
-      // Play automático (B196): a slower add-on may still bring the chosen quality.
+      // Play automático (B196): a slower add-on may still bring the chosen quality
+      // or a Portuguese/dubbed source (e.g. FenixFlix / FrostStream).
       const wanted = isSmartPlayOn() ? activeQuality() : 0;
+      const missingWantedQuality = Boolean(wanted && !playable.some((stream) => qualityOf(stream) === wanted));
+      const missingPortuguese = Boolean(
+        !wanted && isSmartPlayOn() && prefersPortugueseAudio() && !playable.some((stream) => dubRank(stream) <= 2)
+      );
       if (
-        wanted &&
+        (missingWantedQuality || missingPortuguese) &&
         !allLoaded &&
         !this.streamSearchCompleted &&
         !preferredBingeGroup &&
-        this.smartQualityWaited !== this.loadToken &&
-        !playable.some((stream) => qualityOf(stream) === wanted)
+        this.smartQualityWaited !== this.loadToken
       ) {
         if (!this.autoPlaySelectionWaitTimer) {
           const token = this.loadToken;
