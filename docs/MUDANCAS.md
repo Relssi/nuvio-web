@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Tutorial do player enxuto e guia das fontes (B155)
+
+- **O que mudou:** o tutorial do player não explica mais o básico e não repete o tutorial geral. Na parada das fontes ele abre a lista de fontes de verdade e mostra como escolher. Também tentei tirar a faixa preta acima do cabeçalho no iPhone.
+- **Como foi feito:** `onboardingSteps.js`, `playerCoachTour.js`, `onboardingTour.js`, `mobile.css`.
+- **Não testado:** dentro de um vídeo real e a faixa preta no iPhone.
+
+---
+
 ## 16/12/2026 — Animações no iPhone/iPad (B154)
 
 - **O que mudou:** o app não chama mais de "fraco" um iPhone/iPad por causa da contagem de núcleos; as animações ficam ligadas.

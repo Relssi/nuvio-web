@@ -59,7 +59,8 @@ export function startOnboardingTour({
   steps = STEPS,
   storageKey = TOUR_STORAGE_KEY,
   label = "Tutorial do Nuvio",
-  lastLabel = "Começar"
+  lastLabel = "Começar",
+  onClose = null
 } = {}) {
   if (activeTour) return false;
   if (!force && (readSeen(storageKey) || isTvPlatform())) return false;
@@ -160,6 +161,11 @@ export function startOnboardingTour({
       previousFocus?.focus?.({ preventScroll: true });
     } catch (_) {
       /* focus is a courtesy */
+    }
+    try {
+      onClose?.();
+    } catch (_) {
+      /* quem chamou cuida do seu proprio erro */
     }
   };
 

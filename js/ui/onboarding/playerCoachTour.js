@@ -22,64 +22,16 @@ export const COACH_STEPS = [
     id: "welcome",
     icon: "🎮",
     title: "Bem-vindo ao player",
-    text: "Vou te levar por cada botão, um por um, como num jogo. Em cada parada eu mostro o que ele faz e como usar. É só tocar em Próximo.",
+    text: "Vou mostrar só o que vale a pena saber: pular no filme, legenda, dublagem e como escolher a fonte. É só tocar em Próximo.",
     fullscreenButton: true
-  },
-  {
-    id: "back",
-    sel: ['[data-player-pointer-action="back"]'],
-    icon: "←",
-    title: "Voltar",
-    text: "Sai do filme e volta para a lista de versões. O ponto onde você parou fica salvo para continuar depois.",
-    tip: "Toque para sair a qualquer hora."
-  },
-  {
-    id: "home",
-    sel: ['[data-player-pointer-action="home"]'],
-    icon: "⌂",
-    title: "Início",
-    text: "Vai direto para a tela inicial, onde estão todos os filmes e séries.",
-    tip: "Atalho para escolher outra coisa."
   },
   {
     id: "progress",
     sel: ["#playerProgressShell"],
     icon: "⇄",
     title: "Barra do tempo",
-    text: "A parte clara é o que você já viu. Para pular no filme, toque em qualquer ponto da barra ou arraste o dedo. Enquanto arrasta, aparece o minuto de destino.",
+    text: "Toque em qualquer ponto da barra, ou arraste o dedo, para pular no filme. Enquanto arrasta, aparece o minuto de destino.",
     tip: "Solte para o filme ir até lá."
-  },
-  {
-    id: "time",
-    sel: ["#playerTimeLabel"],
-    icon: "⏱",
-    title: "Relógio do filme",
-    text: "Mostra quanto tempo já passou e quanto o filme tem no total.",
-    tip: "Só para você se situar."
-  },
-  {
-    id: "playPause",
-    sel: ['[data-action="playPause"]'],
-    icon: "⏯",
-    title: "Pausar e continuar",
-    text: "Um toque pausa o filme. Outro toque continua de onde parou.",
-    tip: "É o botão grande do canto."
-  },
-  {
-    id: "next",
-    sel: ['[data-action="playNextEpisode"]'],
-    icon: "⏭",
-    title: "Próximo episódio",
-    text: "Nas séries, pula direto para o episódio seguinte. Ele só aparece quando existe um próximo.",
-    tip: "Maratona sem voltar para a lista."
-  },
-  {
-    id: "volume",
-    sel: [".player-volume-control", '[data-action="muteToggle"]'],
-    icon: "🔊",
-    title: "Volume",
-    text: "Toque no alto-falante para silenciar e tocar de novo para voltar o som. Arraste a barrinha ao lado para aumentar ou baixar.",
-    tip: "Sem som? Veja também o idioma do áudio."
   },
   {
     id: "subtitles",
@@ -106,20 +58,13 @@ export const COACH_STEPS = [
     tip: "Só aparece quando o filme tem capítulos."
   },
   {
-    id: "source",
-    sel: ['[data-action="source"]'],
-    icon: "⚙",
-    title: "Qualidade e versão",
-    text: "Troca a versão que está tocando. Se o vídeo travar, escolha uma mais leve, como 1080p ou 720p. A 2160p (4K) pede internet muito boa.",
-    tip: "Travando? Comece por aqui."
-  },
-  {
     id: "streamList",
-    sel: ['[data-action="streamList"]'],
+    sel: ['[data-action="streamList"]', '[data-action="source"]'],
     icon: "☰",
-    title: "Escolher fonte",
-    text: "Abre a lista completa de fontes para você escolher uma por uma, com idioma e qualidade de cada.",
-    tip: "As dubladas ficam no topo."
+    title: "Fontes",
+    text: "Aqui ficam todas as versões do filme: dublada, legendada, 4K, 1080p. Se o vídeo travar ou ficar sem som, é aqui que você troca. Toque em Próximo e eu abro a lista para te mostrar como funciona.",
+    tip: "As dubladas ficam no topo.",
+    openGuide: true
   },
   {
     id: "episodes",
@@ -154,18 +99,10 @@ export const COACH_STEPS = [
     tip: "Escondido para não poluir a tela."
   },
   {
-    id: "fullscreen",
-    sel: ['[data-action="fullscreen"]'],
-    icon: "⛶",
-    title: "Tela cheia",
-    text: "O filme ocupa a tela toda. No celular ele deita sozinho para ficar do tamanho certo. Toque de novo para sair.",
-    tip: "Melhor jeito de assistir."
-  },
-  {
     id: "done",
     icon: "🏆",
-    title: "Tutorial completo!",
-    text: "Agora você conhece o player. Nas séries, “Pular abertura” e “Próximo episódio” aparecem sozinhos na hora certa. Para rever tudo, toque no ? no canto de cima.",
+    title: "Tudo pronto!",
+    text: "Pronto. Nas séries, “Pular abertura” e “Próximo episódio” aparecem sozinhos na hora certa. Para rever, toque no ? no canto de cima.",
     done: true
   }
 ];
@@ -259,6 +196,7 @@ export function startPlayerCoach(screen, { force = false } = {}) {
   let timers = [];
   let pausedByCoach = false;
   let welcomeFullscreenAsked = false;
+  let guideOpen = false;
 
   const root = doc.createElement("div");
   root.className = "pc-root";
@@ -305,6 +243,7 @@ export function startPlayerCoach(screen, { force = false } = {}) {
   const resolve = (step) => resolveCoachTarget(doc, step.sel);
 
   const revealControls = () => {
+    if (guideOpen) return;
     try {
       screen.clearControlsAutoHide?.();
       if (!screen.controlsVisible) screen.setControlsVisible?.(true, { focus: false });
@@ -371,7 +310,11 @@ export function startPlayerCoach(screen, { force = false } = {}) {
     const hasPrev = nextVisibleStep(steps, index, -1, resolve) >= 0;
     backBtn.hidden = !hasPrev;
     skipBtn.hidden = Boolean(step.done);
-    nextBtn.textContent = step.done ? "Começar a assistir" : "Próximo";
+    nextBtn.textContent = step.done
+      ? "Começar a assistir"
+      : step.openGuide
+        ? "Ver como funciona"
+        : "Próximo";
     root.dataset.step = step.id;
     card.classList.remove("is-pop");
     // reinicia a animação de entrada do aviso
@@ -382,7 +325,50 @@ export function startPlayerCoach(screen, { force = false } = {}) {
     timers.push(setTimeout(place, 260));
   };
 
+  // Abre a janela de fontes de verdade e roda o guia dela; ao acabar, fecha a
+  // janela e o tutorial do player continua do passo seguinte.
+  const runSourcesGuide = async () => {
+    guideOpen = true;
+    root.classList.add("is-guide");
+    const button = resolve(steps[index])?.node;
+    const resume = () => {
+      try {
+        if (screen.episodePanelVisible) screen.hideEpisodePanel?.();
+      } catch (_) {
+        /* a janela pode ja ter fechado */
+      }
+      guideOpen = false;
+      root.classList.remove("is-guide");
+      if (!root.isConnected) return;
+      const next = nextVisibleStep(steps, index, 1, resolve);
+      if (next >= 0) show(next);
+      else close(true);
+    };
+    try {
+      button?.click?.();
+      await new Promise((r) => setTimeout(r, 1100));
+      const { startOnboardingTour, STREAMS_TOUR_KEY } = await import("./onboardingTour.js");
+      const { STREAMS_STEPS } = await import("./streamsTourSteps.js");
+      const started = startOnboardingTour({
+        steps: STREAMS_STEPS,
+        storageKey: STREAMS_TOUR_KEY,
+        label: "Como escolher a fonte",
+        lastLabel: "Entendi",
+        force: true,
+        onClose: resume
+      });
+      if (!started) resume();
+    } catch (_) {
+      resume();
+    }
+  };
+
   const go = (direction) => {
+    if (guideOpen) return;
+    if (direction > 0 && steps[index]?.openGuide) {
+      void runSourcesGuide();
+      return;
+    }
     const target = nextVisibleStep(steps, index, direction, resolve);
     if (target < 0) {
       if (direction > 0) close(true);
@@ -425,7 +411,7 @@ export function startPlayerCoach(screen, { force = false } = {}) {
   }
 
   function onKey(event) {
-    if (!root.isConnected) return;
+    if (!root.isConnected || guideOpen) return;
     if (event.key === "Tab") return;
     event.stopImmediatePropagation();
     if (event.key === "Escape") {

@@ -1942,3 +1942,12 @@ html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-trac
     gap: 12px;
   }
 }
+
+/* iPhone/iPad: sem "elastico" no topo da Home, que deixava uma faixa preta
+   acima do cabecalho (B155). */
+html[data-layout="mobile"],
+html[data-layout="mobile"] body,
+html[data-layout="mobile"] .home-main,
+html[data-layout="mobile"] .home-modern-rows-viewport {
+  overscroll-behavior-y: none;
+}

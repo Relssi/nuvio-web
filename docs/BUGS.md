@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B155 — Dois tutoriais no player, básico demais, faixa preta no topo [manual]
+
+- **Problema:** (1) o tutorial geral tinha passos "Controle o vídeo" e "Áudio" que repetiam o tutorial do player; (2) o tutorial do player explicava o básico (voltar, início, relógio, play, volume, tela cheia); (3) na Home do iPhone aparecia uma faixa preta acima do cabeçalho.
+- **Feito:** tirados os passos repetidos do tutorial geral (`onboardingSteps.js`); o do player ficou com barra do tempo, legendas, áudio, capítulos, fontes, episódios, assistir junto, baixar e mais opções (`playerCoachTour.js`). Na parada "Fontes" o botão "Ver como funciona" abre a janela de fontes de verdade, roda o guia das fontes e volta ao tutorial (`onClose` novo em `onboardingTour.js`). Sem "elástico" no topo da Home no celular (`mobile.css`).
+- **Verificado:** o fluxo das fontes num player simulado no Chrome (abre a lista, mostra o guia, fecha e continua). Testes de tutorial passam.
+- **Não verificado:** a faixa preta (palpite: elástico do iOS; não consegui reproduzir fora do iPhone) e o tutorial dentro de um vídeo real.
+
 ## B154 — Celular/tablet forte ainda marcado como "fraco" [manual]
 
 - **Problema:** o Safari do iPhone/iPad informa 2 núcleos mesmo em aparelho forte, então a regra de núcleos (B152) ainda desligava as animações.

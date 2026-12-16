@@ -79,36 +79,6 @@ const scenePlay = () => `
     <div class="callout dub"><b class="pill br">PT-BR</b> versões dubladas ficam no topo</div>
   </div>`;
 
-const scenePlayer = () => `
-  <div class="sc sc-player">
-    <div class="video"></div>
-    <div class="back">←</div>
-    <div class="skip"><span>Pular abertura</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l8-7zM15 5v14h2.5V5z" fill="currentColor"/></svg></div>
-    <div class="ctrl">
-      <div class="bubble"><span data-time>0:00</span></div>
-      <div class="track"><i class="fill"></i><i class="thumb"></i></div>
-      <div class="row"><span class="b"></span><span class="b"></span><span class="b"></span><em data-clock>0:00 / 1:52:40</em></div>
-    </div>
-    <div class="touch tp-drag"></div>
-  </div>`;
-
-const sceneAudio = () => `
-  <div class="sc sc-audio">
-    <div class="video dim"></div>
-    <div class="panel">
-      <div class="p-title">Áudio</div>
-      <div class="opt o1"><span class="radio"><i></i></span>Inglês</div>
-      <div class="opt o2"><span class="radio"><i></i></span>Português (Brasil)</div>
-      <div class="p-title t2">Dublagem</div>
-      <div class="dub-row">
-        <span class="beta">Dub β</span>
-        <span class="step minus">−0,5s</span>
-        <span class="step plus">+0,5s</span>
-      </div>
-    </div>
-    <div class="touch tp-audio"></div>
-  </div>`;
-
 const sceneHelp = () => `
   <div class="sc sc-help">
     <div class="q">?</div>
@@ -170,19 +140,6 @@ export const STEPS = [
     title: "Toque em Play",
     text: "Vai aparecer uma lista de versões. As dubladas em português ficam no topo, com a etiqueta PT-BR. É só tocar na que você quiser.",
     scene: scenePlay
-  },
-  {
-    id: "player",
-    title: "Controle o vídeo",
-    text: "Toque na tela para mostrar os controles. Arraste a barra de baixo para ir a qualquer ponto do filme. Nas séries, “Pular abertura” e “Próximo episódio” aparecem sozinhos.",
-    scene: scenePlayer,
-    mount: mountPlayerScene
-  },
-  {
-    id: "audio",
-    title: "Áudio, legenda e dublagem",
-    text: "No ícone de idiomas você troca o áudio e a legenda. Se o filme só veio em inglês, o Dub β coloca a dublagem de outra versão por cima. Se ficar fora de hora, ajuste com −0,5s e +0,5s.",
-    scene: sceneAudio
   },
   {
     id: "help",
