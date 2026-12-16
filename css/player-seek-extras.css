@@ -1,0 +1,195 @@
+/* Miniatura do quadro acima da barra de tempo (seekFramePreview.js) e toque
+   duplo para pular (doubleTapSeek.js). So o navegador cria esses elementos. */
+
+.player-frame-preview-anchor {
+  position: relative;
+  width: 100%;
+  height: 0;
+}
+
+.player-frame-preview {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.player-frame-preview-anchor .player-frame-preview {
+  bottom: 12px;
+}
+
+.player-frame-preview.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Sem quadro (ainda carregando ou nao deu): so o horario. O <video> continua
+   com tamanho para o navegador decodificar. */
+.player-frame-preview-frame {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  width: 220px;
+  height: 124px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+  opacity: 0;
+}
+
+.player-frame-preview.has-frame .player-frame-preview-frame {
+  opacity: 1;
+}
+
+.player-frame-preview {
+  width: 220px;
+}
+
+.player-frame-preview-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  pointer-events: none;
+}
+
+.player-frame-preview-time {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A miniatura ja traz o horario: a bolha antiga do arraste sai. */
+.player-progress-shell.has-frame-preview .player-progress-bubble {
+  display: none;
+}
+
+/* Na TV a tela e vista de longe. */
+html:not([data-desktop-web="1"]) .player-frame-preview,
+html:not([data-desktop-web="1"]) .player-frame-preview-frame {
+  width: 300px;
+}
+
+html:not([data-desktop-web="1"]) .player-frame-preview-frame {
+  height: 169px;
+}
+
+/* Celular: o player esta com zoom 0.5, entao 340px aqui sao 170px na tela. */
+html[data-layout="mobile"] #playerUiRoot .player-frame-preview,
+html[data-layout="mobile"] #playerUiRoot .player-frame-preview-frame {
+  width: 340px;
+}
+
+html[data-layout="mobile"] #playerUiRoot .player-frame-preview-frame {
+  height: 191px;
+  border-width: 4px;
+  border-radius: 20px;
+  bottom: calc(100% + 12px);
+}
+
+html[data-layout="mobile"] #playerUiRoot .player-frame-preview-time {
+  padding: 8px 20px;
+  border-radius: 16px;
+  font-size: 30px;
+}
+
+/* ---- toque duplo ---- */
+
+#playerUiRoot,
+#videoPlayer {
+  touch-action: manipulation;
+}
+
+.player-double-tap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.player-double-tap.is-right {
+  right: 0;
+  border-radius: 50% 0 0 50% / 100% 0 0 100%;
+}
+
+.player-double-tap.is-left {
+  left: 0;
+  border-radius: 0 50% 50% 0 / 0 100% 100% 0;
+}
+
+.player-double-tap.is-visible {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+  transition-duration: 80ms;
+}
+
+.player-double-tap-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 70%;
+  padding-top: 70%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+}
+
+.player-double-tap.is-visible .player-double-tap-ripple {
+  animation: player-double-tap-ripple 600ms ease-out;
+}
+
+@keyframes player-double-tap-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
+}
+
+.player-double-tap-label {
+  position: relative;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-layout="mobile"] #playerUiRoot .player-double-tap-label {
+  padding: 18px 32px;
+  font-size: 38px;
+}
+
+.player-control-btn.player-double-tap-toggle:not(.is-on) .player-control-label {
+  opacity: 0.4;
+  text-decoration: line-through;
+}

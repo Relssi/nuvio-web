@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Toque duplo e frames na barra (B198)
+
+- **O que mudou:** no celular e no tablet, 2 toques na lateral do vídeo pulam 10 s (cada toque soma mais 10). Na barra do player aparece o frame do ponto pra onde você está indo.
+- **Voltar atrás:** reverter o commit do B198; o toque duplo também desliga no botão ±10 em Mais opções.
+
+---
+
 ## 16/12/2026 — Caça aos bugs no player (B197)
 
 - **O que mudou:** o player não congela quando a internet cai, não troca a fonte que você escolheu, não apaga o ponto onde você parou ao trocar de episódio; legendas em português com acento e atraso certos; correções no play automático em teste.

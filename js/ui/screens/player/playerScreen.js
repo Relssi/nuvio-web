@@ -1,4 +1,6 @@
 import { StreamInfoMethods } from "./streamInfoOverlay.js";
+import { installDoubleTapSeek } from "./doubleTapSeek.js";
+import { installSeekFramePreview } from "./seekFramePreview.js";
 import { createPlayerScreenMethods01 } from "./playerScreenMethods-01-mount.js";
 import { createPlayerScreenMethods02 } from "./playerScreenMethods-02-get-post-play-state.js";
 import { createPlayerScreenMethods03 } from "./playerScreenMethods-03-render-post-play-manual-dialog.js";
@@ -160,3 +162,5 @@ export const PlayerScreen = {
   ...createPlayerScreenMethods77(),
   ...createPlayerPartyMethods()
 };
+installDoubleTapSeek(PlayerScreen);
+installSeekFramePreview(PlayerScreen);

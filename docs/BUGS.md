@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B198 — Toque duplo pra pular e frames na barra do player [manual]
+
+- **Pedido:** 2 toques na lateral pulam 10 s e acumulam (só celular e tablet); ver o frame do vídeo ao avançar na barra (PC, tablet, celular e TV).
+- **Código:** `doubleTapSeek.js`, `seekFramePreview.js`, `player-seek-extras.css`, ligados em `playerScreen.js`. O toque duplo desliga no botão `±10` em Mais opções.
+- **Verificar:** `playerSeekExtras.test.mjs`. No Chrome com um MP4 local: frame no hover e segurando a seta; com UA de iPhone, +10/+20/-10; no PC o toque duplo não age.
+- **Limites:** sem frame em DASH e em arquivo que um segundo `<video>` não abre (mostra só o tempo). Não testado em iPhone real nem TV.
+
 ## B197 — Caça aos bugs no player: 5 agentes tentando quebrar [manual]
 
 Achados e corrigidos (cada área tem teste de regressão). Nada testado em TV nem iPhone.
