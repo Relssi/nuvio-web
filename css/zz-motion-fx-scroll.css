@@ -19,18 +19,18 @@ html.nv-fx-scroll .home-screen-shell.nv-chips-hidden .home-phone-tabs {
 
 /* ---- title bar: when the header sits outside the hero (direct child of the
    shell) it is pinned and gets a blurred dark backdrop that follows --nv-bar -- */
-html.nv-fx-scroll .home-screen-shell > .home-phone-top {
-  position: fixed;
+html.nv-fx-scroll .home-screen-shell .home-phone-top {
+  position: fixed !important;
   top: 0;
   right: 0;
   left: 0;
-  z-index: 40;
+  z-index: 40 !important;
   pointer-events: none;
 }
-html.nv-fx-scroll .home-screen-shell > .home-phone-top > * {
+html.nv-fx-scroll .home-screen-shell .home-phone-top > * {
   pointer-events: auto;
 }
-html.nv-fx-scroll .home-screen-shell > .home-phone-top::before {
+html.nv-fx-scroll .home-screen-shell .home-phone-top::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -46,7 +46,7 @@ html.nv-fx-scroll .home-screen-shell > .home-phone-top::before {
   transition: clip-path 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
   pointer-events: none;
 }
-html.nv-fx-scroll .home-screen-shell.nv-chips-hidden > .home-phone-top::before {
+html.nv-fx-scroll .home-screen-shell.nv-chips-hidden .home-phone-top::before {
   clip-path: inset(0 0 50px 0);
 }
 

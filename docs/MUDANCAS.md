@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Barra do topo fixa ao rolar (B153)
+
+- **O que mudou:** na Home do celular a barra do topo agora fica fixa, com fundo desfocado que aparece ao rolar, igual à Netflix.
+- **Como foi feito:** `css/zz-motion-fx-scroll.css`.
+- **Testado:** no Chrome, com o app em tamanho de celular, junto com o fade do perfil, as abas e a abertura de título.
+- **Não testado:** player (abrir e controles).
+
+---
+
 ## 16/12/2026 — Animações aparecem no celular (B152)
 
 - **O que mudou:** as animações novas (perfil, Home, detalhe, player, abas) estavam desligadas porque o app achava o celular "fraco" (4 núcleos). Agora só desliga em aparelho realmente fraco.

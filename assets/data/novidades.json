@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zp",
+    "date": "16 dez 2026",
+    "title": "Barra do topo fixa",
+    "items": [
+      "Na Home do celular a barra do topo agora fica fixa ao rolar."
+    ]
+  },
+  {
     "id": "2026-12-16-zo",
     "date": "16 dez 2026",
     "title": "Animações liberadas",

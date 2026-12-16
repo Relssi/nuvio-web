@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B153 — Cabeçalho do topo rolava junto com a página [manual]
+
+- **Problema:** na Home do celular a barra do topo (logo, sino, perfil, abas) saía da tela ao rolar; na Netflix ela fica fixa com fundo desfocado. A regra nova só valia se a barra fosse filha direta da tela, mas ela fica dentro do destaque, e o CSS do celular (`mobile.css`) ainda forçava `position: absolute`.
+- **Feito:** `css/zz-motion-fx-scroll.css` agora vale para a barra em qualquer nível e usa `position: fixed !important`.
+- **Verificado:** no Chrome com o app em moldura de celular (414 px): a barra fica em `top: 0` com `position: fixed` depois de rolar 300 px. Também conferido ao vivo: fade do perfil para a Home, troca de abas, abertura de título e variáveis de rolagem.
+- **Não verificado:** abrir o player e os controles (precisam de um stream real).
+
 ## B152 — Animações novas não apareciam (só a intro) [manual]
 
 - **Problema:** o app marca como "aparelho fraco" (`performance-constrained`) qualquer celular/tablet com até 4 núcleos, e esse modo desliga as animações e zera as durações em CSS. Os módulos novos respeitam isso, então no celular só a intro (que ignora o modo) aparecia; o fade ao escolher o perfil também sumia.
