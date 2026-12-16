@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B169 — Barra do topo vira pílula flutuante ao rolar [manual]
+
+- **Pedido:** a barra do cabeçalho flutuar, como a pílula de referência, quando se desce a tela.
+- **Feito:** `css/zz-motion-fx-scroll.css`: o fundo da barra agora é uma pílula arredondada solta das bordas e do topo (vidro escuro desfocado, borda fina, sombra), com a logo e os ícones dentro; entra com fade e desce 8 px. Substitui a faixa desfocada e a máscara do B168.
+- **Verificado:** no Chrome em moldura de celular (pílula de 56 px, raio 28 px). No iPhone ainda não (recuo da tela do iPhone entra na altura por `env(safe-area-inset-top)`).
+
 ## B168 — Barra do topo da Home: tamanho, botões e desfoque [manual]
 
 - **Problema:** (1) a barra desfocada acabava cortando o "CLUB" da logo; (2) ao subir de repente, Séries/Filmes/Categorias reapareciam sobre os filmes; (3) havia desfoque atrás da logo e dos ícones.

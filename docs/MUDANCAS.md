@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Cabeçalho flutuante em pílula (B169)
+
+- **O que mudou:** ao descer a tela, o cabeçalho vira uma pílula arredondada flutuando no topo, com a logo e os ícones dentro.
+- **Como foi feito:** `css/zz-motion-fx-scroll.css`.
+
+---
+
 ## 16/12/2026 — Barra do topo ajustada (B168)
 
 - **O que mudou:** a barra do topo não corta mais a logo; Séries/Filmes/Categorias só aparecem no topo (rolou, somem, mesmo subindo); o desfoque não pega mais atrás da logo e dos ícones, só abaixo deles.

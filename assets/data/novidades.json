@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zze",
+    "date": "16 dez 2026",
+    "title": "Cabeçalho flutuante",
+    "items": [
+      "Ao descer a tela, o cabeçalho vira uma pílula flutuante com a logo e os ícones."
+    ]
+  },
+  {
     "id": "2026-12-16-zzd",
     "date": "16 dez 2026",
     "title": "Barra do topo",

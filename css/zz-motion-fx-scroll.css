@@ -33,37 +33,24 @@ html.nv-fx-scroll .home-screen-shell .home-phone-top > * {
 html.nv-fx-scroll .home-screen-shell .home-phone-top::before {
   content: "";
   position: absolute;
-  inset: 0;
+  /* Pilula flutuante (B169): solta das bordas e do topo, com a logo e os icones
+     dentro; aparece conforme --nv-bar e desce 8 px ate o lugar. */
+  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  right: 4px;
+  left: 4px;
+  height: 56px;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.5) 100%);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
-  backdrop-filter: blur(14px) saturate(1.1);
-  /* Sem desfoque em cima da logo e dos icones (B168): ele so comeca na altura
-     deles e fica cheio logo abaixo; o fim some suave. */
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    transparent 0,
-    transparent calc(env(safe-area-inset-top, 0px) + 44px),
-    #000 calc(env(safe-area-inset-top, 0px) + 62px),
-    #000 calc(100% - 14px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    180deg,
-    transparent 0,
-    transparent calc(env(safe-area-inset-top, 0px) + 44px),
-    #000 calc(env(safe-area-inset-top, 0px) + 62px),
-    #000 calc(100% - 14px),
-    transparent 100%
-  );
+  border-radius: 28px;
+  background: rgba(22, 22, 27, 0.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   opacity: var(--nv-bar, 0);
-  /* With the chips gone the bar shrinks to the 46 px title line. */
-  clip-path: inset(0 0 0 0);
-  transition: clip-path 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translate3d(0, calc((1 - var(--nv-bar, 0)) * -8px), 0);
   pointer-events: none;
-}
-html.nv-fx-scroll .home-screen-shell.nv-chips-hidden .home-phone-top::before {
-  clip-path: inset(0 0 12px 0);
 }
 
 /* ---- highlight leaves with a fade and a light parallax --------------------- */
