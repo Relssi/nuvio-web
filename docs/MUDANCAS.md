@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Tela de perfis sem texto sobreposto (B171)
+
+- **O que mudou:** na tela "Quem está assistindo?" do celular, o título não fica mais por cima da logo.
+- **Como foi feito:** `css/round.css`.
+
+---
+
 ## 16/12/2026 — Cartão de detalhes funciona em qualquer janela (B170)
 
 - **O que mudou:** o cartão de detalhes (parar 1 segundo em cima do filme) agora abre também com a janela estreita, e em "Continuar assistindo". Cabe na tela.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zzg",
+    "date": "16 dez 2026",
+    "title": "Tela de perfis arrumada",
+    "items": [
+      "O título da tela de perfis não fica mais por cima da logo."
+    ]
+  },
+  {
     "id": "2026-12-16-zzf",
     "date": "16 dez 2026",
     "title": "Detalhes em qualquer janela",

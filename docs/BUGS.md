@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B171 — Logo sobreposta ao título na tela de perfis [manual]
+
+- **Problema:** no celular, o "CLUB" da logo ficava por cima de "Quem está assistindo?".
+- **Feito:** `css/round.css`: o conteúdo da tela de perfis começa abaixo da logo (topo + altura dela + 14 px, com o recuo da tela do iPhone).
+- **Verificado:** no Chrome em moldura de celular, logo termina em 83 px e o título começa em 97 px. No iPhone ainda não (recuo maior).
+
 ## B170 — Cartão de detalhes não abria em janela estreita [manual]
 
 - **Problema:** o cartão só valia no layout de PC; com a janela do navegador estreita o site usa o layout de celular e o cartão nunca abria.

@@ -342,3 +342,10 @@ html[data-layout="mobile"]:root .series-detail-shell .nuvio-web-back-btn,
 html[data-layout="mobile"]:root .nuvio-web-back-btn {
   left: 16px;
 }
+
+/* Perfis no celular: o titulo "Quem esta assistindo?" comecava na altura da
+   logo e o "CLUB" ficava por cima do texto. Agora o conteudo comeca abaixo da
+   logo (mesma conta da altura e do topo dela acima) (B171). */
+html[data-layout="mobile"]:root #profileSelection .profile-main-layer {
+  padding-top: calc(max(18px, env(safe-area-inset-top, 0px)) + clamp(40px, 7.5vh, 68px) + 14px);
+}
