@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B173 — Desfoque da pílula estava embaixo dela, devia ser no topo [manual]
+
+- **Problema:** a faixa desfocada ficava logo abaixo da pílula; o pedido era no topo da página.
+- **Feito:** `css/zz-motion-fx-scroll.css`: a faixa desfocada agora começa em 0 (atrás da barra de status) e some para baixo até a pílula; nada embaixo.
+- **Verificado:** no Chrome só os valores calculados (faixa em 0 px, pílula sem desfoque); o recuo do iPhone não aparece no PC. No iPhone ainda não.
+
 ## B172 — Pílula: logo menor e centralizada, desfoque só por baixo [manual]
 
 - **Feito:** `css/round.css`: logo 44 → 38 px, sem margens negativas. `css/zz-motion-fx-scroll.css`: pílula sem desfoque (cor quase opaca) e sombra só para baixo; faixa desfocada separada (`::after`) que começa onde a pílula termina e some para baixo.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zzi",
+    "date": "16 dez 2026",
+    "title": "Desfoque no topo",
+    "items": [
+      "O desfoque do cabeçalho agora fica no topo da tela, acima da barra flutuante."
+    ]
+  },
+  {
     "id": "2026-12-16-zzh",
     "date": "16 dez 2026",
     "title": "Pílula do topo refinada",

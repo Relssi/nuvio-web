@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Desfoque no topo da página (B173)
+
+- **O que mudou:** o desfoque da pílula do cabeçalho agora fica no topo da página, atrás da barra de status, e não mais embaixo da pílula.
+- **Como foi feito:** `zz-motion-fx-scroll.css`.
+
+---
+
 ## 16/12/2026 — Pílula do topo: logo menor, desfoque só por baixo (B172)
 
 - **O que mudou:** logo um pouco menor e bem centralizada na pílula; a pílula não tem mais desfoque por cima, só uma faixa desfocada logo abaixo dela.
