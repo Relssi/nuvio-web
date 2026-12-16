@@ -234,6 +234,9 @@ export function createPlayerScreenMethods30() {
           return false;
         }
       }
+      if (Environment.isBrowser() && !this.pendingPlaybackRestore && Number.isFinite(readyState) && readyState >= 2) {
+        return true;
+      }
       const audioPreferenceSettled =
         !pendingAudioSelection &&
         (Boolean(this.startupAudioPreferenceApplied) ||

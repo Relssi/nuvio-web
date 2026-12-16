@@ -86,7 +86,7 @@ function confirmLevel(screen) {
 
 // Also needed with "Normal" once the video element went through the engine:
 // a direct file would then be silent, so it is switched to the converted one.
-export async function applySoundLevel(screen) {
+export async function applySoundLevel(screen, { allowReload = false } = {}) {
   if (!Environment.isBrowser() || !canUseAudioEngine()) return;
   if (getSoundLevel() === "off" && !isRouted(PlayerController.video)) return;
   if (screen.soundLevelBusy || screen.dubAudioLoading) return;
@@ -96,19 +96,28 @@ export async function applySoundLevel(screen) {
     if (!video) return;
     const source = String(video.currentSrc || video.src || "");
     if (!canAnalyse(video)) {
+      if (!allowReload) return;
       if (screen.soundLevelRefused === source) return;
       video = await listenablePicture(screen, video);
     }
     if (!canAnalyse(video)) {
       screen.soundLevelRefused = source;
-      screen.showAspectToast?.(
-        isRouted(video) ? "Sem som neste vídeo? Recarregue a página" : refusalMessage(screen),
-        5000
-      );
+      if (allowReload) {
+        screen.showAspectToast?.(
+          isRouted(video) ? "Sem som neste vídeo? Recarregue a página" : refusalMessage(screen),
+          5000
+        );
+      }
+      return;
+    }
+    const ctx = getDubAudioContext();
+    if (!isRouted(video) && ctx && ctx.state !== "running") {
       return;
     }
     if (!(await routeToOutput(video))) {
-      screen.showAspectToast?.("Escolha o volume de novo na engrenagem para ligar", 3500);
+      if (allowReload) {
+        screen.showAspectToast?.("Escolha o volume de novo na engrenagem para ligar", 3500);
+      }
       return;
     }
     screen.soundLevelRefused = "";
@@ -126,5 +135,5 @@ export async function chooseSoundLevel(screen, level) {
   screen.soundLevelRefused = "";
   screen.soundLevelSaid = "";
   screen.scheduleSourcesPanelRender?.();
-  await applySoundLevel(screen);
+  await applySoundLevel(screen, { allowReload: true });
 }
