@@ -359,18 +359,26 @@ export class DubAudioSync {
     document.body.appendChild(dub);
     this.dub = dub;
 
+    const isHlsUrl = /\.m3u8(\?|$)/i.test(url) || /\/hls\b|request_hls/i.test(url);
     const nativeHls = dub.canPlayType("application/vnd.apple.mpegurl");
-    await loadStreamingLibs({ hls: true, dash: false }).catch(() => {});
-    assertCurrent();
-    const Hls = globalThis.Hls;
-    if (Hls && typeof Hls.isSupported === "function" && Hls.isSupported()) {
-      this.hls = new Hls({ maxBufferLength: 90, maxMaxBufferLength: 120, backBufferLength: 30 });
-      this.hls.loadSource(url);
-      this.hls.attachMedia(dub);
-    } else if (nativeHls) {
-      dub.src = url;
+    let Hls = null;
+    if (isHlsUrl) {
+      await loadStreamingLibs({ hls: true, dash: false }).catch(() => {});
+      assertCurrent();
+      Hls = globalThis.Hls;
+      if (Hls && typeof Hls.isSupported === "function" && Hls.isSupported()) {
+        this.hls = new Hls({ maxBufferLength: 90, maxMaxBufferLength: 120, backBufferLength: 30 });
+        this.hls.loadSource(url);
+        this.hls.attachMedia(dub);
+      } else if (nativeHls) {
+        dub.crossOrigin = "anonymous";
+        dub.src = url;
+      } else {
+        throw new Error("hls unsupported");
+      }
     } else {
-      throw new Error("hls unsupported");
+      dub.crossOrigin = "anonymous";
+      dub.src = url;
     }
     const report = (progress) => {
       try {
@@ -437,6 +445,9 @@ export class DubAudioSync {
     }
     // A movie the person had muted stays muted.
     dub.muted = this.mainWasMuted;
+    if (!this.mainWasMuted) {
+      dub.removeAttribute("muted");
+    }
     // The speed may have been changed while the dub was loading.
     this.userRate = Number(main.playbackRate || 1);
     dub.playbackRate = this.userRate * this.ratio;
@@ -499,7 +510,11 @@ export class DubAudioSync {
     const context = getDubAudioContext();
     if (!dub) return;
     const running =
-      Boolean(context) && canAnalyse(main) && !isAppleMobile() && (await ensureRunning(context));
+      Boolean(context) &&
+      canAnalyse(main) &&
+      canAnalyse(dub) &&
+      !isAppleMobile() &&
+      (await ensureRunning(context));
     // Cancelled while waiting: the movie's sound is not ours to touch.
     if (this.dub !== dub) return;
     if (!running) {
