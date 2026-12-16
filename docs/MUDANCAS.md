@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Vibração e som nos toques, e cabeçalho por cima (B163, B164)
+
+- **O que mudou:** toques no app vibram e fazem um som curto, diferente para filme, Assistir, voltar e botões comuns. O cabeçalho do início agora fica por cima das fileiras ao rolar.
+- **Como foi feito:** `fx-feedback.js` e `zz-motion-fx-scroll.css`.
+- **Não testado:** som e vibração no iPhone.
+
+---
+
 ## 16/12/2026 — Seta de voltar centralizada (B162)
 
 - **O que mudou:** a seta de voltar no topo da página do filme agora fica no centro do círculo, com um ícone novo.

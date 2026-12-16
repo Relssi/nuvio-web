@@ -109,3 +109,9 @@ html.nv-fx-scroll .nv-news.is-open .nv-news-close {
     opacity 0.24s ease-out 0.12s,
     transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s;
 }
+
+/* O cabecalho fixo mora dentro do destaque, que cria a sua propria camada
+   (isolation). Sem isto as fileiras de filmes passavam POR CIMA dele (B163). */
+html.nv-fx-scroll .home-screen-shell .home-hero-modern {
+  z-index: 40;
+}

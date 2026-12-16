@@ -1007,6 +1007,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B164 — Cabeçalho do início passava por baixo das fileiras [manual]
+
+- **Problema:** o cabeçalho fixo mora dentro do destaque, que cria a própria camada; as fileiras de filmes passavam por cima dele.
+- **Feito:** `css/zz-motion-fx-scroll.css`: o destaque ganha `z-index: 40`.
+- **Verificado:** no Chrome em moldura de celular, rolado a 1100 px, o elemento no ponto do cabeçalho é o próprio cabeçalho. No iPhone ainda não.
+
+## B163 — Vibração e som de toque [manual]
+
+- **Feito:** `js/ui/motion/fx-feedback.js`. Sensações diferentes para toque comum, capa de filme, Assistir, voltar e chaves. Android vibra; iPhone usa o tique da chave "switch" (Safari 17.4+). Som feito no navegador, sem arquivos; sem som dentro do filme; desligado na TV.
+- **Verificado:** os cinco tipos disparam padrões diferentes no Chrome. Som e vibração no iPhone não foram testados.
+
 ## B162 — Seta de voltar descentralizada no detalhe do celular [manual]
 
 - **Problema:** a seta do botão redondo de voltar (topo do título) era o caractere "←", que fica deslocado na fonte do iPhone.

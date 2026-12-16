@@ -77,6 +77,7 @@ import { installSheetbody } from "./ui/motion/fx-sheetbody.js";
 import { installPlayopen } from "./ui/motion/fx-playopen.js";
 import { installControls } from "./ui/motion/fx-controls.js";
 import { installTabs } from "./ui/motion/fx-tabs.js";
+import { installFeedback } from "./ui/motion/fx-feedback.js";
 import { installWhatsNew } from "./ui/components/whatsNewBell.js";
 import { CastManager } from "./core/cast/castManager.js";
 import { installCastOverlay } from "./ui/components/castOverlay.js";
@@ -1054,7 +1055,8 @@ async function bootstrapApp() {
       installSheetbody,
       installPlayopen,
       installControls,
-      installTabs
+      installTabs,
+      installFeedback
     ]) {
       try {
         installMotion();
