@@ -137,7 +137,7 @@ export function isDubAudioActive(screen) {
 }
 
 function removePanel() {
-  document.getElementById(PANEL_ID)?.remove();
+  globalThis.document?.getElementById?.(PANEL_ID)?.remove();
 }
 
 function formatOffset(value) {
@@ -290,7 +290,7 @@ export function stopDubAudio(screen, { notify = false, byPerson = notify } = {})
     if (screen.params?.season != null)
       saveSeriesChoice(screen.params.itemId, { audio: "original" });
   }
-  const panel = document.getElementById(PANEL_ID);
+  const panel = globalThis.document?.getElementById?.(PANEL_ID);
   panel?.__observer?.disconnect?.();
   if (panel) clearTimeout(panel.__pinTimer);
   removePanel();

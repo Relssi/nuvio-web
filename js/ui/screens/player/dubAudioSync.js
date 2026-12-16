@@ -377,7 +377,6 @@ export class DubAudioSync {
         throw new Error("hls unsupported");
       }
     } else {
-      dub.crossOrigin = "anonymous";
       dub.src = url;
     }
     const report = (progress) => {
@@ -518,7 +517,6 @@ export class DubAudioSync {
     // Cancelled while waiting: the movie's sound is not ours to touch.
     if (this.dub !== dub) return;
     if (!running) {
-      main.muted = true;
       return;
     }
     try {
@@ -558,7 +556,6 @@ export class DubAudioSync {
       };
     } catch (_) {
       this.graph = null;
-      main.muted = true;
     }
   }
 
@@ -881,12 +878,17 @@ export class DubAudioSync {
 
   stop() {
     this.gen += 1;
-    // The mute the person leaves the dub with stays on the movie.
-    const muted = this.graph
-      ? Boolean(this.main?.muted)
-      : this.dub
-        ? Boolean(this.dub.muted)
-        : this.mainWasMuted;
+    // The mute the person leaves the dub with stays on the movie, but only if
+    // the dub actually became active; cancelling or failing mid-load must
+    // restore mainWasMuted instead of inheriting dub's initial muted=true.
+    const muted = !this.active
+      ? this.mainWasMuted
+      : this.graph
+        ? Boolean(this.main?.muted)
+        : this.dub
+          ? Boolean(this.dub.muted)
+          : this.mainWasMuted;
+    this.active = false;
     this.starvedSince = null;
     this.dubStalled = false;
     this.dubCatchUps = 0;
