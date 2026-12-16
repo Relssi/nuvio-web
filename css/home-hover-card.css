@@ -19,14 +19,18 @@
   opacity: 0;
   transform: scale(var(--hhc-from, 0.6));
   transform-origin: 50% 50%;
+  /* Sai mais rapido do que entra: o cartao encolhe assim que o mouse sai. */
   transition:
-    opacity 150ms ease,
-    transform 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 200ms ease,
+    transform 230ms cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 .home-hover-card.is-in {
   opacity: 1;
   transform: scale(1);
+  transition:
+    opacity 180ms ease,
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .home-hover-card .hhc-pic {
@@ -170,4 +174,38 @@
   .home-hover-card {
     transition-duration: 0.001s;
   }
+}
+
+.home-hover-card .hhc-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: #9aa0ad;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.home-hover-card .hhc-genres span + span::before {
+  content: "•";
+  margin-right: 14px;
+  color: #e50914;
+}
+
+.home-hover-card .hhc-btn-list {
+  background: rgba(109, 109, 110, 0.7);
+  color: #fff;
+}
+
+.home-hover-card .hhc-btn-list:hover {
+  background: rgba(109, 109, 110, 0.5);
+}
+
+.home-hover-card .hhc-plus {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-hover-card .hhc-desc {
+  -webkit-line-clamp: 4;
 }

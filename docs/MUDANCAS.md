@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Cartão de detalhes ao parar no filme (B166)
+
+- **O que mudou:** no PC, parar 1 segundo em cima de um pôster abre um cartão grande com detalhes em português (Assistir, + Minha lista, Mais informações). Ao tirar o mouse, ele encolhe.
+- **Como foi feito:** `homeHoverCard.js`, `home-hover-card.css`, `homePhone.js`.
+- **Não vale para:** celular e TV.
+
+---
+
 ## 16/12/2026 — Fade no fim do banner (B165)
 
 - **O que mudou:** o fim do banner principal do início agora some suave no preto, sem linha seca.

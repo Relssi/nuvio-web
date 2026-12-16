@@ -10,10 +10,14 @@
 // keep their own behavior, and the keyboard keeps the usual focus ring.
 
 import { buildModernHeroPresentation } from "./homeScreenHelpers-11-build-hero-display-model.js";
+import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
+import { isSavedForHero, toggleSavedForHero } from "./homePhone.js";
 import { fetchModernHeroTmdbEnrichment } from "./homeScreenHelpers-06-resolve-trailer-source.js";
 
-const SHOW_DELAY_MS = 450;
-const HIDE_DELAY_MS = 140;
+// Parado em cima do poster por 1 s abre o cartao; ao sair, encolhe na hora (B166).
+const SHOW_DELAY_MS = 1000;
+const HIDE_DELAY_MS = 30;
+const SHRINK_MS = 230;
 // Posters only: Continue Watching cards are already wide pictures with the title.
 const CARD_SELECTOR = ".home-main .home-poster-card.focusable:not(.home-collection-card)";
 
@@ -34,6 +38,17 @@ export function placeHoverCard({ card, bounds, view, width, height }) {
   const maxTop = Math.max(minTop, Math.min(bounds.bottom, view.bottom) - height - 8);
   top = Math.min(Math.max(top, minTop), maxTop);
   return { left, top };
+}
+
+// O que a biblioteca precisa saber do titulo.
+function libraryHero(hero) {
+  return {
+    id: hero.id,
+    type: hero.type || "movie",
+    name: hero.name || hero.id,
+    poster: hero.poster || null,
+    background: hero.background || hero.backdrop || null
+  };
 }
 
 function textOf(node) {
@@ -89,6 +104,10 @@ export function readHoverCardData(cardNode, screen = null) {
       "",
     logo: display?.logo || ds.logoSrc || "",
     meta: display ? buildHoverCardMeta(display) : subtitle,
+    genres: Array.isArray(hero?.genres)
+      ? hero.genres.filter(Boolean).slice(0, 3).map(localizedGenreLabel)
+      : [],
+    hero,
     description: String(display?.description || "").trim(),
     badgeHtml: badge ? badge.outerHTML : ""
   };
@@ -114,6 +133,11 @@ async function translateOf(node) {
 async function translateCard(el, node) {
   const info = await translateOf(node);
   if (!info || !el.isConnected) return;
+  const genres = (Array.isArray(info.genres) ? info.genres : []).filter(Boolean).slice(0, 3);
+  const genreSlot = el.querySelector(".hhc-genres");
+  if (genres.length && genreSlot) {
+    genreSlot.innerHTML = genres.map((g) => `<span>${escapeHtml(g)}</span>`).join("");
+  }
   const desc = String(info.description || "").trim();
   const slot = el.querySelector(".hhc-desc");
   if (desc && slot) {
@@ -152,7 +176,7 @@ export function installHomeHoverCard(screen) {
     cardEl = null;
     el.classList.remove("is-in");
     if (immediate) el.remove();
-    else setTimeout(() => el.remove(), 160);
+    else setTimeout(() => el.remove(), SHRINK_MS + 20);
   };
 
   const scheduleHide = () => {
@@ -188,8 +212,10 @@ export function installHomeHoverCard(screen) {
           ${data.meta ? `<span class="hhc-sub">${escapeHtml(data.meta)}</span>` : ""}
         </div>
         ${data.description ? `<p class="hhc-desc">${escapeHtml(data.description)}</p>` : ""}
+        ${data.genres.length ? `<div class="hhc-genres">${data.genres.map((g) => `<span>${escapeHtml(g)}</span>`).join("")}</div>` : ""}
         <div class="hhc-actions">
-          <button type="button" class="hhc-btn hhc-btn-play" data-hhc="play"><span class="hhc-play" aria-hidden="true"></span>Play</button>
+          <button type="button" class="hhc-btn hhc-btn-play" data-hhc="play"><span class="hhc-play" aria-hidden="true"></span>Assistir</button>
+          <button type="button" class="hhc-btn hhc-btn-list" data-hhc="list" aria-pressed="false"><span class="hhc-plus" aria-hidden="true">+</span><span class="hhc-list-text">Minha lista</span></button>
           <button type="button" class="hhc-btn hhc-btn-info" data-hhc="info">Mais informações</button>
         </div>
       </div>`;
@@ -209,7 +235,7 @@ export function installHomeHoverCard(screen) {
       height: rect.height / scale
     });
     const target = rel(frameRect.width > 0 ? frameRect : cardRect);
-    const width = Math.max(340, Math.round(target.width * 2.1));
+    const width = Math.max(420, Math.round(target.width * 2.6));
     // The real height, measured with the final width (the card is still hidden).
     el.style.width = `${width}px`;
     const height = el.offsetHeight || Math.round((width * 9) / 16 + 108);
@@ -235,9 +261,23 @@ export function installHomeHoverCard(screen) {
 
     el.addEventListener("mouseenter", () => clearTimeout(hideTimer));
     el.addEventListener("mouseleave", scheduleHide);
+    const saved = (on) => {
+      const b = el.querySelector('[data-hhc="list"]');
+      if (!b) return;
+      b.classList.toggle("is-saved", on);
+      b.setAttribute("aria-pressed", String(on));
+      const plus = b.querySelector(".hhc-plus");
+      if (plus) plus.textContent = on ? "✓" : "+";
+    };
+    if (data.hero)
+      void isSavedForHero(libraryHero(data.hero)).then((on) => el.isConnected && saved(on));
     el.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (event.target?.closest?.('[data-hhc="list"]')) {
+        if (data.hero) void toggleSavedForHero(libraryHero(data.hero)).then((on) => saved(on));
+        return;
+      }
       const node2 = activeNode;
       const play = Boolean(event.target?.closest?.('[data-hhc="play"]'));
       hide({ immediate: true });

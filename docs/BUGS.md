@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B166 — Cartão de detalhes ao parar em cima do filme (PC) [manual]
+
+- **Pedido:** parar 1 s em cima do pôster abre um cartão grande com detalhes, em português; ao sair, encolhe.
+- **Feito:** `homeHoverCard.js` e `css/home-hover-card.css`: espera 1 s (era 0,45), cartão maior, botões "Assistir", "+ Minha lista" (salva de verdade) e "Mais informações", gêneros em português, some em ~30 ms ao sair, com animação de encolher.
+- **Verificado:** no Chrome de PC, abriu em português com sinopse e gêneros traduzidos e sumiu ao tirar o mouse. Só no PC (mouse); celular e TV mantêm o comportamento atual.
+
 ## B165 — Fim do banner do início cortava seco [manual]
 
 - **Problema:** o degradê do banner terminava em `#0a0a0d`, mas o fundo da página é preto puro: aparecia uma linha no fim.

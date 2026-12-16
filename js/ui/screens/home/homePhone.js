@@ -94,6 +94,26 @@ export function syncPhoneHero(screen) {
   void refreshSaved(screen, hero);
 }
 
+// Minha lista para qualquer titulo (cartao de hover do PC). Devolve se ficou salvo.
+export async function toggleSavedForHero(hero) {
+  if (!hero?.id) return false;
+  await libraryRepository
+    .toggleDefault(libraryItem(hero))
+    .catch((error) => console.warn("Minha lista failed", error));
+  const snapshot = await libraryRepository
+    .getMembershipSnapshot(libraryItem(hero))
+    .catch(() => null);
+  return Object.values(snapshot?.listMembership || {}).some(Boolean);
+}
+
+export async function isSavedForHero(hero) {
+  if (!hero?.id) return false;
+  const snapshot = await libraryRepository
+    .getMembershipSnapshot(libraryItem(hero))
+    .catch(() => null);
+  return Object.values(snapshot?.listMembership || {}).some(Boolean);
+}
+
 export async function toggleHeroSaved(screen) {
   const hero = screen.heroItem;
   if (!hero?.id) return;
