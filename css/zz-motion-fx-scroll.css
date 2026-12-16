@@ -115,3 +115,28 @@ html.nv-fx-scroll .nv-news.is-open .nv-news-close {
 html.nv-fx-scroll .home-screen-shell .home-hero-modern {
   z-index: 40;
 }
+
+/* Fim do banner do inicio no celular: o degrade terminava em #0a0a0d, mas o
+   fundo da pagina e preto puro, e isso formava uma linha seca. Agora termina
+   em preto, mais longo e em varias etapas suaves (B165). */
+html[data-layout="mobile"]:root .home-screen-shell.home-layout-modern .home-hero-modern {
+  background: #000;
+}
+
+html[data-layout="mobile"]:root
+  .home-screen-shell.home-layout-modern
+  .home-modern-hero-media::before {
+  background:
+    linear-gradient(
+      0deg,
+      #000 0%,
+      rgba(0, 0, 0, 0.96) 8%,
+      rgba(0, 0, 0, 0.86) 17%,
+      rgba(0, 0, 0, 0.68) 27%,
+      rgba(0, 0, 0, 0.45) 38%,
+      rgba(0, 0, 0, 0.22) 50%,
+      rgba(0, 0, 0, 0.08) 60%,
+      rgba(0, 0, 0, 0) 70%
+    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 24%);
+}

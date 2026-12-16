@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zza",
+    "date": "16 dez 2026",
+    "title": "Banner mais suave",
+    "items": [
+      "O fim do banner principal agora some suave no preto."
+    ]
+  },
+  {
     "id": "2026-12-16-zz",
     "date": "16 dez 2026",
     "title": "Toques com vibração e som",

@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B165 — Fim do banner do início cortava seco [manual]
+
+- **Problema:** o degradê do banner terminava em `#0a0a0d`, mas o fundo da página é preto puro: aparecia uma linha no fim.
+- **Feito:** `css/zz-motion-fx-scroll.css`: degradê mais longo, em várias etapas, terminando em preto; fundo do banner preto.
+- **Verificado:** cores medidas no Chrome em moldura de celular. No iPhone ainda não.
+
 ## B164 — Cabeçalho do início passava por baixo das fileiras [manual]
 
 - **Problema:** o cabeçalho fixo mora dentro do destaque, que cria a própria camada; as fileiras de filmes passavam por cima dele.

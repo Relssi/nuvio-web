@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Fade no fim do banner (B165)
+
+- **O que mudou:** o fim do banner principal do início agora some suave no preto, sem linha seca.
+- **Como foi feito:** `css/zz-motion-fx-scroll.css`.
+
+---
+
 ## 16/12/2026 — Vibração e som nos toques, e cabeçalho por cima (B163, B164)
 
 - **O que mudou:** toques no app vibram e fazem um som curto, diferente para filme, Assistir, voltar e botões comuns. O cabeçalho do início agora fica por cima das fileiras ao rolar.
