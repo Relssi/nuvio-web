@@ -62,9 +62,8 @@ export const COACH_STEPS = [
     sel: ['[data-action="streamList"]', '[data-action="source"]'],
     icon: "☰",
     title: "Fontes",
-    text: "Aqui ficam todas as versões do filme: dublada, legendada, 4K, 1080p. Se o vídeo travar ou ficar sem som, é aqui que você troca. Toque em Próximo e eu abro a lista para te mostrar como funciona.",
-    tip: "As dubladas ficam no topo.",
-    openGuide: true
+    text: "Aqui ficam todas as versões do filme: dublada, legendada, 4K, 1080p. Se o vídeo travar ou ficar sem som, é aqui que você troca.",
+    tip: "As dubladas ficam no topo."
   },
   {
     id: "episodes",
@@ -196,7 +195,6 @@ export function startPlayerCoach(screen, { force = false } = {}) {
   let timers = [];
   let pausedByCoach = false;
   let welcomeFullscreenAsked = false;
-  let guideOpen = false;
 
   const root = doc.createElement("div");
   root.className = "pc-root";
@@ -243,7 +241,6 @@ export function startPlayerCoach(screen, { force = false } = {}) {
   const resolve = (step) => resolveCoachTarget(doc, step.sel);
 
   const revealControls = () => {
-    if (guideOpen) return;
     try {
       screen.clearControlsAutoHide?.();
       if (!screen.controlsVisible) screen.setControlsVisible?.(true, { focus: false });
@@ -310,11 +307,7 @@ export function startPlayerCoach(screen, { force = false } = {}) {
     const hasPrev = nextVisibleStep(steps, index, -1, resolve) >= 0;
     backBtn.hidden = !hasPrev;
     skipBtn.hidden = Boolean(step.done);
-    nextBtn.textContent = step.done
-      ? "Começar a assistir"
-      : step.openGuide
-        ? "Ver como funciona"
-        : "Próximo";
+    nextBtn.textContent = step.done ? "Começar a assistir" : "Próximo";
     root.dataset.step = step.id;
     card.classList.remove("is-pop");
     // reinicia a animação de entrada do aviso
@@ -325,50 +318,7 @@ export function startPlayerCoach(screen, { force = false } = {}) {
     timers.push(setTimeout(place, 260));
   };
 
-  // Abre a janela de fontes de verdade e roda o guia dela; ao acabar, fecha a
-  // janela e o tutorial do player continua do passo seguinte.
-  const runSourcesGuide = async () => {
-    guideOpen = true;
-    root.classList.add("is-guide");
-    const button = resolve(steps[index])?.node;
-    const resume = () => {
-      try {
-        if (screen.episodePanelVisible) screen.hideEpisodePanel?.();
-      } catch (_) {
-        /* a janela pode ja ter fechado */
-      }
-      guideOpen = false;
-      root.classList.remove("is-guide");
-      if (!root.isConnected) return;
-      const next = nextVisibleStep(steps, index, 1, resolve);
-      if (next >= 0) show(next);
-      else close(true);
-    };
-    try {
-      button?.click?.();
-      await new Promise((r) => setTimeout(r, 1100));
-      const { startOnboardingTour, STREAMS_TOUR_KEY } = await import("./onboardingTour.js");
-      const { STREAMS_STEPS } = await import("./streamsTourSteps.js");
-      const started = startOnboardingTour({
-        steps: STREAMS_STEPS,
-        storageKey: STREAMS_TOUR_KEY,
-        label: "Como escolher a fonte",
-        lastLabel: "Entendi",
-        force: true,
-        onClose: resume
-      });
-      if (!started) resume();
-    } catch (_) {
-      resume();
-    }
-  };
-
   const go = (direction) => {
-    if (guideOpen) return;
-    if (direction > 0 && steps[index]?.openGuide) {
-      void runSourcesGuide();
-      return;
-    }
     const target = nextVisibleStep(steps, index, direction, resolve);
     if (target < 0) {
       if (direction > 0) close(true);
@@ -411,7 +361,7 @@ export function startPlayerCoach(screen, { force = false } = {}) {
   }
 
   function onKey(event) {
-    if (!root.isConnected || guideOpen) return;
+    if (!root.isConnected) return;
     if (event.key === "Tab") return;
     event.stopImmediatePropagation();
     if (event.key === "Escape") {

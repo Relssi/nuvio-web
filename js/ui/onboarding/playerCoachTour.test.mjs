@@ -88,11 +88,11 @@ test("every step has a title and text, and the last one closes the tour", () => 
   assert.equal(ids.size, COACH_STEPS.length);
 });
 
-test("tutorial enxuto: sem o basico e com o guia das fontes", () => {
+test("tutorial enxuto: sem o basico e sem guia extra das fontes", () => {
   const ids = COACH_STEPS.map((s) => s.id);
   for (const basic of ["back", "home", "time", "playPause", "volume", "fullscreen"]) {
     assert.ok(!ids.includes(basic), basic);
   }
   const sources = COACH_STEPS.find((s) => s.id === "streamList");
-  assert.equal(sources.openGuide, true);
+  assert.ok(sources && !sources.openGuide);
 });

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zw",
+    "date": "16 dez 2026",
+    "title": "Tutorial do player sem repetição",
+    "items": [
+      "Tirei o guia das fontes que aparecia duas vezes no tutorial do player."
+    ]
+  },
+  {
     "id": "2026-12-16-zv",
     "date": "16 dez 2026",
     "title": "App em português",

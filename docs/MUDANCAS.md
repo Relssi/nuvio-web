@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Tirado o guia das fontes repetido (B160)
+
+- **O que mudou:** o tutorial do player não abre mais a lista de fontes com um segundo guia; a parada "Fontes" é só uma dica.
+- **Como foi feito:** `playerCoachTour.js`.
+
+---
+
 ## 16/12/2026 — App em português por padrão (B159)
 
 - **O que mudou:** o app abre em português do Brasil mesmo com o celular em inglês. Quem escolheu outro idioma nos ajustes mantém.
