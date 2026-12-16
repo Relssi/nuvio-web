@@ -1007,6 +1007,16 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B201 — Caça a bugs: dublagem, troca de áudio, play automático e travamentos (16/12/2026)
+
+Achados por agentes de estresse (testes com rede e vídeo simulados; nada testado em TV ou iPhone de verdade).
+
+- **Dublagem:** filme voltava pro 0:00 se o áudio emprestado acabava antes; cancelar durante o carregamento deixava o filme mudo; áudio doador caindo deixava o filme sem som; dublava por cima de faixa PT; próxima doadora não era tentada; atraso manual vazava entre episódios; dublagem tirava o mudo sozinha.
+- **Troca de áudio:** escolha desfeita no pause/seek; escolha velha vencia durante o buffer; trocas rápidas marcavam uma faixa e tocavam outra; controle da TV não alcançava as faixas; atalho T não desligava a dublagem; escolha de série vazava entre perfis.
+- **Play automático:** abria 4K em inglês com 1080p dublado pronto; dublada sem resolução no nome ia pro fim; fonte que o TorBox não tem cancelava a espera pela PT-BR; fonte que falhou num episódio sumia do seguinte; chips de qualidade inalcançáveis no controle.
+- **Travamentos:** logo cobria o filme após queda de rede; fonte lenta do filme A abria dentro do filme B; trocar de fonte pausado dava play sozinho; retomar em fonte sem seek carregava pra sempre; autoplay bloqueado no iPhone ficava no logo; spinner não aparecia na TV; prévia de frames abria no passar do mouse; toque duplo desfazia o Pausar no iPad.
+- **Testes:** `dubAudioRegressions.test.mjs`, `playerPlaybackBugs.test.mjs`, `smartPlayDpad.test.mjs` e testes ajustados.
+
 ## B200 — Áudio dublado baixando MUITO devagar (16/12/2026)
 
 - **Sintoma:** depois do B199 o download saía do 0%, mas ficava em 1% por muito tempo.

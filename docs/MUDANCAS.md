@@ -8,6 +8,16 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Caça a bugs no player, áudio e dublagem (B201)
+
+- Dublagem: não volta mais pro começo do filme, não deixa o filme mudo ao cancelar e tenta outra voz se uma cai.
+- Troca de áudio: a escolha não se desfaz ao pausar, e o controle da TV alcança as faixas.
+- Play: prefere 1080p dublado pronto a 4K em inglês.
+- Player: menos travamentos depois de queda de internet, ao trocar de fonte e ao continuar assistindo.
+- Voltar atrás: `git revert` do commit do B201.
+
+---
+
 ## 16/12/2026 — Dublagem baixando devagar (B200)
 
 - Se o áudio dublado está baixando devagar, o site põe uma versão mais rápida pra baixar junto e usa a que terminar primeiro.
