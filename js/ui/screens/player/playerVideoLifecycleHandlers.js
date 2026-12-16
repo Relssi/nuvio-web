@@ -1,6 +1,6 @@
 import { startPortugueseSearch } from "./portugueseSearch.js";
 import { startSmartDub } from "./smartPlayDub.js";
-import { announceDubDownload, applySeriesChoice, precheckDubSources, watchDubDownloads } from "./playerAudioMenu.js";
+import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
 import { applySoundLevel } from "./playerSoundLevel.js";
 import { addTorboxIntro, applySeriesExtras } from "./torboxExtras.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
@@ -106,7 +106,6 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     // Look for Portuguese audio as soon as the film plays (B84).
     startPortugueseSearch(this);
     startSmartDub(this);
-    precheckDubSources(this);
     // Follow dubbed downloads asked for, and say when one can be asked (B89).
     if (Environment.isBrowser()) {
       watchDubDownloads(this);
