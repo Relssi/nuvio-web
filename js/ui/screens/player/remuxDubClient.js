@@ -7,7 +7,9 @@ export function wakeRemuxServer() {
   if (now - lastWakeAt < 5 * 60 * 1000) return;
   lastWakeAt = now;
   try {
-    void globalThis.fetch?.(`${REMUX_BASE_URL}/health`, { method: "GET" }).catch(() => {});
+    void globalThis
+      .fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/health`, { method: "GET" })
+      .catch(() => {});
   } catch (_) {
     // Ignore wake failures.
   }
@@ -19,7 +21,7 @@ export async function requestRemuxStream({ videoUrl, audioUrl, offset = 0, start
   if (!/^https?:\/\//i.test(v) || !/^https?:\/\//i.test(a)) {
     return { ok: false, error: "invalid_urls" };
   }
-  const response = await globalThis.fetch?.(`${REMUX_BASE_URL}/remux`, {
+  const response = await globalThis.fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
