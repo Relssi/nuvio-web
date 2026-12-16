@@ -414,8 +414,10 @@ async function tryServerRemux(screen, video, current, sources) {
       screen.borrowedAudioKey = brokenStreamKey(source);
       screen.showAspectToast?.("Áudio dublado pronto ✓", 2500);
       await screen.playStreamByUrl(remux.hlsUrl, {
-        preservePlaybackState: true,
+        preservePlaybackState: false,
         sourceCandidate: current
+          ? { ...current, url: remux.hlsUrl, mimeType: "application/vnd.apple.mpegurl" }
+          : null
       });
       return;
     }
