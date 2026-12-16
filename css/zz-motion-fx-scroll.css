@@ -35,21 +35,40 @@ html.nv-fx-scroll .home-screen-shell .home-phone-top::before {
   position: absolute;
   /* Pilula flutuante (B169): solta das bordas e do topo, com a logo e os icones
      dentro; aparece conforme --nv-bar e desce 8 px ate o lugar. */
-  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  top: calc(env(safe-area-inset-top, 0px) + 2px);
   right: 4px;
   left: 4px;
   height: 56px;
   z-index: -1;
   border-radius: 28px;
-  background: rgba(22, 22, 27, 0.7);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  /* Sem desfoque sobre a barra (B172): so cor translucida; o desfoque fica
+     por baixo dela (::after). Sombra so para baixo. */
+  background: rgba(20, 20, 25, 0.94);
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.55),
+    0 12px 22px -8px rgba(0, 0, 0, 0.6),
     0 0 0 1px rgba(255, 255, 255, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   opacity: var(--nv-bar, 0);
   transform: translate3d(0, calc((1 - var(--nv-bar, 0)) * -8px), 0);
+  pointer-events: none;
+}
+
+/* Desfoque so por baixo da barra: faixa que comeca onde a pilula termina e some
+   para baixo. */
+html.nv-fx-scroll .home-screen-shell .home-phone-top::after {
+  content: "";
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  right: 0;
+  left: 0;
+  height: 44px;
+  z-index: -2;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  opacity: var(--nv-bar, 0);
   pointer-events: none;
 }
 

@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B172 — Pílula: logo menor e centralizada, desfoque só por baixo [manual]
+
+- **Feito:** `css/round.css`: logo 44 → 38 px, sem margens negativas. `css/zz-motion-fx-scroll.css`: pílula sem desfoque (cor quase opaca) e sombra só para baixo; faixa desfocada separada (`::after`) que começa onde a pílula termina e some para baixo.
+- **Verificado:** no Chrome em moldura de celular, logo, ícones e avatar têm o mesmo centro (30 px) e a pílula também. No iPhone ainda não.
+
 ## B171 — Logo sobreposta ao título na tela de perfis [manual]
 
 - **Problema:** no celular, o "CLUB" da logo ficava por cima de "Quem está assistindo?".
