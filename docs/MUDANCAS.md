@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Depois do modo e do visual, escolhe o perfil (B156)
+
+- **O que mudou:** quem escolhe o modo (Essencial/Avançado) e o visual do catálogo agora cai na escolha de perfil, não direto na Home.
+- **Como foi feito:** `experienceModeSelectionScreen.js` e `essentialAddonSetupScreen.js`.
+- **Não testado:** no navegador.
+
+---
+
 ## 16/12/2026 — Tutorial do player enxuto e guia das fontes (B155)
 
 - **O que mudou:** o tutorial do player não explica mais o básico e não repete o tutorial geral. Na parada das fontes ele abre a lista de fontes de verdade e mostra como escolher. Também tentei tirar a faixa preta acima do cabeçalho no iPhone.

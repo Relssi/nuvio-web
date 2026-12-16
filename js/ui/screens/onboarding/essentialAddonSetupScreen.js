@@ -42,11 +42,7 @@ export const EssentialAddonSetupScreen = {
     ExperienceModeStore.setForProfile(profileId, { addonSetupSkipped: skipped });
     await ProfileSettingsSyncService.push(profileId);
     if (skipped) {
-      await Router.navigate(
-        "home",
-        { forceReload: true },
-        { replaceHistory: true, skipStackPush: true }
-      );
+      await Router.navigate("profileSelection", {}, { replaceHistory: true, skipStackPush: true });
     } else {
       await Router.navigate("plugin", { essentialSetup: true });
     }

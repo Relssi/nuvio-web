@@ -369,7 +369,7 @@ test("Enter on Advanced stays on layout step, ArrowRight focuses Grid without sk
   ExperienceModeSelectionScreen.cleanup();
   await ExperienceModeSelectionScreen.mount();
 
-  // Re-enter layout step, select Grid, verify layout preference saved & navigates to home once.
+  // Re-enter layout step, select Grid, verify layout preference saved & navigates to the profile picker once.
   env.doc.dispatchKeyDown({
     key: "ArrowRight",
     keyCode: 39,
@@ -398,7 +398,7 @@ test("Enter on Advanced stays on layout step, ArrowRight focuses Grid without sk
   assert.equal(LayoutPreferences.getForProfile("1").homeLayout, "grid");
   assert.equal(ExperienceModeStore.getForProfile("1").mode, "ADVANCED");
   assert.equal(navigations.length, 1);
-  assert.equal(navigations[0].route, "home");
+  assert.equal(navigations[0].route, "profileSelection");
 
   ExperienceModeSelectionScreen.cleanup();
   assert.equal(env.doc.listenerCount("keydown"), 1);
@@ -432,7 +432,7 @@ test("EssentialAddonSetupScreen avoids duplicate keydown dispatch on ArrowRight 
   });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(navigations.length, 1, "Enter must trigger navigation exactly once");
-  assert.equal(navigations[0].route, "home");
+  assert.equal(navigations[0].route, "profileSelection");
 
   EssentialAddonSetupScreen.cleanup();
   assert.equal(env.doc.listenerCount("keydown"), 1);

@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B156 — Depois de escolher modo e visual ia direto para a Home [manual]
+
+- **Problema:** ao escolher Essencial/Avançado e o visual do catálogo, o app mandava para a Home, sem passar pela escolha de perfil.
+- **Feito:** agora vai para "Quem está assistindo?" (`experienceModeSelectionScreen.js`; o "Continuar por enquanto" do `essentialAddonSetupScreen.js` também). Teste do fluxo atualizado.
+- **Não verificado:** rodando no navegador.
+
 ## B155 — Dois tutoriais no player, básico demais, faixa preta no topo [manual]
 
 - **Problema:** (1) o tutorial geral tinha passos "Controle o vídeo" e "Áudio" que repetiam o tutorial do player; (2) o tutorial do player explicava o básico (voltar, início, relógio, play, volume, tela cheia); (3) na Home do iPhone aparecia uma faixa preta acima do cabeçalho.

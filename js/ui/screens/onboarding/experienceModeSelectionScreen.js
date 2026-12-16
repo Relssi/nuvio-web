@@ -112,7 +112,7 @@ export const ExperienceModeSelectionScreen = {
     await ProfileSettingsSyncService.push(profileId);
     const addons = await addonRepository.getInstalledAddons().catch(() => []);
     await Router.navigate(
-      addons.length ? "home" : "essentialAddonSetup",
+      addons.length ? "profileSelection" : "essentialAddonSetup",
       {},
       {
         replaceHistory: true,
@@ -126,11 +126,8 @@ export const ExperienceModeSelectionScreen = {
     LayoutPreferences.setForProfile(profileId, { homeLayout: layout, hasChosenLayout: true });
     ExperienceModeStore.setForProfile(profileId, { mode: "ADVANCED" });
     await ProfileSettingsSyncService.push(profileId);
-    await Router.navigate(
-      "home",
-      { forceReload: true },
-      { replaceHistory: true, skipStackPush: true }
-    );
+    // Depois de escolher modo e visual, a pessoa vai para a escolha de perfil (B156).
+    await Router.navigate("profileSelection", {}, { replaceHistory: true, skipStackPush: true });
   },
 
   async onClick(event) {
