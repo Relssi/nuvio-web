@@ -241,18 +241,28 @@ export function installHomeHoverCard(screen) {
       height: rect.height / scale
     });
     const target = rel(frameRect.width > 0 ? frameRect : cardRect);
-    const roomW = Math.max(240, Math.floor(host.offsetWidth - 16));
+    const mainEl = container.querySelector(".home-main") || host;
+    const mainRect = rel(mainEl.getBoundingClientRect());
+    const sidebarEl = container.querySelector(".modern-sidebar-shell, .home-sidebar");
+    const sidebarBox = sidebarEl ? rel(sidebarEl.getBoundingClientRect()) : null;
+    const sidebarRight =
+      sidebarBox && sidebarBox.width > 0 && sidebarBox.left < mainRect.left + 200
+        ? sidebarBox.left + sidebarBox.width
+        : 0;
+    const row = rel((node.closest(".home-track") || host).getBoundingClientRect());
+    const minLeft = Math.max(row.left, mainRect.left, sidebarRight);
+    const maxRight = Math.min(row.left + row.width, mainRect.left + mainRect.width);
+    const roomW = Math.max(240, Math.floor(maxRight - minLeft - 16));
     const width = Math.min(roomW, Math.max(420, Math.round(target.width * 2.6)));
     // The real height, measured with the final width (the card is still hidden).
     el.style.width = `${width}px`;
     const height = el.offsetHeight || Math.round((width * 9) / 16 + 108);
     const viewTop = (0 - hostRect.top) / scale;
     const viewBottom = (window.innerHeight - hostRect.top) / scale;
-    // Sideways, stay inside the row (not over the side menu or off the page).
-    const row = rel((node.closest(".home-track") || host).getBoundingClientRect());
+    // Sideways, stay inside the visible row (never under the sidebar or clipped at left).
     const pos = placeHoverCard({
       card: target,
-      bounds: { left: row.left, right: row.left + row.width, top: -1e6, bottom: 1e6 },
+      bounds: { left: minLeft, right: maxRight, top: -1e6, bottom: 1e6 },
       view: { top: viewTop, bottom: viewBottom },
       width,
       height
