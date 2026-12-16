@@ -79,6 +79,8 @@ export function installScroll() {
   let idleTimer = 0;
   let shell = null;
   let heroH = 0;
+  let headerH = 100;
+  let varsHost = null;
   let state = null;
   let written = { scroll: -1, bar: -1, hero: -1 };
   let remeasure = true;
@@ -86,10 +88,13 @@ export function installScroll() {
   const resetShell = () => {
     if (shell?.isConnected) {
       shell.classList.remove("nv-chips-hidden", "nv-scrolled");
-      shell.style.removeProperty("--nv-scroll");
-      shell.style.removeProperty("--nv-bar");
-      shell.style.removeProperty("--nv-hero");
+      for (const node of [shell, varsHost]) {
+        node?.style?.removeProperty("--nv-scroll");
+        node?.style?.removeProperty("--nv-bar");
+        node?.style?.removeProperty("--nv-hero");
+      }
     }
+    varsHost = null;
     state = null;
     written = { scroll: -1, bar: -1, hero: -1 };
   };
@@ -106,28 +111,31 @@ export function installScroll() {
       shell = nextShell;
       remeasure = true;
     }
-    if (remeasure || !heroH) {
-      heroH = shell.querySelector(".home-hero-modern")?.offsetHeight || 0;
+    if (remeasure || !heroH || !varsHost?.isConnected) {
+      // As variaveis ficam so no destaque (quem as usa mora dentro dele): escrever
+      // no shell inteiro reestilizava as ~2700 capas a cada quadro de rolagem (B167).
+      varsHost = shell.querySelector(".home-hero-modern") || shell;
+      heroH = varsHost.offsetHeight || 0;
+      headerH = shell.querySelector(".home-phone-top")?.offsetHeight || 100;
       remeasure = false;
     }
     const top = Math.max(0, Math.round(target.scrollTop));
     state = nextScrollState(state, top);
     // O fundo desfocado so aparece quando as fileiras de filmes chegam na altura
     // do cabecalho; sobre o destaque o cabecalho fica limpo (B158).
-    const headerH = shell.querySelector(".home-phone-top")?.offsetHeight || 100;
     const blurStart = heroH > 0 ? Math.max(0, heroH - headerH - TUNING.blurLead) : 0;
     state = { ...state, bar: barProgress(top - blurStart, TUNING.barRamp) };
     const hero = heroProgress(top, heroH);
     if (written.scroll !== top) {
-      shell.style.setProperty("--nv-scroll", String(Math.min(top, TUNING.maxTop)));
+      varsHost.style.setProperty("--nv-scroll", String(Math.min(top, TUNING.maxTop)));
       written.scroll = top;
     }
     if (written.bar !== state.bar) {
-      shell.style.setProperty("--nv-bar", String(state.bar));
+      varsHost.style.setProperty("--nv-bar", String(state.bar));
       written.bar = state.bar;
     }
     if (written.hero !== hero) {
-      shell.style.setProperty("--nv-hero", String(hero));
+      varsHost.style.setProperty("--nv-hero", String(hero));
       written.hero = hero;
     }
     shell.classList.toggle("nv-chips-hidden", state.hideChips);

@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B167 — Site lento: rolagem e carregamento [manual]
+
+- **Achado (auditoria medida):** (1) a rolagem escrevia 3 variáveis CSS no bloco inteiro da Home, e o navegador reestilizava ~2700 elementos por quadro (~16 ms por escrita); (2) o servidor mandava ~6 MB de scripts sem compressão e com `no-store`, a cada visita.
+- **Feito:** (1) `fx-scroll.js`: variáveis só no banner (quem as usa mora dentro dele) e altura do cabeçalho medida uma vez; (2) `scripts/serve.mjs`: brotli/gzip em cache de memória e `ETag` com revalidação (304).
+- **Verificado:** `app.bundle.js` 4,5 MB → 1,0 MB com brotli, 304 ao revalidar; no Chrome em moldura de celular, variáveis no banner e animações de rolagem iguais. Ganho de fluidez no iPhone não medido.
+- **Não feito (menor):** observadores de mutação amplos, `getBoundingClientRect` na hidratação de imagens, `wheel` não passivo.
+
 ## B166 — Cartão de detalhes ao parar em cima do filme (PC) [manual]
 
 - **Pedido:** parar 1 s em cima do pôster abre um cartão grande com detalhes, em português; ao sair, encolhe.

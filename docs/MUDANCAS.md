@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Site mais leve (B167)
+
+- **O que mudou:** rolagem da Home mais leve e carregamento mais rápido: os scripts agora chegam comprimidos (4,5 MB viram 1 MB) e o navegador reaproveita o que não mudou.
+- **Como foi feito:** `fx-scroll.js` e `scripts/serve.mjs`.
+- **Não testado:** fluidez no iPhone.
+
+---
+
 ## 16/12/2026 — Cartão de detalhes ao parar no filme (B166)
 
 - **O que mudou:** no PC, parar 1 segundo em cima de um pôster abre um cartão grande com detalhes em português (Assistir, + Minha lista, Mais informações). Ao tirar o mouse, ele encolhe.

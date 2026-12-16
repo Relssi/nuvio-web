@@ -2,6 +2,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { readFile, stat } from "node:fs/promises";
+import zlib from "node:zlib";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildRuntimeEnvScript, readEnvProperties } from "./envProperties.mjs";
@@ -24,6 +25,8 @@ const mediaServerPorts = [2710, 2711, 2712, 2713, 2714];
 const mediaProbeTimeoutMs = 1200;
 let mediaRuntimeProcess = null;
 let cachedMediaServerPort = mediaServerPorts[0];
+
+const compressedFiles = new Map();
 
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -536,12 +539,47 @@ const server = http.createServer(async (request, response) => {
       return;
     }
 
-    const fileContents = await readFile(filePath);
-    response.writeHead(200, {
-      "Cache-Control": "no-store",
-      "Content-Type": getContentType(filePath)
-    });
-    response.end(fileContents);
+    // Arquivos do site: comprimidos (brotli/gzip, guardados em memoria) e com
+    // ETag, para o navegador so rebaixar quando mudou (B167). Antes: sem
+    // compressao e "no-store", 6 MB de script a cada visita.
+    const etag = `W/"${fileStat.size}-${Math.round(fileStat.mtimeMs)}"`;
+    const type = getContentType(filePath);
+    const baseHeaders = { "Cache-Control": "no-cache", ETag: etag, Vary: "Accept-Encoding" };
+    if (request.headers["if-none-match"] === etag) {
+      response.writeHead(304, baseHeaders);
+      response.end();
+      return;
+    }
+    const wanted = String(request.headers["accept-encoding"] || "");
+    const compressible = /^(text\/|application\/(javascript|json))|svg|font\/ttf|\.wasm/.test(type);
+    const encoding =
+      compressible && fileStat.size > 1024
+        ? /\bbr\b/.test(wanted)
+          ? "br"
+          : /\bgzip\b/.test(wanted)
+            ? "gzip"
+            : ""
+        : "";
+    if (!encoding) {
+      response.writeHead(200, { ...baseHeaders, "Content-Type": type });
+      response.end(await readFile(filePath));
+      return;
+    }
+    const cacheKey = `${filePath}|${etag}|${encoding}`;
+    let packed = compressedFiles.get(cacheKey);
+    if (!packed) {
+      const raw = await readFile(filePath);
+      packed =
+        encoding === "br"
+          ? zlib.brotliCompressSync(raw, {
+              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 }
+            })
+          : zlib.gzipSync(raw, { level: 6 });
+      if (compressedFiles.size > 200) compressedFiles.clear();
+      compressedFiles.set(cacheKey, packed);
+    }
+    response.writeHead(200, { ...baseHeaders, "Content-Type": type, "Content-Encoding": encoding });
+    response.end(packed);
   } catch (error) {
     response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
     response.end(`Server error: ${error?.message || error}`);
