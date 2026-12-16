@@ -113,7 +113,7 @@ export function createPlayerScreenMethods64() {
 
       if (zone === "top") {
         if (index === 0) {
-          await this.reloadSources({ forceRefresh: true });
+          await this.reloadSources({ forceRefresh: true, clearBroken: true });
           return;
         }
         if (index === 2 && this.canPlayWithoutAudio()) {
@@ -149,7 +149,7 @@ export function createPlayerScreenMethods64() {
         this.sourcesLastNavigationRepeatAt = now;
       }
       if (keyCode === 82) {
-        await this.reloadSources({ forceRefresh: true });
+        await this.reloadSources({ forceRefresh: true, clearBroken: true });
         return true;
       }
       if (isAudioMenuOn() && this.handleSoundRowsKey(keyCode)) {

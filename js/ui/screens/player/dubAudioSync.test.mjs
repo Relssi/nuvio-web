@@ -122,3 +122,108 @@ test("B87: dubs are not synced on iPhone or when the picture's sound cannot be r
   // No audio engine in node: never.
   assert.equal(canAutoSyncDub({ currentSrc: "blob:x" }), false);
 });
+
+test("waitForDubMetadata resolves immediately on ready video, accepts canplay, and reports error codes", async () => {
+  const { waitForDubMetadata } = await import("./dubAudioSync.js");
+  await waitForDubMetadata({ readyState: 1, duration: 7200 }, null, null, 5000);
+
+  const canPlayVideo = new EventTarget();
+  const canPlayPromise = waitForDubMetadata(canPlayVideo, null, null, 5000);
+  canPlayVideo.dispatchEvent(new Event("canplay"));
+  await canPlayPromise;
+
+  const failingVideo = new EventTarget();
+  failingVideo.error = { code: 4, message: "MEDIA_ELEMENT_ERROR: Format error" };
+  const failPromise = waitForDubMetadata(failingVideo, null, null, 5000);
+  failingVideo.dispatchEvent(new Event("error"));
+  await assert.rejects(failPromise, /dub video error \(4: MEDIA_ELEMENT_ERROR: Format error\)/);
+});
+
+test("DubAudioSync uses native HLS instead of Hls.js on iPhone Safari", async () => {
+  const { DubAudioSync } = await import("./dubAudioSync.js");
+  const prevDoc = globalThis.document;
+  const prevHls = globalThis.Hls;
+  const prevNavDesc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  let hlsConstructed = false;
+  globalThis.Hls = class FakeHls {
+    static isSupported() {
+      return true;
+    }
+    constructor() {
+      hlsConstructed = true;
+    }
+  };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15"
+    }
+  });
+  const listeners = {};
+  const dub = {
+    style: {},
+    attributes: {},
+    muted: false,
+    paused: true,
+    volume: 1,
+    playbackRate: 1,
+    readyState: 3,
+    duration: 7200,
+    currentTime: 10,
+    buffered: { length: 1, start: () => 10, end: () => 11 },
+    canPlayType: (mime) => (mime === "application/vnd.apple.mpegurl" ? "maybe" : ""),
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
+      if (name === "muted") this.muted = true;
+    },
+    removeAttribute(name) {
+      delete this.attributes[name];
+      if (name === "muted") this.muted = false;
+    },
+    addEventListener(name, fn) {
+      (listeners[name] ||= new Set()).add(fn);
+    },
+    removeEventListener(name, fn) {
+      listeners[name]?.delete(fn);
+    },
+    load() {},
+    pause() {
+      this.paused = true;
+    },
+    play() {
+      this.paused = false;
+      return Promise.resolve();
+    },
+    remove() {}
+  };
+  globalThis.document = {
+    body: { appendChild: (n) => ((n.isConnected = true), n) },
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const main = {
+    duration: 7200,
+    currentTime: 10,
+    playbackRate: 1,
+    volume: 1,
+    muted: false,
+    paused: false,
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  const sync = new DubAudioSync(main);
+  try {
+    const result = await sync.start("https://cdn.example/master.m3u8", {
+      allowManualFallback: true,
+      mediaElement: dub
+    });
+    assert.equal(hlsConstructed, false);
+    assert.equal(dub.src, "https://cdn.example/master.m3u8");
+    assert.equal(result.auto, false);
+  } finally {
+    sync.stop();
+    globalThis.document = prevDoc;
+    globalThis.Hls = prevHls;
+    if (prevNavDesc) Object.defineProperty(globalThis, "navigator", prevNavDesc);
+  }
+});

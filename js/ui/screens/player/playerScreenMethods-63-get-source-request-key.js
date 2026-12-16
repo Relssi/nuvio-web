@@ -6,6 +6,8 @@ import { searchPortuguese } from "./portugueseSearch.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
+import { clearBrokenStreamsForScope } from "../../../core/streams/brokenStreamStore.js";
+import { resetSourceVerdicts } from "./playableSources.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -54,10 +56,23 @@ export function createPlayerScreenMethods63() {
       this.updateModalBackdrop();
       this.resetControlsAutoHide();
     },
-    async reloadSources({ forceRefresh = false } = {}) {
+    async reloadSources({ forceRefresh = false, clearBroken = false } = {}) {
       streamRepository.setLocalPluginSearchPaused(false);
       if (this.sourcesLoading) {
         return;
+      }
+      if (clearBroken) {
+        clearBrokenStreamsForScope(
+          {
+            itemId: this.params?.itemId,
+            videoId: this.params?.videoId,
+            itemType: this.params?.itemType,
+            season: this.params?.season ?? null,
+            episode: this.params?.episode ?? null
+          },
+          this.streamCandidates || []
+        );
+        resetSourceVerdicts();
       }
 
       const type = normalizeItemType(this.params?.itemType || "movie");

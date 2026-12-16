@@ -383,6 +383,7 @@ export async function toggleDubAudio(
   const progress = (percent, eta) => document.getElementById(PANEL_ID)?.__progress?.(percent, eta);
   screen.renderControlButtons?.();
   let mismatches = 0;
+  let lastError = "";
   for (let i = 0; i < sources.length; i += 1) {
     const source = sources[i];
     if (!stillLoading()) return;
@@ -391,7 +392,10 @@ export async function toggleDubAudio(
       progress,
       onGiveUp,
       allowManualFallback,
-      mediaElement: i === 0 ? primedElement : null
+      mediaElement: i === 0 ? primedElement : null,
+      onError: (msg) => {
+        if (msg) lastError = msg;
+      }
     });
     if (outcome === "done" || outcome === "cancelled") return;
     // Never offered again while the player is open (B82). Kept apart from the
@@ -416,8 +420,10 @@ export async function toggleDubAudio(
   screen.showAspectToast?.(
     mismatches
       ? "As fontes dubladas da lista são de outra versão do filme (duração diferente)"
-      : "Não deu para carregar a dublagem",
-    3200
+      : lastError
+        ? `Não deu para carregar a dublagem (${lastError})`
+        : "Não deu para carregar a dublagem",
+    3800
   );
 }
 
@@ -426,7 +432,14 @@ async function tryDubSource(
   screen,
   video,
   source,
-  { stillLoading, progress, onGiveUp = null, allowManualFallback = false, mediaElement = null }
+  {
+    stillLoading,
+    progress,
+    onGiveUp = null,
+    allowManualFallback = false,
+    mediaElement = null,
+    onError = null
+  }
 ) {
   // Asking TorBox has no progress of its own: creep from 5% to 30%.
   let askPercent = 5;
@@ -442,7 +455,10 @@ async function tryDubSource(
     .catch(() => null)
     .finally(() => clearInterval(creep));
   if (!stillLoading()) return "cancelled";
-  if (resolved?.status !== "success") return "failed";
+  if (resolved?.status !== "success") {
+    onError?.(resolved?.reason || resolved?.status || "resolve-failed");
+    return "failed";
+  }
   const sync = new DubAudioSync(video);
   screen.dubAudio = sync;
   const pairKey = dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
@@ -489,6 +505,7 @@ async function tryDubSource(
     sync.stop();
     if (screen.dubAudio === sync) screen.dubAudio = null;
     if (!stillLoading()) return "cancelled";
+    onError?.(error?.message || error?.code || "sync-failed");
     return error?.code === "duration-mismatch" ? "mismatch" : "failed";
   }
 }

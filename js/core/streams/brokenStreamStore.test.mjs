@@ -10,6 +10,7 @@ globalThis.localStorage = {
 
 const {
   brokenStreamKey,
+  clearBrokenStreamsForScope,
   forgetBrokenStream,
   hideBrokenStreams,
   markBrokenStream,
@@ -79,4 +80,22 @@ test("the next episode's sources are filtered with that episode's failures", () 
   assert.deepEqual(hideBrokenStreams([frost, other]), [other]);
   assert.deepEqual(hideBrokenStreams([frost, other], e2), [frost, other]);
   assert.deepEqual(hideBrokenStreams([frost, other], e1), [other]);
+});
+
+test("clearBrokenStreamsForScope restores hidden 4K streams for the target title only", () => {
+  memory.clear();
+  const s4k = { infoHash: "hash4k", name: "TorBox 4K", resolution: "2160p" };
+  const s1080 = { infoHash: "hash1080", name: "TorBox 1080p", resolution: "1080p" };
+  setBrokenStreamScope({ itemId: "tt-tormenta" });
+  markBrokenStream(s4k, { sure: true });
+  setBrokenStreamScope({ itemId: "tt-outro" });
+  markBrokenStream(s4k, { sure: true });
+
+  setBrokenStreamScope({ itemId: "tt-tormenta" });
+  assert.deepEqual(hideBrokenStreams([s4k, s1080]), [s1080]);
+  clearBrokenStreamsForScope({ itemId: "tt-tormenta" }, [s4k, s1080]);
+  assert.deepEqual(hideBrokenStreams([s4k, s1080]), [s4k, s1080]);
+
+  setBrokenStreamScope({ itemId: "tt-outro" });
+  assert.deepEqual(hideBrokenStreams([s4k, s1080]), [s1080]);
 });

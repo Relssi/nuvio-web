@@ -142,3 +142,47 @@ export function hideBrokenStreams(streams = [], scopeParams = null) {
   });
   return working.length ? working : streams;
 }
+
+export function clearBrokenStreamsForScope(scopeParams = null, streams = []) {
+  const targetScope = (scopeParams && scopeOf(scopeParams)) || scope;
+  const scoped = loadScoped();
+  let scopedChanged = false;
+  for (const entryKey of Object.keys(scoped)) {
+    if (entryKey.startsWith(`${targetScope}#`)) {
+      delete scoped[entryKey];
+      scopedChanged = true;
+    }
+  }
+  if (scopedChanged) saveScoped(scoped);
+
+  if (Array.isArray(streams) && streams.length) {
+    const entries = load();
+    let legacyChanged = false;
+    for (const stream of streams) {
+      const key = brokenStreamKey(stream);
+      if (key && entries[key]) {
+        delete entries[key];
+        legacyChanged = true;
+      }
+    }
+    if (legacyChanged) save(entries);
+  }
+}
+
+const EPOCH_KEY = "nuvioBrokenStreamsEpoch";
+const EPOCH_VERSION = "2";
+function resetPreFixBrokenStreamsOnce() {
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage || storage.getItem(EPOCH_KEY) === EPOCH_VERSION) return;
+    const hadOld = Boolean(storage.getItem(SCOPED_KEY) || storage.getItem(STORAGE_KEY));
+    if (hadOld) {
+      storage.removeItem(SCOPED_KEY);
+      storage.removeItem(STORAGE_KEY);
+    }
+    storage.setItem(EPOCH_KEY, EPOCH_VERSION);
+  } catch (_) {
+    // Unavailable storage.
+  }
+}
+resetPreFixBrokenStreamsOnce();

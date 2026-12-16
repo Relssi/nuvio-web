@@ -80,3 +80,7 @@ export async function probeSources(streams = [], { onChange = () => {} } = {}) {
   };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
 }
+
+export function resetSourceVerdicts() {
+  verdicts.clear();
+}

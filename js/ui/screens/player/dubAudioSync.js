@@ -145,18 +145,34 @@ function waitFor(target, eventName, timeoutMs) {
 // wait at once (after two retries), instead of sitting at 35% (B75).
 export function waitForDubMetadata(video, hls, Hls, timeoutMs) {
   return new Promise((resolve, reject) => {
+    if (Number(video?.readyState) >= 1 && Number(video?.duration) > 0) {
+      resolve();
+      return;
+    }
     let retries = 0;
     const finish = (error) => {
       clearTimeout(timer);
       video.removeEventListener("loadedmetadata", onLoaded);
+      video.removeEventListener("loadeddata", onLoaded);
+      video.removeEventListener("canplay", onLoaded);
       video.removeEventListener("error", onVideoError);
       if (error) reject(error);
       else resolve();
     };
     const onLoaded = () => finish();
-    const onVideoError = () => finish(new Error("dub video error"));
+    const onVideoError = () => {
+      const code = video?.error?.code;
+      const detail = String(video?.error?.message || "").trim();
+      finish(
+        new Error(
+          code ? `dub video error (${code}${detail ? `: ${detail}` : ""})` : "dub video error"
+        )
+      );
+    };
     const timer = setTimeout(() => finish(new Error("timeout")), timeoutMs);
     video.addEventListener("loadedmetadata", onLoaded);
+    video.addEventListener("loadeddata", onLoaded);
+    video.addEventListener("canplay", onLoaded);
     video.addEventListener("error", onVideoError);
     hls?.on?.(Hls?.Events?.ERROR, (_, data) => {
       if (!data?.fatal) return;
@@ -373,17 +389,25 @@ export class DubAudioSync {
     const nativeHls = dub.canPlayType("application/vnd.apple.mpegurl");
     let Hls = null;
     if (isHlsUrl) {
-      await loadStreamingLibs({ hls: true, dash: false }).catch(() => {});
-      assertCurrent();
-      Hls = globalThis.Hls;
-      if (Hls && typeof Hls.isSupported === "function" && Hls.isSupported()) {
-        this.hls = new Hls({ maxBufferLength: 90, maxMaxBufferLength: 120, backBufferLength: 30 });
-        this.hls.loadSource(url);
-        this.hls.attachMedia(dub);
-      } else if (nativeHls) {
+      if (isAppleMobile() && nativeHls) {
         dub.src = url;
       } else {
-        throw new Error("hls unsupported");
+        await loadStreamingLibs({ hls: true, dash: false }).catch(() => {});
+        assertCurrent();
+        Hls = globalThis.Hls;
+        if (Hls && typeof Hls.isSupported === "function" && Hls.isSupported()) {
+          this.hls = new Hls({
+            maxBufferLength: 90,
+            maxMaxBufferLength: 120,
+            backBufferLength: 30
+          });
+          this.hls.loadSource(url);
+          this.hls.attachMedia(dub);
+        } else if (nativeHls) {
+          dub.src = url;
+        } else {
+          throw new Error("hls unsupported");
+        }
       }
     } else {
       dub.src = url;
@@ -417,14 +441,19 @@ export class DubAudioSync {
     this.userRate = Number(main.playbackRate || 1);
     report({ percent: 40, etaSeconds: null });
 
-    // Load ~15 s of the dub while the original sound keeps playing, and tell
-    // the panel how far it got and about how long is left (B41).
+    // Load ~10 s of the dub for WebAudio auto-sync; in manual/iOS mode start as
+    // soon as a frame/second is ready so iOS doesn't stall buffering while paused.
+    const requiredBufferS = allowManualFallback || isAppleMobile() ? 0.5 : PRELOAD_AHEAD_S;
     const deadline = Date.now() + PRELOAD_TIMEOUT_MS;
     dub.currentTime = Math.max(0, Number(main.currentTime || 0) * this.ratio + this.offset);
     let lastAhead = 0;
     let lastAt = Date.now();
     let speed = null;
-    while (Date.now() < deadline && bufferedAhead(dub) < PRELOAD_AHEAD_S) {
+    while (
+      Date.now() < deadline &&
+      bufferedAhead(dub) < requiredBufferS &&
+      !((allowManualFallback || isAppleMobile()) && Number(dub.readyState) >= 3)
+    ) {
       await new Promise((resolve) => setTimeout(resolve, 300));
       assertCurrent();
       const target = Number(main.currentTime || 0) * this.ratio + this.offset;
@@ -487,21 +516,6 @@ export class DubAudioSync {
       )
         return;
       // The viewer moved the movie: move the dub to the same moment.
-      const onDocTap = () => {
-        if (!this.active || !this.dub || !this.main || this.main.paused) return;
-        if (this.dub.paused) {
-          void Promise.resolve(this.dub.play?.()).catch(() => {});
-        }
-      };
-      const doc = globalThis.document;
-      if (doc?.addEventListener) {
-        doc.addEventListener("pointerdown", onDocTap, true);
-        doc.addEventListener("click", onDocTap, true);
-        this.docListeners = [
-          ["pointerdown", onDocTap],
-          ["click", onDocTap]
-        ];
-      }
       this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
     });
     on("ratechange", () => {

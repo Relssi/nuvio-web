@@ -387,7 +387,7 @@ export function createPlayerScreenMethods62() {
       // never stale and Reload is not needed (B96).
       const refresh = forceReload || isAudioMenuOn();
       if (refresh || !sourceRequestKey || sourceRequestKey !== this.completedSourceRequestKey) {
-        this.reloadSources({ forceRefresh: refresh });
+        this.reloadSources({ forceRefresh: refresh, clearBroken: forceReload });
       }
     }
   };
