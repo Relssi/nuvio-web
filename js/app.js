@@ -326,7 +326,9 @@ function isLowEndDevice() {
   }
   const hardware = Number(globalThis.navigator?.hardwareConcurrency || 0);
   const memory = Number(globalThis.navigator?.deviceMemory || 0);
-  const lowCpu = Number.isFinite(hardware) && hardware > 0 && hardware <= 4;
+  // Celulares e tablets atuais mostram 4 nucleos e sao rapidos: so aparelho
+  // realmente fraco (2 nucleos ou 2 GB) perde as animacoes (B152).
+  const lowCpu = Number.isFinite(hardware) && hardware > 0 && hardware <= 2;
   const lowMem = Number.isFinite(memory) && memory > 0 && memory <= 2;
   return lowCpu || lowMem;
 }

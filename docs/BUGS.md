@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B152 — Animações novas não apareciam (só a intro) [manual]
+
+- **Problema:** o app marca como "aparelho fraco" (`performance-constrained`) qualquer celular/tablet com até 4 núcleos, e esse modo desliga as animações e zera as durações em CSS. Os módulos novos respeitam isso, então no celular só a intro (que ignora o modo) aparecia; o fade ao escolher o perfil também sumia.
+- **Feito:** `isLowEndDevice` (`js/app.js`) agora só considera fraco com até 2 núcleos ou 2 GB de memória. Celulares e tablets atuais (4 núcleos) passam a ter as animações.
+- **Não confirmado:** a causa é a mais provável pelo comportamento descrito; sem navegador para ver rodando.
+
 ## B151 — Animações do app diferentes das do app de referência (Netflix) [manual]
 
 - **Pedido:** animações iguais às de um vídeo de referência (app da Netflix no iPad), com a logo animada separada.

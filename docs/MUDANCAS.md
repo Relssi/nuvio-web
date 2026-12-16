@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Animações aparecem no celular (B152)
+
+- **O que mudou:** as animações novas (perfil, Home, detalhe, player, abas) estavam desligadas porque o app achava o celular "fraco" (4 núcleos). Agora só desliga em aparelho realmente fraco.
+- **Como foi feito:** `js/app.js` (`isLowEndDevice`).
+- **O que precisa fazer:** recarregar o site (fechar e abrir) e testar de novo.
+- **Não testado:** no aparelho real; é a causa mais provável, não confirmada.
+
+---
+
 ## 16/12/2026 — Animações no estilo Netflix (B151)
 
 - **O que mudou:** o app ganhou animações recriadas de um vídeo da Netflix: logo animada na abertura (uma vez por sessão), entrada dos perfis, escolha do perfil até a Home, entrada da Home, cartaz que cresce até o detalhe, carregamento dos cartazes, tela preta com X e círculo ao abrir o player, controles do player, troca de abas e busca, cabeçalho da Home que fica translúcido ao rolar.
