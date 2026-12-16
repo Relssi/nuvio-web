@@ -12,7 +12,6 @@ import {
   prefersPortugueseAudio
 } from "../../../core/streams/streamOrdering.js";
 import { DubAudioSync, canAutoSyncDub, getDubAudioContext } from "./dubAudioSync.js";
-import { requestRemuxStream, wakeRemuxServer } from "./remuxDubClient.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -226,22 +225,28 @@ function showPanel(screen, sourceLabel) {
     tap: "toque na tela para continuar",
     unsure: "não achei o atraso: versões diferentes? Ajuste ou troque a fonte"
   };
+  const minus2 = makeButton("−2s", () => nudge(-2), "Atrasar 2s");
   const minus = makeButton("−0,5s", () => nudge(-0.5), "Atrasar a dublagem");
   const plus = makeButton("+0,5s", () => nudge(0.5), "Adiantar a dublagem");
+  const plus2 = makeButton("+2s", () => nudge(2), "Adiantar 2s");
   const setLoading = (loading) => {
     panel.__loading = loading;
-    for (const node of [minus, offset, plus]) node.style.display = loading ? "none" : "";
+    for (const node of [minus2, minus, offset, plus, plus2])
+      node.style.display = loading ? "none" : "";
     panel.__sync?.();
   };
   panel.__update = (state, value) => {
     setLoading(false);
+    panel.__tapNeeded = state === "tap";
     status.textContent = STATUS_TEXT[state] || "";
     offset.textContent = formatOffset(Number(value) || 0);
     autoButton.style.visibility = state === "manual" ? "visible" : "hidden";
+    panel.__sync?.();
   };
   // Loading progress (B41): "carregando 45% · ~6s".
   panel.__progress = (percent, etaSeconds) => {
     setLoading(true);
+    panel.__tapNeeded = false;
     autoButton.style.visibility = "hidden";
     const eta = Number.isFinite(etaSeconds) && etaSeconds > 0 ? ` · ~${etaSeconds}s` : "";
     status.textContent = `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
@@ -249,15 +254,22 @@ function showPanel(screen, sourceLabel) {
   panel.append(
     label,
     status,
+    minus2,
     minus,
     offset,
     plus,
+    plus2,
     autoButton,
     makeButton("Desligar", () => stopDubAudio(screen, { notify: true }), "Voltar ao áudio original")
   );
   panel.__progress(0, null);
   for (const type of ["click", "pointerdown", "mousedown", "pointermove", "mousemove"]) {
-    panel.addEventListener(type, (event) => event.stopPropagation());
+    panel.addEventListener(type, (event) => {
+      event.stopPropagation();
+      if (type === "click" && screen?.dubAudio?.dub?.paused && !screen?.dubAudio?.main?.paused) {
+        void Promise.resolve(screen.dubAudio.dub.play?.()).catch(() => {});
+      }
+    });
   }
   document.body.appendChild(panel);
   // Show the panel together with the player controls (always while loading).
@@ -265,6 +277,7 @@ function showPanel(screen, sourceLabel) {
   const sync = () => {
     panel.style.display =
       panel.__loading ||
+      panel.__tapNeeded ||
       !root ||
       root.classList.contains("controls-visible") ||
       Date.now() < (panel.__pinnedUntil || 0)
@@ -309,12 +322,36 @@ export function stopDubAudio(screen, { notify = false, byPerson = notify } = {})
   }
 }
 
+export function primeDubMediaElement() {
+  const doc = globalThis.document;
+  if (!doc?.createElement || !doc?.body) return null;
+  const dub = doc.createElement("video");
+  dub.playsInline = true;
+  dub.preload = "auto";
+  dub.muted = true;
+  dub.setAttribute("muted", "");
+  dub.setAttribute("playsinline", "");
+  dub.setAttribute("webkit-playsinline", "");
+  dub.disableRemotePlayback = true;
+  dub.setAttribute("aria-hidden", "true");
+  dub.style.cssText =
+    "position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none;";
+  doc.body.appendChild(dub);
+  try {
+    void Promise.resolve(dub.play?.()).catch(() => {});
+  } catch (_) {
+    // Expected on empty src; element is still created during the user gesture.
+  }
+  return dub;
+}
+
 export async function toggleDubAudio(
   screen,
   video,
-  { source: chosen = null, onGiveUp = null, skipFailed = false } = {}
+  { source: chosen = null, onGiveUp = null, skipFailed = false, mediaElement = null } = {}
 ) {
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
+    mediaElement?.remove?.();
     stopDubAudio(screen, { notify: true });
     return;
   }
@@ -330,15 +367,12 @@ export async function toggleDubAudio(
         .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
         .slice(0, MAX_DUB_TRIES);
   if (!sources.length || !video) {
+    mediaElement?.remove?.();
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
     return;
   }
-  // On iPhone/iPad, TV, or non-CORS streams where two-<video> WebAudio sync
-  // cannot run, combine video + dubbed audio on the VipsClub remux server.
-  if (video && !canAutoSyncDub(video)) {
-    await tryServerRemux(screen, video, current, sources);
-    return;
-  }
+  const allowManualFallback = !canAutoSyncDub(video);
+  const primedElement = mediaElement || primeDubMediaElement();
   // The tap on "Dub β" is what lets the browser start the audio engine.
   void getDubAudioContext()?.resume?.();
   // The panel shows up at once with the loading progress (B41).
@@ -349,12 +383,15 @@ export async function toggleDubAudio(
   const progress = (percent, eta) => document.getElementById(PANEL_ID)?.__progress?.(percent, eta);
   screen.renderControlButtons?.();
   let mismatches = 0;
-  for (const source of sources) {
+  for (let i = 0; i < sources.length; i += 1) {
+    const source = sources[i];
     if (!stillLoading()) return;
     const outcome = await tryDubSource(screen, video, source, {
       stillLoading,
       progress,
-      onGiveUp
+      onGiveUp,
+      allowManualFallback,
+      mediaElement: i === 0 ? primedElement : null
     });
     if (outcome === "done" || outcome === "cancelled") return;
     // Never offered again while the player is open (B82). Kept apart from the
@@ -384,57 +421,13 @@ export async function toggleDubAudio(
   );
 }
 
-async function tryServerRemux(screen, video, current, sources) {
-  const videoUrl = String(screen?.activePlaybackUrl || current?.url || "").trim();
-  if (!/^https?:\/\//i.test(videoUrl) || typeof screen?.playStreamByUrl !== "function") {
-    screen?.showAspectToast?.(
-      "Não foi possível combinar o áudio nesta fonte. Tente outra fonte dublada.",
-      3500
-    );
-    return;
-  }
-  wakeRemuxServer();
-  screen?.showAspectToast?.("Combinando vídeo + áudio dublado no servidor…", 5000);
-  const startSec = Math.max(0, Math.floor(Number(video?.currentTime || 0)));
-  let lastError = "";
-  for (const source of sources) {
-    const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
-      season: screen?.params?.season ?? null,
-      episode: screen?.params?.episode ?? null
-    }).catch(() => null);
-    if (resolved?.status !== "success" || !resolved.url) {
-      (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
-      continue;
-    }
-    const remux = await requestRemuxStream({
-      videoUrl,
-      audioUrl: resolved.url,
-      start: startSec
-    }).catch(() => null);
-    if (remux?.ok && remux.hlsUrl) {
-      screen.borrowedAudioKey = brokenStreamKey(source);
-      screen.showAspectToast?.("Áudio dublado pronto ✓", 2500);
-      await screen.playStreamByUrl(remux.hlsUrl, {
-        preservePlaybackState: false,
-        sourceCandidate: current
-          ? { ...current, url: remux.hlsUrl, mimeType: "application/vnd.apple.mpegurl" }
-          : null
-      });
-      return;
-    }
-    if (remux?.error) lastError = String(remux.error);
-  }
-  const blockedByHost = /403|forbidden/i.test(lastError);
-  screen?.showAspectToast?.(
-    blockedByHost
-      ? "Esta fonte bloqueia servidores externos (403). Escolha outra fonte dublada do TorBox."
-      : "Servidor de dublagem ainda acordando ou fonte indisponível. Tente novamente em instantes.",
-    4500
-  );
-}
-
 // One dubbed source: "done", "cancelled", "mismatch" (another film or cut) or "failed".
-async function tryDubSource(screen, video, source, { stillLoading, progress, onGiveUp = null }) {
+async function tryDubSource(
+  screen,
+  video,
+  source,
+  { stillLoading, progress, onGiveUp = null, allowManualFallback = false, mediaElement = null }
+) {
   // Asking TorBox has no progress of its own: creep from 5% to 30%.
   let askPercent = 5;
   progress(askPercent, null);
@@ -459,6 +452,8 @@ async function tryDubSource(screen, video, source, { stillLoading, progress, onG
   try {
     const info = await sync.start(resolved.url, {
       remembered: recallDubOffset(pairKey),
+      allowManualFallback,
+      mediaElement,
       onStatus: (state, value) => {
         document.getElementById(PANEL_ID)?.__update?.(state, value);
         if (state === "unsure") {

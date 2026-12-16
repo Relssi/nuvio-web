@@ -24,6 +24,7 @@ function createFakeElement(tag = "div") {
     readyState: 4,
     duration: 1200,
     currentTime: 10,
+    listeners: {},
     setAttribute(name, value) {
       this.attributes[name] = String(value);
       if (name === "muted") this.muted = true;
@@ -32,10 +33,19 @@ function createFakeElement(tag = "div") {
       delete this.attributes[name];
       if (name === "muted") this.muted = false;
     },
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(name, fn) {
+      (this.listeners[name] ||= new Set()).add(fn);
+    },
+    removeEventListener(name, fn) {
+      this.listeners[name]?.delete(fn);
+    },
     append(...nodes) {
       this.children.push(...nodes);
+    },
+    appendChild(node) {
+      this.children.push(node);
+      if (node) node.isConnected = true;
+      return node;
     },
     remove() {},
     pause() {
@@ -45,7 +55,12 @@ function createFakeElement(tag = "div") {
       this.paused = false;
       return Promise.resolve();
     },
-    load() {}
+    load() {
+      queueMicrotask(() => {
+        for (const fn of this.listeners.loadedmetadata || []) fn();
+        for (const fn of this.listeners.canplay || []) fn();
+      });
+    }
   };
 }
 
@@ -170,4 +185,45 @@ test("DirectDebridResolver.resolveDubbedAudioSource supports direct HTTP/HLS URL
   });
   assert.equal(res.status, "success");
   assert.equal(res.url, "https://cdn.example.com/movie-dub.mp4");
+});
+
+test("DubAudioSync.start() with allowManualFallback succeeds locally when WebAudio graph is unavailable (iPhone/non-CORS)", async () => {
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    createElement: (tag) => createFakeElement(tag),
+    body: createFakeElement("body"),
+    addEventListener() {},
+    removeEventListener() {}
+  };
+  try {
+    const main = createFakeElement("video");
+    main.src = "https://stream.fenixhub.online/movie.mp4";
+    main.duration = 7200;
+    main.currentTime = 120;
+    main.paused = false;
+    const primed = createFakeElement("video");
+    primed.canPlayType = () => "application/vnd.apple.mpegurl";
+    primed.buffered = { length: 1, start: () => 0, end: () => 200 };
+    primed.readyState = 4;
+    primed.duration = 7200;
+    primed.currentTime = 120;
+    let lastStatus = "";
+    const sync = new DubAudioSync(main);
+    const info = await sync.start("https://cdn.example.com/dub.mp4", {
+      allowManualFallback: true,
+      mediaElement: primed,
+      onStatus: (status) => {
+        lastStatus = status;
+      }
+    });
+    assert.equal(info.auto, false);
+    assert.equal(sync.active, true);
+    assert.equal(main.muted, true);
+    assert.equal(primed.muted, false);
+    assert.equal(lastStatus, "manual-only");
+    sync.stop();
+    assert.equal(main.muted, false);
+  } finally {
+    globalThis.document = prevDoc;
+  }
 });

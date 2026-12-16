@@ -13,7 +13,6 @@ import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { streamRepository } from "../../../data/repository/streamRepository.js";
 import { findDubSources } from "../player/playerDubAudio.js";
-import { wakeRemuxServer } from "../player/remuxDubClient.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
 
 const START_AFTER_MS = 600;
@@ -77,7 +76,6 @@ async function prefetchDubAudioForSynopsis(id, streams) {
 }
 
 async function search(id) {
-  wakeRemuxServer();
   try {
     // Same request the Play will make, so its answer is reused.
     const result = await streamRepository.getStreamsFromAllAddons("movie", id, {

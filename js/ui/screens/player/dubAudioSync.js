@@ -328,7 +328,16 @@ export class DubAudioSync {
     this.gen = 0;
   }
 
-  async start(url, { onStatus = null, onProgress = null, remembered = null } = {}) {
+  async start(
+    url,
+    {
+      onStatus = null,
+      onProgress = null,
+      remembered = null,
+      allowManualFallback = false,
+      mediaElement = null
+    } = {}
+  ) {
     this.stop();
     const gen = this.gen;
     const assertCurrent = () => {
@@ -344,7 +353,7 @@ export class DubAudioSync {
     this.onStatus = onStatus;
     const main = this.main;
     if (!main) throw new Error("no video");
-    const dub = document.createElement("video");
+    const dub = mediaElement || document.createElement("video");
     dub.playsInline = true;
     dub.preload = "auto";
     dub.muted = true;
@@ -352,11 +361,12 @@ export class DubAudioSync {
     // to start; hls.js there also needs remote playback off (B75).
     dub.setAttribute("muted", "");
     dub.setAttribute("playsinline", "");
+    dub.setAttribute("webkit-playsinline", "");
     dub.disableRemotePlayback = true;
     dub.setAttribute("aria-hidden", "true");
     dub.style.cssText =
       "position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none;";
-    document.body.appendChild(dub);
+    if (!dub.isConnected) document.body.appendChild(dub);
     this.dub = dub;
 
     const isHlsUrl = /\.m3u8(\?|$)/i.test(url) || /\/hls\b|request_hls/i.test(url);
@@ -371,7 +381,6 @@ export class DubAudioSync {
         this.hls.loadSource(url);
         this.hls.attachMedia(dub);
       } else if (nativeHls) {
-        dub.crossOrigin = "anonymous";
         dub.src = url;
       } else {
         throw new Error("hls unsupported");
@@ -436,11 +445,15 @@ export class DubAudioSync {
     this.mainWasMuted = main.muted;
     await this.setupGraph();
     assertCurrent();
-    if (!this.graph && !remembered?.manual) {
+    if (!this.graph && !remembered?.manual && !allowManualFallback) {
       // Without listening to both sounds the dub would play out of sync (B87).
       const error = new Error("cannot sync here");
       error.code = "cannot-sync";
       throw error;
+    }
+    if (!this.graph) {
+      this.autoOffset = false;
+      main.muted = true;
     }
     // A movie the person had muted stays muted.
     dub.muted = this.mainWasMuted;
@@ -474,6 +487,21 @@ export class DubAudioSync {
       )
         return;
       // The viewer moved the movie: move the dub to the same moment.
+      const onDocTap = () => {
+        if (!this.active || !this.dub || !this.main || this.main.paused) return;
+        if (this.dub.paused) {
+          void Promise.resolve(this.dub.play?.()).catch(() => {});
+        }
+      };
+      const doc = globalThis.document;
+      if (doc?.addEventListener) {
+        doc.addEventListener("pointerdown", onDocTap, true);
+        doc.addEventListener("click", onDocTap, true);
+        this.docListeners = [
+          ["pointerdown", onDocTap],
+          ["click", onDocTap]
+        ];
+      }
       this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
     });
     on("ratechange", () => {
@@ -485,6 +513,21 @@ export class DubAudioSync {
     });
     on("pause", () => this.tick());
     on("play", () => this.tick());
+    const onDocTap = () => {
+      if (!this.active || !this.dub || !this.main || this.main.paused) return;
+      if (this.dub.paused) {
+        void Promise.resolve(this.dub.play?.()).catch(() => {});
+      }
+    };
+    const doc = globalThis.document;
+    if (doc?.addEventListener) {
+      doc.addEventListener("pointerdown", onDocTap, true);
+      doc.addEventListener("click", onDocTap, true);
+      this.docListeners = [
+        ["pointerdown", onDocTap],
+        ["click", onDocTap]
+      ];
+    }
     this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
     this.timer = setInterval(() => this.tick(), TICK_MS);
     this.listeningSince = Date.now();
@@ -783,7 +826,16 @@ export class DubAudioSync {
       this.jumpDubTo(target);
       return;
     }
-    if (dub.paused) dub.play().catch(() => {});
+    if (dub.paused) {
+      void Promise.resolve(dub.play?.()).catch((err) => {
+        if (err?.name === "NotAllowedError" && this.autoStatus !== "tap") {
+          this.statusBeforeTap = this.autoStatus;
+          this.setStatus("tap");
+        }
+      });
+    } else if (this.autoStatus === "tap" && !this.graph) {
+      this.setStatus(this.statusBeforeTap || (this.autoOffset ? "listening" : "manual-only"));
+    }
     if (dub.seeking || dub.readyState < 3) this.dubStalled = true;
     if (dub.readyState < 3) {
       this.starvedSince ??= now;
@@ -888,7 +940,6 @@ export class DubAudioSync {
         : this.dub
           ? Boolean(this.dub.muted)
           : this.mainWasMuted;
-    this.active = false;
     this.starvedSince = null;
     this.dubStalled = false;
     this.dubCatchUps = 0;
@@ -900,6 +951,11 @@ export class DubAudioSync {
       this.main?.removeEventListener(eventName, handler)
     );
     this.listeners = [];
+    const doc = globalThis.document;
+    (this.docListeners || []).forEach(([eventName, handler]) =>
+      doc?.removeEventListener?.(eventName, handler, true)
+    );
+    this.docListeners = [];
     if (this.graph) {
       const { context, mainSource, dubSource, mainAnalyser, dubAnalyser, mainOut, dubOut } =
         this.graph;

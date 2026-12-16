@@ -27,9 +27,19 @@ import {
   startDubDownload
 } from "../../../core/debrid/torboxDubDownload.js";
 import { loadSeriesChoice, saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
-import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
+import {
+  findDubSources,
+  primeDubMediaElement,
+  stopDubAudio,
+  toggleDubAudio
+} from "./playerDubAudio.js";
 import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
-import { canAnalyse, canUseAudioEngine, getDubAudioContext } from "./dubAudioSync.js";
+import {
+  canAnalyse,
+  canAutoSyncDub,
+  canUseAudioEngine,
+  getDubAudioContext
+} from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
 const DOWNLOAD_CHECK_MS = 3000;
@@ -473,23 +483,38 @@ function choiceChanged(screen) {
   return () => screen.playerMountToken !== mount || screen.audioChoiceToken !== token;
 }
 
-async function borrow(screen, source) {
+async function borrow(screen, source, { mediaElement = null } = {}) {
   const stale = choiceChanged(screen);
   const picture = await waitForPicture();
-  if (!picture || stale()) return;
-  const video = await listenablePicture(screen, picture);
-  if (stale() || screen.dubAudio || screen.dubAudioLoading) return;
+  if (!picture || stale()) {
+    mediaElement?.remove?.();
+    return;
+  }
+  // Only reload into TorBox web stream when WebAudio auto-sync can actually run
+  // (desktop CORS/hls); on iPhone/non-CORS keep the 4K picture untouched and run
+  // local DubAudioSync directly.
+  const video = canAutoSyncDub(picture)
+    ? picture
+    : canUseAudioEngine()
+      ? await listenablePicture(screen, picture)
+      : picture;
+  if (stale() || screen.dubAudio || screen.dubAudioLoading) {
+    mediaElement?.remove?.();
+    return;
+  }
   const others = audioRows(screen)
     .filter(
       (row) =>
         row.kind === "dub" && row.key !== brokenStreamKey(source) && !screen.dubFailed?.has(row.key)
     )
     .map((row) => row.source);
-  for (const candidate of [source, ...others]) {
+  for (let i = 0; i < [source, ...others].length; i += 1) {
+    const candidate = [source, ...others][i];
     const key = brokenStreamKey(candidate);
     screen.borrowedAudioKey = key;
     await toggleDubAudio(screen, video, {
       source: candidate,
+      mediaElement: i === 0 ? mediaElement : null,
       // It never synced: the next voice that still may (B87).
       onGiveUp: () => {
         if (stale()) return;
@@ -590,11 +615,13 @@ export async function chooseAudioRow(screen, row) {
     rememberChoice(screen, { audio: "borrowed" });
     // Picked by hand: tried again even if it failed before.
     screen.dubFailed?.delete(row.key);
-    // Inside the click, so the browser lets the audio engine start.
+    // Inside the click, so the browser lets the audio engine start and iOS
+    // unlocks the hidden dub element during the gesture.
     void getDubAudioContext()?.resume?.();
+    const mediaElement = primeDubMediaElement();
     if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen);
     screen.audioIntent = { kind: "borrowed", key: row.key };
-    await borrow(screen, row.source);
+    await borrow(screen, row.source, { mediaElement });
     return;
   }
   screen.borrowedAudioKey = "";
