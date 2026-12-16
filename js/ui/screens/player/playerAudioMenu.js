@@ -29,7 +29,7 @@ import {
 import { loadSeriesChoice, saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { findDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
 import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
-import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
+import { canAnalyse, canUseAudioEngine, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
 const DOWNLOAD_CHECK_MS = 3000;
@@ -140,6 +140,7 @@ export function buildAudioRows({
   downloads = [],
   sources = [],
   failed = null,
+  readyKeys = null,
   borrowedKey = "",
   original = "en"
 } = {}) {
@@ -181,18 +182,22 @@ export function buildAudioRows({
     section: SECTION_DOWNLOAD,
     source: download.stream
   }));
-  const borrowed = oncePerFile(sources).map((source) => {
-    const key = brokenStreamKey(source);
-    return {
-      kind: "dub",
-      key,
-      title: languageLabel(source),
-      detail: `${releaseHint(source)}${failed?.has(key) ? " · não sincronizou antes" : ""}`,
-      selected: Boolean(borrowedKey) && key === borrowedKey,
-      section: SECTION_VOICE,
-      source
-    };
-  });
+  const borrowed = oncePerFile(sources)
+    .filter((source) => !failed?.has(brokenStreamKey(source)))
+    .map((source) => {
+      const key = brokenStreamKey(source);
+      const hint = releaseHint(source);
+      const readyTag = readyKeys?.has(key) ? "pronto · troca rápida" : "";
+      return {
+        kind: "dub",
+        key,
+        title: languageLabel(source),
+        detail: [hint, readyTag].filter(Boolean).join(" · "),
+        selected: Boolean(borrowedKey) && key === borrowedKey,
+        section: SECTION_VOICE,
+        source
+      };
+    });
   return [
     ...own.filter((row) => row.portuguese),
     ...whole,
@@ -292,6 +297,43 @@ async function downloadDub(screen, row) {
   screen.scheduleSourcesPanelRender?.();
 }
 
+// Pre-testa em paralelo as fontes dubladas disponíveis (B202):
+// quem falha é escondido do menu e quem passa fica pronto em cache.
+export function precheckDubSources(screen) {
+  if (!Environment.isBrowser() || !canUseAudioEngine()) return;
+  const token = screen?.playerMountToken;
+  if (!screen || screen.dubPrecheckToken === token) return;
+  const current = screen.getCurrentStreamCandidate?.() || null;
+  if (!current || isDubbedChoice(current)) return;
+  const candidates = findDubSources(current, screen.streamCandidates || [], {
+    title: screen.params?.playerTitle || "",
+    rejected: screen.dubRejected || null
+  }).slice(0, 4);
+  if (!candidates.length) return;
+  screen.dubPrecheckToken = token;
+  const failed = (screen.dubFailed ||= new Set());
+  const readyKeys = (screen.dubReadyKeys ||= new Set());
+  const season = screen.params?.season ?? null;
+  const episode = screen.params?.episode ?? null;
+  void Promise.allSettled(
+    candidates.map(async (source) => {
+      const key = brokenStreamKey(source);
+      if (!key || failed.has(key) || readyKeys.has(key)) return;
+      const res = await DirectDebridResolver.resolveDubbedAudioSource(source, {
+        season,
+        episode
+      }).catch(() => null);
+      if (screen.playerMountToken !== token) return;
+      if (res?.status === "success") {
+        readyKeys.add(key);
+      } else {
+        failed.add(key);
+      }
+      screen.scheduleSourcesPanelRender?.();
+    })
+  );
+}
+
 export function audioRows(screen) {
   addReadySources(screen);
   const current = screen.getCurrentStreamCandidate?.() || null;
@@ -302,15 +344,19 @@ export function audioRows(screen) {
       brokenStreamKey(source) !== playingKey &&
       !(current?.url && source.url === current.url)
   );
+  const dubSources = canUseAudioEngine()
+    ? findDubSources(current, screen.streamCandidates || [], {
+        title: screen.params?.playerTitle || "",
+        rejected: screen.dubRejected || null
+      })
+    : [];
   return buildAudioRows({
     tracks: screen.getAudioEntries?.() || [],
     files,
     downloads: [],
-    sources: findDubSources(current, screen.streamCandidates || [], {
-      title: screen.params?.playerTitle || "",
-      rejected: screen.dubRejected || null
-    }),
+    sources: dubSources,
     failed: screen.dubFailed || null,
+    readyKeys: screen.dubReadyKeys || null,
     original: getOriginalAudioLanguage() || "en",
     borrowedKey: screen.dubAudio || screen.dubAudioLoading ? screen.borrowedAudioKey || "" : ""
   });
