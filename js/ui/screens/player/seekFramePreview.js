@@ -13,6 +13,7 @@ import { ratioForShell } from "./progressScrub.js";
 
 const LOAD_TIMEOUT_MS = 6000;
 const START_DELAY_MS = 220;
+const HIDE_LINGER_MS = 2200;
 const IDLE_DESTROY_MS = 15000;
 const TV_IDLE_DESTROY_MS = 300;
 
@@ -110,6 +111,7 @@ export function createFramePreview({
   let startTimer = null;
   let loadTimer = null;
   let idleTimer = null;
+  let hideTimer = null;
   let mainVideo = null;
   let wantedSeconds = 0;
   let durationOf = () => 0;
@@ -265,6 +267,8 @@ export function createFramePreview({
   return {
     show({ anchor, seconds, duration }) {
       if (!anchor || !(duration > 0)) return;
+      clearTimeout(hideTimer);
+      hideTimer = null;
       clearTimeout(idleTimer);
       idleTimer = null;
       ensureBox(anchor);
@@ -286,22 +290,36 @@ export function createFramePreview({
       }
       if (!startTimer) startTimer = setTimeout(startMedia, START_DELAY_MS);
     },
-    hide() {
+    hide({ immediate = false } = {}) {
       if (!box) return;
-      box.classList.remove("is-visible");
       clearTimeout(startTimer);
       startTimer = null;
-      if (media && !idleTimer) {
-        idleTimer = setTimeout(
-          () => {
-            idleTimer = null;
-            releaseMedia();
-          },
-          isTv() ? TV_IDLE_DESTROY_MS : IDLE_DESTROY_MS
-        );
+      const doHide = () => {
+        hideTimer = null;
+        if (!box) return;
+        box.classList.remove("is-visible");
+        if (media && !idleTimer) {
+          idleTimer = setTimeout(
+            () => {
+              idleTimer = null;
+              releaseMedia();
+            },
+            isTv() ? TV_IDLE_DESTROY_MS : IDLE_DESTROY_MS
+          );
+        }
+      };
+      if (immediate || isTv()) {
+        clearTimeout(hideTimer);
+        doHide();
+        return;
+      }
+      if (!hideTimer && box.classList.contains("is-visible")) {
+        hideTimer = setTimeout(doHide, HIDE_LINGER_MS);
       }
     },
     destroy() {
+      clearTimeout(hideTimer);
+      hideTimer = null;
       clearTimeout(idleTimer);
       idleTimer = null;
       releaseMedia();

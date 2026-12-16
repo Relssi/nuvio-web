@@ -337,23 +337,39 @@ export function installHomeHoverCard(screen) {
     scheduleHide();
   };
 
-  const onScrollOrKey = () => hide({ immediate: true });
+  const onScroll = () => hide({ immediate: true });
+
+  const isArrowKey = (key) =>
+    key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowUp" || key === "ArrowDown";
+
+  const onKeyDown = (event) => {
+    hide({ immediate: true });
+    if (!isDesktopWeb() || !isArrowKey(event?.key)) return;
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => {
+      showTimer = null;
+      const focused = container.querySelector(
+        ".home-main .home-poster-card.focusable.focused:not(.home-collection-card), .home-main .home-continue-card.focusable.focused:not(.home-continue-card-loading)"
+      );
+      if (focused && focused.isConnected) show(focused);
+    }, SHOW_DELAY_MS);
+  };
 
   container.addEventListener("mouseover", onOver);
   container.addEventListener("mouseout", onOut);
   container.addEventListener("mousemove", onMove, { passive: true });
-  container.addEventListener("wheel", onScrollOrKey, { passive: true });
-  globalThis.addEventListener?.("keydown", onScrollOrKey, true);
-  globalThis.addEventListener?.("blur", onScrollOrKey);
+  container.addEventListener("wheel", onScroll, { passive: true });
+  globalThis.addEventListener?.("keydown", onKeyDown, true);
+  globalThis.addEventListener?.("blur", onScroll);
 
   return () => {
     hide({ immediate: true });
     container.removeEventListener("mouseover", onOver);
     container.removeEventListener("mouseout", onOut);
     container.removeEventListener("mousemove", onMove);
-    container.removeEventListener("wheel", onScrollOrKey);
-    globalThis.removeEventListener?.("keydown", onScrollOrKey, true);
-    globalThis.removeEventListener?.("blur", onScrollOrKey);
+    container.removeEventListener("wheel", onScroll);
+    globalThis.removeEventListener?.("keydown", onKeyDown, true);
+    globalThis.removeEventListener?.("blur", onScroll);
     container.__homeHoverCardInstalled = false;
   };
 }
