@@ -188,6 +188,11 @@ export function createMetaDetailsScreenMethods26() {
         return;
       }
 
+      if (current.dataset.smartQuality != null) {
+        current.click?.();
+        return;
+      }
+
       const action = current.dataset.action;
       if (action === "openSynopsis") {
         if (current.classList.contains("focusable")) this.openSynopsis();

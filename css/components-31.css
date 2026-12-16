@@ -653,6 +653,16 @@
   color: #000;
   font-weight: 600;
 }
+.smart-play-chip.focused,
+.smart-play-chip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  color: #fff;
+}
+.smart-play-chip.is-on.focused,
+.smart-play-chip.is-on:focus-visible {
+  color: #000;
+}
 .smart-play-note {
   font-size: 13px;
   color: #9a9a9a;

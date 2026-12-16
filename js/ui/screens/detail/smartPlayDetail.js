@@ -35,7 +35,7 @@ function inner() {
     .filter((entry) => !known || entry.count)
     .map(
       (entry) =>
-        `<button type="button" class="smart-play-chip${entry.value === target ? " is-on" : ""}" data-smart-quality="${entry.value}" aria-pressed="${entry.value === target}">${entry.label}</button>`
+        `<button type="button" class="smart-play-chip focusable${entry.value === target ? " is-on" : ""}" data-smart-quality="${entry.value}" aria-pressed="${entry.value === target}">${entry.label}</button>`
     )
     .join("");
   return `<div class="smart-play-chips">${chips}</div><div class="smart-play-note">${message(summary, target)}</div>`;
@@ -44,7 +44,17 @@ function inner() {
 function paint() {
   const id = state.id;
   globalThis.document?.querySelectorAll("[data-smart-play]").forEach((node) => {
-    if (node.dataset.smartPlay === id) node.innerHTML = inner();
+    if (node.dataset.smartPlay !== id) return;
+    const focusedVal =
+      node.querySelector?.(".smart-play-chip.focused")?.dataset?.smartQuality || "";
+    node.innerHTML = inner();
+    if (focusedVal) {
+      const nextFocused = node.querySelector?.(`[data-smart-quality="${focusedVal}"]`);
+      if (nextFocused) {
+        nextFocused.classList.add("focused");
+        nextFocused.focus?.({ preventScroll: true });
+      }
+    }
   });
 }
 
