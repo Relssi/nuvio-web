@@ -58,6 +58,12 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
+      if (target.closest?.("[data-player-pointer-action='tutorial']")) {
+        const { startPlayerCoach } = await import("../../onboarding/playerCoachTour.js");
+        startPlayerCoach(this, { force: true });
+        return true;
+      }
+
       if (target.closest?.("[data-player-pointer-action='skipIntro']")) {
         return this.skipActiveInterval();
       }

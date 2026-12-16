@@ -1673,3 +1673,295 @@ html[data-layout="mobile"] .profile-tutorial-btn {
   padding: 0 26px;
   font-size: 15px;
 }
+
+/* Tutorial do player (B150): tela cheia, um botão aceso por vez. */
+.pc-root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2147483200;
+  color: #fff;
+  font-family: var(--app-font-family, "Inter", "Segoe UI", Arial, sans-serif);
+  opacity: 0;
+  transition: opacity 240ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.pc-root.is-in {
+  opacity: 1;
+}
+
+.pc-root.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pc-spot {
+  position: fixed;
+  border-radius: 18px;
+  box-shadow: 0 0 0 200vmax rgba(4, 5, 8, 0.84);
+  transition:
+    left 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.pc-ring {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  bottom: -3px;
+  left: -3px;
+  border: 3px solid #6c8cff;
+  border-radius: 21px;
+  box-shadow: 0 0 22px rgba(108, 140, 255, 0.7);
+  animation: pc-pulse 1.5s ease-in-out infinite;
+}
+
+.pc-spot.is-none .pc-ring {
+  display: none;
+}
+
+@keyframes pc-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 0.55;
+  }
+}
+
+.pc-card {
+  position: fixed;
+  width: min(92vw, 380px);
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: rgba(18, 20, 28, 0.97);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(108, 140, 255, 0.25);
+  transition:
+    left 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-card.is-pop {
+  animation: pc-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pc-pop {
+  from {
+    transform: translateY(8px) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.pc-arrow {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: rgba(18, 20, 28, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transform: rotate(45deg);
+}
+
+.pc-card[data-side="below"] .pc-arrow {
+  top: -9px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.pc-card[data-side="above"] .pc-arrow {
+  bottom: -9px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.pc-card[data-side="center"] .pc-arrow {
+  display: none;
+}
+
+.pc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.pc-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(108, 140, 255, 0.18);
+  color: #cdd8ff;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.pc-count {
+  flex: 1;
+  color: #9db1ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pc-skip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: #9aa0b0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pc-text {
+  margin: 0;
+  color: #d4d8e3;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.pc-tip {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #aeb8d8;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pc-full {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid rgba(108, 140, 255, 0.5);
+  border-radius: 12px;
+  background: rgba(108, 140, 255, 0.14);
+  color: #dfe6ff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.pc-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 120px;
+}
+
+.pc-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.pc-dots i.on {
+  background: #6c8cff;
+}
+
+.pc-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.pc-back,
+.pc-next {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pc-back {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.pc-next {
+  background: #6c8cff;
+  color: #0b0d14;
+}
+
+.pc-next:focus-visible,
+.pc-back:focus-visible,
+.pc-skip:focus-visible,
+.pc-full:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.pc-back[hidden],
+.pc-skip[hidden],
+.pc-full[hidden],
+.pc-tip[hidden] {
+  display: none;
+}
+
+.player-help-btn {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-ring,
+  .pc-card.is-pop {
+    animation: none;
+  }
+  .pc-spot,
+  .pc-card {
+    transition: none;
+  }
+}
+
+.tizen-tv .player-help-btn,
+.webos-tv .player-help-btn {
+  display: none;
+}

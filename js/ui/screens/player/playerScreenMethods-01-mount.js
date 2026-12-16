@@ -342,6 +342,8 @@ export function createPlayerScreenMethods01() {
         };
         PlayerController.video?.addEventListener("ended", this.endedHandler);
         this.setControlsVisible(true, { focus: true });
+        // Tutorial guiado do player: só na primeira vez (B150).
+        void import("../../onboarding/playerCoachTour.js").then((m) => m.maybeStartPlayerCoach(this)).catch(() => {});
       } else {
         this.loadingVisible = false;
         this.updateLoadingVisibility();

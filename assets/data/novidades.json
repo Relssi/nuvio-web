@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-16-zm",
+    "date": "16 dez 2026",
+    "title": "Tutorial novo no player",
+    "items": [
+      "Tutorial em tela cheia que mostra cada botão do player, um por vez.",
+      "Toque no ? no topo do player para ver de novo."
+    ]
+  },
+  {
     "id": "2026-12-16-zl",
     "date": "16 dez 2026",
     "title": "Home do celular mais leve",

@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B150 — Tutorial do player pouco didático [manual]
+
+- **Problema:** o tutorial só mostrava desenhos num cartão, sem apontar os botões de verdade do player.
+- **Feito:** novo tutorial guiado em tela cheia (`playerCoachTour.js`): a tela escurece, um anel pulsante acende um botão por vez e um aviso explica o que faz e como usar, "viajando" de botão em botão (voltar, início, barra do tempo, play, próximo episódio, volume, legendas, áudio, capítulos, qualidade, fontes, episódios, mais, tela cheia). Botão que não existe no vídeo é pulado. Abre sozinho na primeira vez que o player toca; o "?" no topo do player mostra de novo. O vídeo pausa durante o tutorial e volta no fim. Na TV não aparece.
+
 ## B149 — Home do celular demorava a carregar os pôsteres (cards vazios) [manual]
 
 - **Problema:** a linha vermelha da barra de baixo (B143) observava toda mudança da página e a cada uma recalculava a posição, forçando layout. Com a Home montando milhares de cards, isso segurava o carregamento e os pôsteres ficavam vazios.

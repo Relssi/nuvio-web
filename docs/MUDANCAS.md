@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Tutorial do player em tela cheia, estilo videogame (B150)
+
+- **O que mudou:** na primeira vez que o player abre, a tela escurece e um anel acende um botão de cada vez, com um aviso dizendo o que ele faz e como usar, passando por todos os botões. Tem botão "Abrir em tela cheia" no começo. O "?" no topo do player mostra o tutorial de novo. O vídeo fica pausado durante o tutorial.
+- **Como foi feito:** `js/ui/onboarding/playerCoachTour.js` (novo), `css/onboarding.css`, botão "?" em `playerScreenMethods-15`, gancho em `playerScreenMethods-01-mount` e `playerScreenMethods-70`. Teste em `playerCoachTour.test.mjs`.
+- **O que precisa fazer:** recarregar o site e abrir qualquer filme; para rever, tocar no "?" do topo.
+- **Não testado:** no navegador/celular real (só testes automáticos e build). Não aparece na TV.
+
+---
+
 ## 16/12/2026 — Home do celular carrega mais leve (B149)
 
 - **O que mudou:** a Home do celular não segura mais o carregamento dos pôsteres por causa da linha vermelha da barra de baixo.
