@@ -192,6 +192,12 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
   };
 
   const onPause = () => {
+    // O pause do proprio aviso "ainda esta ai?" chega depois dele (B180).
+    if (this.stillWatchingPromptVisible) {
+      this.paused = true;
+      this.updateMediaSessionPlaybackState();
+      return;
+    }
     if (this.startupAudioGateActive) {
       this.paused = false;
       this.updateMediaSessionPlaybackState();

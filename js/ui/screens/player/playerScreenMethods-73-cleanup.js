@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { stopDubAudio } from "./playerDubAudio.js";
 import { stopSilentAudioWatch } from "./silentAudioWatch.js";
+import { closePlayerCoach } from "../../onboarding/playerCoachTour.js";
 
 export function createPlayerScreenMethods73() {
   const { PlayerController, streamRepository, TrackingScrobbleService, ENGINEFS_NAVIGATION_CLEANUP_GRACE_MS } = internals;
@@ -15,6 +16,12 @@ export function createPlayerScreenMethods73() {
       }
     },
     cleanup() {
+      closePlayerCoach();
+      if (this.persistSettingsTimer) {
+        clearTimeout(this.persistSettingsTimer);
+        this.persistSettingsTimer = null;
+      }
+      this.volumeDragging = false;
       stopDubAudio(this);
       this.dubRejected = null;
       stopSilentAudioWatch(this);

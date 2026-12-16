@@ -96,11 +96,13 @@ export function parseAssTimestamp(value) {
 }
 
 export function formatVttTimestamp(totalSeconds) {
-  const total = Math.max(0, totalSeconds);
+  // Arredonda antes de separar, para o milissegundo 1000 subir o segundo (B185).
+  const totalMs = Math.round(Math.max(0, totalSeconds) * 1000);
+  const total = Math.floor(totalMs / 1000);
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
-  const seconds = Math.floor(total % 60);
-  const milliseconds = Math.round((total - Math.floor(total)) * 1000) % 1000;
+  const seconds = total % 60;
+  const milliseconds = totalMs % 1000;
   const pad = (value, width = 2) => String(value).padStart(width, "0");
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(milliseconds, 3)}`;
 }

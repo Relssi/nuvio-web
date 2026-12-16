@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Botão Início, rolagem e bugs do player (B174–B186)
+
+- **O que mudou:** o botão Início sobe a página deslizando; rolagem e carrosséis mais leves (Gemini); 11 grupos de bugs do player corrigidos (atalhos do teclado, controles invisíveis clicáveis, toque no celular, "ainda está aí?", transmitir/parar, troca de fonte, legendas).
+- **Quem mexeu:** rolagem: Gemini (Antigravity). Bugs achados pelos agentes do Antigravity, corrigidos pelo Claude.
+- **Voltar atrás:** tag `checkpoint-antes-bugs-player`.
+
+---
+
 ## 16/12/2026 — Desfoque no topo da página (B173)
 
 - **O que mudou:** o desfoque da pílula do cabeçalho agora fica no topo da página, atrás da barra de status, e não mais embaixo da pílula.

@@ -125,7 +125,6 @@
   outline: none;
   margin-top: 8px;
   cursor: pointer;
-  pointer-events: auto;
   position: relative;
   touch-action: none;
 }
@@ -604,4 +603,12 @@
 .player-pause-overlay.hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Controles escondidos nao recebem clique nem toque, nem os filhos com
+   pointer-events proprio (B177). */
+.player-controls-overlay.hidden,
+.player-controls-overlay.hidden *,
+.player-controls-overlay.pause-overlay-active .player-progress-shell {
+  pointer-events: none !important;
 }

@@ -225,6 +225,10 @@ export function createPlayerScreenMethods28() {
       const controlsMatchDom =
         mountedButtons.length === controls.length &&
         mountedButtons.every((button, index) => button.dataset.action === String(controls[index]?.action || ""));
+      const draggingVolume = this.volumeDragging && wrap.querySelector(".player-volume-slider");
+      if (draggingVolume) {
+        return;
+      }
       if (!controlsMatchDom || this.renderedControlSignature !== controlRenderSignature) {
         const video = PlayerController?.video || null;
         const volumePercent = video?.muted ? 0 : Math.round(clamp(Number(video?.volume ?? 1), 0, 1) * 100);
@@ -267,8 +271,17 @@ export function createPlayerScreenMethods28() {
             const nextPercent = clamp(Number(slider.value || 0), 0, 100);
             v.volume = nextPercent / 100;
             v.muted = nextPercent === 0;
-            this.renderControlButtons();
+            this.volumeDragging = true;
+            this.resetControlsAutoHide?.();
           });
+          const endVolumeDrag = () => {
+            if (!this.volumeDragging) return;
+            this.volumeDragging = false;
+            this.renderControlButtons();
+          };
+          for (const type of ["change", "pointerup", "pointercancel", "blur"]) {
+            slider.addEventListener(type, endVolumeDrag);
+          }
         }
       }
       this.renderedControlSignature = controlRenderSignature;

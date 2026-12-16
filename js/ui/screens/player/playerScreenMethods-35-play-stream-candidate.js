@@ -62,6 +62,8 @@ export function createPlayerScreenMethods35() {
     },
     async playStreamCandidate(streamCandidate, options = {}) {
       const mountToken = options?.mountToken ?? null;
+      // Token por troca: uma fonte lenta nao pode atropelar a escolhida depois (B183).
+      const switchToken = (this.sourceSwitchToken = Number(this.sourceSwitchToken || 0) + 1);
       if (!this.isActiveMountToken(mountToken)) {
         return;
       }
@@ -138,7 +140,7 @@ export function createPlayerScreenMethods35() {
 
         if (DirectDebridResolver.canResolveStream(streamCandidate, resolveContext)) {
           const result = await DirectDebridResolver.resolve(streamCandidate, resolveContext);
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!this.isActiveMountToken(mountToken) || switchToken !== this.sourceSwitchToken) {
             return;
           }
           if (result.status === "success" && result.stream?.url) {
@@ -209,7 +211,7 @@ export function createPlayerScreenMethods35() {
           const result = canUseEngineFs
             ? await WebOsEngineFsResolver.resolve(streamCandidate, resolveContext)
             : await TizenStreamingServerResolver.resolve(streamCandidate, resolveContext);
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!this.isActiveMountToken(mountToken) || switchToken !== this.sourceSwitchToken) {
             stopPreResolveEngineFsKeepAlive();
             const resolvedEngineFs = result?.stream?.engineFs || null;
             if (resolvedEngineFs?.infoHash) {

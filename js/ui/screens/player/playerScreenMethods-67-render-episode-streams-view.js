@@ -293,6 +293,9 @@ export function createPlayerScreenMethods67() {
           return;
         }
       }
+      // Se a pessoa sai do player durante a busca, nao puxar de volta (B184).
+      const startMountToken = this.playerMountToken;
+      const leftPlayer = () => this.playerMountToken !== startMountToken;
       this.switchingEpisode = true;
       if (!selectedStream) {
         this.setEpisodeAutoPlaySearching(true);
@@ -305,6 +308,9 @@ export function createPlayerScreenMethods67() {
               season: selected.season,
               episode: selected.episode
             });
+        if (leftPlayer()) {
+          return;
+        }
         if (!streamItems.length) {
           if (!selectedStream) {
             // Android opens the stream picker when the search finds nothing to play.
@@ -327,6 +333,9 @@ export function createPlayerScreenMethods67() {
         const nextEpisode = this.episodes[this.episodePanelIndex + 1] || null;
         await PlayerController.flushCurrentProgress({ allowCloudSync: false });
         void PlayerController.pushProgressIfDue?.(true);
+        if (leftPlayer()) {
+          return;
+        }
         this.releaseCurrentEngineFsStreamBestEffort("episode-change", {
           removeTorrent: true,
           deferRemoveMs: ENGINEFS_NAVIGATION_CLEANUP_GRACE_MS

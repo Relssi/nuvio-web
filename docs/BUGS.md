@@ -1007,6 +1007,34 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B176 a B186 — Bugs do player achados pelos agentes do Antigravity [manual]
+
+Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
+
+- **B176** Espaço, F e M não faziam nada no PC (`internals.Platform` não existe); Ctrl/Cmd+C, S, P abriam menus do player. `playerScreenMethods-71`.
+- **B177** Botões e barra invisíveis recebiam clique (voltava ou pulava o filme sem querer). `components-31.css`, `mobile.css`.
+- **B178** No celular, tocar para ver os controles fazia eles piscarem e sumirem (mousemove falso antes do click). `playerScreenMethods-69`.
+- **B179** Celular ficava preso deitado ao sair da tela cheia pelo Voltar/Esc. `browserFullscreen.js`.
+- **B180** O aviso "Você ainda está aí?" sumia na hora e o player fechava sozinho 60 s depois. `playerVideoLifecycleHandlers.js`.
+- **B181** O tutorial do player ficava por cima do app ao sair sem fechar. `playerCoachTour.js`, `playerScreenMethods-73`.
+- **B182** Transmitir: "Parar" só escondia os controles e o filme seguia na TV. `castManager.js`.
+- **B183** Clicar em duas fontes seguidas: a lenta atropelava a última escolhida. `playerScreenMethods-35`.
+- **B184** Sair enquanto o próximo episódio procurava fontes puxava a pessoa de volta pro player. `playerScreenMethods-67`.
+- **B185** Legenda ASS: 59,9999 s virava 00:00:59.000 (1 s atrasada). `assSubtitleHelpers-01`.
+- **B186** Menores: slider de volume sumia no meio do arraste; "Desligar legendas" não desligava em HLS/DASH; Enter na sinopse do fim do filme voltava pro topo; transmitir outro filme com o player aberto fazia o Voltar reabrir o anterior; timer vazando ao sair arrastando a barra.
+- **Verificado:** testes automáticos comparados antes e depois (nenhuma falha nova) e, no Chrome, os cliques dos controles escondidos. Não testado com filme real nem em iPhone/TV.
+- **Ainda abertos:** ver `docs/BUGS-PENDENTES.md`.
+
+## B175 — Rolagem e carrosséis travando (feito pelo Gemini/Antigravity, commit 4501b751)
+
+- Carrossel no toque passou a usar a rolagem nativa; listeners de roda/toque viraram passivos; menos trabalho por quadro.
+
+## B174 — Botão Início não subia a página [manual]
+
+- **Problema:** com a Home rolada, tocar em Início não voltava ao topo com animação.
+- **Feito:** `sidebarNavigationHelpers-03`: já no Início e rolado, o botão faz `scrollTo` suave até o topo.
+- **Verificado:** no Chrome, de 1500 px até 0 em cerca de 1 s.
+
 ## B173 — Desfoque da pílula estava embaixo dela, devia ser no topo [manual]
 
 - **Problema:** a faixa desfocada ficava logo abaixo da pílula; o pedido era no topo da página.

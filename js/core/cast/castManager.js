@@ -452,8 +452,16 @@ function executeTvCommand(payload = {}) {
     state.now = null;
     state.playback = null;
     if (routerRef?.getCurrent?.() === "player") {
+      // back() so fechava os controles quando eles estavam abertos, e o filme
+      // seguia tocando (B182).
       try {
-        void routerRef.back();
+        video?.pause?.();
+        const screen = routerRef.getCurrentScreen?.();
+        if (typeof screen?.navigateBackToStreamScreen === "function") {
+          screen.navigateBackToStreamScreen({ forceDetail: true });
+        } else {
+          void routerRef.back();
+        }
       } catch {}
     }
     emit();
@@ -498,7 +506,9 @@ function executeTvCommand(payload = {}) {
         ?.collectSubtitleOptionItems?.()
         .find((o) => String(o.id) === String(payload.value));
       if (option?.sourceType === "off") {
-        const offEntry = screen.getSubtitleEntries().find((e) => e.off) || { id: "off", off: true };
+        const offEntry = screen
+          .getSubtitleEntries()
+          .find((e) => e.off || e.id === "subtitle-off") || { id: "subtitle-off", trackIndex: -1 };
         screen.applySubtitleEntry(offEntry);
         screen.rememberSubtitleTrackSelection?.({
           sourceType: "off",
@@ -569,10 +579,11 @@ function handleTvIncomingEvent(msg) {
         try {
           await adoptProfileRef?.(payload.castProfileId);
         } catch {}
-        await routerRef.navigate("player", {
-          ...payload,
-          fromCast: true
-        });
+        await routerRef.navigate(
+          "player",
+          { ...payload, fromCast: true },
+          { replaceHistory: routerRef.getCurrent?.() === "player" }
+        );
         setTimeout(() => {
           bindTvVideoListeners();
           pushTvPlaybackState();

@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-16-zzj",
+    "date": "16 dez 2026",
+    "title": "Player e rolagem",
+    "items": [
+      "Rolagem da página e dos carrosséis mais leve.",
+      "O botão Início sobe a página deslizando.",
+      "No PC: Espaço pausa, F abre em tela cheia e M tira o som.",
+      "Corrigidos toques que sumiam com os controles, cliques em botões invisíveis e o Parar do Transmitir."
+    ]
+  },
+  {
     "id": "2026-12-16-zzi",
     "date": "16 dez 2026",
     "title": "Desfoque no topo",

@@ -51,7 +51,7 @@ export function createPlayerScreenMethods72() {
         }
         return;
       }
-      if (!isSelectKeyCode(keyCode) || !this.isPostPlayVisible()) {
+      if (!isSelectKeyCode(keyCode) || !this.isPostPlayVisible() || this.postPlaySynopsisVisible) {
         return;
       }
       const pendingAction = this.postPlayPendingSelectAction || this.postPlayFocusedAction || "primary";

@@ -421,6 +421,11 @@ export function startPlayerCoach(screen, { force = false } = {}) {
 }
 
 // Primeira vez: espera o vídeo sair da tela de carregamento e então começa.
+// Saiu do player com o tutorial aberto: ele nao pode ficar por cima do app (B181).
+export function closePlayerCoach() {
+  activeCoach?.close(false);
+}
+
 export function maybeStartPlayerCoach(screen) {
   if (readSeen() || isTvPlatform() || activeCoach) return false;
   const startedAt = Date.now();

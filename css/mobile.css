@@ -742,7 +742,14 @@ html[data-layout="mobile"] #playerUiRoot .player-progress-shell {
   box-sizing: content-box;
   background-clip: content-box;
   touch-action: none;
-  /* The TV layout lets clicks pass through the bar; phones tap it to seek. */
+}
+
+/* The TV layout lets clicks pass through the bar; phones tap it to seek,
+   but only while the controls are on screen. */
+html[data-layout="mobile"]
+  #playerUiRoot
+  .player-controls-overlay:not(.hidden):not(.pause-overlay-active)
+  .player-progress-shell {
   pointer-events: auto;
 }
 

@@ -115,7 +115,13 @@ export function attachProgressScrub(screen, shell) {
     event.stopPropagation();
     if (!screen.controlsVisible) screen.setControlsVisible?.(true, { focus: false });
     // A finger held still on the bar must not let the controls fade away.
-    const keepVisible = setInterval(() => screen.resetControlsAutoHide?.(), 1000);
+    const keepVisible = setInterval(() => {
+      if (shell.isConnected === false) {
+        clearInterval(keepVisible);
+        return;
+      }
+      screen.resetControlsAutoHide?.();
+    }, 1000);
     drag = { pointerId: event.pointerId, ratio: null, keepVisible };
     try {
       shell.setPointerCapture?.(event.pointerId);

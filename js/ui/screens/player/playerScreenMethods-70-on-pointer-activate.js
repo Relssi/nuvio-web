@@ -131,7 +131,10 @@ export function createPlayerScreenMethods70() {
 
       const subtitleOffNode = target.closest?.("[data-subtitle-dialog-action='off']");
       if (subtitleOffNode && this.subtitleDialogVisible) {
-        const offEntry = this.getSubtitleEntries().find((entry) => entry.off) || { id: "off", off: true };
+        const offEntry = this.getSubtitleEntries().find((entry) => entry.off || entry.id === "subtitle-off") || {
+          id: "subtitle-off",
+          trackIndex: -1
+        };
         this.subtitleFocusedRail = "language";
         this.subtitleLanguageRailIndex = 0;
         this.subtitleFocusedLanguageKey = "__off__";

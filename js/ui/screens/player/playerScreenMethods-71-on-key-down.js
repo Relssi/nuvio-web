@@ -1,3 +1,4 @@
+import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { isStreamInfoKey } from "./streamInfoOverlay.js";
 import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackPolicy.js";
 /* eslint-disable no-unused-vars */
@@ -205,7 +206,11 @@ export function createPlayerScreenMethods71() {
       }
 
       if (
-        internals.Platform?.isBrowser?.() &&
+        internals.Environment?.isBrowser?.() &&
+        !this.isExternalFrameMode?.() &&
+        !event?.ctrlKey &&
+        !event?.metaKey &&
+        !event?.altKey &&
         !this.isDialogOpen?.() &&
         !event?.repeat &&
         !event?.target?.matches?.("input, textarea, select")
@@ -221,23 +226,30 @@ export function createPlayerScreenMethods71() {
         if (keyCode === 70) {
           event?.preventDefault?.();
           event?.stopPropagation?.();
-          if (document.fullscreenElement) {
-            document.exitFullscreen?.().catch?.(() => {});
-          } else {
-            (this.container || document.documentElement)?.requestFullscreen?.().catch?.(() => {});
-          }
+          void toggleBrowserFullscreen(internals.PlayerController?.video || null);
+          this.resetControlsAutoHide?.();
           return;
         }
         if (keyCode === 77) {
           event?.preventDefault?.();
           event?.stopPropagation?.();
-          const video = this.container?.querySelector?.("#videoPlayer");
-          if (video) {
-            video.muted = !video.muted;
+          const video = internals.PlayerController?.video || null;
+          if (this.dubAudio?.active) {
+            this.dubAudio.toggleMute();
+          } else if (video) {
+            const silent = video.muted || Number(video.volume ?? 1) === 0;
+            video.muted = !silent;
+            if (silent && Number(video.volume || 0) === 0) video.volume = 0.8;
           }
+          this.renderControlButtons?.();
           this.resetControlsAutoHide?.();
           return;
         }
+      }
+
+      // Ctrl+C, Cmd+S, Cmd+P... pertencem ao navegador, nao ao player (B176).
+      if ([67, 69, 80, 83, 84].includes(keyCode) && (event?.ctrlKey || event?.metaKey || event?.altKey)) {
+        return;
       }
 
       if (keyCode === 83) {
@@ -273,6 +285,7 @@ export function createPlayerScreenMethods71() {
       }
 
       if (keyCode === 80) {
+        if (event?.repeat || this.isDialogOpen?.()) return;
         this.togglePause();
         this.renderControlButtons();
         return;

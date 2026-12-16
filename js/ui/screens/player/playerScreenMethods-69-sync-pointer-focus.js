@@ -176,6 +176,14 @@ export function createPlayerScreenMethods69() {
       return true;
     },
     onPointerMove() {
+      // Um toque gera um mousemove falso antes do click: os controles abriam
+      // aqui e o click logo em seguida os fechava (B178).
+      if (
+        globalThis.document?.documentElement?.getAttribute?.("data-desktop-web") === "1" &&
+        globalThis.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches
+      ) {
+        return;
+      }
       const now = Date.now();
       if (now - Number(this._lastPointerMoveAt || 0) < 120) {
         return;

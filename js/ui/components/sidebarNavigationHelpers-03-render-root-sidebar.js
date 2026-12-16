@@ -36,6 +36,17 @@ export function renderRootSidebar({ selectedRoute = "home", profile = null, layo
   return renderLegacySidebar({ selectedRoute, profile, layout, expanded });
 }
 
+// Sobe o Inicio com animacao. Devolve false se ja estava no topo.
+function scrollHomeToTop(container) {
+  const scrollers = Array.from(container?.querySelectorAll?.(".home-main, .home-modern-rows-viewport") || []).filter(
+    (node) => node.scrollTop > 4
+  );
+  if (!scrollers.length) return false;
+  const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  scrollers.forEach((node) => node.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
+  return true;
+}
+
 export function bindRootSidebarEvents(container, { currentRoute = "", onExpandSidebar = null, onSelectedAction = null } = {}) {
   const focusables = Array.from(container?.querySelectorAll(".home-sidebar .focusable, .modern-sidebar-panel .focusable") || []);
 
@@ -67,6 +78,10 @@ export function bindRootSidebarEvents(container, { currentRoute = "", onExpandSi
       node.dataset.navigating = "1";
       try {
         const action = String(node.dataset.action || "");
+        // Ja no Inicio e rolado para baixo: o botao sobe a pagina com animacao (B174).
+        if (currentRoute === "home" && isSelectedSidebarAction(action, currentRoute) && scrollHomeToTop(container)) {
+          return;
+        }
         activateLegacySidebarAction(action, currentRoute);
         if (isSelectedSidebarAction(action, currentRoute) && typeof onSelectedAction === "function") {
           await onSelectedAction(node);

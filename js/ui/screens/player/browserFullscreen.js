@@ -17,6 +17,20 @@ function isPhoneLayout() {
   return document.documentElement.getAttribute("data-layout") === "mobile";
 }
 
+// Sair pelo Voltar do aparelho ou pelo Esc nao passa pelo botao (B179).
+function unlockWhenFullscreenEnds() {
+  const onChange = () => {
+    if (fullscreenElement()) return;
+    document.removeEventListener?.("fullscreenchange", onChange);
+    try {
+      globalThis.screen?.orientation?.unlock?.();
+    } catch (_) {
+      // Orientation lock is not supported everywhere.
+    }
+  };
+  document.addEventListener?.("fullscreenchange", onChange);
+}
+
 export async function toggleBrowserFullscreen(video = null) {
   if (fullscreenElement()) {
     try {
@@ -36,6 +50,7 @@ export async function toggleBrowserFullscreen(video = null) {
       .catch(() => false);
     if (entered) {
       if (isPhoneLayout()) {
+        unlockWhenFullscreenEnds();
         await Promise.resolve(globalThis.screen?.orientation?.lock?.("landscape")).catch(() => {});
       }
       return true;
