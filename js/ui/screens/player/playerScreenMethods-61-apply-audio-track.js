@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { applyTizenConvertibleAudioTrack } from "./tizenDtsAudioEntries.js";
+import { stopDubAudio } from "./playerDubAudio.js";
 
 export function createPlayerScreenMethods61() {
   const {
@@ -32,6 +33,8 @@ export function createPlayerScreenMethods61() {
       if (rememberSelection) {
         this.userAudioTrackSelected = true;
         this.startupAudioFallbackApplied = false;
+        // A track picked anywhere (the T dialog too) replaces a borrowed voice.
+        if (this.dubAudio || this.dubAudioLoading) stopDubAudio(this);
       }
       if (
         !selectedEntry.canTryAudioConversion &&
@@ -53,8 +56,18 @@ export function createPlayerScreenMethods61() {
         // A copy, so the next opening of this file does not think it was done.
         const nextMeta = { ...torboxMeta, selectedAudioIndex: selectedEntry.torboxAudioIndex };
         candidate.torboxStreamMeta = nextMeta;
+        // TorBox answers late: by then another track, source or episode may be on.
+        const request = (this.torboxAudioRequest = {});
+        const mountToken = this.playerMountToken;
+        const switchToken = this.sourceSwitchToken;
+        const stale = () =>
+          this.torboxAudioRequest !== request ||
+          this.playerMountToken !== mountToken ||
+          this.sourceSwitchToken !== switchToken ||
+          (this.getCurrentStreamCandidate?.() || null) !== candidate;
         void DirectDebridResolver.switchTorboxAudioTrack(nextMeta, selectedEntry.torboxAudioIndex)
           .then((result) => {
+            if (stale()) return;
             if (result?.status !== "success" || !result.url) {
               candidate.torboxStreamMeta = torboxMeta;
               this.showAspectToast?.("Não foi possível trocar a faixa de áudio", 2400);
@@ -62,6 +75,9 @@ export function createPlayerScreenMethods61() {
             }
             candidate.url = result.url;
             candidate.mimeType = result.mimeType;
+            if (rememberSelection) {
+              this.rememberAudioTrackSelection?.(this.getAudioTrackPreference(selectedEntry));
+            }
             this.closeAudioDialog?.();
             this.invalidateTrackDialogCaches();
             void this.playStreamByUrl?.(result.url, {
@@ -70,6 +86,7 @@ export function createPlayerScreenMethods61() {
             });
           })
           .catch(() => {
+            if (stale()) return;
             this.showAspectToast?.("Erro ao trocar faixa de áudio", 2400);
           });
         return;

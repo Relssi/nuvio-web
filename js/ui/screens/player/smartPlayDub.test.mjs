@@ -10,6 +10,7 @@ const stubs = {
     export const dubProbeKey = (s) => s.infoHash;`,
   "smartPlay.js": `export const isSmartPlayOn = () => true;`,
   "seriesPreference.js": `export const loadSeriesChoice = () => globalThis.__choice;`,
+  "dubAudioSync.js": `export const canUseAudioEngine = () => true;`,
   "streamOrdering.js": `export const prefersPortugueseAudio = () => true; export const dubRank = () => 3;`,
   "routerState.js": `export const Router = { getCurrent: () => "player" };`,
   "playerAutoDub.js": `export const autoDubTargetFor = (screen, choices) => globalThis.__hasSource ? choices[0] : null;

@@ -10,10 +10,14 @@ const MAX_ENTRIES = 200;
 const BIG_CHANGE_S = 0.3;
 const AGREE_S = 0.15;
 
-export function dubPairKey(movieStream, dubStream) {
+// Series: one season pack is the same source for every episode, but the delay
+// is not, so the episode is part of the key.
+export function dubPairKey(movieStream, dubStream, { season = null, episode = null } = {}) {
   const movie = brokenStreamKey(movieStream || {});
   const dub = brokenStreamKey(dubStream || {});
-  return movie && dub ? `${movie}>${dub}` : "";
+  if (!movie || !dub) return "";
+  const part = season != null && episode != null ? `#s${season}e${episode}` : "";
+  return `${movie}>${dub}${part}`;
 }
 
 function load() {

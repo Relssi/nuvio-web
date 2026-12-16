@@ -134,6 +134,7 @@ export function createPlayerScreenMethods23() {
       }
 
       let partialItems = [];
+      const brokenScope = { videoId: normalizedVideoId, season: options.season, episode: options.episode };
       const loadPromise = streamRepository
         .getStreamsFromAllAddons(normalizedType, normalizedVideoId, {
           itemId: String(this.params?.itemId || ""),
@@ -145,7 +146,7 @@ export function createPlayerScreenMethods23() {
           priorityBingeGroup: options.priorityBingeGroup || null,
           preferredPluginOnly: options.preferredPluginOnly === true,
           onChunk: (chunkResult) => {
-            const chunkItems = flattenStreamGroups(chunkResult);
+            const chunkItems = flattenStreamGroups(chunkResult, brokenScope);
             if (!chunkItems.length) {
               return;
             }
@@ -159,7 +160,7 @@ export function createPlayerScreenMethods23() {
         })
         .then((streamResult) => {
           const streamItems = orderStreamsByAddonOrder(
-            mergeStreamItems(partialItems, streamResult?.status === "success" ? flattenStreamGroups(streamResult) : []),
+            mergeStreamItems(partialItems, streamResult?.status === "success" ? flattenStreamGroups(streamResult, brokenScope) : []),
             [],
             { isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream) }
           );

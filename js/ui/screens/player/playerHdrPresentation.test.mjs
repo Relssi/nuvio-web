@@ -2520,6 +2520,7 @@ test("(v) start-from-beginning ignores stale IDLE AVPlay time and null baseline 
   harness.screen.hasStartupPlaybackAdvanced = m30.hasStartupPlaybackAdvanced;
   harness.screen.markPlaybackPresentedAfterAdvance = m30.markPlaybackPresentedAfterAdvance;
   harness.screen.isBufferingSpinnerVisible = m29.isBufferingSpinnerVisible;
+  harness.screen.isStartupLoadingVisible = m29.isStartupLoadingVisible;
   harness.screen.markPlaybackProgress = m36.markPlaybackProgress;
   harness.screen.startupPlaybackBaselineSeconds = null;
   harness.screen.startupPlaybackHasAdvanced = false;

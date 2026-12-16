@@ -33,7 +33,7 @@ function message(summary, target) {
 function inner() {
   const summary = summarizeQualities(state.streams);
   const target = chosenQuality() || (state.streams.length ? automaticQuality(state.streams) : 0);
-  const known = state.status === "done";
+  const known = state.status === "done" || state.status === "empty";
   const chips = summary
     .filter((entry) => !known || entry.count)
     .map(
@@ -110,7 +110,7 @@ function install() {
       if (!chip) return;
       event.preventDefault();
       event.stopPropagation();
-      chooseQuality(Number(chip.dataset.smartQuality));
+      chooseQuality(Number(chip.dataset.smartQuality), state.id);
       paint();
     },
     true

@@ -59,7 +59,31 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.updateUiTick();
   };
 
+  // The browser refused play() (iPhone in Low Power Mode): only a tap can start it.
+  const onAutoplayBlocked = () => {
+    if (this.isStartupErrorVisible() || !video.paused) {
+      return;
+    }
+    this.autoplayBlocked = true;
+    this.paused = true;
+    this.loadingVisible = false;
+    this.bufferingActive = false;
+    this.clearLoadingCompletionTimer?.();
+    this.clearPlaybackStallGuard();
+    PlayerController.setStartupPresentationAudioMuted?.(false);
+    this.updateLoadingVisibility();
+    this.updateMediaSessionPlaybackState();
+    this.setControlsVisible(true, { focus: false });
+    this.renderControlButtons();
+    this.showAspectToast?.("Toque em Play para assistir.", 6000);
+  };
+
   const onPlaying = () => {
+    if (this.autoplayBlocked) {
+      // Back to the normal startup path, which confirms the first frame.
+      this.autoplayBlocked = false;
+      if (!this.hasPresentedPlaybackFrame) this.loadingVisible = true;
+    }
     if (this.isStartupErrorVisible()) {
       if (!Environment.isWebOS()) {
         return;
@@ -433,6 +457,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
 
   return {
     onWaiting,
+    onAutoplayBlocked,
     onPlaying,
     onPause,
     onTimeUpdate,

@@ -13,6 +13,7 @@ import {
 } from "../../../core/streams/streamOrdering.js";
 import { DubAudioSync, canAutoSyncDub, getDubAudioContext } from "./dubAudioSync.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
+import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
 const MAX_DUB_TRIES = 4;
 
@@ -277,7 +278,18 @@ function showPanel(screen, sourceLabel) {
   }
 }
 
-export function stopDubAudio(screen, { notify = false } = {}) {
+export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
+  if (byPerson && screen) {
+    // Turning the voice off is a choice: a quality change or the next episode
+    // must not bring it back.
+    screen.audioIntent = { kind: "original" };
+    screen.audioIntentMount = screen.playerMountToken;
+    screen.audioChoiceToken = {};
+    screen.borrowedAudioKey = "";
+    screen.seriesChoiceApplied = screen.playerMountToken;
+    if (screen.params?.season != null)
+      saveSeriesChoice(screen.params.itemId, { audio: "original" });
+  }
   const panel = document.getElementById(PANEL_ID);
   panel?.__observer?.disconnect?.();
   if (panel) clearTimeout(panel.__pinTimer);
@@ -298,7 +310,7 @@ export function stopDubAudio(screen, { notify = false } = {}) {
 export async function toggleDubAudio(
   screen,
   video,
-  { source: chosen = null, onGiveUp = null } = {}
+  { source: chosen = null, onGiveUp = null, skipFailed = false } = {}
 ) {
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
     stopDubAudio(screen, { notify: true });
@@ -320,7 +332,9 @@ export async function toggleDubAudio(
     : findDubSources(current, screen?.streamCandidates || [], {
         title: screen?.params?.playerTitle || "",
         rejected
-      }).slice(0, MAX_DUB_TRIES);
+      })
+        .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
+        .slice(0, MAX_DUB_TRIES);
   if (!sources.length || !video) {
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
     return;
@@ -389,7 +403,10 @@ async function tryDubSource(screen, video, source, { stillLoading, progress, onG
   if (resolved?.status !== "success") return "failed";
   const sync = new DubAudioSync(video);
   screen.dubAudio = sync;
-  const pairKey = dubPairKey(screen?.getCurrentStreamCandidate?.(), source);
+  const pairKey = dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
+    season: screen?.params?.season,
+    episode: screen?.params?.episode
+  });
   try {
     const info = await sync.start(resolved.url, {
       remembered: recallDubOffset(pairKey),

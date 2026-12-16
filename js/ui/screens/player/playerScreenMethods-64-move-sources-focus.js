@@ -152,6 +152,9 @@ export function createPlayerScreenMethods64() {
         await this.reloadSources({ forceRefresh: true });
         return true;
       }
+      if (isAudioMenuOn() && this.handleSoundRowsKey(keyCode)) {
+        return true;
+      }
 
       if (keyCode === 37) {
         this.moveSourcesFocus("left");
@@ -179,6 +182,53 @@ export function createPlayerScreenMethods64() {
       }
 
       return false;
+    },
+    // On the website the list zone is the sound column: the remote walks its
+    // rows, and OK presses the focused one (the sources list is not drawn).
+    handleSoundRowsKey(keyCode) {
+      if (this.sourcesFocus?.zone !== "list") return false;
+      const panel = this.uiRefs?.sourcesPanel;
+      const rows = Array.from(panel?.querySelectorAll?.("[data-audio-row]") || []);
+      const index = clamp(Number(this.sourcesFocus.index || 0), 0, Math.max(0, rows.length - 1));
+      const focus = (next) => {
+        this.sourcesFocus = { zone: "list", index: next };
+        panel?.querySelectorAll?.("[data-sources-zone].focused").forEach((node) => {
+          node.classList.remove("focused");
+        });
+        rows.forEach((row, position) => {
+          row.classList.toggle("focused", position === next);
+          row.style.outline = position === next ? "2px solid #fff" : "";
+        });
+        rows[next]?.scrollIntoView?.({ block: "nearest" });
+      };
+      // The index left by the hidden sources list means nothing until a row is marked.
+      const marked = rows.some((row) => row.classList.contains("focused"));
+      if (isSelectKeyCode(keyCode)) {
+        if (marked) rows[index]?.click();
+        else focus(0);
+        return true;
+      }
+      if (keyCode === 40) {
+        focus(marked ? Math.min(index + 1, Math.max(0, rows.length - 1)) : 0);
+        return true;
+      }
+      if (keyCode === 38 && marked && index > 0) {
+        focus(index - 1);
+        return true;
+      }
+      if (keyCode === 38) {
+        rows.forEach((row) => {
+          row.classList.remove("focused");
+          row.style.outline = "";
+        });
+        const filters = this.getSourceFilters(this.getOrderedStreamCandidates());
+        this.sourcesFocus = filters.length
+          ? { zone: "filter", index: clamp(filters.indexOf(this.sourceFilter), 0, filters.length - 1) }
+          : { zone: "top", index: 0 };
+        this.syncSourcesFocusDom();
+        return true;
+      }
+      return keyCode === 37 || keyCode === 39;
     },
     showAspectToast(label, durationMs = 1400) {
       const toast = this.uiRefs?.aspectToast;

@@ -85,6 +85,11 @@ export function createPlayerControllerMethods03() {
               return;
             }
             console.warn("Playback start after startup gate rejected", error);
+            if (error?.name === "NotAllowedError" && this.video?.paused) {
+              this.isPlaying = false;
+              this.syncPlaybackKeepAwake();
+              this.emitVideoEvent("autoplayblocked");
+            }
           });
         }
         this.isPlaying = true;

@@ -25,8 +25,18 @@ export function createPlayerScreenMethods27() {
         Boolean(Environment.isTizen() && typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay());
       const lifecycleHandlers = createPlayerVideoLifecycleHandlers.call(this, video, isTizenAvPlayPlayback);
       const eventHandlers = createPlayerVideoEventHandlers.call(this, video, isTizenAvPlayPlayback);
-      const { onWaiting, onPlaying, onPause, onProgress, onTimeUpdate, onLoadedMetadata, onPlayable, onSeeked, onTrackListChanged } =
-        lifecycleHandlers;
+      const {
+        onWaiting,
+        onAutoplayBlocked,
+        onPlaying,
+        onPause,
+        onProgress,
+        onTimeUpdate,
+        onLoadedMetadata,
+        onPlayable,
+        onSeeked,
+        onTrackListChanged
+      } = lifecycleHandlers;
       const { onWebOsAudioTrackSelectionChanged, onAvPlaySubtitleChange, onError } = eventHandlers;
       const clearHdrAwaitingStreamStartIfReady = () => {
         if (
@@ -49,6 +59,7 @@ export function createPlayerScreenMethods27() {
         ["streamredirect", (event) => handleListedStreamRedirect(this, PlayerController, event.detail)],
         ["waiting", onWaiting],
         ["playing", onPlaying],
+        ["autoplayblocked", onAutoplayBlocked],
         // "Baixar" on the title page (phones).
         ["playing", () => takeDownloadRequest() && void this.downloadCurrentStream?.()],
         ["error", onError],

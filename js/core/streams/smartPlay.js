@@ -59,8 +59,22 @@ export function chosenQuality() {
   const value = Number(read(qualityKey()));
   return QUALITIES.some((entry) => entry.value === value) ? value : 0;
 }
-export function chooseQuality(value) {
+export function chooseQuality(value, titleId = "") {
   write(qualityKey(), String(value || ""));
+  write(`${qualityKey()}:for`, value ? String(titleId || "") : "");
+}
+// The title on whose page the choice was made.
+export function qualityChosenFor() {
+  return read(`${qualityKey()}:for`);
+}
+
+// A source TorBox does not have (yet) cannot start: it must not decide the
+// quality, stop the wait for a better one or be promised on the movie page.
+export function isReadySource(stream) {
+  const state = String(stream?.debridCacheStatus?.state || "")
+    .trim()
+    .toUpperCase();
+  return !["CHECKING", "NOT_CACHED", "UNKNOWN"].includes(state);
 }
 // The choice that applies to the title that is open.
 export function activeQuality() {
@@ -110,16 +124,18 @@ export function languageTier(stream, anime = isAnimeContext()) {
   return isForeignOnly(stream) ? 3 : 2;
 }
 
-// The quality aimed at when nothing was chosen: the best one with Portuguese,
-// 1080p at most on a phone.
+// The quality aimed at when nothing was chosen: 1080p when there is one with
+// Portuguese (B65), else the best with Portuguese; 1080p at most on a phone.
 export function automaticQuality(streams = [], phone = isPhone()) {
   const cap = phone ? 1080 : 2160;
-  const usable = streams.filter((s) => !isCam(s) && qualityOf(s) && qualityOf(s) <= cap);
+  const usable = streams.filter(
+    (s) => isReadySource(s) && !isCam(s) && qualityOf(s) && qualityOf(s) <= cap
+  );
   // Confirmed and promised by the name count together: one small source that
   // happened to be checked first must not pull the quality down.
   for (const tiers of [[0, 1], [2]]) {
     const found = usable.filter((s) => tiers.includes(languageTier(s))).map(qualityOf);
-    if (found.length) return Math.max(...found);
+    if (found.length) return found.includes(1080) ? 1080 : Math.max(...found);
   }
   return cap;
 }
@@ -130,13 +146,19 @@ export function orderSmart(streams = [], quality = activeQuality(), phone = isPh
   const distance = (stream) => {
     const q = qualityOf(stream);
     if (q === target) return 0;
-    if (!q) return 9;
+    // A dubbed source whose name does not say the size counts as the target,
+    // right after the ones that do.
+    if (!q) return languageTier(stream) <= 1 ? 0.5 : 9;
+    // Below HD is the last resort, after the bigger files too.
+    if (streamResolutionScore(stream) < 720) return 8;
     const order = QUALITIES.map((entry) => entry.value);
     return q < target ? order.indexOf(q) : 4 + order.length - order.indexOf(q);
   };
   const key = (stream) => [
     isCam(stream) ? 1 : 0,
     languageTier(stream) === 3 ? 1 : 0,
+    // Portuguese first: a dubbed smaller file beats an English 4K.
+    languageTier(stream) <= 1 ? 0 : 1,
     distance(stream),
     languageTier(stream)
   ];
@@ -154,7 +176,9 @@ export function orderSmart(streams = [], quality = activeQuality(), phone = isPh
 // What the movie page says about each quality, from what is known now.
 export function summarizeQualities(streams = []) {
   return QUALITIES.map((entry) => {
-    const here = streams.filter((s) => qualityOf(s) === entry.value && !isCam(s));
+    const here = streams.filter(
+      (s) => qualityOf(s) === entry.value && !isCam(s) && isReadySource(s)
+    );
     const best = here.length ? Math.min(...here.map((s) => languageTier(s, false))) : -1;
     return { ...entry, count: here.length, tier: best };
   });

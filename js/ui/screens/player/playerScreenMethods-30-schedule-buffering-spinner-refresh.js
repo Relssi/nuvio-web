@@ -30,7 +30,9 @@ export function createPlayerScreenMethods30() {
   const SEEK_LOADING_COARSE_CLOCK_HOLD_MS = 2500;
 
   return {
-    scheduleBufferingSpinnerRefresh(delayMs = BUFFERING_SPINNER_STALL_MS) {
+    scheduleBufferingSpinnerRefresh(
+      delayMs = Math.max(0, BUFFERING_SPINNER_STALL_MS - Math.max(0, Date.now() - Number(this.lastPlaybackProgressAt || 0)))
+    ) {
       this.clearBufferingSpinnerTimer();
       if (
         (!this.loadingVisible && !this.bufferingActive) ||
@@ -79,7 +81,7 @@ export function createPlayerScreenMethods30() {
       // normal playback can interrupt the native decoder on some LG TVs.
       this.startupAudioFallbackApplied = false;
       this.startupAudioTrackSetSignature = "";
-      PlayerController.setStartupAudioGate?.(false, { resume });
+      PlayerController.setStartupAudioGate?.(false, { resume: resume && !this.pendingPlaybackRestore?.paused });
     },
     syncStartupGateAndParentalGuide() {
       // Track discovery can finish after the loading overlay is gone, so the

@@ -47,6 +47,13 @@ const LOST_AFTER_MISSES = 6;
 const GIVE_UP_AFTER_MS = 75000;
 const HEAR_WHEN_DRIFT_BELOW_S = 0.15;
 const FADE_S = 0.12;
+// The dub stopped loading while the movie plays: the original sound comes back
+// after the first, the dub is given up after the second.
+const STARVED_QUIET_MS = 4000;
+const STARVED_GIVE_UP_MS = 30000;
+// After a stall the late dub is moved to the picture this many times before
+// falling back to moving the picture.
+const MAX_DUB_CATCH_UPS = 3;
 
 // What to do about the (averaged) drift, seen from the dub (positive = the
 // dub is ahead of the picture): "jump", change the picture "rate", or "none".
@@ -317,10 +324,19 @@ export class DubAudioSync {
     this.onStatus = null;
     this.heard = false;
     this.listenedMs = 0;
+    // Bumped by stop(): a start() still loading notices it was cancelled.
+    this.gen = 0;
   }
 
   async start(url, { onStatus = null, onProgress = null, remembered = null } = {}) {
     this.stop();
+    const gen = this.gen;
+    const assertCurrent = () => {
+      if (gen === this.gen) return;
+      const error = new Error("dub cancelled");
+      error.code = "cancelled";
+      throw error;
+    };
     this.pendingEstimate = null;
     this.autoOffset = true;
     this.heard = false;
@@ -345,6 +361,7 @@ export class DubAudioSync {
 
     const nativeHls = dub.canPlayType("application/vnd.apple.mpegurl");
     await loadStreamingLibs({ hls: true, dash: false }).catch(() => {});
+    assertCurrent();
     const Hls = globalThis.Hls;
     if (Hls && typeof Hls.isSupported === "function" && Hls.isSupported()) {
       this.hls = new Hls({ maxBufferLength: 90, maxMaxBufferLength: 120, backBufferLength: 30 });
@@ -368,6 +385,7 @@ export class DubAudioSync {
     if (!this.hls) dub.load?.();
     void Promise.resolve(dub.play?.()).catch(() => {});
     await loaded;
+    assertCurrent();
     dub.pause?.();
     if (!dubDurationMatches(main.duration, dub.duration)) {
       throw new DubDurationMismatch(main.duration, dub.duration);
@@ -392,6 +410,7 @@ export class DubAudioSync {
     let speed = null;
     while (Date.now() < deadline && bufferedAhead(dub) < PRELOAD_AHEAD_S) {
       await new Promise((resolve) => setTimeout(resolve, 300));
+      assertCurrent();
       const target = Number(main.currentTime || 0) * this.ratio + this.offset;
       if (Math.abs(Number(dub.currentTime || 0) - target) > 3) {
         dub.currentTime = Math.max(0, target);
@@ -409,13 +428,18 @@ export class DubAudioSync {
 
     this.mainWasMuted = main.muted;
     await this.setupGraph();
+    assertCurrent();
     if (!this.graph && !remembered?.manual) {
       // Without listening to both sounds the dub would play out of sync (B87).
       const error = new Error("cannot sync here");
       error.code = "cannot-sync";
       throw error;
     }
-    dub.muted = false;
+    // A movie the person had muted stays muted.
+    dub.muted = this.mainWasMuted;
+    // The speed may have been changed while the dub was loading.
+    this.userRate = Number(main.playbackRate || 1);
+    dub.playbackRate = this.userRate * this.ratio;
     dub.volume = Math.max(0, Math.min(1, Number(main.volume ?? 1)));
     this.active = true;
 
@@ -426,9 +450,19 @@ export class DubAudioSync {
     on("volumechange", () => {
       if (!this.active || !this.dub) return;
       this.dub.volume = Math.max(0, Math.min(1, Number(main.volume ?? 1)));
+      // One mute for both sounds: the mute button, the slider and the remote
+      // control all act on the movie's element.
+      if (this.graph) this.dub.muted = Boolean(main.muted);
+      else if (!main.muted) this.dub.muted = false;
     });
     on("seeking", () => {
-      if (Date.now() < this.internalSeekUntil) return;
+      // Our own seek is told apart by where it goes, so a skip by the viewer
+      // right after it still moves the dub.
+      if (
+        Date.now() < this.internalSeekUntil &&
+        Math.abs(Number(main.currentTime || 0) - this.internalSeekTarget) < 0.5
+      )
+        return;
       // The viewer moved the movie: move the dub to the same moment.
       this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
     });
@@ -463,7 +497,12 @@ export class DubAudioSync {
     const main = this.main;
     const dub = this.dub;
     const context = getDubAudioContext();
-    if (!context || !canAnalyse(main) || isAppleMobile() || !(await ensureRunning(context))) {
+    if (!dub) return;
+    const running =
+      Boolean(context) && canAnalyse(main) && !isAppleMobile() && (await ensureRunning(context));
+    // Cancelled while waiting: the movie's sound is not ours to touch.
+    if (this.dub !== dub) return;
+    if (!running) {
       main.muted = true;
       return;
     }
@@ -491,7 +530,7 @@ export class DubAudioSync {
       dubAnalyser.connect(dubOut);
       dubOut.connect(soundOutput(context));
       followVolume(main);
-      main.muted = false;
+      main.muted = this.mainWasMuted;
       this.graph = {
         context,
         mainSource,
@@ -509,6 +548,8 @@ export class DubAudioSync {
   }
 
   setStatus(status) {
+    // Sync lost after it worked: a whole new search before giving up.
+    if (status === "listening" && this.autoStatus === "synced") this.listenedMs = 0;
     this.autoStatus = status;
     if (status === "manual" || status === "manual-only") this.setHeard(true);
     else if (status === "listening" || status === "unsure") this.setHeard(false);
@@ -555,11 +596,11 @@ export class DubAudioSync {
     )
       return;
     if (dub.readyState < 3 || main.readyState < 3) return;
-    if (this.autoOffset && this.autoStatus !== "synced") this.listenedMs += SAMPLE_MS;
-    this.mainSamples.push({
-      t: Number(main.currentTime),
-      v: rms(graph.mainAnalyser, graph.buffer)
-    });
+    const loudness = rms(graph.mainAnalyser, graph.buffer);
+    // Silence (muted, volume 0) is not time spent searching.
+    if (this.autoOffset && this.autoStatus !== "synced" && loudness > 1e-4)
+      this.listenedMs += SAMPLE_MS;
+    this.mainSamples.push({ t: Number(main.currentTime), v: loudness });
     this.dubSamples.push({ t: Number(dub.currentTime), v: rms(graph.dubAnalyser, graph.buffer) });
     const keepFrom = Number(main.currentTime) - ANALYSIS_WINDOW_S;
     while (this.mainSamples.length && this.mainSamples[0].t < keepFrom) this.mainSamples.shift();
@@ -664,7 +705,8 @@ export class DubAudioSync {
       return;
     }
     this.internalSeekUntil = Date.now() + 1500;
-    this.main.currentTime = Math.max(0, time);
+    this.internalSeekTarget = Math.max(0, time);
+    this.main.currentTime = this.internalSeekTarget;
     this.smoothDrift = null;
     this.settleUntil = Date.now() + SETTLE_AFTER_JUMP_MS;
     this.jumps += 1;
@@ -712,9 +754,36 @@ export class DubAudioSync {
     const now = Date.now();
     if (main.paused || main.seeking || main.readyState < 3 || target < 0) {
       if (!dub.paused) dub.pause();
+      this.starvedSince = null;
+      return;
+    }
+    // The dubbed file can be shorter than the movie. play() on an ended
+    // element restarts it at 0 (and the picture would follow it there).
+    const dubEnd = Number(dub.duration);
+    if (dubEnd > 0 && Number.isFinite(dubEnd) && target >= dubEnd - (dub.ended ? 2 : 0.5)) {
+      if (!dub.paused) dub.pause();
+      this.starvedSince = null;
+      if (this.heard) this.setHeard(false);
+      this.setPictureFactor(1);
+      return;
+    }
+    if (dub.ended) {
+      this.jumpDubTo(target);
       return;
     }
     if (dub.paused) dub.play().catch(() => {});
+    if (dub.seeking || dub.readyState < 3) this.dubStalled = true;
+    if (dub.readyState < 3) {
+      this.starvedSince ??= now;
+      const waited = now - this.starvedSince;
+      if (waited > STARVED_QUIET_MS && this.heard) this.setHeard(false);
+      if (waited > STARVED_GIVE_UP_MS && this.autoStatus !== "unsure") this.setStatus("unsure");
+    } else {
+      this.starvedSince = null;
+      // Manual delay: heard again as soon as the dub has sound.
+      if (!this.heard && (this.autoStatus === "manual" || this.autoStatus === "manual-only"))
+        this.setHeard(true);
+    }
     const dubRate = this.userRate * this.ratio;
     if (Math.abs(Number(dub.playbackRate || 1) - dubRate) > 0.0001) dub.playbackRate = dubRate;
     // Still loading (after a jump, or TorBox converting): wait, do not chase.
@@ -741,9 +810,20 @@ export class DubAudioSync {
       nudging: this.nudging
     });
     if (plan.action === "jump") {
-      // The dub got behind or ahead (a stall): move the picture to the sound.
+      // Nobody hears the dub yet, or it was the one that fell behind while
+      // loading (e.g. after a skip): move the dub, the picture stays put.
+      if (!this.heard || (this.dubStalled && (this.dubCatchUps || 0) < MAX_DUB_CATCH_UPS)) {
+        if (this.heard) this.dubCatchUps = (this.dubCatchUps || 0) + 1;
+        this.jumpDubTo(target);
+        return;
+      }
+      // The dub got behind or ahead: move the picture to the sound.
       this.seekPicture((Number(dub.currentTime || 0) - this.offset) / this.ratio);
-    } else if (plan.action === "rate") {
+      return;
+    }
+    this.dubStalled = false;
+    this.dubCatchUps = 0;
+    if (plan.action === "rate") {
       this.setPictureFactor(plan.factor);
       this.nudging = plan.nudging;
       this.lastRateChangeAt = now;
@@ -751,9 +831,16 @@ export class DubAudioSync {
     }
   }
 
+  // With the audio engine both sounds come from here, so the movie's own mute
+  // is the only one; without it the movie is kept muted and the dub carries it.
   toggleMute() {
     if (!this.dub) return false;
-    this.dub.muted = !this.dub.muted;
+    if (this.graph && this.main) {
+      this.main.muted = !this.main.muted;
+      this.dub.muted = this.main.muted;
+    } else {
+      this.dub.muted = !this.dub.muted;
+    }
     return this.dub.muted;
   }
 
@@ -773,10 +860,21 @@ export class DubAudioSync {
   enableAutoOffset() {
     this.autoOffset = true;
     this.lastEstimateAt = 0;
+    this.listenedMs = 0;
     this.setStatus(this.graph ? "listening" : "manual-only");
   }
 
   stop() {
+    this.gen += 1;
+    // The mute the person leaves the dub with stays on the movie.
+    const muted = this.graph
+      ? Boolean(this.main?.muted)
+      : this.dub
+        ? Boolean(this.dub.muted)
+        : this.mainWasMuted;
+    this.starvedSince = null;
+    this.dubStalled = false;
+    this.dubCatchUps = 0;
     if (this.timer) clearInterval(this.timer);
     if (this.sampler) clearInterval(this.sampler);
     this.timer = null;
@@ -822,7 +920,7 @@ export class DubAudioSync {
     }
     this.dub = null;
     if (this.active && this.main) {
-      this.main.muted = this.mainWasMuted;
+      this.main.muted = muted;
       this.internalRateUntil = Date.now() + 300;
       this.main.playbackRate = this.userRate;
     }

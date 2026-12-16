@@ -382,7 +382,11 @@ export function createPlayerScreenMethods36() {
         this.completeSeekLoadingIfReady();
       }
       this.bufferingSpinnerBaselineSeconds = currentSeconds;
-      this.lastPlaybackProgressAt = Date.now();
+      // AVPlay emits timeupdate every second even while frozen: only a moving
+      // clock counts as progress, or the stall delay would never elapse.
+      if (!(Math.abs(currentSeconds - bufferingBaselineSeconds) <= STARTUP_PLAYBACK_ADVANCE_EPSILON_SECONDS)) {
+        this.lastPlaybackProgressAt = Date.now();
+      }
       this.beginPlaybackEngineValidation();
       this.recordPlaybackEngineValidationProgress(currentSeconds);
       this.updatePlaybackEngineValidation();

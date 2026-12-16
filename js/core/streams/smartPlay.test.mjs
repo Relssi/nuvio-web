@@ -26,17 +26,22 @@ test("sem escolha, pega a melhor qualidade que tem português", () => {
   assert.equal(smart.orderSmart(list, 0, false)[0].name, "Filme 1080p Dublado");
 });
 
-test("escolheu 4K: fica no 4K mesmo em inglês, e CAM vai pro fim", () => {
+test("escolheu 4K sem 4K dublado: dublado menor antes do 4K em inglês, e CAM vai pro fim", () => {
   const ordered = names(smart.orderSmart(list, 2160, false));
-  assert.equal(ordered[0], "Filme 2160p WEB");
+  assert.equal(ordered[0], "Filme 1080p Dublado");
   assert.equal(ordered.at(-1), "Filme 2160p HDCAM Dublado");
+});
+
+test("escolheu 4K e existe 4K dublado: toca o 4K dublado", () => {
+  const all = [...list, s("Filme 2160p Dublado")];
+  assert.equal(smart.orderSmart(all, 2160, false)[0].name, "Filme 2160p Dublado");
 });
 
 test("dentro da qualidade, português antes; depois desce de qualidade", () => {
   assert.deepEqual(names(smart.orderSmart(list, 1080, false)).slice(0, 3), [
     "Filme 1080p Dublado",
-    "Filme 1080p WEB",
-    "Filme 720p Dublado"
+    "Filme 720p Dublado",
+    "Filme 1080p WEB"
   ]);
 });
 
@@ -82,7 +87,7 @@ test("uma fonte pequena confirmada em português não derruba o 4K dublado", asy
   const probe = await import("../debrid/torboxDubProbeStore.js");
   probe.resetDubProbeStoreForTests();
   const low = { ...s("Filme 480p Dublado"), infoHash: "aaa" };
-  const all = [s("Filme 2160p Dublado"), s("Filme 1080p Dublado"), low];
+  const all = [s("Filme 2160p Dublado"), low];
   probe.setDubProbe(low, true);
   assert.equal(smart.automaticQuality(all, false), 2160);
   probe.resetDubProbeStoreForTests();
@@ -117,4 +122,33 @@ test("com o teste ligado, a fonte certamente quebrada some na hora, só naquele 
   broken.setBrokenStreamScope({ itemId: "tt4" });
   assert.equal(broken.hideBrokenStreams([a, b]).length, 2);
   smart.applySmartPlayLink("?teste=0");
+});
+
+test("dublada sem resolução no nome vem antes de qualquer fonte em inglês", () => {
+  const dub = s("FenixFlix Dublado");
+  const all = [s("Movie 2160p"), s("Movie 1080p WEB-DL"), s("Movie 720p"), dub];
+  for (const quality of [0, 2160, 1080, 720]) {
+    assert.equal(smart.orderSmart(all, quality, false)[0], dub);
+  }
+  // With a dubbed file that does say the target size, that one is first.
+  const known = s("Filme 1080p Dublado");
+  assert.equal(smart.orderSmart([...all, known], 1080, false)[0], known);
+});
+
+test("fonte que o TorBox não tem não decide a qualidade nem é prometida na página", () => {
+  for (const state of ["CHECKING", "NOT_CACHED", "UNKNOWN"]) {
+    const off = { ...s("Filme 2160p Dublado"), debridCacheStatus: { state } };
+    const all = [s("Filme 720p Dublado"), s("Movie 2160p WEB-DL"), off];
+    assert.equal(smart.automaticQuality(all, false), 720);
+    const summary = smart.summarizeQualities([off]);
+    assert.equal(summary.find((entry) => entry.value === 2160).count, 0);
+  }
+});
+
+test("sem escolha, 1080p dublado antes do 4K dublado (B65); 4K só se não há 1080p", () => {
+  const both = [s("Filme 4K PT-BR"), s("Filme 1080p Dublado")];
+  assert.equal(smart.automaticQuality(both, false), 1080);
+  assert.equal(smart.orderSmart(both, 0, false)[0].name, "Filme 1080p Dublado");
+  assert.equal(smart.automaticQuality([both[0], s("Filme 720p Dublado")], false), 2160);
+  assert.equal(smart.orderSmart(both, 2160, false)[0].name, "Filme 4K PT-BR");
 });

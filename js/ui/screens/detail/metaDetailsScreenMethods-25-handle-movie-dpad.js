@@ -60,7 +60,27 @@ export function createMetaDetailsScreenMethods25() {
 
       const actionIndex = actions.indexOf(current);
       const synopsis = this.container.querySelector(".series-detail-description.focusable");
+      // The quality chips are a row between the buttons and the synopsis (B196).
+      const chips = Array.from(this.container.querySelectorAll?.(".smart-play-chip.focusable") || []);
+      const chipIndex = chips.indexOf(current);
+      const selectedChip = Math.max(
+        0,
+        chips.findIndex((chip) => chip.classList?.contains("is-on"))
+      );
+      if (chipIndex >= 0) {
+        if (direction === "left") return this.focusInList(chips, chipIndex - 1) || true;
+        if (direction === "right") return this.focusInList(chips, chipIndex + 1) || true;
+        if (direction === "up") return this.focusInList(actions, 0) || true;
+        if (synopsis) return this.focusInList([synopsis], 0) || true;
+        if (tabs.length) return this.focusInList(tabs, this.getActiveInsightTabIndex(tabs)) || true;
+        if (cast.length) return this.focusInList(cast, 0) || true;
+        if (moreLikeCards.length) return this.focusInList(moreLikeCards, 0) || true;
+        if (companyCards[0]?.length) return this.focusInList(companyCards[0], 0) || true;
+        return true;
+      }
       if (actionIndex >= 0 || current === synopsis) {
+        if (chips.length && direction === "down" && actionIndex >= 0) return this.focusInList(chips, selectedChip) || true;
+        if (chips.length && direction === "up" && current === synopsis) return this.focusInList(chips, selectedChip) || true;
         if (current === synopsis && direction === "up") return this.focusInList(actions, 0) || true;
         if (current === synopsis && direction !== "down") return true;
         if (direction === "left") return this.focusInList(actions, actionIndex - 1) || true;
@@ -88,7 +108,13 @@ export function createMetaDetailsScreenMethods25() {
         if (direction === "left") return this.focusInList(tabs, tabIndex - 1, { preserveVerticalScroll: true }) || true;
         if (direction === "right") return this.focusInList(tabs, tabIndex + 1, { preserveVerticalScroll: true }) || true;
         if (direction === "up")
-          return this.focusInList(synopsis ? [synopsis] : actions, synopsis ? 0 : Math.min(tabIndex, actions.length - 1)) || true;
+          return (
+            (synopsis
+              ? this.focusInList([synopsis], 0)
+              : chips.length
+                ? this.focusInList(chips, selectedChip)
+                : this.focusInList(actions, Math.min(tabIndex, actions.length - 1))) || true
+          );
         if (direction === "down") {
           if (cast.length) return this.focusInList(cast, 0) || true;
           if (moreLikeCards.length) return this.focusInList(moreLikeCards, 0) || true;

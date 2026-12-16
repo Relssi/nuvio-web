@@ -16,13 +16,20 @@ import {
   sortStreamsBySizeDescending
 } from "../../../core/streams/streamOrdering.js";
 import { getDubProbe, dubProbeKey } from "../../../core/debrid/torboxDubProbeStore.js";
-import { activeQuality, isSmartPlayOn, qualityOf } from "../../../core/streams/smartPlay.js";
+import { activeQuality, isReadySource, isSmartPlayOn, qualityChosenFor, qualityOf } from "../../../core/streams/smartPlay.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 // Play automático (B196): the remembered source is not reused when another
-// quality was chosen on the movie page.
-function isOtherQuality(stream) {
+// quality was chosen on the movie page. A film being resumed keeps its source
+// unless the quality was chosen on that film's own page.
+function isOtherQuality(stream, params = {}) {
+  const resuming = params?.continueWatchingBackHome || Number(params?.resumePositionMs) > 0;
+  if (resuming) {
+    const chosenFor = qualityChosenFor();
+    const ids = [params.itemId, params.originalItemId, params.imdbId, params.videoId];
+    if (!chosenFor || !ids.some((id) => String(id || "") === chosenFor)) return false;
+  }
   const chosen = isSmartPlayOn() ? activeQuality() : 0;
   const quality = chosen ? qualityOf(stream) : 0;
   return Boolean(chosen && quality && quality !== chosen);
@@ -68,7 +75,7 @@ export function createStreamScreenMethods05() {
       );
       if (!cached) return false;
       const candidate = cachedStreamLinkCandidate(cached);
-      if (isOtherQuality(candidate)) return false;
+      if (isOtherQuality(candidate, this.params)) return false;
       if (
         cached.infoHash &&
         !DirectDebridResolver.canResolveStream(candidate) &&
@@ -126,7 +133,7 @@ export function createStreamScreenMethods05() {
       // even when the selected progress source cannot carry stream metadata.
       const match =
         identityMatch || (canReusePreferredStream ? this.streams.find((stream) => String(stream?.id || "") === preferredStreamId) : null);
-      if (match?.id && !isOtherQuality(match)) {
+      if (match?.id && !isOtherQuality(match, this.params)) {
         this.autoResumeAttempted = true;
         void this.playStream(match.id, { autoSelected: true });
         return;
@@ -171,10 +178,10 @@ export function createStreamScreenMethods05() {
       // Play automático (B196): a slower add-on may still bring the chosen quality
       // or a Portuguese/dubbed source (e.g. FenixFlix / FrostStream).
       const wanted = isSmartPlayOn() ? activeQuality() : 0;
-      const missingWantedQuality = Boolean(wanted && !playable.some((stream) => qualityOf(stream) === wanted));
-      const missingPortuguese = Boolean(
-        !wanted && isSmartPlayOn() && prefersPortugueseAudio() && !playable.some((stream) => dubRank(stream) <= 2)
-      );
+      // Only what can start now counts: a source TorBox does not have is skipped later.
+      const ready = playable.filter(isReadySource);
+      const missingWantedQuality = Boolean(wanted && !ready.some((stream) => qualityOf(stream) === wanted));
+      const missingPortuguese = Boolean(isSmartPlayOn() && prefersPortugueseAudio() && !ready.some((stream) => dubRank(stream) <= 2));
       if (
         (missingWantedQuality || missingPortuguese) &&
         !allLoaded &&

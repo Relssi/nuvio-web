@@ -4,6 +4,8 @@
 import { PlayerController } from "../../../core/player/playerController.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { getDubProbe } from "../../../core/debrid/torboxDubProbeStore.js";
+import { pickTorboxAudioIndex } from "../../../core/debrid/torboxAudioChoice.js";
+import { canUseAudioEngine } from "./dubAudioSync.js";
 import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
 import { dubProbeKey } from "../../../core/debrid/torboxDubProbeStore.js";
 import { loadSeriesChoice } from "../../../core/streams/seriesPreference.js";
@@ -29,7 +31,18 @@ export function smartDubDecision(stream, probe = getDubProbe(stream), rank = dub
   return rank <= 2 ? "leave" : "dub";
 }
 
+// The file's real tracks, whatever its name or the probe say.
+function hasPortugueseTrack(screen) {
+  const tracks = (screen.getAudioEntries?.() || []).map((entry) => ({
+    language: entry.track?.language || entry.languageText || "",
+    title: entry.label || ""
+  }));
+  return tracks.length > 0 && pickTorboxAudioIndex(tracks, ["pt"]) >= 0;
+}
+
 export function startSmartDub(screen) {
+  // Nothing was asked for: where a dub cannot sync, stay quiet.
+  if (!canUseAudioEngine()) return;
   if (!isSmartPlayOn() || !prefersPortugueseAudio()) return;
   if (screen.smartDubToken === screen.playerMountToken) return;
   const token = (screen.smartDubToken = screen.playerMountToken);
@@ -68,14 +81,19 @@ export function startSmartDub(screen) {
         }).catch(() => null);
         if (result && result.status !== "failed") failedProbes.delete(key);
         if (stop()) return;
+        // The person changed the source while TorBox answered.
+        if (screen.getCurrentStreamCandidate?.() !== stream) continue;
       }
       const decision = smartDubDecision(stream);
       if (decision === "leave") return;
       const video = PlayerController.video;
-      if (decision !== "dub" || video?.paused) continue;
-      // Without a picture startAutoDub would wait, and could then toggle off a
-      // dub the person started in the meantime.
-      if (!(video?.readyState >= 3 && video?.currentTime > 0)) continue;
+      if (decision !== "dub") continue;
+      // Paused or still buffering: wait without spending a try.
+      if (video?.paused || !(video?.readyState >= 3 && video?.currentTime > 0)) {
+        tries -= 1;
+        continue;
+      }
+      if (hasPortugueseTrack(screen)) return;
       const target = autoDubTargetFor(screen, [stream]);
       if (!target) continue;
       void startAutoDub(screen, target);

@@ -28,6 +28,7 @@ export function createPlayerScreenMethods73() {
         this.persistSettingsTimer = null;
       }
       this.volumeDragging = false;
+      this.clearPendingPlaybackRestoreDeadline?.();
       stopDubAudio(this);
       this.dubRejected = null;
       stopSilentAudioWatch(this);

@@ -61,7 +61,8 @@ export function createPlayerScreenMethods35() {
       return true;
     },
     async playStreamCandidate(streamCandidate, options = {}) {
-      const mountToken = options?.mountToken ?? null;
+      // Sem token, vale o player aberto agora: a resposta nao pode cair no proximo filme.
+      const mountToken = options?.mountToken ?? Number(this.playerMountToken || 0);
       // Token por troca: uma fonte lenta nao pode atropelar a escolhida depois (B183).
       const switchToken = (this.sourceSwitchToken = Number(this.sourceSwitchToken || 0) + 1);
       if (!this.isActiveMountToken(mountToken)) {

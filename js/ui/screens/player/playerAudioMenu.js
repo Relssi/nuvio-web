@@ -71,6 +71,17 @@ function trackSays(track, language) {
   );
 }
 
+// The Portuguese track to switch to: Brazilian before European.
+function portugueseIndex(entries) {
+  return pickTorboxAudioIndex(
+    entries.map((entry) => ({
+      language: entry.track?.language || entry.languageText || "",
+      title: entry.label || ""
+    })),
+    ["pt-br"]
+  );
+}
+
 function orderTracks(tracks, original) {
   const rank = (track) =>
     trackSays(track, "pt") ? 0 : trackSays(track, String(original || "en").slice(0, 2)) ? 1 : 2;
@@ -347,12 +358,34 @@ export async function waitForPicture() {
 // "pt" (Portuguese in the file), "original", or "borrowed" (a voice from another
 // source). Set by their choices; otherwise read from what is playing.
 export function currentAudioIntent(screen) {
+  forgetOtherTitle(screen);
   if (screen.audioIntent) return screen.audioIntent;
   if (screen.dubAudio?.active) return { kind: "borrowed", key: screen.borrowedAudioKey || "" };
   const selected = (screen.getAudioEntries?.() || []).find((entry) => entry.selected);
-  if (selected) return { kind: trackSays(selected, "pt") ? "pt" : "original" };
+  if (selected && trackSays(selected, "pt")) return { kind: "pt" };
+  // A track with no language says nothing: the source's name decides.
+  if (selected && hasKnownLanguage(selected)) return { kind: "original" };
   const playing = screen.getCurrentStreamCandidate?.() || null;
   return { kind: playing && isDubbedChoice(playing) ? "pt" : "original" };
+}
+
+function hasKnownLanguage(entry) {
+  const language = String(entry.track?.language || entry.languageText || "")
+    .trim()
+    .toLowerCase();
+  if (language && !/^(und|unk|unknown|mis|zxx|desconhecido)$/.test(language)) return true;
+  return ["en", String(getOriginalAudioLanguage() || "en").slice(0, 2)].some((code) =>
+    trackSays(entry, code)
+  );
+}
+
+// The player screen is reused: what was heard in another title or episode says
+// nothing about this one.
+function forgetOtherTitle(screen) {
+  if (screen.audioIntentMount === screen.playerMountToken) return;
+  screen.audioIntentMount = screen.playerMountToken;
+  screen.audioIntent = null;
+  screen.borrowedAudioKey = "";
 }
 
 // Pure, for the tests: which source to play for a resolution so that the sound
@@ -398,10 +431,19 @@ export async function listenablePicture(screen, video) {
   return (await waitForPicture()) || video;
 }
 
+// True once the person picked another sound, or another episode opened.
+function choiceChanged(screen) {
+  const mount = screen.playerMountToken;
+  const token = screen.audioChoiceToken;
+  return () => screen.playerMountToken !== mount || screen.audioChoiceToken !== token;
+}
+
 async function borrow(screen, source) {
+  const stale = choiceChanged(screen);
   const picture = await waitForPicture();
-  if (!picture) return;
+  if (!picture || stale()) return;
   const video = await listenablePicture(screen, picture);
+  if (stale() || screen.dubAudio || screen.dubAudioLoading) return;
   const others = audioRows(screen)
     .filter(
       (row) =>
@@ -415,6 +457,7 @@ async function borrow(screen, source) {
       source: candidate,
       // It never synced: the next voice that still may (B87).
       onGiveUp: () => {
+        if (stale()) return;
         const next = audioRows(screen).find(
           (row) => row.kind === "dub" && !screen.dubFailed?.has(row.key)
         );
@@ -423,7 +466,7 @@ async function borrow(screen, source) {
       }
     });
     // Stop when it works, or when the person cancelled (it did not fail).
-    if (screen.dubAudio || !screen.dubFailed?.has(key)) return;
+    if (stale() || screen.dubAudio || !screen.dubFailed?.has(key)) return;
   }
   screen.borrowedAudioKey = "";
 }
@@ -433,13 +476,14 @@ async function playDubbedFile(screen, source) {
   if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen);
   screen.borrowedAudioKey = "";
   screen.audioIntent = { kind: "pt" };
+  const stale = choiceChanged(screen);
   screen.rearmSourceFallback?.(source);
   await screen.playStreamCandidate(source, { preservePlaybackState: true });
   // A file that starts in another language (anime): switch to its Portuguese.
-  if (!(await waitForPicture())) return;
+  if (!(await waitForPicture()) || stale()) return;
   const entries = screen.getAudioEntries?.() || [];
   if (entries.some((entry) => entry.selected && trackSays(entry, "pt"))) return;
-  const index = entries.findIndex((entry) => trackSays(entry, "pt"));
+  const index = portugueseIndex(entries);
   if (index >= 0) screen.applyAudioTrack?.(index, { rememberSelection: true });
 }
 
@@ -451,17 +495,28 @@ function rememberChoice(screen, patch) {
 
 // When an episode starts, its sound is set as chosen before.
 export async function applySeriesChoice(screen) {
+  forgetOtherTitle(screen);
   if (screen.seriesChoiceApplied === screen.playerMountToken || screen.params?.season == null)
     return;
   const audio = loadSeriesChoice(screen.params.itemId)?.audio;
-  if (!audio) return;
-  screen.seriesChoiceApplied = screen.playerMountToken;
+  if (!audio) {
+    // Nothing saved when the episode started: what is chosen from now on is
+    // already playing and must not be applied again on the next play or seek.
+    screen.seriesChoiceApplied = screen.playerMountToken;
+    return;
+  }
   screen.audioIntent = { kind: audio };
+  if (audio !== "borrowed") screen.seriesChoiceApplied = screen.playerMountToken;
   if (audio === "borrowed") {
     const playing = screen.getCurrentStreamCandidate?.() || null;
-    if (playing && isDubbedChoice(playing)) return;
+    if (playing && isDubbedChoice(playing)) {
+      screen.seriesChoiceApplied = screen.playerMountToken;
+      return;
+    }
     const voice = audioRows(screen).find((row) => row.kind === "dub");
+    // The dubbed sources may still be arriving: tried again on the next play.
     if (!voice) return;
+    screen.seriesChoiceApplied = screen.playerMountToken;
     screen.audioIntent = { kind: "borrowed", key: voice.key };
     await borrow(screen, voice.source);
     return;
@@ -469,7 +524,10 @@ export async function applySeriesChoice(screen) {
   const language = audio === "pt" ? "pt" : String(getOriginalAudioLanguage() || "en").slice(0, 2);
   const entries = screen.getAudioEntries?.() || [];
   if (entries.some((entry) => entry.selected && trackSays(entry, language))) return;
-  const index = entries.findIndex((entry) => trackSays(entry, language));
+  const index =
+    language === "pt"
+      ? portugueseIndex(entries)
+      : entries.findIndex((entry) => trackSays(entry, language));
   if (index >= 0) screen.applyAudioTrack?.(index, { rememberSelection: true });
 }
 
@@ -481,6 +539,9 @@ export async function chooseAudioRow(screen, row) {
     return;
   }
   screen.closeSourcesPanel?.();
+  forgetOtherTitle(screen);
+  screen.audioChoiceToken = {};
+  screen.seriesChoiceApplied = screen.playerMountToken;
   if (row.kind === "file") {
     rememberChoice(screen, {
       audio: "pt",
@@ -505,7 +566,8 @@ export async function chooseAudioRow(screen, row) {
   screen.borrowedAudioSource = null;
   screen.audioIntent = { kind: row.portuguese ? "pt" : "original" };
   rememberChoice(screen, { audio: screen.audioIntent.kind });
-  if (screen.dubAudio || screen.dubAudioLoading) stopDubAudio(screen, { notify: true });
+  if (screen.dubAudio || screen.dubAudioLoading)
+    stopDubAudio(screen, { notify: true, byPerson: false });
   if (row.index >= 0) screen.applyAudioTrack?.(row.index, { rememberSelection: true });
 }
 
@@ -513,6 +575,9 @@ export async function chooseAudioRow(screen, row) {
 export async function choosePicture(screen, resolution) {
   const playing = screen.getCurrentStreamCandidate?.() || null;
   const intent = currentAudioIntent(screen);
+  // Only guessed from what is playing: not a choice to repeat on the series.
+  if (!screen.audioIntent) screen.inferredAudioIntent = intent;
+  const chosen = intent !== screen.inferredAudioIntent;
   const candidates = screen.streamCandidates || [];
   const borrowed =
     intent.kind === "borrowed" && intent.key
@@ -526,7 +591,13 @@ export async function choosePicture(screen, resolution) {
   if (!target || target === playing || (playing?.url && target.url === playing.url)) return;
   void getDubAudioContext()?.resume?.();
   screen.audioIntent = intent;
-  rememberChoice(screen, { audio: intent.kind, resolution, addon: target.addonName });
+  screen.audioChoiceToken = {};
+  screen.seriesChoiceApplied = screen.playerMountToken;
+  rememberChoice(screen, {
+    ...(chosen ? { audio: intent.kind } : {}),
+    resolution,
+    addon: target.addonName
+  });
   screen.closeSourcesPanel?.();
   screen.rearmSourceFallback?.(target);
   await screen.playStreamCandidate(target, { preservePlaybackState: true });

@@ -95,7 +95,7 @@ test("DiscoverScreen.renderDiscoverCards escapes untrusted addon metadata", () =
     hasMore: false
   };
 
-  const html = methods.renderDiscoverCards.call(ctx, { type: "movie" });
+  const html = methods.renderDiscoverCards.call({ ...methods, ...ctx }, { type: "movie" });
   assert.equal(
     html.includes("<img src=x"),
     false,
@@ -123,7 +123,7 @@ test("DiscoverScreen renders landscape catalog items as 16:9 cards", () => {
     hasMore: false
   };
 
-  const html = methods.renderDiscoverCards.call(ctx, { type: "movie" });
+  const html = methods.renderDiscoverCards.call({ ...methods, ...ctx }, { type: "movie" });
   assert.match(html, /<article class="discover-card seeall-card focusable is-landscape"/);
   assert.match(html, /data-src="https:\/\/img.example\/wide.jpg"/);
 });
@@ -148,7 +148,7 @@ test("DiscoverScreen Landscape Poster Mode uses landscape artwork for portrait i
     hasMore: false
   };
 
-  const html = methods.renderDiscoverCards.call(ctx, { type: "movie" });
+  const html = methods.renderDiscoverCards.call({ ...methods, ...ctx }, { type: "movie" });
   assert.match(html, /<article class="discover-card seeall-card focusable is-landscape"/);
   assert.match(html, /data-src="https:\/\/img.example\/backdrop.jpg"/);
 });

@@ -12,11 +12,16 @@ const SCOPED_KEY = "nuvioBrokenStreamsPorTitulo";
 const STRIKE_GAP_MS = 20 * 1000;
 let scope = "";
 
-export function setBrokenStreamScope(params = {}) {
+function scopeOf(params = {}) {
   const id = params?.videoId || params?.itemId || "";
-  if (!id) return;
+  return id ? [id, params?.season ?? "", params?.episode ?? ""].join("/") : "";
+}
+
+export function setBrokenStreamScope(params = {}) {
+  const next = scopeOf(params);
+  if (!next) return;
   setSmartPlayTitle(params);
-  scope = [id, params?.season ?? "", params?.episode ?? ""].join("/");
+  scope = next;
 }
 
 function loadScoped(now = Date.now()) {
@@ -125,12 +130,15 @@ export function forgetBrokenStream(stream) {
   }
 }
 
-export function hideBrokenStreams(streams = []) {
+// scopeParams: the episode these sources belong to, when it is not the one
+// that is open (the next episode is searched while the previous one plays).
+export function hideBrokenStreams(streams = [], scopeParams = null) {
+  const listScope = (scopeParams && scopeOf(scopeParams)) || scope;
   const smart = isSmartPlayOn();
   const entries = smart ? loadScoped() : load();
   const working = streams.filter((stream) => {
     const key = brokenStreamKey(stream);
-    return smart ? !(entries[`${scope}#${key}`]?.strikes >= 2) : !entries[key];
+    return smart ? !(entries[`${listScope}#${key}`]?.strikes >= 2) : !entries[key];
   });
   return working.length ? working : streams;
 }

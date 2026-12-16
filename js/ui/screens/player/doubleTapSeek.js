@@ -233,6 +233,18 @@ export function installDoubleTapSeek(screenObject, { now = () => Date.now() } = 
     return true;
   };
 
+  // Botoes nao passam pelo toque na imagem: o toque simples que ainda
+  // esperava nao pode disparar depois deles e desfazer o comando.
+  for (const name of ["onPointerActivate", "togglePause"]) {
+    const original = screenObject[name];
+    if (typeof original !== "function") continue;
+    screenObject[name] = function (...args) {
+      clearSingle();
+      tracker.reset();
+      return original.apply(this, args);
+    };
+  }
+
   const originalCleanup = screenObject.cleanup;
   screenObject.cleanup = function (...args) {
     reset();
@@ -259,7 +271,11 @@ export function installDoubleTapSeek(screenObject, { now = () => Date.now() } = 
 
   const originalAction = screenObject.performControlAction;
   screenObject.performControlAction = function (action, ...rest) {
-    if (action !== "doubleTapSeek") return originalAction.call(this, action, ...rest);
+    if (action !== "doubleTapSeek") {
+      clearSingle();
+      tracker.reset();
+      return originalAction.call(this, action, ...rest);
+    }
     const enabled = !isDoubleTapSeekEnabled();
     setDoubleTapSeekEnabled(enabled);
     reset();

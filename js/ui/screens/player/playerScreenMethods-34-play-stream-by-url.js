@@ -150,9 +150,12 @@ export function createPlayerScreenMethods34() {
           this.webOsNativeReadyStartupRetries = 0;
         }
         this.startupPlaybackBaselineSeconds = null;
-        this.startupPlaybackHasAdvanced = false;
+        // A same-source recovery keeps the film "presented"; clearing this would
+        // leave the player in its startup state for the rest of the film.
+        this.startupPlaybackHasAdvanced = preservePresentedPlaybackFrame;
         this.bufferingActive = false;
         this.bufferingSpinnerBaselineSeconds = null;
+        this.autoplayBlocked = false;
         this.clearStartupError();
         this.loadingVisible = true;
         this.updateLoadingVisibility();

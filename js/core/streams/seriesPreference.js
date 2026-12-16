@@ -4,13 +4,25 @@
 import { dubRank } from "./streamOrdering.js";
 import { resolutionId } from "./playerQualityMenu.js";
 import { orderStreamsForAutoPlay } from "./streamCategories.js";
+import { ProfileManager } from "../profile/profileManager.js";
 
 const KEY = "nuvioSeriesChoices";
 const MAX_TITLES = 100;
 
+// Each profile has its own choices. The first one keeps the key used before.
+function storageKey() {
+  let id = "1";
+  try {
+    id = String(ProfileManager.getActiveProfileId() || "1");
+  } catch (_) {
+    // No profile yet: the first one.
+  }
+  return id === "1" ? KEY : `${KEY}:${id}`;
+}
+
 function readAll() {
   try {
-    return JSON.parse(globalThis.localStorage?.getItem(KEY) || "{}") || {};
+    return JSON.parse(globalThis.localStorage?.getItem(storageKey()) || "{}") || {};
   } catch (_) {
     return {};
   }
@@ -28,7 +40,7 @@ export function saveSeriesChoice(itemId, patch = {}) {
     .sort((left, right) => right[1].at - left[1].at)
     .slice(0, MAX_TITLES);
   try {
-    globalThis.localStorage?.setItem(KEY, JSON.stringify(Object.fromEntries(newest)));
+    globalThis.localStorage?.setItem(storageKey(), JSON.stringify(Object.fromEntries(newest)));
   } catch (_) {
     // Storage full: the choice lasts only for this episode.
   }

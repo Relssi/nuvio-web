@@ -292,6 +292,9 @@ export function createFramePreview({
     },
     hide({ immediate = false } = {}) {
       if (!box) return;
+      // The pointer left before the preview opened: do not start a second download.
+      clearTimeout(startTimer);
+      startTimer = null;
       const doHide = () => {
         hideTimer = null;
         clearTimeout(startTimer);

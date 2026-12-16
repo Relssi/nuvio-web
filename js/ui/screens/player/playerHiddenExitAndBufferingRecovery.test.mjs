@@ -584,6 +584,7 @@ test("5. PlayerScreen.schedulePlaybackStallGuard bounds post-first-frame bufferi
     ...methods38,
     activePlaybackUrl: "https://cdn.example/movie.mkv",
     hasPresentedPlaybackFrame: true,
+    startupPlaybackHasAdvanced: true,
     loadingVisible: false,
     bufferingActive: true,
     paused: false,

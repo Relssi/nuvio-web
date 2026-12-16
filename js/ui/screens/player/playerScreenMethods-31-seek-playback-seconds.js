@@ -58,18 +58,47 @@ export function createPlayerScreenMethods31() {
         return;
       }
       this.pendingPlaybackRestore = null;
+      this.clearPendingPlaybackRestoreDeadline?.();
       const currentSeconds = this.getPlaybackCurrentSeconds();
       this.startupPlaybackBaselineSeconds = Number.isFinite(currentSeconds) ? currentSeconds : null;
-      this.startupPlaybackHasAdvanced = false;
+      this.startupPlaybackHasAdvanced = Boolean(this.hasPresentedPlaybackFrame);
       if (restore.paused) {
+        // A paused clock never advances: open the gate without resuming and
+        // drop the startup logo now.
+        this.releaseStartupAudioGate?.({ resume: false });
+        this.hasPresentedPlaybackFrame = true;
+        this.startupPlaybackHasAdvanced = true;
         PlayerController.pause();
         this.paused = true;
+        this.presentStartedPlayback?.();
         if (this.seekLoading) {
           this.completeSeekLoadingIfReady?.();
         }
         return;
       }
       this.paused = false;
+    },
+    clearPendingPlaybackRestoreDeadline() {
+      clearTimeout(this.pendingPlaybackRestoreTimer);
+      this.pendingPlaybackRestoreTimer = null;
+    },
+    // A browser seek reports success even when the server has no Range support
+    // and the clock stays at 0; no further event would retry it.
+    armPendingPlaybackRestoreDeadline(restore, startedAt = Date.now()) {
+      this.clearPendingPlaybackRestoreDeadline();
+      this.pendingPlaybackRestoreTimer = setTimeout(() => {
+        this.pendingPlaybackRestoreTimer = null;
+        if (this.pendingPlaybackRestore !== restore) return;
+        const video = PlayerController.video;
+        const stillWorking = video?.seeking || PlayerController.avplaySeekInFlight;
+        if (stillWorking && Date.now() - startedAt < 45000) {
+          this.armPendingPlaybackRestoreDeadline(restore, startedAt);
+          return;
+        }
+        this.finalizePendingPlaybackRestore(restore);
+        this.clearSeekLoading();
+        this.scheduleLoadingCompletionCheck(0, { force: true });
+      }, 10000);
     },
     attemptPendingPlaybackRestore({ force = false } = {}) {
       const restore = this.pendingPlaybackRestore;
@@ -145,6 +174,7 @@ export function createPlayerScreenMethods31() {
       restore.timeSeconds = targetSeconds;
       restore.lastAttemptAt = now;
       restore.attempts = Number(restore.attempts || 0) + 1;
+      if (restore.attempts === 1) this.armPendingPlaybackRestoreDeadline?.(restore);
 
       const didSeek = this.seekPlaybackSeconds(targetSeconds);
       if (!didSeek) {

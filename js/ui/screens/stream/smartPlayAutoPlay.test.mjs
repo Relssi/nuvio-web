@@ -23,6 +23,12 @@ registerHooks({
     const base = spec.split("/").pop();
     if (ctx.parentURL?.includes(M) && stubs[base])
       return { url: stub(stubs[base]), shortCircuit: true };
+    // The website prefers dubbing by default (B83).
+    if (ctx.parentURL?.includes("streamOrdering") && base === "environment.js")
+      return {
+        url: stub("export const Environment = { isBrowser: () => true };"),
+        shortCircuit: true
+      };
     return next(spec, ctx);
   }
 });
@@ -67,7 +73,7 @@ function screen(streams) {
 function on() {
   smart.applySmartPlayLink("?teste=1");
   smart.setSmartPlayTitle({ itemType: "movie" });
-  smart.chooseQuality(2160);
+  smart.chooseQuality(2160, "tt1");
 }
 
 test("link guardado de outra qualidade não é reutilizado", () => {
@@ -96,7 +102,7 @@ test("espera o 4K escolhido enquanto os add-ons respondem, até um teto", (t) =>
   const view = screen([s("a", "Filme 1080p")]);
   view.maybeAutoPlayStream();
   assert.deepEqual(view.played, []);
-  view.streams = [s("b", "Filme 2160p"), ...view.streams];
+  view.streams = [s("b", "Filme 2160p Dublado"), ...view.streams];
   view.maybeAutoPlayStream();
   assert.deepEqual(view.played, ["b"]);
 
@@ -110,3 +116,42 @@ test("espera o 4K escolhido enquanto os add-ons respondem, até um teto", (t) =>
   off.maybeAutoPlayStream();
   assert.deepEqual(off.played, ["a"]);
 });
+
+test("qualidade tocada em outro filme não troca a fonte de quem está sendo retomado", () => {
+  on();
+  smart.chooseQuality(2160, "ttOutro");
+  globalThis.__cached = s("old", "Filme 1080p");
+  assert.equal(screen([]).tryResumeCachedStreamLink(), true);
+  const view = screen([s("old", "Filme 1080p")]);
+  view.maybeAutoResumeStream();
+  assert.deepEqual(view.played, ["old"]);
+  smart.chooseQuality(0);
+  smart.applySmartPlayLink("?teste=0");
+});
+
+for (const state of ["CHECKING", "NOT_CACHED", "UNKNOWN"]) {
+  test(`4K que não pode tocar (${state}) não cancela a espera pelo 4K pronto`, (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    on();
+    const off = { ...s("off", "Filme 2160p Dublado"), debridCacheStatus: { state } };
+    const view = screen([s("a", "Filme 1080p Dublado"), off]);
+    view.maybeAutoPlayStream();
+    assert.deepEqual(view.played, []);
+    view.streams = [s("b", "Filme 2160p Dublado"), ...view.streams];
+    view.maybeAutoPlayStream();
+    assert.deepEqual(view.played, ["b"]);
+    smart.applySmartPlayLink("?teste=0");
+  });
+
+  test(`dublada que não pode tocar (${state}) não cancela a espera pelo addon PT`, (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    on();
+    smart.chooseQuality(0);
+    const off = { ...s("off", "Filme 1080p Dublado"), debridCacheStatus: { state } };
+    const view = screen([s("en", "Movie 1080p WEB-DL"), off]);
+    view.maybeAutoPlayStream();
+    assert.deepEqual(view.played, []);
+    view.cancelAutoPlaySelectionWait();
+    smart.applySmartPlayLink("?teste=0");
+  });
+}
