@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Animações no iPhone/iPad (B154)
+
+- **O que mudou:** o app não chama mais de "fraco" um iPhone/iPad por causa da contagem de núcleos; as animações ficam ligadas.
+- **Como foi feito:** `js/app.js` (`isLowEndDevice`).
+- **Não testado:** em iPhone/iPad reais.
+
+---
+
 ## 16/12/2026 — Barra do topo fixa ao rolar (B153)
 
 - **O que mudou:** na Home do celular a barra do topo agora fica fixa, com fundo desfocado que aparece ao rolar, igual à Netflix.

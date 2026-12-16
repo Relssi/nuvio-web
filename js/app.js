@@ -324,13 +324,10 @@ function isLowEndDevice() {
   if (getTvRuntimePerformanceProfile().isTvRuntime) {
     return false;
   }
-  const hardware = Number(globalThis.navigator?.hardwareConcurrency || 0);
+  // Safari (iPhone/iPad) informa so 2 nucleos mesmo em aparelho forte, entao
+  // nucleos nao servem de criterio. So memoria baixa informada (<= 2 GB) conta (B154).
   const memory = Number(globalThis.navigator?.deviceMemory || 0);
-  // Celulares e tablets atuais mostram 4 nucleos e sao rapidos: so aparelho
-  // realmente fraco (2 nucleos ou 2 GB) perde as animacoes (B152).
-  const lowCpu = Number.isFinite(hardware) && hardware > 0 && hardware <= 2;
-  const lowMem = Number.isFinite(memory) && memory > 0 && memory <= 2;
-  return lowCpu || lowMem;
+  return Number.isFinite(memory) && memory > 0 && memory <= 2;
 }
 
 function applyPerformanceMode() {

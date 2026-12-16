@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B154 — Celular/tablet forte ainda marcado como "fraco" [manual]
+
+- **Problema:** o Safari do iPhone/iPad informa 2 núcleos mesmo em aparelho forte, então a regra de núcleos (B152) ainda desligava as animações.
+- **Feito:** `isLowEndDevice` (`js/app.js`) não usa mais núcleos; só memória informada de 2 GB ou menos.
+- **Não verificado:** em iPhone/iPad reais.
+
 ## B153 — Cabeçalho do topo rolava junto com a página [manual]
 
 - **Problema:** na Home do celular a barra do topo (logo, sino, perfil, abas) saía da tela ao rolar; na Netflix ela fica fixa com fundo desfocado. A regra nova só valia se a barra fosse filha direta da tela, mas ela fica dentro do destaque, e o CSS do celular (`mobile.css`) ainda forçava `position: absolute`.
