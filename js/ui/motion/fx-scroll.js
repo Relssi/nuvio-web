@@ -45,14 +45,10 @@ export function nextScrollState(prev, top, tuning = TUNING) {
     dir = moved;
     anchor = state.last;
   }
-  if (y <= tuning.topSnap) {
-    hideChips = false;
-    anchor = y;
-  } else if (dir === 1 && y > tuning.chipsHideAfter && y - anchor >= tuning.hideDelta) {
-    hideChips = true;
-  } else if (dir === -1 && anchor - y >= tuning.showDelta) {
-    hideChips = false;
-  }
+  // Os botoes Series / Filmes / Categorias so aparecem no topo da pagina. Rolou,
+  // somem e nao voltam ao subir, so quando chega no topo de novo (B168).
+  hideChips = y > tuning.topSnap;
+  if (y <= tuning.topSnap) anchor = y;
   return {
     anchor,
     last: y,

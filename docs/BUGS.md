@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B168 — Barra do topo da Home: tamanho, botões e desfoque [manual]
+
+- **Problema:** (1) a barra desfocada acabava cortando o "CLUB" da logo; (2) ao subir de repente, Séries/Filmes/Categorias reapareciam sobre os filmes; (3) havia desfoque atrás da logo e dos ícones.
+- **Feito:** (1) `css/zz-motion-fx-scroll.css`: barra com altura certa (recorte de 12 px, não 50); (2) `fx-scroll.js`: os botões só aparecem no topo, rolou eles somem e não voltam ao subir; (3) máscara: sem desfoque atrás da logo e dos ícones (considera o recuo da tela do iPhone), desfoque só logo abaixo deles.
+- **Verificado:** no Chrome em moldura de celular (alturas medidas, subida abrupta mantém os botões escondidos). No iPhone ainda não.
+
 ## B167 — Site lento: rolagem e carregamento [manual]
 
 - **Achado (auditoria medida):** (1) a rolagem escrevia 3 variáveis CSS no bloco inteiro da Home, e o navegador reestilizava ~2700 elementos por quadro (~16 ms por escrita); (2) o servidor mandava ~6 MB de scripts sem compressão e com `no-store`, a cada visita.

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Barra do topo ajustada (B168)
+
+- **O que mudou:** a barra do topo não corta mais a logo; Séries/Filmes/Categorias só aparecem no topo (rolou, somem, mesmo subindo); o desfoque não pega mais atrás da logo e dos ícones, só abaixo deles.
+- **Como foi feito:** `zz-motion-fx-scroll.css` e `fx-scroll.js`.
+
+---
+
 ## 16/12/2026 — Site mais leve (B167)
 
 - **O que mudou:** rolagem da Home mais leve e carregamento mais rápido: os scripts agora chegam comprimidos (4,5 MB viram 1 MB) e o navegador reaproveita o que não mudou.

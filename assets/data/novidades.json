@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-16-zzd",
+    "date": "16 dez 2026",
+    "title": "Barra do topo",
+    "items": [
+      "Os botões Séries, Filmes e Categorias só aparecem no topo da tela.",
+      "O desfoque não fica mais atrás da logo e dos ícones."
+    ]
+  },
+  {
     "id": "2026-12-16-zzc",
     "date": "16 dez 2026",
     "title": "Site mais rápido",

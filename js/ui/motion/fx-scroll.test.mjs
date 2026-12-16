@@ -26,19 +26,23 @@ const run = (positions) => {
   return out;
 };
 
-test("chips stay visible near the top and hide while scrolling down", () => {
-  assert.deepEqual(run([0, 5, 30, 55]), [false, false, false, false]);
-  assert.deepEqual(run([0, 40, 80, 120, 200]), [false, false, true, true, true]);
+test("chips ficam so no topo: rolou, somem; subir nao traz de volta", () => {
+  assert.deepEqual(run([0, 5, 10]), [false, false, false]);
+  assert.deepEqual(run([0, 40, 80, 120]), [false, true, true, true]);
+  assert.deepEqual(run([0, 100, 200, 300, 296, 290, 250, 100]), [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ]);
 });
 
-test("chips return at the first upward move and at the top", () => {
-  const states = run([0, 100, 200, 300, 296, 290, 250, 5]);
-  assert.deepEqual(states, [false, true, true, true, true, false, false, false]);
-});
-
-test("small jitters do not flip the chips", () => {
-  const states = run([0, 100, 200, 205, 203, 206, 204]);
-  assert.equal(states.at(-1), true);
+test("chips voltam ao chegar no topo", () => {
+  assert.deepEqual(run([0, 100, 200, 120, 40, 5]), [false, true, true, true, true, false]);
 });
 
 test("scrolled flag and bar track the position", () => {
