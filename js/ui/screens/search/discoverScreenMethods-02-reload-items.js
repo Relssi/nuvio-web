@@ -133,7 +133,7 @@ export function createDiscoverScreenMethods02() {
       }
 
       const extraArgs = {};
-      if (this.selectedGenre && this.selectedGenre !== "Default") {
+      if (this.selectedCatalogSupportsGenre && this.selectedGenre && this.selectedGenre !== "Default") {
         extraArgs.genre = this.selectedGenre;
       }
 
@@ -207,7 +207,10 @@ export function createDiscoverScreenMethods02() {
       } else {
         this.requestRender();
       }
-      if (hasRtScoreFilter(this.getRtFilters())) {
+      if (
+        hasRtScoreFilter(this.getRtFilters()) ||
+        (!this.selectedCatalogSupportsGenre && this.selectedGenre && this.selectedGenre !== "Default")
+      ) {
         this.visibleItems = this.getVisibleDiscoverItems();
         this.maybeFillRtFilteredItems();
       }
@@ -294,6 +297,11 @@ export function createDiscoverScreenMethods02() {
         const safeValue = value || "Default";
         if (safeValue === this.selectedGenre) return;
         this.selectedGenre = safeValue;
+        if (!this.selectedCatalogSupportsGenre) {
+          this.syncRenderedFilterValues();
+          this.onRtFiltersChanged();
+          return;
+        }
         this.reloadItems({
           suppressLoadingRender: true,
           preserveExistingItems: true,

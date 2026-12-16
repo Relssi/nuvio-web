@@ -12,7 +12,9 @@ export const HOME_LEGACY_ROW_WINDOW_SELECTOR = ".home-row, .home-grid-section";
 const DEFAULT_ROOT_MARGIN = "150% 0px";
 const DEFERRED_SCROLL_POLL_MS = 80;
 const DEFERRED_SCROLL_MAX_WAIT_MS = 650;
+const DEFERRED_CAMERA_SCROLL_MAX_WAIT_MS = 2500;
 const DEFERRED_KEYDOWN_QUIET_MS = 395;
+const DEFERRED_WHEEL_QUIET_MS = 180;
 
 export function isHomeRowWindowSupported(scope = globalThis) {
   return (
@@ -73,6 +75,7 @@ export function createHomeRowWindow({
   let deferredFlushTimer = null;
   let deferredFlushDeadline = 0;
   let lastKeydownAt = 0;
+  let lastWheelAt = 0;
   let keyListenerAttached = false;
 
   const getNow = () => (typeof scope?.Date?.now === "function" ? scope.Date.now() : Date.now());
@@ -92,9 +95,14 @@ export function createHomeRowWindow({
     lastKeydownAt = getNow();
   };
 
+  const onWheel = () => {
+    lastWheelAt = getNow();
+  };
+
   const attachKeyListener = () => {
     if (!keyListenerAttached && keyTarget && typeof keyTarget.addEventListener === "function") {
       keyTarget.addEventListener("keydown", onKeydown, { capture: true, passive: true });
+      keyTarget.addEventListener("wheel", onWheel, { capture: true, passive: true });
       keyListenerAttached = true;
     }
   };
@@ -102,6 +110,7 @@ export function createHomeRowWindow({
   const detachKeyListener = () => {
     if (keyListenerAttached && keyTarget && typeof keyTarget.removeEventListener === "function") {
       keyTarget.removeEventListener("keydown", onKeydown, { capture: true });
+      keyTarget.removeEventListener("wheel", onWheel, { capture: true });
     }
     keyListenerAttached = false;
   };
@@ -118,7 +127,8 @@ export function createHomeRowWindow({
   const isCameraScrolling = () => Boolean(root?.classList?.contains?.("is-camera-scrolling"));
   const shouldDeferEntries = () =>
     isCameraScrolling() ||
-    (lastKeydownAt > 0 && getNow() - lastKeydownAt < DEFERRED_KEYDOWN_QUIET_MS);
+    (lastKeydownAt > 0 && getNow() - lastKeydownAt < DEFERRED_KEYDOWN_QUIET_MS) ||
+    (lastWheelAt > 0 && getNow() - lastWheelAt < DEFERRED_WHEEL_QUIET_MS);
 
   const applyEntries = (entries) => {
     const leaving = [];
@@ -164,7 +174,9 @@ export function createHomeRowWindow({
       return;
     }
     if (!deferredFlushDeadline) {
-      deferredFlushDeadline = getNow() + DEFERRED_SCROLL_MAX_WAIT_MS;
+      deferredFlushDeadline =
+        getNow() +
+        (isCameraScrolling() ? DEFERRED_CAMERA_SCROLL_MAX_WAIT_MS : DEFERRED_SCROLL_MAX_WAIT_MS);
     }
     const onFlushTimer = () => {
       deferredFlushTimer = null;

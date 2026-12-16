@@ -27,6 +27,43 @@ export function createDiscoverScreenMethods01() {
   } = internals;
   const DISCOVER_ITEM_WINDOW_SIZE = 40;
   const DISCOVER_ITEM_WINDOW_AHEAD = 8;
+  const FALLBACK_DISCOVER_GENRES = [
+    "Action",
+    "Adventure",
+    "Animation",
+    "Comedy",
+    "Crime",
+    "Documentary",
+    "Drama",
+    "Family",
+    "Fantasy",
+    "History",
+    "Horror",
+    "Music",
+    "Mystery",
+    "Romance",
+    "Science Fiction",
+    "Thriller",
+    "War",
+    "Western"
+  ];
+  const normalizeGenre = (value) =>
+    String(value || "")
+      .trim()
+      .toLowerCase()
+      .replaceAll("-", " ")
+      .replace(/\s+/g, " ");
+  const filterItemsByGenre = (items, selectedGenre, supportsServerGenre) => {
+    const list = Array.isArray(items) ? items : [];
+    if (supportsServerGenre || !selectedGenre || selectedGenre === "Default") {
+      return list;
+    }
+    const target = normalizeGenre(selectedGenre);
+    return list.filter((item) => {
+      const genres = Array.isArray(item?.genres) ? item.genres : typeof item?.genres === "string" ? item.genres.split(/[•,|/]/) : [];
+      return genres.some((genre) => normalizeGenre(genre) === target);
+    });
+  };
 
   return {
     clearClosingPicker() {
@@ -310,7 +347,26 @@ export function createDiscoverScreenMethods01() {
             .trim()
             .toLowerCase() === "genre"
       );
-      const genres = Array.isArray(genreExtra?.options) ? genreExtra.options.filter(Boolean) : [];
+      const declaredGenres = Array.isArray(genreExtra?.options) ? genreExtra.options.filter(Boolean) : [];
+      this.selectedCatalogSupportsGenre = Boolean(genreExtra) && declaredGenres.length > 0;
+      let genres = declaredGenres;
+      if (!genres.length) {
+        const siblingGenres = [];
+        for (const catalog of this.catalogOptions || []) {
+          const siblingExtra = (catalog?.extra || []).find(
+            (extra) =>
+              String(extra?.name || "")
+                .trim()
+                .toLowerCase() === "genre"
+          );
+          if (Array.isArray(siblingExtra?.options) && siblingExtra.options.length) {
+            for (const g of siblingExtra.options) {
+              if (g && !siblingGenres.includes(g)) siblingGenres.push(g);
+            }
+          }
+        }
+        genres = siblingGenres.length ? siblingGenres : FALLBACK_DISCOVER_GENRES;
+      }
       this.genreOptions = ["Default", ...genres];
       if (!this.genreOptions.includes(this.selectedGenre)) {
         this.selectedGenre = "Default";
@@ -325,7 +381,8 @@ export function createDiscoverScreenMethods01() {
         : "Choose a catalog to start browsing";
     },
     getVisibleDiscoverItems() {
-      return applyRtFilters(Array.isArray(this.items) ? this.items : [], this.rtFilters);
+      const genreFiltered = filterItemsByGenre(this.items, this.selectedGenre, this.selectedCatalogSupportsGenre);
+      return applyRtFilters(genreFiltered, this.rtFilters);
     },
     renderDiscoverCards(selectedCatalog = null) {
       // Android's Landscape Poster Mode applies to Discover too, not only Home.
@@ -333,7 +390,7 @@ export function createDiscoverScreenMethods01() {
       // Tizen fast path: paged catalogs accumulate hundreds of items across
       // loads. Render bounded windows and expand as focus or scrolling nears
       // the current end. Finite sets render fully.
-      const allItems = applyRtFilters(Array.isArray(this.items) ? this.items : [], this.rtFilters);
+      const allItems = this.getVisibleDiscoverItems();
       this.visibleItems = allItems;
       const currentRenderLimit = Number(this.renderedItemsLimit);
       const renderLimit = Number.isFinite(currentRenderLimit)

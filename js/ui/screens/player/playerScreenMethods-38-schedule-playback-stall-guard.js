@@ -20,7 +20,7 @@ export function createPlayerScreenMethods38() {
       if (this.isExternalFrameMode() || !this.activePlaybackUrl) {
         return;
       }
-      const startup = !this.hasPresentedPlaybackFrame;
+      const startup = !this.hasPresentedPlaybackFrame || !this.startupPlaybackHasAdvanced;
       const timeoutMs =
         Number.isFinite(Number(timeoutOverrideMs)) && Number(timeoutOverrideMs) > 0
           ? Number(timeoutOverrideMs)

@@ -294,8 +294,12 @@ export function createHomeScreenMethods16() {
         if (Router.getCurrent() !== "home") {
           return;
         }
+        if (Date.now() - Number(this.lastNativeScrollAt || 0) < 160) {
+          this.scheduleHomeViewportFocusSync();
+          return;
+        }
         this.syncMainFocusToViewport({ suppressFlows: true });
-      }, 120);
+      }, 180);
     }
   };
 }

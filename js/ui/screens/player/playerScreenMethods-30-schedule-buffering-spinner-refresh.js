@@ -35,6 +35,7 @@ export function createPlayerScreenMethods30() {
       if (
         (!this.loadingVisible && !this.bufferingActive) ||
         !this.hasPresentedPlaybackFrame ||
+        !this.startupPlaybackHasAdvanced ||
         this.isExternalFrameMode() ||
         this.isStartupErrorVisible()
       ) {
@@ -46,6 +47,7 @@ export function createPlayerScreenMethods30() {
           if (
             (!this.loadingVisible && !this.bufferingActive) ||
             !this.hasPresentedPlaybackFrame ||
+            !this.startupPlaybackHasAdvanced ||
             this.isExternalFrameMode() ||
             this.isStartupErrorVisible()
           ) {

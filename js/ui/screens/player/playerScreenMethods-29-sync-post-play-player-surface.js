@@ -436,8 +436,10 @@ export function createPlayerScreenMethods29() {
         return !this.isExternalFrameMode() && !this.isStartupErrorVisible();
       }
       if (
+        this.isStartupLoadingVisible() ||
         (!this.loadingVisible && !this.bufferingActive) ||
         !this.hasPresentedPlaybackFrame ||
+        !this.startupPlaybackHasAdvanced ||
         this.isExternalFrameMode() ||
         this.isStartupErrorVisible()
       ) {

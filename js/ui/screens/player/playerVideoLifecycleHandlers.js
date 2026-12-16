@@ -34,7 +34,13 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.dismissPauseOverlay();
     // Match Android's post-first-frame buffering state: keep the startup
     // overlay closed and preserve the user's current controls visibility.
-    if (this.hasPresentedPlaybackFrame && !this.seekLoading && !this.sourcesPanelVisible && !this.isSeekOverlaySuppressingControls()) {
+    if (
+      this.hasPresentedPlaybackFrame &&
+      this.startupPlaybackHasAdvanced &&
+      !this.seekLoading &&
+      !this.sourcesPanelVisible &&
+      !this.isSeekOverlaySuppressingControls()
+    ) {
       this.bufferingActive = true;
       this.bufferingSpinnerBaselineSeconds = currentSeconds;
       this.lastPlaybackProgressAt = Date.now();
