@@ -1,3 +1,4 @@
+import { smartPlayMarkup } from "./smartPlayDetail.js";
 import { hasWatchProgressStarted, isWatchProgressCompleted } from "../../../domain/model/watchProgress.js";
 import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { renderRtDetailBadges } from "../../../core/rt/rtScores.js";
@@ -271,6 +272,7 @@ export function createMetaDetailsScreenMethods07() {
                 ${trailerButton}
                 ${phoneButtonsMarkup()}
               </div>
+              ${smartPlayMarkup({ id: this.params?.itemId || meta?.id, isSeries: String(meta?.type || this.params?.itemType || "").toLowerCase() !== "movie" })}
               ${this.renderResumeIndicator()}
               ${creditLine ? `<p class="series-detail-support">${escapeHtml(creditPrefix)}: ${escapeHtml(creditLine)}</p>` : ""}
               ${externalRatings}

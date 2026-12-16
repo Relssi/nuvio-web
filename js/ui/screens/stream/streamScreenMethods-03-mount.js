@@ -1,3 +1,4 @@
+import { setBrokenStreamScope } from "../../../core/streams/brokenStreamStore.js";
 import { isAnimeTitle, setAnimeContext } from "../../../core/streams/audioDefault.js";
 import { setOriginalAudioLanguage } from "../../../core/debrid/torboxAudioChoice.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
@@ -28,6 +29,7 @@ export function createStreamScreenMethods03() {
       this.container = document.getElementById("stream");
       ScreenUtils.show(this.container);
       this.params = params || {};
+      setBrokenStreamScope(this.params);
       this.bindStreamParty();
       this.streamLinkCacheProfileId = activeStreamLinkProfile();
       this.streamBackNavigationInProgress = false;

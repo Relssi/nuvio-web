@@ -1007,6 +1007,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B196 — Play automático, em teste (desligado por padrão) [manual]
+
+- **Pedido:** escolher só a qualidade e apertar Assistir; o app decide fonte e dublagem.
+- **Liga/desliga por aparelho:** abrir o site com `?teste=1` liga, `?teste=0` desliga. Desligado, o comportamento é o anterior.
+- **O que faz ligado:** qualidades embaixo do Play (filmes); procura as fontes e confere o áudio PT no TorBox já na página do filme; ordena por qualidade escolhida e depois por português; sem português, aciona a dublagem automática que já existe; fonte que falha só some naquele filme/episódio e só depois de falhar duas vezes (antes sumia por 3 dias em qualquer título com a mesma chave).
+- **Código:** `js/core/streams/smartPlay.js`, `smartPlayDetail.js`, `smartPlayDub.js`, `brokenStreamStore.js`.
+- **Voltar atrás:** `?teste=0` desfaz só isso, sem mexer no resto. Ponto no git: `checkpoint-antes-play-automatico`.
+- **Verificar:** `smartPlay.test.mjs`. No Chrome com um addon de teste: 4K escolhido abriu a fonte 4K, 720p abriu a 720p dublada, desligado abriu a de antes. Não testado com TorBox, iPhone nem TV.
+
 ## B187 — Spinner preso ao pular e pausar em seguida [manual]
 
 - **Causa:** no navegador o fim do carregamento do salto depende de `timeupdate`, que não vem com o filme pausado.

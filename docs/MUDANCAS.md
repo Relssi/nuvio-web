@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Play automático, em teste (B196)
+
+- **O que mudou:** nada para quem usa normalmente. Abrindo o site com `?teste=1`, a página do filme mostra 4K / 1080p / 720p embaixo do Play e o app escolhe a fonte e a dublagem sozinho.
+- **Voltar atrás:** `?teste=0` no endereço, por aparelho. Tag `checkpoint-antes-play-automatico`.
+- **Ainda não testado:** com TorBox e filme de verdade (inclusive a dublagem ligando sozinha), iPhone, TV. Séries ainda não têm os botões.
+
+---
+
 ## 16/12/2026 — Mais correções no player (B187–B195)
 
 - **O que mudou:** o círculo de carregamento não fica preso ao pausar; "Ver créditos" não congela o player; o trailer do fim não recomeça; o próximo episódio pula os Especiais; o controle pelo celular fica em sincronia; legendas ASS e SRT fora do padrão corrigidas.

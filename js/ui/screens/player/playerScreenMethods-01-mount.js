@@ -1,3 +1,4 @@
+import { setBrokenStreamScope } from "../../../core/streams/brokenStreamStore.js";
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { loadPlayerShuffleWatched } from "./playerEpisodeShuffle.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
@@ -46,6 +47,7 @@ export function createPlayerScreenMethods01() {
       // and each plugin worker holds its QuickJS WASM until its idle TTL
       // expires, so hand that memory back before the TV allocates the video
       // buffer. Artwork the retained Home DOM is still painting stays valid.
+      setBrokenStreamScope(params);
       PluginRuntime.dropIdleWorkers();
       suspendIdleHomeArtworkWorkers();
       suspendIdleArtworkWorkers();

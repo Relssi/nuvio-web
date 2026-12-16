@@ -1,4 +1,5 @@
 import { isAnimeContext } from "./audioDefault.js";
+import { isSmartPlayOn, orderSmart } from "./smartPlay.js";
 // The source screen is organised by what the person wants to watch (4K,
 // 1080p, dubbed or not) instead of by add-on (B61).
 import { dubRank, isForeignOnly, streamResolutionScore } from "./streamOrdering.js";
@@ -72,6 +73,7 @@ const AUTO_PLAY_ORDER = [
 export { isForeignOnly };
 
 export function orderStreamsForAutoPlay(streams = []) {
+  if (isSmartPlayOn()) return orderSmart(streams);
   // Anime: the versions without dubbing first (B83).
   const order = isAnimeContext()
     ? [...AUTO_PLAY_ORDER].sort((a, b) => Number(a.endsWith("_dub")) - Number(b.endsWith("_dub")))

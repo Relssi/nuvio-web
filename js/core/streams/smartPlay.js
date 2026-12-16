@@ -1,0 +1,133 @@
+// Play automático (B196, em teste): a pessoa escolhe a qualidade e aperta
+// Assistir; o resto é decidido aqui. Desligado por padrão. Liga neste aparelho
+// abrindo o site com ?teste=1 e desliga com ?teste=0. Desligado, nada muda.
+import { Environment } from "../../platform/environment.js";
+import { isAnimeContext } from "./audioDefault.js";
+import { dubRank, isForeignOnly, streamResolutionScore } from "./streamOrdering.js";
+
+const FLAG_KEY = "nuvioSmartPlay";
+const QUALITY_KEY = "nuvioSmartPlayQuality";
+export const QUALITIES = [
+  { value: 2160, label: "4K" },
+  { value: 1080, label: "1080p" },
+  { value: 720, label: "720p" }
+];
+
+function read(key) {
+  try {
+    return globalThis.localStorage?.getItem(key) || "";
+  } catch (_) {
+    return "";
+  }
+}
+function write(key, value) {
+  try {
+    if (value) globalThis.localStorage?.setItem(key, value);
+    else globalThis.localStorage?.removeItem(key);
+  } catch (_) {
+    // Private mode: the test just stays off.
+  }
+}
+
+export function applySmartPlayLink(search = globalThis.location?.search || "") {
+  const value = new URLSearchParams(search).get("teste");
+  if (value === "1") write(FLAG_KEY, "1");
+  if (value === "0") write(FLAG_KEY, "0");
+}
+applySmartPlayLink();
+
+export function isSmartPlayOn() {
+  applySmartPlayLink();
+  return Environment.isBrowser() && read(FLAG_KEY) === "1";
+}
+
+// 0: the person has not chosen; the app picks.
+export function chosenQuality() {
+  const value = Number(read(QUALITY_KEY));
+  return QUALITIES.some((entry) => entry.value === value) ? value : 0;
+}
+export function chooseQuality(value) {
+  write(QUALITY_KEY, String(value || ""));
+}
+
+export function qualityOf(stream) {
+  const score = streamResolutionScore(stream);
+  if (score >= 2160) return 2160;
+  if (score >= 1080) return 1080;
+  if (score > 0) return 720;
+  return 0;
+}
+
+function isPhone() {
+  try {
+    return (
+      globalThis.matchMedia?.("(pointer: coarse)").matches &&
+      Math.min(globalThis.screen.width, globalThis.screen.height) < 600
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+const isCam = (stream) =>
+  /\b(cam|camrip|hdcam|hdts|telesync|telecine)\b/i.test(
+    [stream?.name, stream?.title, stream?.description, stream?.behaviorHints?.filename].join(" ")
+  );
+
+// 0: TorBox read a Portuguese track; 1: the name promises one; 2: unknown or
+// English (the dub can be borrowed); 3: only another language.
+export function languageTier(stream, anime = isAnimeContext()) {
+  const rank = dubRank(stream);
+  if (anime) return isForeignOnly(stream) ? 1 : rank <= 2 ? 2 : 0;
+  if (rank === 0) return 0;
+  if (rank <= 2) return 1;
+  return isForeignOnly(stream) ? 3 : 2;
+}
+
+// The quality aimed at when nothing was chosen: the best one with Portuguese,
+// 1080p at most on a phone.
+export function automaticQuality(streams = [], phone = isPhone()) {
+  const cap = phone ? 1080 : 2160;
+  const usable = streams.filter((s) => !isCam(s) && qualityOf(s) && qualityOf(s) <= cap);
+  for (const tier of [0, 1, 2]) {
+    const found = usable.filter((s) => languageTier(s) === tier).map(qualityOf);
+    if (found.length) return Math.max(...found);
+  }
+  return cap;
+}
+
+export function orderSmart(streams = [], quality = chosenQuality(), phone = isPhone()) {
+  const target = quality || automaticQuality(streams, phone);
+  // The chosen size first, then the smaller ones, then the bigger ones.
+  const distance = (stream) => {
+    const q = qualityOf(stream);
+    if (q === target) return 0;
+    if (!q) return 9;
+    const order = QUALITIES.map((entry) => entry.value);
+    return q < target ? order.indexOf(q) : 4 + order.length - order.indexOf(q);
+  };
+  const key = (stream) => [
+    isCam(stream) ? 1 : 0,
+    languageTier(stream) === 3 ? 1 : 0,
+    distance(stream),
+    languageTier(stream)
+  ];
+  return streams
+    .map((stream, index) => ({ stream, index, key: key(stream) }))
+    .sort((a, b) => {
+      for (let i = 0; i < a.key.length; i += 1) {
+        if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];
+      }
+      return a.index - b.index;
+    })
+    .map((entry) => entry.stream);
+}
+
+// What the movie page says about each quality, from what is known now.
+export function summarizeQualities(streams = []) {
+  return QUALITIES.map((entry) => {
+    const here = streams.filter((s) => qualityOf(s) === entry.value && !isCam(s));
+    const best = here.length ? Math.min(...here.map((s) => languageTier(s, false))) : -1;
+    return { ...entry, count: here.length, tier: best };
+  });
+}
