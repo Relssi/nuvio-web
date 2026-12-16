@@ -396,6 +396,7 @@ async function tryServerRemux(screen, video, current, sources) {
   wakeRemuxServer();
   screen?.showAspectToast?.("Combinando vídeo + áudio dublado no servidor…", 5000);
   const startSec = Math.max(0, Math.floor(Number(video?.currentTime || 0)));
+  let lastError = "";
   for (const source of sources) {
     const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
       season: screen?.params?.season ?? null,
@@ -421,10 +422,14 @@ async function tryServerRemux(screen, video, current, sources) {
       });
       return;
     }
+    if (remux?.error) lastError = String(remux.error);
   }
+  const blockedByHost = /403|forbidden/i.test(lastError);
   screen?.showAspectToast?.(
-    "Servidor de dublagem ainda acordando ou fonte indisponível. Tente novamente em instantes.",
-    4000
+    blockedByHost
+      ? "Esta fonte bloqueia servidores externos (403). Escolha outra fonte dublada do TorBox."
+      : "Servidor de dublagem ainda acordando ou fonte indisponível. Tente novamente em instantes.",
+    4500
   );
 }
 
