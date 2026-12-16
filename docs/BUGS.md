@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B199 — Áudio dublado travado em 0% (16/12/2026)
+
+- **Sintoma:** filme em 4K com dublagem só "pra emprestar"; o download da versão dublada no TorBox ficava em 0% para sempre.
+- **Causas:** (1) torrent sem ninguém compartilhando ficava em 0% sem plano B; (2) o magnet ia com poucos ou nenhum tracker; (3) um download na fila repetia `createtorrent` a cada 1,5 s e gastava o limite por hora do TorBox; (4) abrir a página de um filme iniciava 2 downloads sozinho e enchia a fila.
+- **Correção:** `torboxDubDownload.js` soma trackers públicos, pergunta por download na fila no máximo 1x/min e, após 1 min em 0% (5 min parado no meio), `rescueDubDownload` pede a próxima versão dublada mais compartilhada (máx. 4 por filme). `smartPlayDetail.js` não inicia mais downloads ao abrir a página.
+- **Testes:** `js/core/debrid/torboxDubDownload.test.mjs`. Não testado contra o TorBox real.
+
 ## B198 — Toque duplo pra pular e frames na barra do player [manual]
 
 - **Pedido:** 2 toques na lateral pulam 10 s e acumulam (só celular e tablet); ver o frame do vídeo ao avançar na barra (PC, tablet, celular e TV).

@@ -8,6 +8,16 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Dublagem travada em 0% (B199)
+
+- Se o download do áudio dublado fica 1 minuto em 0%, o site tenta sozinho outra versão dublada (até 4).
+- Downloads vão com trackers públicos, para o TorBox achar quem está compartilhando.
+- Download na fila não fica mais martelando o TorBox.
+- Abrir a página de um filme não inicia mais download nenhum sozinho.
+- Voltar atrás: `git revert` do commit do B199.
+
+---
+
 ## 16/12/2026 — Toque duplo e frames na barra (B198)
 
 - **O que mudou:** no celular e no tablet, 2 toques na lateral do vídeo pulam 10 s (cada toque soma mais 10). Na barra do player aparece o frame do ponto pra onde você está indo.

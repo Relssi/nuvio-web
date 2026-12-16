@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-16-zzo",
+    "date": "16 dez 2026",
+    "title": "Dublagem travada em 0%",
+    "items": [
+      "Se o áudio dublado não começa a baixar em 1 minuto, o site tenta outra versão sozinho.",
+      "Abrir a página de um filme não coloca mais downloads na fila."
+    ]
+  },
+  {
     "id": "2026-12-16-zzn",
     "date": "16 dez 2026",
     "title": "Pular no filme ficou fácil",

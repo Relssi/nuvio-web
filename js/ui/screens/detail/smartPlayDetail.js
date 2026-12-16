@@ -10,7 +10,6 @@ import {
 } from "../../../core/streams/smartPlay.js";
 import { LocalDebridAvailabilityService } from "../../../core/debrid/localDebridAvailabilityService.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
-import { dubDownloads, seedsOf, startDubDownload } from "../../../core/debrid/torboxDubDownload.js";
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { streamRepository } from "../../../data/repository/streamRepository.js";
 import { findDubSources } from "../player/playerDubAudio.js";
@@ -73,22 +72,8 @@ async function prefetchDubAudioForSynopsis(id, streams) {
       episode: null
     }).catch(() => null);
   }
-  const summary = summarizeQualities(streams);
-  const target = chosenQuality() || (streams.length ? automaticQuality(streams) : 0);
-  const here = summary.find((entry) => entry.value === target);
-  if (here && here.tier <= 1) return;
-  const candidates = dubDownloads(id, 4).filter(
-    (entry) => !entry.state || entry.state.status === "failed"
-  );
-  const withSeeds = candidates.filter((entry) => {
-    const seeds = seedsOf(entry.stream);
-    return seeds == null || seeds > 0;
-  });
-  const toStart = (withSeeds.length ? withSeeds : candidates).slice(0, 2);
-  for (const entry of toStart) {
-    if (state.id !== id) return;
-    void startDubDownload(id, entry.stream).catch(() => null);
-  }
+  // Only warms up what TorBox already has. Downloads are started by the person,
+  // never by opening a page: they fill the TorBox queue (B199).
 }
 
 async function search(id) {

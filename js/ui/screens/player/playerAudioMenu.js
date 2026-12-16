@@ -21,6 +21,7 @@ import {
   dubDownloads,
   hashOf,
   readySource,
+  rescueDubDownload,
   seedsOf,
   sizeOf,
   startDubDownload
@@ -31,7 +32,7 @@ import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
 import { canAnalyse, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
-const DOWNLOAD_CHECK_MS = 1500;
+const DOWNLOAD_CHECK_MS = 3000;
 const WAIT_MS = 45000;
 const STEP_MS = 500;
 
@@ -210,12 +211,14 @@ export function watchDubDownloads(screen) {
   const token = screen.playerMountToken;
   if (screen.dubDownloadWatch === token) return;
   const pending = () =>
-    dubDownloads(videoId).filter(
+    dubDownloads(videoId, 50).filter(
       (download) => download.state && !["ready", "failed"].includes(download.state.status)
     );
   if (!pending().length) return;
   screen.dubDownloadWatch = token;
   void (async () => {
+    let gaveUp = false;
+    let retryAt = 0;
     while (pending().length) {
       await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_CHECK_MS));
       if (screen.playerMountToken !== token || Router.getCurrent() !== "player") break;
@@ -238,6 +241,20 @@ export function watchDubDownloads(screen) {
             }
           }
           screen.showAspectToast?.("Versão dublada pronta! Está na engrenagem", 4000);
+        }
+      }
+      if (!gaveUp && Date.now() >= retryAt && screen.playerMountToken === token) {
+        const rescue = await rescueDubDownload(videoId);
+        if (rescue?.started) {
+          screen.showAspectToast?.("Esse download não anda. Tentando outra versão dublada…", 4500);
+        } else if (rescue?.failed) {
+          retryAt = Date.now() + 60000;
+        } else if (rescue?.exhausted) {
+          gaveUp = true;
+          screen.showAspectToast?.(
+            "Ninguém está compartilhando a versão dublada desse filme agora",
+            6000
+          );
         }
       }
       screen.scheduleSourcesPanelRender?.();
