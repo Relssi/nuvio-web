@@ -66,8 +66,7 @@ async function prefetchDubAudioForSynopsis(id, streams) {
   const cachedDubs = findDubSources(null, streams).slice(0, 2);
   for (const dubSource of cachedDubs) {
     if (state.id !== id) return;
-    void DirectDebridResolver.resolveStream(dubSource, {
-      itemId: id,
+    void DirectDebridResolver.resolveDubbedAudioSource(dubSource, {
       season: null,
       episode: null
     }).catch(() => null);

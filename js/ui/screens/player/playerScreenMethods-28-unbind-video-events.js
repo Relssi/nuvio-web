@@ -140,15 +140,12 @@ export function createPlayerScreenMethods28() {
       }
 
       if (Environment.isBrowser() && (!this.moreActionsVisible || smartPlay)) {
-        // Picking a stream by hand has its own button only in advanced mode (!smartPlay).
-        if (!smartPlay) {
-          base.push({
-            action: "streamList",
-            svg: '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zm-4 6h2v2H3v-2zm4 0h14v2H7v-2z"/></svg>',
-            className: "player-quality-btn",
-            title: "Escolher stream"
-          });
-        }
+        base.push({
+          action: "streamList",
+          svg: '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h2v2H3V5zm4 0h14v2H7V5zM3 11h2v2H3v-2zm4 0h14v2H7v-2zm-4 6h2v2H3v-2zm4 0h14v2H7v-2z"/></svg>',
+          className: "player-quality-btn",
+          title: "Escolher stream"
+        });
         base.push(qualityControl);
         base.push({
           action: "fullscreen",

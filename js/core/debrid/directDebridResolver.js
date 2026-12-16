@@ -937,6 +937,12 @@ export const DirectDebridResolver = {
     if (!settings.enabled) return failure("disabled");
     const resolve = getResolve(stream, season, episode, settings);
     if (!resolve || resolve.service !== DEBRID_PROVIDER_IDS.TORBOX) return failure("unavailable");
+    const cacheKey = `${resolve.infoHash || ""}:${resolve.fileIdx ?? ""}:${season ?? ""}:${episode ?? ""}`;
+    const dubbedAudioCache = this._dubbedAudioCache || (this._dubbedAudioCache = new Map());
+    const cached = dubbedAudioCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < 15 * 60 * 1000) {
+      return cached.result;
+    }
     const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
     const magnet = buildMagnetUri(resolve);
     if (!apiKey || !magnet) return failure("missing_api_key");
@@ -976,7 +982,14 @@ export const DirectDebridResolver = {
       if (chosen?.ok && chosenUrl) url = chosenUrl;
     }
     if (!url) return failure("error");
-    return { status: "success", url, mimeType: HLS_MIME_TYPE, confident: decision.confident };
+    const result = {
+      status: "success",
+      url,
+      mimeType: HLS_MIME_TYPE,
+      confident: decision.confident
+    };
+    dubbedAudioCache.set(cacheKey, { at: Date.now(), result });
+    return result;
   },
 
   async switchTorboxAudioTrack(torboxStreamMeta = null, audioIndex = 0) {
