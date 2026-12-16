@@ -1012,6 +1012,55 @@ function setupPluginServiceLifecycle() {
   });
 }
 
+function installKeyboardCursorAutoHide() {
+  const doc = globalThis.document;
+  const root = doc?.documentElement;
+  if (!doc || !root || root.__nvCursorAutoHideInstalled) return;
+  root.__nvCursorAutoHideInstalled = true;
+  let lastX = null;
+  let lastY = null;
+  const navKeys = new Set([
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Enter",
+    "Escape",
+    "Backspace",
+    "Tab"
+  ]);
+  doc.addEventListener(
+    "keydown",
+    (event) => {
+      if (!navKeys.has(event?.key)) return;
+      const activeTag = doc.activeElement?.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+      root.classList.add("nv-hide-cursor");
+    },
+    { capture: true, passive: true }
+  );
+  const reveal = (event) => {
+    if (event?.pointerType === "touch") return;
+    const x = Number(event?.clientX);
+    const y = Number(event?.clientY);
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      if (lastX === x && lastY === y) return;
+      lastX = x;
+      lastY = y;
+    }
+    root.classList.remove("nv-hide-cursor");
+  };
+  doc.addEventListener("mousemove", reveal, { capture: true, passive: true });
+  doc.addEventListener("pointermove", reveal, { capture: true, passive: true });
+  doc.addEventListener(
+    "mousedown",
+    () => {
+      root.classList.remove("nv-hide-cursor");
+    },
+    { capture: true, passive: true }
+  );
+}
+
 async function bootstrapApp() {
   markBootStage("Rendering application shell");
   renderAppShell();
@@ -1031,6 +1080,7 @@ async function bootstrapApp() {
   }
   applyPerformanceMode();
   if (Platform.isBrowser()) {
+    installKeyboardCursorAutoHide();
     void import("./ui/screens/player/playerAudioMenu.js").then((module) => {
       audioMenuModule = module;
     });

@@ -185,3 +185,8 @@ html:not(.material-icons-ready) .settings-row-leading-icon {
 .webos-tv .nuvio-web-back-btn {
   display: none;
 }
+
+html.nv-hide-cursor,
+html.nv-hide-cursor * {
+  cursor: none !important;
+}
