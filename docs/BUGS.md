@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B159 — App em inglês no celular [manual]
+
+- **Problema:** sem idioma escolhido nos ajustes, o app seguia o idioma do aparelho; com o iPhone em inglês, mostrava "Resume", "Play from Beginning", "Director" etc., mesmo com a tradução pt-BR pronta.
+- **Feito:** `js/i18n/index.js`: sem escolha, o padrão agora é português do Brasil. Quem escolheu outro idioma, ou "Sistema", mantém.
+- **Não resolvido por código:** títulos e sinopses em inglês vêm do catálogo; a tradução automática precisa da chave gratuita do TMDB (`TMDB_API_KEY` no Render, que só o dono coloca).
+
 ## B158 — Desfoque do cabeçalho aparecia cedo demais [manual]
 
 - **Problema:** o fundo desfocado da barra do topo (B153) aparecia logo nos primeiros 80 px de rolagem, ainda sobre o destaque.

@@ -8,6 +8,15 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — App em português por padrão (B159)
+
+- **O que mudou:** o app abre em português do Brasil mesmo com o celular em inglês. Quem escolheu outro idioma nos ajustes mantém.
+- **Como foi feito:** `js/i18n/index.js`.
+- **O que precisa fazer:** para títulos e sinopses dos filmes em português, colocar a chave gratuita do TMDB no Render (`TMDB_API_KEY`).
+- **Não testado:** no iPhone.
+
+---
+
 ## 16/12/2026 — Desfoque do cabeçalho só nos filmes (B158)
 
 - **O que mudou:** o cabeçalho do topo da Home fica limpo sobre o destaque e só ganha fundo desfocado quando as fileiras de filmes chegam nele.

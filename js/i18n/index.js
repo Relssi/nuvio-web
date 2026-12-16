@@ -2,6 +2,9 @@ import { ThemeStore } from "../data/local/themeStore.js";
 import { decodeAndroidStringEscapes } from "./androidStringEscapes.js";
 
 const DEFAULT_LOCALE = "en";
+// App em portugues do Brasil, mesmo com o celular em ingles; quem escolher outro
+// idioma (ou "Sistema") nos ajustes mantem a escolha (B159).
+const DEFAULT_APP_LOCALE = "pt-br";
 const RTL_LOCALES = new Set(["ar", "he"]);
 const SUPPORTED_LOCALES = [
   "en",
@@ -491,7 +494,7 @@ function detectSystemLocale() {
 
 function resolvePreferredLocale(preferred = null) {
   const requested =
-    preferred === null ? ThemeStore.get().language || detectSystemLocale() : preferred;
+    preferred === null ? ThemeStore.get().language || DEFAULT_APP_LOCALE : preferred;
   const normalized = normalizeLocale(requested);
   if (!normalized || normalized === "system") {
     return normalizeLocale(detectSystemLocale()) || DEFAULT_LOCALE;
