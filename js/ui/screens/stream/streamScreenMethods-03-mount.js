@@ -1,5 +1,4 @@
 import { isAnimeTitle, setAnimeContext } from "../../../core/streams/audioDefault.js";
-import { maybeStartStreamsTour } from "../../onboarding/onboardingTour.js";
 import { setOriginalAudioLanguage } from "../../../core/debrid/torboxAudioChoice.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
@@ -28,8 +27,6 @@ export function createStreamScreenMethods03() {
       streamRepository.setLocalPluginSearchPaused(false);
       this.container = document.getElementById("stream");
       ScreenUtils.show(this.container);
-      // First time only: a short slide tutorial about the list of sources (B114).
-      setTimeout(() => void maybeStartStreamsTour().catch(() => {}), 900);
       this.params = params || {};
       this.bindStreamParty();
       this.streamLinkCacheProfileId = activeStreamLinkProfile();

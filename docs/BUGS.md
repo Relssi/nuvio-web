@@ -1007,6 +1007,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B161 — Guia das fontes aparecia antes do player [manual]
+
+- **Problema:** ao abrir a lista de fontes pela primeira vez, aparecia um guia que repetia o tutorial do player logo depois.
+- **Feito:** tirado o aviso automático (`streamScreenMethods-03-mount.js`). O guia continua no código e pode ser chamado de novo.
+
 ## B160 — Guia das fontes repetido dentro do tutorial do player [manual]
 
 - **Problema:** na parada "Fontes" o tutorial do player abria a lista e rodava o guia "Estas são as fontes", que logo depois era seguido de outro tutorial: repetido e inútil.

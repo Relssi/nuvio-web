@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 16/12/2026 — Sem guia das fontes no início (B161)
+
+- **O que mudou:** a lista de fontes não mostra mais o guia "Estas são as fontes" na primeira vez; o tutorial do player já cobre isso.
+- **Como foi feito:** `streamScreenMethods-03-mount.js`.
+
+---
+
 ## 16/12/2026 — Tirado o guia das fontes repetido (B160)
 
 - **O que mudou:** o tutorial do player não abre mais a lista de fontes com um segundo guia; a parada "Fontes" é só uma dica.

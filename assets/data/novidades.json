@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-16-zx",
+    "date": "16 dez 2026",
+    "title": "Menos tutoriais repetidos",
+    "items": [
+      "A lista de fontes não mostra mais o guia na primeira vez."
+    ]
+  },
+  {
     "id": "2026-12-16-zw",
     "date": "16 dez 2026",
     "title": "Tutorial do player sem repetição",
