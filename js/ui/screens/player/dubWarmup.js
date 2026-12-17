@@ -72,8 +72,8 @@ export async function prepareTitle(
   if (titleId) await Promise.resolve(probe(plan.picture)).catch(() => null);
   if (titleId && languageTier(plan.picture) === 0) return "nothing-to-do";
   let picture = null;
-  const ready = (source) => {
-    if (titleId) setPlayTicket(titleId, { picture: plan.picture, voice: source });
+  const ready = (source, voice) => {
+    if (titleId) setPlayTicket(titleId, { picture: plan.picture, voice: source, link: voice.url });
     return "ready";
   };
   const voices = withMirrors(findDubSources(plan.picture, streams, at), streams);
@@ -87,7 +87,7 @@ export async function prepareTitle(
         (await hold(voice.url, startAt * known.ratio + known.offset)) &&
         fitsRuntime(durationOf(voice.url), runtimeS)
       )
-        return ready(source);
+        return ready(source, voice);
       continue;
     }
     picture ||= await resolve(plan.picture);
@@ -110,9 +110,9 @@ export async function prepareTitle(
       })
     ]);
     clearTimeout(timer);
-    if (found === "slow") return ready(source);
+    if (found === "slow") return ready(source, voice);
     if (!found) continue;
-    if (await hold(voice.url, startAt * found.ratio + found.offset)) return ready(source);
+    if (await hold(voice.url, startAt * found.ratio + found.offset)) return ready(source, voice);
   }
   return "no-match";
 }

@@ -158,6 +158,11 @@ test("B212: a dead voice is skipped before Play, and Play is told which one work
   assert.equal(ticket.isTicketPicture("tt9", picture), true);
   assert.equal(ticket.isTicketPicture("tt9", dub(1)), false);
   assert.equal(ticket.isTicketPicture("tt-other", picture), false);
+  // The same source listed again with another link still opens the loaded one.
+  assert.equal(
+    ticket.ticketVoiceLink({ ...dub(2), url: "https://addon.example/2?t=new" }),
+    "https://addon.example/2"
+  );
   assert.equal(findDubSources(picture, streams)[0].url, "https://addon.example/2");
   ticket.clearPlayTicket();
   assert.equal(ticket.playTicketFor("tt9"), null);

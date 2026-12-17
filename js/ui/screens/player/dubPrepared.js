@@ -32,6 +32,10 @@ export function hasPreparedDub() {
   return Boolean(held);
 }
 
+export function isDubPrepared(url) {
+  return Boolean(url && held?.url === url && held.ready);
+}
+
 // The element (and its hls.js) for this link, now owned by the caller.
 export function takePreparedDub(url) {
   if (!held || !url || held.url !== url || !held.ready) return null;

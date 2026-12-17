@@ -1,5 +1,6 @@
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
-import { ticketVoiceScore } from "../../../core/streams/playTicket.js";
+import { ticketVoiceLink, ticketVoiceScore } from "../../../core/streams/playTicket.js";
+import { isDubPrepared } from "./dubPrepared.js";
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
 // The "Dub β" button shows when the playing source is not known to be dubbed
@@ -547,10 +548,16 @@ async function tryDubSource(
     askPercent = Math.min(30, askPercent + 2);
     progress(askPercent, null);
   }, 500);
-  const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
-    season: screen?.params?.season ?? null,
-    episode: screen?.params?.episode ?? null
-  })
+  // Already open from the movie's page: that link, not a new one (B212).
+  const openLink = ticketVoiceLink(source);
+  const resolved = await (
+    isDubPrepared(openLink)
+      ? Promise.resolve({ status: "success", url: openLink })
+      : DirectDebridResolver.resolveDubbedAudioSource(source, {
+          season: screen?.params?.season ?? null,
+          episode: screen?.params?.episode ?? null
+        })
+  )
     .catch(() => null)
     .finally(() => clearInterval(creep));
   if (!stillLoading()) return "cancelled";
