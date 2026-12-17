@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — registro de problemas (B209, por Claude)
+
+- Quando algo dá errado (dublagem não abre, sincronia falha, vídeo dá erro), fica anotado. Dá pra ver e copiar no sininho, em "Problemas registrados".
+
 ## 17/12/2026 — Play abre sozinho quando fica pronto (B208, por Claude)
 
 - Se apertar o Play enquanto a dublagem ainda prepara, o filme abre sozinho assim que ficar pronta.

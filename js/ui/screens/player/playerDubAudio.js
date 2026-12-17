@@ -1,3 +1,4 @@
+import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
 // The "Dub β" button shows when the playing source is not known to be dubbed
@@ -422,6 +423,7 @@ export async function toggleDubAudio(
     stopDubAudio(screen, { notify: true });
     return;
   }
+  if (screen?.params?.playerTitle) setProblemTitle(screen.params.playerTitle);
   const current = screen?.getCurrentStreamCandidate?.() || null;
   const rejected = rejectedSet(screen);
   // A source picked in the menu is the only one tried (B80).
@@ -445,6 +447,7 @@ export async function toggleDubAudio(
   );
   if (!sources.length || !video) {
     mediaElement?.remove?.();
+    logProblem("Nenhuma fonte dublada na lista");
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
     return;
   }
@@ -503,6 +506,10 @@ export async function toggleDubAudio(
     }
   }
   if (!stillLoading()) return;
+  logProblem(
+    "Nenhuma dublagem funcionou, ficou no áudio original",
+    mismatches ? mismatchMessage(lastMismatch) : lastError
+  );
   screen.dubAudioLoading = null;
   removePanel();
   screen.renderControlButtons?.();
@@ -546,6 +553,7 @@ async function tryDubSource(
     .finally(() => clearInterval(creep));
   if (!stillLoading()) return "cancelled";
   if (resolved?.status !== "success") {
+    logProblem("Uma dublagem não abriu", resolved?.reason || resolved?.status || "resolve-failed");
     onError?.(resolved?.reason || resolved?.status || "resolve-failed");
     return "failed";
   }
@@ -602,6 +610,12 @@ async function tryDubSource(
     sync.stop();
     if (screen.dubAudio === sync) screen.dubAudio = null;
     if (!stillLoading()) return "cancelled";
+    logProblem(
+      error?.code === "duration-mismatch"
+        ? "Uma dublagem era de outra versão do filme"
+        : "Uma dublagem não carregou",
+      error?.code === "duration-mismatch" ? mismatchMessage(error) : error?.message || error?.code
+    );
     onError?.(error?.message || error?.code || "sync-failed");
     if (error?.code !== "duration-mismatch") return "failed";
     onMismatch?.(error);
@@ -611,6 +625,7 @@ async function tryDubSource(
 
 function giveUpDub(screen, sync, source, onGiveUp) {
   if (screen?.dubAudio !== sync) return;
+  logProblem("Uma dublagem não sincronizou ou parou de carregar");
   stopDubAudio(screen);
   (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
   screen.showAspectToast?.("Essa dublagem não sincronizou. Mantive o áudio original", 2800);

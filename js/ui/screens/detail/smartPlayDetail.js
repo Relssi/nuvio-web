@@ -1,3 +1,4 @@
+import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
 // Play automático (B196, em teste): as qualidades embaixo do Assistir, e a
 // procura das fontes enquanto a sinopse é lida. Só leitura: conferir o áudio no
 // TorBox cria um torrent, e isso fica para depois do Assistir (smartPlayDub).
@@ -94,7 +95,14 @@ function closeGate() {
   gate = { run, since: Date.now(), timer: null };
   gate.timer = setInterval(() => {
     const here = globalThis.document?.querySelector?.("[data-smart-play]");
-    if (!here || Date.now() - gate.since > MAX_WAIT_MS) return openGate();
+    if (!here) return openGate();
+    if (Date.now() - gate.since > MAX_WAIT_MS) {
+      logProblem(
+        "O Play liberou por tempo (1 min)",
+        state.status === "searching" ? "ainda procurando fontes" : "dublagem não ficou pronta"
+      );
+      return openGate();
+    }
     markButtons();
     const node = here.querySelector(".smart-play-wait");
     if (node) node.outerHTML = waitMarkup();
@@ -108,8 +116,13 @@ function prepare(id) {
   const run = gate.run;
   if (!state.streams.length) return;
   void prepareTitle(state.streams, { startAt: state.startAt || 0 })
-    .catch(() => "error")
-    .then(() => {
+    .catch((error) => {
+      logProblem("Erro ao preparar o português", error);
+      return "error";
+    })
+    .then((outcome) => {
+      if (outcome === "no-match") logProblem("Nenhuma dublagem ficou pronta antes do Play");
+      if (outcome === "no-picture") logProblem("O vídeo não abriu no TorBox ao preparar");
       if (gate.run === run && state.id === id) openGate();
     });
 }
@@ -187,10 +200,12 @@ async function search(id) {
       void prefetchDubAudioForSynopsis(id, state.streams);
       prepare(id);
     } else {
+      logProblem("Nenhuma fonte encontrada para o filme");
       openGate();
     }
-  } catch (_) {
+  } catch (error) {
     if (state.id !== id) return;
+    logProblem("A procura de fontes falhou", error);
     state.status = "empty";
     openGate();
   }
@@ -215,7 +230,8 @@ function install() {
   );
 }
 
-export function smartPlayMarkup({ id, isSeries, startAt = 0 }) {
+export function smartPlayMarkup({ id, isSeries, startAt = 0, name = "" }) {
+  if (name && typeof document !== "undefined") setProblemTitle(name);
   if (!isSmartPlayOn() || isSeries || !id || typeof document === "undefined") return "";
   install();
   const key = String(id);

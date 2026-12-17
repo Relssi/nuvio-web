@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B209 — não havia como saber o que deu errado no aparelho da pessoa
+
+- **Pedido:** registrar os erros do app sempre que acontecerem.
+- **Correção:** `core/diagnostics/problemLog.js` guarda até 300 problemas no aparelho (sem links nem chaves); aparecem no sininho, em "Problemas registrados", com Copiar e Limpar.
+- **Teste:** `problemLog.test.mjs`.
+
 ## B208 — apertar o Play antes de ficar pronto não fazia nada
 
 - **Pedido:** o toque no Play travado deve ficar guardado e abrir o filme quando a preparação terminar.

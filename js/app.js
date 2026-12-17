@@ -79,6 +79,8 @@ import { installControls } from "./ui/motion/fx-controls.js";
 import { installTabs } from "./ui/motion/fx-tabs.js";
 import { installFeedback } from "./ui/motion/fx-feedback.js";
 import { installWhatsNew } from "./ui/components/whatsNewBell.js";
+import { installProblemLog } from "./core/diagnostics/problemLog.js";
+installProblemLog();
 import { CastManager } from "./core/cast/castManager.js";
 import { installCastOverlay } from "./ui/components/castOverlay.js";
 import { streamRepository } from "./data/repository/streamRepository.js";

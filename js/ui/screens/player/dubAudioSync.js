@@ -1,3 +1,4 @@
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
 import { followVolume, soundOutput } from "./soundLeveler.js";
 import { requestDubOffset } from "./remuxDubClient.js";
@@ -974,6 +975,7 @@ export class DubAudioSync {
       this.silentSince ??= Date.now();
       if (Date.now() - this.silentSince > 4000) {
         this.silentSince = null;
+        logProblem("A dublagem veio sem som neste navegador");
         this.setStatus("unsure");
         return;
       }

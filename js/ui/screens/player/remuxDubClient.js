@@ -1,3 +1,4 @@
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
 export const REMUX_BASE_URL = "https://relssi-vipsclub.hf.space";
 
 let lastWakeAt = 0;
@@ -41,9 +42,16 @@ export async function requestDubOffset(
     const data = await response.json();
     const offset = Number(data?.offset);
     const ratio = Number(data?.ratio);
-    if (!data?.ok || !Number.isFinite(offset) || !(ratio > 0.9 && ratio < 1.1)) return null;
+    if (!data?.ok || !Number.isFinite(offset) || !(ratio > 0.9 && ratio < 1.1)) {
+      logProblem("O servidor não achou a sincronia", data?.detail || `http ${response.status}`);
+      return null;
+    }
     return { offset, ratio };
-  } catch (_) {
+  } catch (error) {
+    logProblem(
+      "O servidor de sincronia não respondeu",
+      controller.signal.aborted ? "demorou demais" : error
+    );
     return null;
   } finally {
     clearTimeout(timer);

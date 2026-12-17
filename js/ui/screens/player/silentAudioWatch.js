@@ -1,3 +1,4 @@
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
 // Sources that play without sound (B49).
 //
 // Chrome, Brave and Opera drop Dolby (AC-3 / E-AC-3), DTS and TrueHD audio:
@@ -92,6 +93,7 @@ async function switchAwayFromSilentSource(screen) {
   const current = screen.getCurrentStreamCandidate?.() || null;
   const silent = screen.silentSourceKeys || (screen.silentSourceKeys = new Set());
   if (current) silent.add(candidateKey(current));
+  logProblem("A fonte estava sem som, tentando outra");
   screen.silentSourceSwitches = Number(screen.silentSourceSwitches || 0) + 1;
   const ordered = screen.getOrderedStreamCandidates?.() || screen.streamCandidates || [];
   const next =
