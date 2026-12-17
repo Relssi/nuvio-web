@@ -60,12 +60,13 @@ function waitMarkup() {
   return `<div class="smart-play-wait" role="status"><span class="smart-play-spin" aria-hidden="true"></span>${text}</div>`;
 }
 
+// Not aria-disabled: the focus engine drops presses on those, and a press here is kept (B208).
 function markButtons() {
   globalThis.document?.querySelectorAll?.(PLAY_BUTTONS).forEach((button) => {
     const waiting = Boolean(gate.run);
     button.classList?.toggle("is-smart-waiting", waiting);
-    if (waiting) button.setAttribute?.("aria-disabled", "true");
-    else button.removeAttribute?.("aria-disabled");
+    if (waiting) button.setAttribute?.("aria-busy", "true");
+    else button.removeAttribute?.("aria-busy");
   });
 }
 
