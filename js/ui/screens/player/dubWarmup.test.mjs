@@ -88,7 +88,11 @@ test("B207: Play is ready only with the delay known and the voice loaded", async
     hold: async (url, at) => held.push([url, at]) > 0
   };
   assert.equal(await prepareTitle(streams, options), "ready");
-  assert.deepEqual(held, [["https://addon.example/1", 0]]);
+  // Loaded first, then moved to where the delay says the film's start is.
+  assert.deepEqual(held, [
+    ["https://addon.example/1", 0],
+    ["https://addon.example/1", 1.5]
+  ]);
   // Next time the delay is known: nothing is asked, the voice loads at its moment.
   held.length = 0;
   const again = await prepareTitle(streams, {
@@ -135,4 +139,26 @@ test("B210: a voice already loaded does not wait forever for a silent server", a
 test("B210: the dubbed voices can be listed before any picture is chosen", async () => {
   const { findDubSources } = await import("./playerDubAudio.js");
   assert.equal(findDubSources(null, streams).length, 2);
+});
+
+test("B212: a dead voice is skipped before Play, and Play is told which one works", async () => {
+  const { prepareTitle } = await import("./dubWarmup.js");
+  const { findDubSources } = await import("./playerDubAudio.js");
+  const ticket = await import("../../../core/streams/playTicket.js");
+  data.clear();
+  const outcome = await prepareTitle(streams, {
+    titleId: "tt9",
+    quality: 2160,
+    resolve,
+    probe: async () => null,
+    findOffset: async () => ({ offset: 2, ratio: 1 }),
+    hold: async (url) => url.endsWith("/2")
+  });
+  assert.equal(outcome, "ready");
+  assert.equal(ticket.isTicketPicture("tt9", picture), true);
+  assert.equal(ticket.isTicketPicture("tt9", dub(1)), false);
+  assert.equal(ticket.isTicketPicture("tt-other", picture), false);
+  assert.equal(findDubSources(picture, streams)[0].url, "https://addon.example/2");
+  ticket.clearPlayTicket();
+  assert.equal(ticket.playTicketFor("tt9"), null);
 });

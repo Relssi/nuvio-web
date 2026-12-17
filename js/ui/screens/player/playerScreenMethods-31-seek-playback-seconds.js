@@ -249,7 +249,7 @@ export function createPlayerScreenMethods31() {
       const stalled = this.bufferCoverSince > 0 && Date.now() - this.bufferCoverSince >= 700;
       const dubCover = Boolean(this.dubCover);
       overlay.classList.toggle("hidden", !(showStartupOverlay || dubCover || stalled));
-      overlay.classList.toggle("dub-cover", dubCover);
+      globalThis.document?.documentElement?.classList.toggle("nv-art-wait", artwork && (showStartupOverlay || dubCover));
       if (clearingBlackoutOnOverlayHide) {
         this.clearHdrTransitionBlackout?.();
         setTimeout(() => overlay.classList.remove("playback-ready"), 250);

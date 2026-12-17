@@ -739,18 +739,18 @@
   cursor: pointer;
 }
 
-/* Waiting for the Portuguese voice, over the artwork (B211). */
-.player-loading-overlay.dub-cover::after {
-  content: "Preparando em português…";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(22% + env(safe-area-inset-bottom, 0px));
-  z-index: 3;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.78);
-  font:
-    500 15px/1.3 system-ui,
-    sans-serif;
-  pointer-events: none;
+/* While the film opens: the artwork, the logo and the X. No controls, no
+   dubbing panel, no messages (B212). */
+html.nv-art-wait #nuvio-dub-audio-panel {
+  display: none !important;
+}
+
+html.nv-art-wait #playerUiRoot .player-controls-overlay,
+html.nv-art-wait #playerUiRoot .player-parental-guide,
+html.nv-art-wait #playerUiRoot .player-aspect-toast,
+html.nv-art-wait #playerUiRoot .player-skip-intro,
+html.nv-art-wait #playerUiRoot .player-pause-overlay {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }

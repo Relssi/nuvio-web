@@ -18,6 +18,7 @@ import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemor
 import { findDubSources, withMirrors } from "./playerDubAudio.js";
 import { requestDubOffset, wakeRemuxServer } from "./remuxDubClient.js";
 import { holdDub } from "./dubPrepared.js";
+import { clearPlayTicket, setPlayTicket } from "../../../core/streams/playTicket.js";
 
 const REST_ON_CARD_MS = 2500;
 // Each warm-up opens up to two files on TorBox: not for every card passed by.
@@ -25,7 +26,9 @@ const MAX_PER_VISIT = 15;
 const MAX_MIRRORS_TRIED = 3;
 // With the voice already loaded, how long Play still waits for the server
 // (B210). The player finds the delay by itself too.
-const SERVER_PATIENCE_MS = 20000;
+const SERVER_PATIENCE_MS = 45000;
+// Dubbed sources tried before giving up, dead ones included (B212).
+const MAX_VOICES_TRIED = 5;
 
 const done = new Set();
 let running = false;
@@ -39,11 +42,13 @@ export function warmupPlan(streams = [], quality = 0, episode = {}) {
   return { picture, voice, key: dubPairKey(picture, voice, episode) };
 }
 
-// Everything Play will need, ready before it is pressed (B207): the delay, and
-// the dubbed sound open and loaded at the moment the film will start from.
+// Everything Play will need, ready before it is pressed (B207): a dubbed voice
+// that really opens, loaded at the moment the film will start from, and its
+// delay. With `titleId`, Play is told which picture and voice those are (B212).
 export async function prepareTitle(
   streams,
   {
+    titleId = "",
     season = null,
     episode = null,
     startAt = 0,
@@ -52,21 +57,31 @@ export async function prepareTitle(
       DirectDebridResolver.resolveDubbedAudioSource(stream, { season, episode }),
     findOffset = requestDubOffset,
     hold = holdDub,
+    probe = (stream) => DirectDebridResolver.probePreferredAudio(stream, { season, episode }),
     patienceMs = SERVER_PATIENCE_MS
   } = {}
 ) {
   const at = { season, episode };
+  if (titleId) clearPlayTicket();
   const plan = warmupPlan(streams, quality, at);
   if (!plan || !plan.key) return "nothing-to-do";
   wakeRemuxServer();
+  // Whether the file itself has Portuguese is asked now, not after Play.
+  if (titleId) await Promise.resolve(probe(plan.picture)).catch(() => null);
+  if (titleId && languageTier(plan.picture) === 0) return "nothing-to-do";
   let picture = null;
-  for (const source of withMirrors([plan.voice], streams).slice(0, MAX_MIRRORS_TRIED)) {
+  const ready = (source) => {
+    if (titleId) setPlayTicket(titleId, { picture: plan.picture, voice: source });
+    return "ready";
+  };
+  const voices = withMirrors(findDubSources(plan.picture, streams, at), streams);
+  for (const source of voices.slice(0, MAX_VOICES_TRIED)) {
     const key = dubPairKey(plan.picture, source, at);
     const known = recallDubOffset(key);
     const voice = await resolve(source);
     if (voice?.status !== "success") continue;
     if (known) {
-      if (await hold(voice.url, startAt * known.ratio + known.offset)) return "ready";
+      if (await hold(voice.url, startAt * known.ratio + known.offset)) return ready(source);
       continue;
     }
     picture ||= await resolve(plan.picture);
@@ -78,19 +93,19 @@ export async function prepareTitle(
         return found;
       }
     );
-    const loading = Promise.resolve(hold(voice.url, startAt));
+    // A voice that does not open is left at once, whatever the server is doing.
+    if (!(await hold(voice.url, startAt))) continue;
     let timer = null;
-    const patience = loading.then(
-      (loaded) =>
-        new Promise((done) => {
-          if (loaded) timer = setTimeout(() => done("slow"), patienceMs);
-        })
-    );
-    const found = await Promise.race([answer, patience]);
+    const found = await Promise.race([
+      answer,
+      new Promise((done) => {
+        timer = setTimeout(() => done("slow"), patienceMs);
+      })
+    ]);
     clearTimeout(timer);
-    if (found === "slow") return "ready";
+    if (found === "slow") return ready(source);
     if (!found) continue;
-    if (await loading) return "ready";
+    if (await hold(voice.url, startAt * found.ratio + found.offset)) return ready(source);
   }
   return "no-match";
 }

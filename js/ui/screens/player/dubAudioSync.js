@@ -410,7 +410,7 @@ export class DubAudioSync {
     const main = this.main;
     if (!main) throw new Error("no video");
     // The voice may already be open and loaded from the movie's page (B207).
-    const prepared = isAppleMobile() ? null : takePreparedDub(url);
+    const prepared = takePreparedDub(url);
     if (prepared) mediaElement?.remove?.();
     const dub = prepared?.element || mediaElement || document.createElement("video");
     dub.playsInline = true;

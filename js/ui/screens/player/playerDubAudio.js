@@ -1,4 +1,5 @@
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
+import { ticketVoiceScore } from "../../../core/streams/playTicket.js";
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
 // The "Dub β" button shows when the playing source is not known to be dubbed
@@ -124,6 +125,7 @@ export function findDubSources(
     const prepared =
       current && recallDubOffset(dubPairKey(current, stream, { season, episode }))?.server;
     return (
+      ticketVoiceScore(stream) +
       (prepared ? 4 : 0) +
       (sameTitle ? 2 : 0) +
       (family && releaseFamily(stream) === family ? 1 : 0)

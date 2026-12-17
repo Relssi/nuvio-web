@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12 — O português é preparado antes do Play (Claude)
+
+- A espera fica na tela do filme: a dublagem é testada e carregada ali, e o Play abre com ela.
+- Se uma dublagem estiver fora do ar, a próxima é tentada antes de liberar o Play.
+- Se ainda faltar alguma coisa depois do toque, aparece só a capa com o logo, sem barra de carregamento nem controles.
+
 ## 17/12/2026 — dublagem muda e tela preta (B211, por Claude)
 
 - O filme só aparece quando o português está pronto; até lá fica a capa com o logo.

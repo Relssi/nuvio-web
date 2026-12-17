@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B212 — A dublagem ainda carregava depois do Play, com a barra aparecendo
+
+- **Sintoma:** depois de tocar em Assistir, de 25s a 45s de espera dentro do player, com "Dublado β carregando 35%", botão Desligar e controles por cima da capa.
+- **Causa:** a página do filme preparava uma fonte, mas o Play escolhia de novo (outra imagem ou outra dublagem). No iPhone nada era carregado antes, então uma dublagem morta só era descoberta depois do Play (30s por tentativa).
+- **Correção:** a preparação testa as dublagens uma a uma (também no iPhone) e só libera o Play com uma que abriu; `playTicket.js` faz o Play abrir a mesma imagem e a mesma dublagem, e o player adota o elemento já carregado. Enquanto a capa está na tela (`html.nv-art-wait`), painel da dublagem, controles e avisos ficam escondidos.
+- **Teste:** `dubWarmup.test.mjs` (B212).
+
 ## B211 — dublagem abria muda, filme aparecia antes do português, tela preta com spinner
 
 - **Sintoma:** no iPhone o filme abria no original, a dublagem carregava depois e às vezes ficava muda; esperas apareciam como spinner no preto.

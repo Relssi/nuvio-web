@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-k",
+    "date": "17 dez 2026",
+    "title": "Aperte o Play e assista",
+    "items": [
+      "O filme só aparece quando a dublagem está pronta.",
+      "Corrigida a dublagem que abria muda.",
+      "Se precisar esperar, aparece a capa do filme no lugar da tela preta."
+    ]
+  },
+  {
     "id": "2026-12-17-j",
     "date": "17 dez 2026",
     "title": "Play já em português",
@@ -55,7 +65,7 @@
     "date": "17 dez 2026",
     "title": "4K já em português",
     "items": [
-      "Escolha 4K: se não tiver português no arquivo, a dublagem entra sozinha.", 
+      "Escolha 4K: se não tiver português no arquivo, a dublagem entra sozinha.",
       "Enquanto você olha o filme, o site já vai preparando a dublagem."
     ]
   },
@@ -64,7 +74,7 @@
     "date": "17 dez 2026",
     "title": "Dublagem sincroniza sozinha no iPhone",
     "items": [
-      "Ligou a voz em português, espere uns segundos: o atraso se acerta sozinho.", 
+      "Ligou a voz em português, espere uns segundos: o atraso se acerta sozinho.",
       "Se não acertar, o −0,5s e o +0,5s continuam lá."
     ]
   },

@@ -25,8 +25,9 @@ let timer = null;
 let installed = false;
 
 // Play waits until the Portuguese is ready, for a while at most (B207).
-const MAX_WAIT_MS = 60000;
-const USUAL_WAIT_S = 25;
+// Long enough to skip a dead dubbed source or two here, not after Play (B212).
+const MAX_WAIT_MS = 120000;
+const USUAL_WAIT_S = 40;
 const PLAY_BUTTONS = "[data-action='playDefault'], [data-action='playFromBeginning']";
 let gate = { run: null, since: 0, timer: null };
 // Play pressed while it was still getting ready: opened once it is (B208).
@@ -98,7 +99,7 @@ function closeGate() {
     if (!here) return openGate();
     if (Date.now() - gate.since > MAX_WAIT_MS) {
       logProblem(
-        "O Play liberou por tempo (1 min)",
+        "O Play liberou por tempo (2 min)",
         state.status === "searching" ? "ainda procurando fontes" : "dublagem não ficou pronta"
       );
       return openGate();
@@ -115,7 +116,7 @@ function prepare(id) {
   closeGate();
   const run = gate.run;
   if (!state.streams.length) return;
-  void prepareTitle(state.streams, { startAt: state.startAt || 0 })
+  void prepareTitle(state.streams, { titleId: id, startAt: state.startAt || 0 })
     .catch((error) => {
       logProblem("Erro ao preparar o português", error);
       return "error";

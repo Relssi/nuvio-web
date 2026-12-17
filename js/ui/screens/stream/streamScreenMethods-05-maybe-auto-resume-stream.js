@@ -15,6 +15,7 @@ import {
   prefersPortugueseAudio,
   sortStreamsBySizeDescending
 } from "../../../core/streams/streamOrdering.js";
+import { isTicketPicture, playTicketFor } from "../../../core/streams/playTicket.js";
 import { getDubProbe, dubProbeKey } from "../../../core/debrid/torboxDubProbeStore.js";
 import { activeQuality, isReadySource, isSmartPlayOn, qualityChosenFor, qualityOf } from "../../../core/streams/smartPlay.js";
 /* eslint-disable no-unused-vars */
@@ -76,6 +77,7 @@ export function createStreamScreenMethods05() {
       if (!cached) return false;
       const candidate = cachedStreamLinkCandidate(cached);
       if (isOtherQuality(candidate, this.params)) return false;
+      if (playTicketFor(this.params?.itemId) && !isTicketPicture(this.params?.itemId, candidate)) return false;
       if (
         cached.infoHash &&
         !DirectDebridResolver.canResolveStream(candidate) &&
@@ -93,6 +95,11 @@ export function createStreamScreenMethods05() {
     },
     maybeAutoResumeStream({ allLoaded = false } = {}) {
       if (this.autoResumeAttempted || this.params?.manualSelection) {
+        return;
+      }
+      if (playTicketFor(this.params?.itemId)) {
+        // The movie page already chose and loaded the source (B212).
+        this.autoResumeUiActive = false;
         return;
       }
       const settings = PlayerSettingsStore.get();
@@ -175,6 +182,14 @@ export function createStreamScreenMethods05() {
           .filter(Boolean)
       );
       const playable = this.getFilteredStreams().filter((stream) => !stream.partyShared);
+      const prepared = playable.find((stream) => isTicketPicture(this.params?.itemId, stream));
+      if (prepared?.id) {
+        this.autoPlayAttempted = true;
+        this.cancelAutoPlaySelectionWait();
+        void this.playStream(prepared.id, { autoSelected: true });
+        return;
+      }
+      if (playTicketFor(this.params?.itemId) && !allLoaded && !this.streamSearchCompleted) return;
       // Play automático (B196): a slower add-on may still bring the chosen quality
       // or a Portuguese/dubbed source (e.g. FenixFlix / FrostStream).
       const wanted = isSmartPlayOn() ? activeQuality() : 0;
