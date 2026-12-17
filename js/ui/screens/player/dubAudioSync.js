@@ -1,6 +1,7 @@
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
 import { followVolume, soundOutput } from "./soundLeveler.js";
 import { requestDubOffset } from "./remuxDubClient.js";
+import { takePreparedDub } from "./dubPrepared.js";
 // Dubbed audio from another source (B37, beta, browser only).
 //
 // The main <video> keeps playing the best picture; a hidden second <video>
@@ -30,7 +31,9 @@ const ESTIMATE_EVERY_MS = 5000;
 const SEARCHING_EVERY_MS = 3000;
 const MIN_ANALYSIS_S = 20;
 const ANALYSIS_WINDOW_S = 45;
-const PRELOAD_AHEAD_S = 10;
+const PRELOAD_AHEAD_S = 6;
+// With the delay already known there is nothing to listen for first (B207).
+const KNOWN_PRELOAD_AHEAD_S = 2;
 const METADATA_TIMEOUT_MS = 30000;
 const PRELOAD_TIMEOUT_MS = 25000;
 const JUMP_THRESHOLD_S = 1;
@@ -386,10 +389,14 @@ export class DubAudioSync {
     this.mainUrl = mainUrl;
     this.findOffset = findOffset;
     this.serverSearch = null;
+    this.earlyAnswer = null;
     this.onStatus = onStatus;
     const main = this.main;
     if (!main) throw new Error("no video");
-    const dub = mediaElement || document.createElement("video");
+    // The voice may already be open and loaded from the movie's page (B207).
+    const prepared = isAppleMobile() ? null : takePreparedDub(url);
+    if (prepared) mediaElement?.remove?.();
+    const dub = prepared?.element || mediaElement || document.createElement("video");
     dub.playsInline = true;
     dub.preload = "auto";
     dub.muted = true;
@@ -413,7 +420,9 @@ export class DubAudioSync {
     const readable = !isHlsUrl && /^https?:\/\//i.test(url) && canUseAudioEngine();
     if (readable) dub.crossOrigin = "anonymous";
     let Hls = null;
-    if (isHlsUrl) {
+    if (prepared) {
+      this.hls = prepared.hls || null;
+    } else if (isHlsUrl) {
       if (isAppleMobile() && nativeHls) {
         dub.src = url;
       } else {
@@ -447,7 +456,7 @@ export class DubAudioSync {
     report({ percent: 35, etaSeconds: null });
     // Muted start so the browser really loads it; paused once it answered.
     const loaded = waitForDubMetadata(dub, this.hls, Hls, METADATA_TIMEOUT_MS);
-    if (!this.hls) dub.load?.();
+    if (!this.hls && !prepared) dub.load?.();
     void Promise.resolve(dub.play?.()).catch(() => {});
     try {
       await loaded;
@@ -478,10 +487,29 @@ export class DubAudioSync {
     }
     this.userRate = Number(main.playbackRate || 1);
     report({ percent: 40, etaSeconds: null });
+    // The server compares the two soundtracks while the dub loads here, not
+    // after it (B207).
+    if (!remembered && findOffset) {
+      const address = typeof mainUrl === "function" ? mainUrl() : mainUrl;
+      if (address)
+        this.earlyAnswer = Promise.resolve(
+          findOffset({
+            mainUrl: address,
+            dubUrl: dub.currentSrc && !dub.currentSrc.startsWith("blob:") ? dub.currentSrc : url,
+            mainDuration: main.duration,
+            dubDuration: dub.duration
+          })
+        ).catch(() => null);
+    }
 
     // Load ~10 s of the dub for WebAudio auto-sync; in manual/iOS mode start as
     // soon as a frame/second is ready so iOS doesn't stall buffering while paused.
-    const requiredBufferS = allowManualFallback || isAppleMobile() ? 0.5 : PRELOAD_AHEAD_S;
+    const requiredBufferS =
+      allowManualFallback || isAppleMobile()
+        ? 0.5
+        : remembered
+          ? KNOWN_PRELOAD_AHEAD_S
+          : PRELOAD_AHEAD_S;
     const deadline = Date.now() + PRELOAD_TIMEOUT_MS;
     dub.currentTime = Math.max(0, Number(main.currentTime || 0) * this.ratio + this.offset);
     let lastAhead = 0;
@@ -724,12 +752,15 @@ export class DubAudioSync {
     const search = {};
     this.serverSearch = search;
     if (!this.graph) this.setServerStatus("finding");
-    const found = await this.findOffset({
-      mainUrl: url,
-      dubUrl: dub.currentSrc || dub.src,
-      mainDuration: main.duration,
-      dubDuration: dub.duration
-    });
+    const early = this.earlyAnswer;
+    this.earlyAnswer = null;
+    const found = await (early ||
+      this.findOffset({
+        mainUrl: url,
+        dubUrl: dub.currentSrc || dub.src,
+        mainDuration: main.duration,
+        dubDuration: dub.duration
+      }));
     if (this.serverSearch !== search || this.dub !== dub || !this.active) return false;
     this.serverSearch = null;
     if (!found) {

@@ -11,6 +11,7 @@ import { loadSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { dubRank, prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { Router } from "../../navigation/routerState.js";
 import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
+import { hasPreparedDub } from "./dubPrepared.js";
 
 const STEP_MS = 2000;
 const SLICE_MS = 250;
@@ -63,7 +64,9 @@ export function startSmartDub(screen) {
   let probes = 0;
   void (async () => {
     for (let tries = 0; tries < TRIES; tries += 1) {
-      for (let waited = 0; waited < STEP_MS; waited += SLICE_MS) {
+      // A voice already loaded does not wait for the first pause (B207).
+      const pause = tries === 0 && hasPreparedDub() ? SLICE_MS : STEP_MS;
+      for (let waited = 0; waited < pause; waited += SLICE_MS) {
         await new Promise((resolve) => setTimeout(resolve, SLICE_MS));
         if (stop()) return;
       }

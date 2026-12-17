@@ -273,6 +273,7 @@ export function createMetaDetailsScreenMethods05() {
           return;
         }
         void this.playDefaultFromHero({
+          auto: true,
           manualSelection: Boolean(this.params?.manualSelection)
         });
       };

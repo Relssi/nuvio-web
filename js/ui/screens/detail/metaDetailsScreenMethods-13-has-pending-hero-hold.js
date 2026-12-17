@@ -1,3 +1,4 @@
+import { isPlayGated } from "./smartPlayDetail.js";
 import { detailShuffleSettings, openDetailShuffle } from "./detailEpisodeShuffle.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
@@ -160,6 +161,7 @@ export function createMetaDetailsScreenMethods13() {
     async playDefaultFromHero(options = {}) {
       const startOver = Boolean(options?.startOver);
       const manualSelection = Boolean(options?.manualSelection);
+      if (!options?.auto && !manualSelection && isPlayGated(this.params?.itemId || this.meta?.id)) return;
       if (isSeriesDetailMeta(this.meta, this.episodes)) {
         if (detailShuffleSettings(this).enabled && !this.nextEpisodeToWatch) {
           openDetailShuffle(this);

@@ -13,7 +13,8 @@ import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { streamRepository } from "../../../data/repository/streamRepository.js";
 import { findDubSources } from "../player/playerDubAudio.js";
-import { installDubWarmup, warmMovie } from "../player/dubWarmup.js";
+import { installDubWarmup, prepareTitle } from "../player/dubWarmup.js";
+import { Environment } from "../../../platform/environment.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
 
 const START_AFTER_MS = 600;
@@ -21,6 +22,70 @@ installDubWarmup();
 let state = { id: "", status: "idle", streams: [] };
 let timer = null;
 let installed = false;
+
+// Play waits until the Portuguese is ready, for a while at most (B207).
+const MAX_WAIT_MS = 60000;
+const USUAL_WAIT_S = 25;
+const PLAY_BUTTONS = "[data-action='playDefault'], [data-action='playFromBeginning']";
+let gate = { run: null, since: 0, timer: null };
+
+export function isPlayGated(id) {
+  return Boolean(gate.run) && state.id === String(id || "");
+}
+
+function waitMarkup() {
+  if (!gate.run) return "";
+  const left = USUAL_WAIT_S - Math.round((Date.now() - gate.since) / 1000);
+  const text =
+    state.status === "searching"
+      ? "Procurando a melhor versão…"
+      : left > 3
+        ? `Preparando em português… cerca de ${left}s`
+        : "Preparando em português… quase pronto";
+  return `<div class="smart-play-wait" role="status"><span class="smart-play-spin" aria-hidden="true"></span>${text}</div>`;
+}
+
+function markButtons() {
+  globalThis.document?.querySelectorAll?.(PLAY_BUTTONS).forEach((button) => {
+    const waiting = Boolean(gate.run);
+    button.classList?.toggle("is-smart-waiting", waiting);
+    if (waiting) button.setAttribute?.("aria-disabled", "true");
+    else button.removeAttribute?.("aria-disabled");
+  });
+}
+
+function openGate() {
+  clearInterval(gate.timer);
+  gate = { run: null, since: 0, timer: null };
+  markButtons();
+  paint();
+}
+
+function closeGate() {
+  clearInterval(gate.timer);
+  const run = {};
+  gate = { run, since: Date.now(), timer: null };
+  gate.timer = setInterval(() => {
+    const here = globalThis.document?.querySelector?.("[data-smart-play]");
+    if (!here || Date.now() - gate.since > MAX_WAIT_MS) return openGate();
+    markButtons();
+    const node = here.querySelector(".smart-play-wait");
+    if (node) node.outerHTML = waitMarkup();
+  }, 1000);
+  setTimeout(markButtons, 0);
+}
+
+function prepare(id) {
+  if (!prefersPortugueseAudio() || !Environment.isBrowser()) return openGate();
+  closeGate();
+  const run = gate.run;
+  if (!state.streams.length) return;
+  void prepareTitle(state.streams, { startAt: state.startAt || 0 })
+    .catch(() => "error")
+    .then(() => {
+      if (gate.run === run && state.id === id) openGate();
+    });
+}
 
 function message(summary, target) {
   if (state.status === "searching" && !state.streams.length) return "Procurando...";
@@ -43,7 +108,7 @@ function inner() {
         `<button type="button" class="smart-play-chip focusable${entry.value === target ? " is-on" : ""}" data-smart-quality="${entry.value}" aria-pressed="${entry.value === target}">${entry.label}</button>`
     )
     .join("");
-  return `<div class="smart-play-chips">${chips}</div><div class="smart-play-note">${message(summary, target)}</div>`;
+  return `${waitMarkup()}<div class="smart-play-chips">${chips}</div><div class="smart-play-note">${message(summary, target)}</div>`;
 }
 
 function paint() {
@@ -93,11 +158,14 @@ async function search(id) {
     state.status = state.streams.length ? "done" : "empty";
     if (state.streams.length) {
       void prefetchDubAudioForSynopsis(id, state.streams);
-      if (prefersPortugueseAudio()) void warmMovie(id);
+      prepare(id);
+    } else {
+      openGate();
     }
   } catch (_) {
     if (state.id !== id) return;
     state.status = "empty";
+    openGate();
   }
   paint();
 }
@@ -113,21 +181,25 @@ function install() {
       event.preventDefault();
       event.stopPropagation();
       chooseQuality(Number(chip.dataset.smartQuality), state.id);
+      if (state.streams.length) prepare(state.id);
       paint();
-      if (state.streams.length && prefersPortugueseAudio()) void warmMovie(state.id);
     },
     true
   );
 }
 
-export function smartPlayMarkup({ id, isSeries }) {
+export function smartPlayMarkup({ id, isSeries, startAt = 0 }) {
   if (!isSmartPlayOn() || isSeries || !id || typeof document === "undefined") return "";
   install();
   const key = String(id);
   if (state.id !== key) {
     clearTimeout(timer);
-    state = { id: key, status: "searching", streams: [] };
+    state = { id: key, status: "searching", streams: [], startAt: Number(startAt) || 0 };
+    if (prefersPortugueseAudio() && Environment.isBrowser()) closeGate();
     timer = setTimeout(() => void search(key), START_AFTER_MS);
+  } else if (gate.run) {
+    // The page was drawn again: its new buttons wait too.
+    setTimeout(markButtons, 0);
   }
   return `<div class="smart-play" data-smart-play="${key.replace(/[&"<>]/g, "")}">${inner()}</div>`;
 }

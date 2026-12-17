@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B207 — a dublagem só começava a carregar depois do Play
+
+- **Sintoma:** 40–60 s de áudio original até o português entrar.
+- **Causa:** tudo em fila: achar a fonte, abrir a dublagem, carregar 10 s, e só então pedir o atraso ao servidor. O episódio seguinte só era procurado nos últimos 10 min e sem dublagem.
+- **Correção:** a página do filme prepara atraso + dublagem carregada (`dubPrepared.js`, `prepareTitle`) e o Play espera isso por no máximo 60 s, com tempo estimado; o pedido ao servidor corre junto com o carregamento; o próximo episódio é preparado aos 25 s do atual.
+- **Teste:** `dubWarmup.test.mjs` (B207), `nextEpisodePreload.test.mjs` (B207).
+
 ## B206 — filme mudo depois de uma dublagem automática
 
 - **Sintoma:** o filme toca e não sai som nenhum, sem erro; volta ao recarregar a página.

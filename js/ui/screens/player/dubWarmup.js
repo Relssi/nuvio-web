@@ -17,6 +17,7 @@ import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 import { findDubSources, withMirrors } from "./playerDubAudio.js";
 import { requestDubOffset, wakeRemuxServer } from "./remuxDubClient.js";
+import { holdDub } from "./dubPrepared.js";
 
 const REST_ON_CARD_MS = 2500;
 // Each warm-up opens up to two files on TorBox: not for every card passed by.
@@ -27,12 +28,54 @@ const done = new Set();
 let running = false;
 
 // What Play would open, and the voice it would borrow. Null: nothing to prepare.
-export function warmupPlan(streams = [], quality = 0) {
+export function warmupPlan(streams = [], quality = 0, episode = {}) {
   const picture = orderSmart(streams, quality).find(isReadySource);
   if (!picture || languageTier(picture) <= 1) return null;
-  const voice = findDubSources(picture, streams)[0];
+  const voice = findDubSources(picture, streams, episode)[0];
   if (!voice) return null;
-  return { picture, voice, key: dubPairKey(picture, voice) };
+  return { picture, voice, key: dubPairKey(picture, voice, episode) };
+}
+
+// Everything Play will need, ready before it is pressed (B207): the delay, and
+// the dubbed sound open and loaded at the moment the film will start from.
+export async function prepareTitle(
+  streams,
+  {
+    season = null,
+    episode = null,
+    startAt = 0,
+    quality = chosenQuality() || 2160,
+    resolve = (stream) =>
+      DirectDebridResolver.resolveDubbedAudioSource(stream, { season, episode }),
+    findOffset = requestDubOffset,
+    hold = holdDub
+  } = {}
+) {
+  const at = { season, episode };
+  const plan = warmupPlan(streams, quality, at);
+  if (!plan || !plan.key) return "nothing-to-do";
+  wakeRemuxServer();
+  let picture = null;
+  for (const source of withMirrors([plan.voice], streams).slice(0, MAX_MIRRORS_TRIED)) {
+    const key = dubPairKey(plan.picture, source, at);
+    const known = recallDubOffset(key);
+    const voice = await resolve(source);
+    if (voice?.status !== "success") continue;
+    if (known) {
+      if (await hold(voice.url, startAt * known.ratio + known.offset)) return "ready";
+      continue;
+    }
+    picture ||= await resolve(plan.picture);
+    if (picture?.status !== "success") return "no-picture";
+    const [found, loaded] = await Promise.all([
+      findOffset({ mainUrl: picture.url, dubUrl: voice.url }),
+      hold(voice.url, startAt)
+    ]);
+    if (!found) continue;
+    if (!recallDubOffset(key)) rememberDubOffset(key, { ...found, manual: true, server: true });
+    if (loaded) return "ready";
+  }
+  return "no-match";
 }
 
 export async function warmMovie(

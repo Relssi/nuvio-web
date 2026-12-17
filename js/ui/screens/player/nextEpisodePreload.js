@@ -4,6 +4,10 @@
 import { Environment } from "../../../platform/environment.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
+import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
+import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
+import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
+import { prepareTitle } from "./dubWarmup.js";
 
 // TorBox links are kept for 15 minutes, so not earlier than this.
 const WHEN_LEFT_S = 10 * 60;
@@ -47,8 +51,37 @@ export async function warmVideo(url, fetcher = (address) => fetch(address)) {
   await (await fetcher(address)).arrayBuffer();
 }
 
+// Once this episode is going, the next one's Portuguese is prepared (B207):
+// skipping to it at any moment finds the voice loaded and the delay known.
+const DUB_AFTER_S = 25;
+
+function prepareNextDub(screen) {
+  if (!isSmartPlayOn() || !prefersPortugueseAudio()) return;
+  if (Number(screen.getPlaybackCurrentSeconds?.() || 0) < DUB_AFTER_S) return;
+  // This episode's own dub comes first.
+  if (screen.dubAudioLoading) return;
+  const next = screen.resolveNextEpisodeInfo?.();
+  if (!next?.videoId || next.hasAired === false) return;
+  const key = `${screen.playerMountToken}:${next.videoId}`;
+  if (screen.preparedDubEpisodeKey === key) return;
+  screen.preparedDubEpisodeKey = key;
+  const episode = { season: next.season, episode: next.episode };
+  void (async () => {
+    const found = await screen.getPlayableStreamsForVideo(
+      next.videoId,
+      screen.params.itemType,
+      episode
+    );
+    const list = Array.isArray(found) ? found : flattenStreams(found);
+    await prepareTitle(list, episode);
+  })().catch(() => {
+    // Nothing lost: it is prepared when the episode starts.
+  });
+}
+
 export function preloadNextEpisode(screen, isBrowser = Environment.isBrowser()) {
   if (!isBrowser || screen.params?.season == null) return;
+  prepareNextDub(screen);
   const current = Number(screen.getPlaybackCurrentSeconds?.() || 0);
   const duration = Number(screen.getPlaybackDurationSeconds?.() || 0);
   if (!shouldPreload(current, duration)) return;

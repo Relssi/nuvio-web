@@ -103,7 +103,7 @@ export function findDubSource(current = null, candidates = [], options = {}) {
 export function findDubSources(
   current = null,
   candidates = [],
-  { title = "", rejected = null } = {}
+  { title = "", rejected = null, season = null, episode = null } = {}
 ) {
   const dubbed = preferDubbedStreams(candidates, { enabled: true }).filter(
     (stream) =>
@@ -120,7 +120,8 @@ export function findDubSources(
     const text = streamText(stream);
     const sameTitle = words.length > 0 && words.every((word) => text.includes(word));
     // A voice whose delay was already found for this picture goes first (B205).
-    const prepared = current && recallDubOffset(dubPairKey(current, stream))?.server;
+    const prepared =
+      current && recallDubOffset(dubPairKey(current, stream, { season, episode }))?.server;
     return (
       (prepared ? 4 : 0) +
       (sameTitle ? 2 : 0) +
@@ -429,6 +430,8 @@ export async function toggleDubAudio(
       ? [chosen]
       : findDubSources(current, screen?.streamCandidates || [], {
           title: screen?.params?.playerTitle || "",
+          season: screen?.params?.season ?? null,
+          episode: screen?.params?.episode ?? null,
           rejected
         })
           .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))

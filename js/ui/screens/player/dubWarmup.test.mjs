@@ -76,3 +76,45 @@ test("B205: Play borrows the voice that was prepared for that picture", async ()
   rememberDubOffset(dubPairKey(picture, last), { offset: 2, ratio: 1, server: true });
   assert.equal(findDubSources(picture, [dub(1), other])[0], last);
 });
+
+test("B207: Play is ready only with the delay known and the voice loaded", async () => {
+  const { prepareTitle } = await import("./dubWarmup.js");
+  data.clear();
+  const held = [];
+  const options = {
+    quality: 2160,
+    resolve,
+    findOffset: async () => ({ offset: 1.5, ratio: 1 }),
+    hold: async (url, at) => held.push([url, at]) > 0
+  };
+  assert.equal(await prepareTitle(streams, options), "ready");
+  assert.deepEqual(held, [["https://addon.example/1", 0]]);
+  // Next time the delay is known: nothing is asked, the voice loads at its moment.
+  held.length = 0;
+  const again = await prepareTitle(streams, {
+    ...options,
+    startAt: 100,
+    findOffset: async () => assert.fail("the delay was already known")
+  });
+  assert.equal(again, "ready");
+  assert.deepEqual(held, [["https://addon.example/1", 101.5]]);
+  data.clear();
+  assert.equal(await prepareTitle(streams, { ...options, hold: async () => false }), "no-match");
+});
+
+test("B207: each episode keeps its own delay", async () => {
+  const { prepareTitle } = await import("./dubWarmup.js");
+  data.clear();
+  await prepareTitle(streams, {
+    season: 1,
+    episode: 2,
+    quality: 2160,
+    resolve,
+    findOffset: async () => ({ offset: 3, ratio: 1 }),
+    hold: async () => true
+  });
+  const plan = warmupPlan(streams, 2160, { season: 1, episode: 2 });
+  assert.match(plan.key, /#s1e2$/);
+  assert.equal(recallDubOffset(plan.key).offset, 3);
+  assert.equal(recallDubOffset(warmupPlan(streams, 2160).key), null);
+});

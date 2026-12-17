@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — Play pronto em português (B207, por Claude)
+
+- Na página do filme, o Play espera a dublagem ficar pronta (mostra um carregando e o tempo), no máximo 1 minuto. Depois é só apertar.
+- A sincronia roda junto com o download da dublagem, em vez de depois.
+- Em séries, o próximo episódio vai sendo preparado enquanto você assiste o atual.
+
 ## 17/12/2026 — corrigido o filme mudo (B206, por Claude)
 
 - Depois de assistir algo com a dublagem automática, o próximo filme podia abrir sem som nenhum até recarregar a página. Corrigido.

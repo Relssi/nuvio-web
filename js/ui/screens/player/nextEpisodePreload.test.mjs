@@ -16,6 +16,8 @@ test("looks the next episode up once, and only for series", async () => {
   const screen = {
     params: { season: 1, itemType: "series" },
     playerMountToken: 1,
+    // This episode's dub is still loading: only the link is looked up here.
+    dubAudioLoading: {},
     getPlaybackCurrentSeconds: () => 1200,
     getPlaybackDurationSeconds: () => 1500,
     resolveNextEpisodeInfo: () => ({ videoId: "tt1:1:2", season: 1, episode: 2 }),
@@ -28,6 +30,29 @@ test("looks the next episode up once, and only for series", async () => {
   preloadNextEpisode(screen, true);
   preloadNextEpisode(screen, true);
   preloadNextEpisode({ ...screen, params: {}, preloadedEpisodeKey: "" }, true);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(asked, ["tt1:1:2"]);
+});
+
+test("B207: the next episode's Portuguese is prepared from the start of this one", async () => {
+  const asked = [];
+  let seconds = 10;
+  const screen = {
+    params: { season: 1, itemType: "series" },
+    playerMountToken: 1,
+    getPlaybackCurrentSeconds: () => seconds,
+    getPlaybackDurationSeconds: () => 2700,
+    resolveNextEpisodeInfo: () => ({ videoId: "tt1:1:2", season: 1, episode: 2 }),
+    getPlayableStreamsForVideo: async (videoId) => {
+      asked.push(videoId);
+      return [];
+    }
+  };
+  preloadNextEpisode(screen, true);
+  assert.deepEqual(asked, []);
+  seconds = 40;
+  preloadNextEpisode(screen, true);
+  preloadNextEpisode(screen, true);
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(asked, ["tt1:1:2"]);
 });
