@@ -158,6 +158,26 @@ export function mismatchMessage(error) {
   return `Este vídeo tem ${formatLength(main)} e o dublado tem ${formatLength(dub)}. Parece ser outro filme ou outra versão: escolha outra fonte`;
 }
 
+// An addon lists the same file on several servers under one name, and the menu
+// shows them as one voice (B202). When a server is down the next one is tried.
+const MAX_MIRRORS = 6;
+export function withMirrors(sources = [], candidates = []) {
+  const list = [];
+  for (const source of sources) {
+    list.push(source);
+    const key = brokenStreamKey(source);
+    if (!key || !source?.url) continue;
+    const urls = new Set([source.url]);
+    for (const other of candidates) {
+      if (urls.size >= MAX_MIRRORS) break;
+      if (!other?.url || urls.has(other.url) || brokenStreamKey(other) !== key) continue;
+      urls.add(other.url);
+      list.push(other);
+    }
+  }
+  return list;
+}
+
 function removePanel() {
   globalThis.document?.getElementById?.(PANEL_ID)?.remove();
 }
@@ -379,14 +399,22 @@ export async function toggleDubAudio(
   const current = screen?.getCurrentStreamCandidate?.() || null;
   const rejected = rejectedSet(screen);
   // A source picked in the menu is the only one tried (B80).
-  const sources = chosen
-    ? [chosen]
-    : findDubSources(current, screen?.streamCandidates || [], {
-        title: screen?.params?.playerTitle || "",
-        rejected
-      })
-        .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
-        .slice(0, MAX_DUB_TRIES);
+  const sources = withMirrors(
+    chosen
+      ? [chosen]
+      : findDubSources(current, screen?.streamCandidates || [], {
+          title: screen?.params?.playerTitle || "",
+          rejected
+        })
+          .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
+          .filter(
+            (source, index, list) =>
+              list.findIndex((other) => brokenStreamKey(other) === brokenStreamKey(source)) ===
+              index
+          )
+          .slice(0, MAX_DUB_TRIES),
+    screen?.streamCandidates || []
+  );
   if (!sources.length || !video) {
     mediaElement?.remove?.();
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
@@ -425,6 +453,7 @@ export async function toggleDubAudio(
         lastMismatch = error;
       }
     });
+    if (outcome === "done") screen.dubFailed?.delete(brokenStreamKey(source));
     if (outcome === "done" || outcome === "cancelled") return;
     // Never offered again while the player is open (B82). Kept apart from the
     // "other cut" list, which a change of picture clears.

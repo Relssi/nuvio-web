@@ -1015,7 +1015,8 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
   2. No iPhone, da segunda tentativa em diante era criado um `<video>` novo, que o Safari não deixa tocar com som (só o que recebeu o toque).
   3. Uma fonte que falhava sumia do menu até fechar o player, inclusive quando o culpado era o vídeo (outro filme).
   4. O único "4K" desse filme era outro filme (1h35 contra 2h09) e o aviso não dizia isso.
-- **Correção:** `dubAudioSync.js` pede o arquivo com `crossOrigin="anonymous"` e, se o servidor recusar, recarrega sem; `playerDubAudio.js`/`playerAudioMenu.js` reusam o elemento do toque sem motor de áudio, mantêm as opções que falharam e mostram as duas durações; trocar de fonte esquece as recusas por duração.
+  5. Os vários servidores do FenixFlix têm o mesmo nome e viravam uma fonte só: com o primeiro fora do ar, os outros nunca eram tentados.
+- **Correção:** `withMirrors` tenta os outros servidores da mesma fonte; `dubAudioSync.js` pede o arquivo com `crossOrigin="anonymous"` e, se o servidor recusar, recarrega sem; `playerDubAudio.js`/`playerAudioMenu.js` reusam o elemento do toque sem motor de áudio, mantêm as opções que falharam e mostram as duas durações; trocar de fonte esquece as recusas por duração.
 - **Teste:** `js/ui/screens/player/dubDirectSource.test.mjs`, `playerAudioMenu.test.mjs` (B88).
 
 ## B201 — Caça a bugs: dublagem, troca de áudio, play automático e travamentos (16/12/2026)

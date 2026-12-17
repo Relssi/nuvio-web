@@ -123,7 +123,7 @@ const DESKTOP = "Mozilla/5.0 (Windows NT 10.0) Chrome/140";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/605";
 
 const { DubAudioSync } = await import("./dubAudioSync.js");
-const { mismatchMessage } = await import("./playerDubAudio.js");
+const { mismatchMessage, withMirrors } = await import("./playerDubAudio.js");
 
 function picture() {
   const main = new FakeMedia();
@@ -188,6 +188,18 @@ test("B202: the same element can serve a second attempt after the first one fail
   assert.equal(sync.dub, dub);
   assert.equal(dub.isConnected, true);
   sync.stop();
+});
+
+test("B202: the other servers of the same addon file are tried too", () => {
+  const server = (n, name = "FenixFlix 1080p") => ({
+    url: `https://addon.example/${n}`,
+    behaviorHints: { filename: name }
+  });
+  const list = [server(1), server(2), server(3), server(9, "Outro filme 720p")];
+  assert.deepEqual(
+    withMirrors([list[0]], list).map((s) => s.url),
+    ["https://addon.example/1", "https://addon.example/2", "https://addon.example/3"]
+  );
 });
 
 test("B202: a 1h35 picture against a 2h09 dub is explained as another film", () => {

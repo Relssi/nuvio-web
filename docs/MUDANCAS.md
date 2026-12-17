@@ -11,6 +11,7 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 ## 17/12/2026 — Dublagem do FenixFlix volta a funcionar (B202)
 
 - A dublagem emprestada do FenixFlix e do FrostStream não ligava: o player não pedia permissão pra ouvir o áudio deles e desistia.
+- Se o primeiro servidor do FenixFlix está fora do ar, o player tenta os outros.
 - Opção de dublagem que falhou não some mais do menu; dá pra tocar de novo.
 - iPhone: se a primeira voz falha, a seguinte usa o mesmo toque pra conseguir sair com som. No iPhone o atraso continua manual (−0,5s / +0,5s).
 - Quando o vídeo é outro filme, o aviso mostra as duas durações.
