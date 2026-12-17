@@ -11,7 +11,12 @@ import {
   preferDubbedStreams,
   prefersPortugueseAudio
 } from "../../../core/streams/streamOrdering.js";
-import { DubAudioSync, canAutoSyncDub, getDubAudioContext } from "./dubAudioSync.js";
+import {
+  DubAudioSync,
+  canAutoSyncDub,
+  canUseAudioEngine,
+  getDubAudioContext
+} from "./dubAudioSync.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -135,6 +140,22 @@ export function canOfferDubAudio(screen) {
 
 export function isDubAudioActive(screen) {
   return Boolean(screen?.dubAudio?.active || screen?.dubAudioLoading);
+}
+
+function formatLength(seconds) {
+  const minutes = Math.round(Number(seconds) / 60);
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours}h${String(minutes % 60).padStart(2, "0")}` : `${minutes}min`;
+}
+
+// Why no dub fit (B202): the two lengths tell the person it is another film.
+export function mismatchMessage(error) {
+  const main = Number(error?.mainDuration);
+  const dub = Number(error?.dubDuration);
+  if (!(main > 0) || !(dub > 0)) {
+    return "As fontes dubladas da lista são de outra versão do filme (duração diferente)";
+  }
+  return `Este vídeo tem ${formatLength(main)} e o dublado tem ${formatLength(dub)}. Parece ser outro filme ou outra versão: escolha outra fonte`;
 }
 
 function removePanel() {
@@ -383,6 +404,7 @@ export async function toggleDubAudio(
   const progress = (percent, eta) => document.getElementById(PANEL_ID)?.__progress?.(percent, eta);
   screen.renderControlButtons?.();
   let mismatches = 0;
+  let lastMismatch = null;
   let lastError = "";
   for (let i = 0; i < sources.length; i += 1) {
     const source = sources[i];
@@ -392,9 +414,15 @@ export async function toggleDubAudio(
       progress,
       onGiveUp,
       allowManualFallback,
-      mediaElement: i === 0 ? primedElement : null,
+      // iPhone only lets the element touched by the tap play with sound, so
+      // the next source reuses it (B202). Elsewhere each try gets a new one:
+      // an element stays tied to the audio engine.
+      mediaElement: i === 0 || !canUseAudioEngine() ? primedElement : null,
       onError: (msg) => {
         if (msg) lastError = msg;
+      },
+      onMismatch: (error) => {
+        lastMismatch = error;
       }
     });
     if (outcome === "done" || outcome === "cancelled") return;
@@ -404,6 +432,8 @@ export async function toggleDubAudio(
     if (outcome === "mismatch") {
       // Another film or cut (B43): never offer it again, try the next one.
       rejected.add(streamKey(source));
+      // It may fit the next picture: forgotten when the source changes (B202).
+      (screen.dubMismatched ||= new Set()).add(brokenStreamKey(source));
       mismatches += 1;
       if (stillLoading()) {
         screen.showAspectToast?.(
@@ -419,7 +449,7 @@ export async function toggleDubAudio(
   screen.renderControlButtons?.();
   screen.showAspectToast?.(
     mismatches
-      ? "As fontes dubladas da lista são de outra versão do filme (duração diferente)"
+      ? mismatchMessage(lastMismatch)
       : lastError
         ? `Não deu para carregar a dublagem (${lastError})`
         : "Não deu para carregar a dublagem",
@@ -438,7 +468,8 @@ async function tryDubSource(
     onGiveUp = null,
     allowManualFallback = false,
     mediaElement = null,
-    onError = null
+    onError = null,
+    onMismatch = null
   }
 ) {
   // Asking TorBox has no progress of its own: creep from 5% to 30%.
@@ -506,7 +537,9 @@ async function tryDubSource(
     if (screen.dubAudio === sync) screen.dubAudio = null;
     if (!stillLoading()) return "cancelled";
     onError?.(error?.message || error?.code || "sync-failed");
-    return error?.code === "duration-mismatch" ? "mismatch" : "failed";
+    if (error?.code !== "duration-mismatch") return "failed";
+    onMismatch?.(error);
+    return "mismatch";
   }
 }
 

@@ -1007,6 +1007,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B202 — Dublagem emprestada nunca ligava com fonte FenixFlix/FrostStream (17/12/2026) [auto]
+
+- **Sintoma:** "Não deu para carregar a dublagem", ou o carregamento sumia sem dublar; depois as opções de dublagem desapareciam do menu. Caso de teste: Durante a Tormenta.
+- **Causas:**
+  1. O MP4 dublado do addon era carregado sem `crossOrigin`, então o motor de sincronia não podia ler o som e desistia (`cannot-sync`), em todas as fontes diretas.
+  2. No iPhone, da segunda tentativa em diante era criado um `<video>` novo, que o Safari não deixa tocar com som (só o que recebeu o toque).
+  3. Uma fonte que falhava sumia do menu até fechar o player, inclusive quando o culpado era o vídeo (outro filme).
+  4. O único "4K" desse filme era outro filme (1h35 contra 2h09) e o aviso não dizia isso.
+- **Correção:** `dubAudioSync.js` pede o arquivo com `crossOrigin="anonymous"` e, se o servidor recusar, recarrega sem; `playerDubAudio.js`/`playerAudioMenu.js` reusam o elemento do toque sem motor de áudio, mantêm as opções que falharam e mostram as duas durações; trocar de fonte esquece as recusas por duração.
+- **Teste:** `js/ui/screens/player/dubDirectSource.test.mjs`, `playerAudioMenu.test.mjs` (B88).
+
 ## B201 — Caça a bugs: dublagem, troca de áudio, play automático e travamentos (16/12/2026)
 
 Achados por agentes de estresse (testes com rede e vídeo simulados; nada testado em TV ou iPhone de verdade).

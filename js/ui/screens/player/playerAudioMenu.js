@@ -192,22 +192,25 @@ export function buildAudioRows({
     section: SECTION_DOWNLOAD,
     source: download.stream
   }));
-  const borrowed = oncePerFile(sources)
-    .filter((source) => !failed?.has(brokenStreamKey(source)))
-    .map((source) => {
-      const key = brokenStreamKey(source);
-      const hint = releaseHint(source);
-      const readyTag = readyKeys?.has(key) ? "pronto · troca rápida" : "";
-      return {
-        kind: "dub",
-        key,
-        title: languageLabel(source),
-        detail: [hint, readyTag].filter(Boolean).join(" · "),
-        selected: Boolean(borrowedKey) && key === borrowedKey,
-        section: SECTION_VOICE,
-        source
-      };
-    });
+  const borrowed = oncePerFile(sources).map((source) => {
+    const key = brokenStreamKey(source);
+    const hint = releaseHint(source);
+    // Kept in the menu after a failure (B202): picking it tries again.
+    const readyTag = failed?.has(key)
+      ? "não sincronizou antes · toque para tentar de novo"
+      : readyKeys?.has(key)
+        ? "pronto · troca rápida"
+        : "";
+    return {
+      kind: "dub",
+      key,
+      title: languageLabel(source),
+      detail: [hint, readyTag].filter(Boolean).join(" · "),
+      selected: Boolean(borrowedKey) && key === borrowedKey,
+      section: SECTION_VOICE,
+      source
+    };
+  });
   return [
     ...own.filter((row) => row.portuguese),
     ...whole,
@@ -514,14 +517,17 @@ async function borrow(screen, source, { mediaElement = null } = {}) {
     screen.borrowedAudioKey = key;
     await toggleDubAudio(screen, video, {
       source: candidate,
-      mediaElement: i === 0 ? mediaElement : null,
+      mediaElement: i === 0 || !canUseAudioEngine() ? mediaElement : null,
       // It never synced: the next voice that still may (B87).
       onGiveUp: () => {
         if (stale()) return;
         const next = audioRows(screen).find(
           (row) => row.kind === "dub" && !screen.dubFailed?.has(row.key)
         );
-        if (next) void borrow(screen, next.source);
+        if (next)
+          void borrow(screen, next.source, {
+            mediaElement: canUseAudioEngine() ? null : mediaElement
+          });
         else screen.borrowedAudioKey = "";
       }
     });
@@ -573,7 +579,9 @@ export async function applySeriesChoice(screen) {
       screen.seriesChoiceApplied = screen.playerMountToken;
       return;
     }
-    const voice = audioRows(screen).find((row) => row.kind === "dub");
+    const voice = audioRows(screen).find(
+      (row) => row.kind === "dub" && !screen.dubFailed?.has(row.key)
+    );
     // The dubbed sources may still be arriving: tried again on the next play.
     if (!voice) return;
     screen.seriesChoiceApplied = screen.playerMountToken;

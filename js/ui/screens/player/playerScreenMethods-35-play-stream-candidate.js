@@ -73,6 +73,9 @@ export function createPlayerScreenMethods35() {
       // A new source has its own sound: turn the borrowed dub off (B37).
       stopDubAudio(this);
       this.dubRejected = null;
+      // Voices refused because the previous picture was another film (B202).
+      for (const key of this.dubMismatched || []) this.dubFailed?.delete(key);
+      this.dubMismatched = null;
       if (!streamCandidate) {
         return;
       }

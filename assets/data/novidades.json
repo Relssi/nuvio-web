@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-a",
+    "date": "17 dez 2026",
+    "title": "Dublagem consertada",
+    "items": [
+      "Dá pra ver em inglês com a voz em português do FenixFlix.",
+      "Se uma dublagem falhar, ela continua no menu pra tentar de novo.",
+      "Se a fonte for de outro filme, o aviso mostra a diferença de duração."
+    ]
+  },
+  {
     "id": "2026-12-16-zzq",
     "date": "16 dez 2026",
     "title": "Player e dublagem mais estáveis",

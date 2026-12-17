@@ -387,6 +387,11 @@ export class DubAudioSync {
 
     const isHlsUrl = /\.m3u8(\?|$)/i.test(url) || /\/hls\b|request_hls/i.test(url);
     const nativeHls = dub.canPlayType("application/vnd.apple.mpegurl");
+    // A dubbed file from an addon (FenixFlix, FrostStream) is asked for with
+    // permission to read it (B202): without it the two sounds cannot be
+    // compared and the dub was always given up.
+    const readable = !isHlsUrl && /^https?:\/\//i.test(url) && canUseAudioEngine();
+    if (readable) dub.crossOrigin = "anonymous";
     let Hls = null;
     if (isHlsUrl) {
       if (isAppleMobile() && nativeHls) {
@@ -424,7 +429,20 @@ export class DubAudioSync {
     const loaded = waitForDubMetadata(dub, this.hls, Hls, METADATA_TIMEOUT_MS);
     if (!this.hls) dub.load?.();
     void Promise.resolve(dub.play?.()).catch(() => {});
-    await loaded;
+    try {
+      await loaded;
+    } catch (error) {
+      assertCurrent();
+      if (!readable || !String(error?.message).startsWith("dub video error")) throw error;
+      // This server refuses the permission: load the file the plain way.
+      dub.crossOrigin = null;
+      dub.removeAttribute("crossorigin");
+      dub.src = url;
+      const plain = waitForDubMetadata(dub, null, null, METADATA_TIMEOUT_MS);
+      dub.load?.();
+      void Promise.resolve(dub.play?.()).catch(() => {});
+      await plain;
+    }
     assertCurrent();
     dub.pause?.();
     if (!dubDurationMatches(main.duration, dub.duration)) {
