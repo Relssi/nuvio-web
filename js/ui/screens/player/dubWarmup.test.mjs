@@ -189,3 +189,22 @@ test("B212: a voice of another length is not taken as ready", async () => {
   assert.equal(runtimeSeconds("135 min"), 8100);
   assert.equal(runtimeSeconds(""), 0);
 });
+
+test("B212: the player tries the voice left open by the movie's page first", async () => {
+  const { preparedVoiceFirst } = await import("./playerDubAudio.js");
+  const ticket = await import("../../../core/streams/playTicket.js");
+  const open = dub(7);
+  ticket.setPlayTicket("tt5", { picture, voice: open, link: "https://cdn.example/open" });
+  const other = { url: "https://other.example/x", name: "outra" };
+  const screen = { params: { itemId: "tt5" } };
+  assert.equal(preparedVoiceFirst(screen, [other], () => true)[0], open);
+  assert.deepEqual(
+    preparedVoiceFirst(screen, [other], () => false),
+    [other]
+  );
+  assert.deepEqual(
+    preparedVoiceFirst({ params: { itemId: "tt6" } }, [other], () => true),
+    [other]
+  );
+  ticket.clearPlayTicket();
+});

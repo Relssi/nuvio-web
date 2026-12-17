@@ -12,6 +12,7 @@ export function setPlayTicket(id, { picture, voice, link = "" }, now = Date.now(
   ticket = {
     id: String(id),
     pictureKey,
+    voice,
     voiceKey: brokenStreamKey(voice),
     voiceUrl: String(voice.url || ""),
     link: String(link || ""),

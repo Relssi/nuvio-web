@@ -1,5 +1,9 @@
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
-import { ticketVoiceLink, ticketVoiceScore } from "../../../core/streams/playTicket.js";
+import {
+  playTicketFor,
+  ticketVoiceLink,
+  ticketVoiceScore
+} from "../../../core/streams/playTicket.js";
 import { isDubPrepared } from "./dubPrepared.js";
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
@@ -33,6 +37,17 @@ function streamKey(stream = {}) {
   return hash
     ? `${hash}:${stream.fileIdx ?? ""}`
     : String(stream.id || stream.url || stream.title || "");
+}
+
+// The voice the movie's page left open for this title, itself: the player's own
+// list can name the same source differently, and would load another one (B212).
+export function preparedVoiceFirst(screen, sources, ready = isDubPrepared) {
+  const ticket = playTicketFor(screen?.params?.itemId);
+  if (!ticket || !ready(ticket.link)) return sources;
+  return [
+    ticket.voice,
+    ...sources.filter((source) => !ticket.voiceKey || brokenStreamKey(source) !== ticket.voiceKey)
+  ];
 }
 
 function rejectedSet(screen) {
@@ -433,12 +448,14 @@ export async function toggleDubAudio(
   const sources = withMirrors(
     chosen
       ? [chosen]
-      : findDubSources(current, screen?.streamCandidates || [], {
-          title: screen?.params?.playerTitle || "",
-          season: screen?.params?.season ?? null,
-          episode: screen?.params?.episode ?? null,
-          rejected
-        })
+      : (skipFailed ? (list) => list : (list) => preparedVoiceFirst(screen, list))(
+          findDubSources(current, screen?.streamCandidates || [], {
+            title: screen?.params?.playerTitle || "",
+            season: screen?.params?.season ?? null,
+            episode: screen?.params?.episode ?? null,
+            rejected
+          })
+        )
           .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
           .filter(
             (source, index, list) =>
@@ -549,7 +566,8 @@ async function tryDubSource(
     progress(askPercent, null);
   }, 500);
   // Already open from the movie's page: that link, not a new one (B212).
-  const openLink = ticketVoiceLink(source);
+  const ticket = playTicketFor(screen?.params?.itemId);
+  const openLink = ticket?.voice === source ? ticket.link : ticketVoiceLink(source);
   const resolved = await (
     isDubPrepared(openLink)
       ? Promise.resolve({ status: "success", url: openLink })
