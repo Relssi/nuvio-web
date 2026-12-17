@@ -263,15 +263,27 @@ function showPanel(screen, sourceLabel) {
     synced: "auto ✓",
     manual: "manual",
     "manual-only": "ajuste manual",
-    tap: "toque na tela para continuar",
+    tap: "o aparelho segurou o som",
     unsure: "não achei o atraso: versões diferentes? Ajuste ou troque a fonte"
   };
   const minus2 = makeButton("−2s", () => nudge(-2), "Atrasar 2s");
   const minus = makeButton("−0,5s", () => nudge(-0.5), "Atrasar a dublagem");
   const plus = makeButton("+0,5s", () => nudge(0.5), "Adiantar a dublagem");
   const plus2 = makeButton("+2s", () => nudge(2), "Adiantar 2s");
+  // The browser refused to start the dubbed sound (B203): this tap allows it.
+  const hearButton = makeButton(
+    "Ouvir em português",
+    () => {
+      void getDubAudioContext()?.resume?.();
+      screen.dubAudio?.playDub?.();
+    },
+    "Ligar o som da dublagem"
+  );
+  hearButton.style.background = "#e50914";
+  hearButton.style.display = "none";
   const setLoading = (loading) => {
     panel.__loading = loading;
+    if (loading) hearButton.style.display = "none";
     for (const node of [minus2, minus, offset, plus, plus2])
       node.style.display = loading ? "none" : "";
     panel.__sync?.();
@@ -279,6 +291,7 @@ function showPanel(screen, sourceLabel) {
   panel.__update = (state, value) => {
     setLoading(false);
     panel.__tapNeeded = state === "tap";
+    hearButton.style.display = state === "tap" ? "" : "none";
     status.textContent = STATUS_TEXT[state] || "";
     offset.textContent = formatOffset(Number(value) || 0);
     autoButton.style.visibility = state === "manual" ? "visible" : "hidden";
@@ -295,6 +308,7 @@ function showPanel(screen, sourceLabel) {
   panel.append(
     label,
     status,
+    hearButton,
     minus2,
     minus,
     offset,

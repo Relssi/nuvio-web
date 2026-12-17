@@ -202,6 +202,55 @@ test("B202: the other servers of the same addon file are tried too", () => {
   );
 });
 
+function blockedSetup() {
+  let allowed = false;
+  const main = { muted: true, paused: false, seeking: false, readyState: 4, currentTime: 10 };
+  const sync = new DubAudioSync(main);
+  sync.dub = {
+    paused: true,
+    muted: false,
+    seeking: false,
+    readyState: 4,
+    currentTime: 10,
+    playbackRate: 1,
+    duration: 7000,
+    play() {
+      if (!allowed)
+        return Promise.reject(Object.assign(new Error("no"), { name: "NotAllowedError" }));
+      this.paused = false;
+      return Promise.resolve();
+    }
+  };
+  sync.active = true;
+  sync.mainWasMuted = false;
+  sync.autoStatus = "manual-only";
+  return { main, sync, allow: () => (allowed = true) };
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test("B203: a dub the phone refuses to start leaves the movie's own sound on", async () => {
+  const { main, sync } = blockedSetup();
+  sync.tick();
+  await settle();
+  assert.equal(main.muted, false);
+  assert.equal(sync.autoStatus, "tap");
+  sync.tick();
+  assert.equal(main.muted, false);
+});
+
+test("B203: once the tap starts the dub, the movie is muted again", async () => {
+  const { main, sync, allow } = blockedSetup();
+  sync.tick();
+  await settle();
+  allow();
+  sync.playDub();
+  await settle();
+  assert.equal(sync.dub.paused, false);
+  assert.equal(main.muted, true);
+  sync.tick();
+  assert.notEqual(sync.autoStatus, "tap");
+});
+
 test("B202: a 1h35 picture against a 2h09 dub is explained as another film", () => {
   assert.equal(
     mismatchMessage({ mainDuration: 5725, dubDuration: 7755 }),

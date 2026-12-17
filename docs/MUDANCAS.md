@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — Dublagem não fica mais muda (B203, por Claude)
+
+- Se o iPhone segurar o som da dublagem, o áudio original continua tocando e aparece o botão "Ouvir em português".
+- O filme só fica mudo quando a voz em português está realmente tocando.
+
 ## 17/12/2026 — Dublagem do FenixFlix volta a funcionar (B202)
 
 - A dublagem emprestada do FenixFlix e do FrostStream não ligava: o player não pedia permissão pra ouvir o áudio deles e desistia.

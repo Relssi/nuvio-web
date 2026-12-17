@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B203 — Dublagem carregava e ficava tudo mudo (iPhone)
+
+- **Sintoma:** a dublagem emprestada carregava e não saía som nenhum, nem dela nem do filme.
+- **Causa:** sem o motor de áudio, o player mutava o filme antes de a dublagem começar. O Safari pode recusar o `play()` com som (`NotAllowedError`); o filme continuava mutado e a dublagem parada. O único jeito de liberar era um `pointerdown`/`click`, e no toque do iPhone isso nem sempre vale.
+- **Correção:** `DubAudioSync.playDub` só deixa o filme mudo quando a dublagem está tocando; recusada, o som original volta e o painel mostra o botão "Ouvir em português". `touchend` também libera.
+- **Teste:** `dubDirectSource.test.mjs` (B203).
+
 ## B202 — Dublagem emprestada nunca ligava com fonte FenixFlix/FrostStream (17/12/2026) [auto]
 
 - **Sintoma:** "Não deu para carregar a dublagem", ou o carregamento sumia sem dublar; depois as opções de dublagem desapareciam do menu. Caso de teste: Durante a Tormenta.

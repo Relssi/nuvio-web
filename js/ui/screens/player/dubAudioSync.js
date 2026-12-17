@@ -366,6 +366,7 @@ export class DubAudioSync {
     this.autoOffset = true;
     this.heard = false;
     this.listenedMs = 0;
+    this.dubBlocked = false;
     this.onStatus = onStatus;
     const main = this.main;
     if (!main) throw new Error("no video");
@@ -547,16 +548,17 @@ export class DubAudioSync {
     on("play", () => this.tick());
     const onDocTap = () => {
       if (!this.active || !this.dub || !this.main || this.main.paused) return;
-      if (this.dub.paused) {
-        void Promise.resolve(this.dub.play?.()).catch(() => {});
-      }
+      if (this.dub.paused) this.playDub();
     };
     const doc = globalThis.document;
     if (doc?.addEventListener) {
       doc.addEventListener("pointerdown", onDocTap, true);
+      doc.addEventListener("touchend", onDocTap, true);
       doc.addEventListener("click", onDocTap, true);
       this.docListeners = [
         ["pointerdown", onDocTap],
+        // iPhone counts the end of a touch as permission, not its start.
+        ["touchend", onDocTap],
         ["click", onDocTap]
       ];
     }
@@ -632,6 +634,32 @@ export class DubAudioSync {
     } catch (_) {
       this.graph = null;
     }
+  }
+
+  // Starts the dubbed sound. iPhone can refuse it (B203): without the audio
+  // engine the movie is muted for the dub, so its own sound comes back until
+  // the dub really plays. Never both silent.
+  playDub() {
+    const dub = this.dub;
+    if (!dub) return;
+    void Promise.resolve(dub.play?.()).then(
+      () => {
+        if (this.dub !== dub || dub.paused) return;
+        this.dubBlocked = false;
+        if (this.active && !this.graph && this.main) this.main.muted = true;
+      },
+      (error) => {
+        if (error?.name !== "NotAllowedError" || this.dub !== dub || !this.active) return;
+        if (!this.graph && this.main) {
+          this.dubBlocked = true;
+          this.main.muted = this.mainWasMuted;
+        }
+        if (this.autoStatus !== "tap") {
+          this.statusBeforeTap = this.autoStatus;
+          this.setStatus("tap");
+        }
+      }
+    );
   }
 
   setStatus(status) {
@@ -822,7 +850,7 @@ export class DubAudioSync {
     const main = this.main;
     const dub = this.dub;
     if (!this.active || !main || !dub) return;
-    if (!this.graph && !main.muted) main.muted = true;
+    if (!this.graph && !this.dubBlocked && !main.muted) main.muted = true;
     // Watchdog (B40): a suspended engine freezes the movie; try to wake it
     // (a tap always does, see installContextKeeper).
     const context = this.graph?.context;
@@ -859,12 +887,7 @@ export class DubAudioSync {
       return;
     }
     if (dub.paused) {
-      void Promise.resolve(dub.play?.()).catch((err) => {
-        if (err?.name === "NotAllowedError" && this.autoStatus !== "tap") {
-          this.statusBeforeTap = this.autoStatus;
-          this.setStatus("tap");
-        }
-      });
+      this.playDub();
     } else if (this.autoStatus === "tap" && !this.graph) {
       this.setStatus(this.statusBeforeTap || (this.autoOffset ? "listening" : "manual-only"));
     }
@@ -965,13 +988,14 @@ export class DubAudioSync {
     // The mute the person leaves the dub with stays on the movie, but only if
     // the dub actually became active; cancelling or failing mid-load must
     // restore mainWasMuted instead of inheriting dub's initial muted=true.
-    const muted = !this.active
-      ? this.mainWasMuted
-      : this.graph
-        ? Boolean(this.main?.muted)
-        : this.dub
-          ? Boolean(this.dub.muted)
-          : this.mainWasMuted;
+    const muted =
+      !this.active || this.dubBlocked
+        ? this.mainWasMuted
+        : this.graph
+          ? Boolean(this.main?.muted)
+          : this.dub
+            ? Boolean(this.dub.muted)
+            : this.mainWasMuted;
     this.starvedSince = null;
     this.dubStalled = false;
     this.dubCatchUps = 0;
@@ -1030,6 +1054,7 @@ export class DubAudioSync {
       this.main.playbackRate = this.userRate;
     }
     this.active = false;
+    this.dubBlocked = false;
     this.offset = 0;
     this.ratio = 1;
     this.mainSamples = [];
