@@ -1007,6 +1007,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B208 — apertar o Play antes de ficar pronto não fazia nada
+
+- **Pedido:** o toque no Play travado deve ficar guardado e abrir o filme quando a preparação terminar.
+- **Correção:** `holdPlay` em `smartPlayDetail.js` guarda o toque e o executa ao liberar, só se a página do filme continua aberta.
+- **Teste:** `smartPlayQueued.test.mjs`.
+
 ## B207 — a dublagem só começava a carregar depois do Play
 
 - **Sintoma:** 40–60 s de áudio original até o português entrar.

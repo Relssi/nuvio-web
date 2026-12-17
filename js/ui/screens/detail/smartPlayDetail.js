@@ -28,6 +28,16 @@ const MAX_WAIT_MS = 60000;
 const USUAL_WAIT_S = 25;
 const PLAY_BUTTONS = "[data-action='playDefault'], [data-action='playFromBeginning']";
 let gate = { run: null, since: 0, timer: null };
+// Play pressed while it was still getting ready: opened once it is (B208).
+let queued = null;
+
+// True when the press has to wait; it is kept and run when the gate opens.
+export function holdPlay(id, play) {
+  if (!isPlayGated(id)) return false;
+  queued = { id: state.id, play };
+  paint();
+  return true;
+}
 
 export function isPlayGated(id) {
   return Boolean(gate.run) && state.id === String(id || "");
@@ -36,12 +46,17 @@ export function isPlayGated(id) {
 function waitMarkup() {
   if (!gate.run) return "";
   const left = USUAL_WAIT_S - Math.round((Date.now() - gate.since) / 1000);
+  const doing = queued
+    ? "Vai abrir sozinho"
+    : state.status === "searching"
+      ? "Procurando a melhor versão"
+      : "Preparando em português";
   const text =
     state.status === "searching"
-      ? "Procurando a melhor versão…"
+      ? `${doing}…`
       : left > 3
-        ? `Preparando em português… cerca de ${left}s`
-        : "Preparando em português… quase pronto";
+        ? `${doing}… cerca de ${left}s`
+        : `${doing}… quase pronto`;
   return `<div class="smart-play-wait" role="status"><span class="smart-play-spin" aria-hidden="true"></span>${text}</div>`;
 }
 
@@ -59,6 +74,17 @@ function openGate() {
   gate = { run: null, since: 0, timer: null };
   markButtons();
   paint();
+  const next = queued;
+  queued = null;
+  // Only for someone still looking at this movie's page.
+  if (next && next.id === state.id && pageOpen(next.id)) next.play();
+}
+
+function pageOpen(id) {
+  const nodes = globalThis.document?.querySelectorAll?.("[data-smart-play]") || [];
+  return [...nodes].some(
+    (node) => node.dataset?.smartPlay === id && node.getClientRects?.().length > 0
+  );
 }
 
 function closeGate() {
@@ -195,6 +221,7 @@ export function smartPlayMarkup({ id, isSeries, startAt = 0 }) {
   if (state.id !== key) {
     clearTimeout(timer);
     state = { id: key, status: "searching", streams: [], startAt: Number(startAt) || 0 };
+    queued = null;
     if (prefersPortugueseAudio() && Environment.isBrowser()) closeGate();
     timer = setTimeout(() => void search(key), START_AFTER_MS);
   } else if (gate.run) {

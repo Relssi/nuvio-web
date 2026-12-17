@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — Play abre sozinho quando fica pronto (B208, por Claude)
+
+- Se apertar o Play enquanto a dublagem ainda prepara, o filme abre sozinho assim que ficar pronta.
+
 ## 17/12/2026 — Play pronto em português (B207, por Claude)
 
 - Na página do filme, o Play espera a dublagem ficar pronta (mostra um carregando e o tempo), no máximo 1 minuto. Depois é só apertar.
