@@ -675,9 +675,15 @@
 }
 
 /* Play waits until the Portuguese is ready (B207). */
-.is-smart-waiting[data-action] {
-  opacity: 0.4;
-  cursor: progress;
+/* !important: the focused button's own look would hide that it is locked. */
+.is-smart-waiting[data-action],
+.is-smart-waiting[data-action].focused,
+.is-smart-waiting[data-action]:hover,
+.is-smart-waiting[data-action]:focus {
+  opacity: 0.35 !important;
+  filter: grayscale(1) !important;
+  cursor: progress !important;
+  animation: none !important;
 }
 
 .smart-play-wait {
