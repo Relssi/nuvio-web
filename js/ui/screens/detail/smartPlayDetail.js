@@ -116,7 +116,11 @@ function prepare(id) {
   closeGate();
   const run = gate.run;
   if (!state.streams.length) return;
-  void prepareTitle(state.streams, { titleId: id, startAt: state.startAt || 0 })
+  void prepareTitle(state.streams, {
+    titleId: id,
+    startAt: state.startAt || 0,
+    runtimeS: state.runtimeS || 0
+  })
     .catch((error) => {
       logProblem("Erro ao preparar o português", error);
       return "error";
@@ -231,18 +235,34 @@ function install() {
   );
 }
 
-export function smartPlayMarkup({ id, isSeries, startAt = 0, name = "" }) {
+// "135 min", "2h 15min" or "2h15" as seconds; 0 when not given.
+export function runtimeSeconds(value) {
+  const text = String(value || "").toLowerCase();
+  const hours = /(\d+)\s*h/.exec(text);
+  const rest = hours ? text.slice(hours.index + hours[0].length) : text;
+  const minutes = /(\d+)/.exec(rest);
+  return ((hours ? Number(hours[1]) * 60 : 0) + (minutes ? Number(minutes[1]) : 0)) * 60;
+}
+
+export function smartPlayMarkup({ id, isSeries, startAt = 0, name = "", runtime = "" }) {
   if (name && typeof document !== "undefined") setProblemTitle(name);
   if (!isSmartPlayOn() || isSeries || !id || typeof document === "undefined") return "";
   install();
   const key = String(id);
   if (state.id !== key) {
     clearTimeout(timer);
-    state = { id: key, status: "searching", streams: [], startAt: Number(startAt) || 0 };
+    state = {
+      id: key,
+      status: "searching",
+      streams: [],
+      startAt: Number(startAt) || 0,
+      runtimeS: runtimeSeconds(runtime)
+    };
     queued = null;
     if (prefersPortugueseAudio() && Environment.isBrowser()) closeGate();
     timer = setTimeout(() => void search(key), START_AFTER_MS);
   } else if (gate.run) {
+    state.runtimeS ||= runtimeSeconds(runtime);
     // The page was drawn again: its new buttons wait too.
     setTimeout(markButtons, 0);
   }

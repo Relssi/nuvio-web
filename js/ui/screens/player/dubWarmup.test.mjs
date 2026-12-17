@@ -162,3 +162,25 @@ test("B212: a dead voice is skipped before Play, and Play is told which one work
   ticket.clearPlayTicket();
   assert.equal(ticket.playTicketFor("tt9"), null);
 });
+
+test("B212: a voice of another length is not taken as ready", async () => {
+  const { prepareTitle } = await import("./dubWarmup.js");
+  const { findDubSources } = await import("./playerDubAudio.js");
+  data.clear();
+  const outcome = await prepareTitle(streams, {
+    titleId: "tt9",
+    quality: 2160,
+    runtimeS: 135 * 60,
+    resolve,
+    probe: async () => null,
+    findOffset: async () => ({ offset: 2, ratio: 1 }),
+    hold: async () => true,
+    durationOf: (url) => (url.endsWith("/1") ? 70 * 60 : 136 * 60)
+  });
+  assert.equal(outcome, "ready");
+  assert.equal(findDubSources(picture, streams)[0].url, "https://addon.example/2");
+  const { runtimeSeconds } = await import("../detail/smartPlayDetail.js");
+  assert.equal(runtimeSeconds("2h 15min"), 8100);
+  assert.equal(runtimeSeconds("135 min"), 8100);
+  assert.equal(runtimeSeconds(""), 0);
+});

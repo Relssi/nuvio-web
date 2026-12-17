@@ -17,7 +17,7 @@ import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 import { findDubSources, withMirrors } from "./playerDubAudio.js";
 import { requestDubOffset, wakeRemuxServer } from "./remuxDubClient.js";
-import { holdDub } from "./dubPrepared.js";
+import { fitsRuntime, heldDubDuration, holdDub } from "./dubPrepared.js";
 import { clearPlayTicket, setPlayTicket } from "../../../core/streams/playTicket.js";
 
 const REST_ON_CARD_MS = 2500;
@@ -52,6 +52,8 @@ export async function prepareTitle(
     season = null,
     episode = null,
     startAt = 0,
+    runtimeS = 0,
+    durationOf = heldDubDuration,
     quality = chosenQuality() || 2160,
     resolve = (stream) =>
       DirectDebridResolver.resolveDubbedAudioSource(stream, { season, episode }),
@@ -81,7 +83,11 @@ export async function prepareTitle(
     const voice = await resolve(source);
     if (voice?.status !== "success") continue;
     if (known) {
-      if (await hold(voice.url, startAt * known.ratio + known.offset)) return ready(source);
+      if (
+        (await hold(voice.url, startAt * known.ratio + known.offset)) &&
+        fitsRuntime(durationOf(voice.url), runtimeS)
+      )
+        return ready(source);
       continue;
     }
     picture ||= await resolve(plan.picture);
@@ -95,6 +101,7 @@ export async function prepareTitle(
     );
     // A voice that does not open is left at once, whatever the server is doing.
     if (!(await hold(voice.url, startAt))) continue;
+    if (!fitsRuntime(durationOf(voice.url), runtimeS)) continue;
     let timer = null;
     const found = await Promise.race([
       answer,

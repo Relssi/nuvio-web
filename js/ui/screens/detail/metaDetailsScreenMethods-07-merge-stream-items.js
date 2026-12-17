@@ -272,7 +272,7 @@ export function createMetaDetailsScreenMethods07() {
                 ${trailerButton}
                 ${phoneButtonsMarkup()}
               </div>
-              ${smartPlayMarkup({ id: this.params?.itemId || meta?.id, isSeries: String(meta?.type || this.params?.itemType || "").toLowerCase() !== "movie", name: meta?.name, startAt: Number(this.getResumeParamsForProgress?.()?.resumePositionMs || 0) / 1000 })}
+              ${smartPlayMarkup({ id: this.params?.itemId || meta?.id, isSeries: String(meta?.type || this.params?.itemType || "").toLowerCase() !== "movie", name: meta?.name, runtime: meta?.runtime, startAt: Number(this.getResumeParamsForProgress?.()?.resumePositionMs || 0) / 1000 })}
               ${this.renderResumeIndicator()}
               ${creditLine ? `<p class="series-detail-support">${escapeHtml(creditPrefix)}: ${escapeHtml(creditLine)}</p>` : ""}
               ${externalRatings}

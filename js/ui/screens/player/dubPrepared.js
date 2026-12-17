@@ -51,6 +51,18 @@ function ahead(media) {
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
+// How long the loaded voice is, in seconds; 0 when not known.
+export function heldDubDuration(url) {
+  const seconds = held?.url === url ? Number(held.element.duration) : 0;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+// A voice much shorter or longer than the film is another film or half of it (B212).
+export function fitsRuntime(seconds, runtimeS) {
+  if (!(seconds > 0) || !(runtimeS > 0)) return true;
+  return Math.abs(seconds - runtimeS) <= runtimeS * 0.2;
+}
+
 function isApple() {
   return /iPhone|iPad|iPod/i.test(String(globalThis.navigator?.userAgent || ""));
 }

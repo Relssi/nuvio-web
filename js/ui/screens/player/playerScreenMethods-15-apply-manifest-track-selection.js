@@ -221,6 +221,9 @@ export function createPlayerScreenMethods15() {
 
       this.container.appendChild(root);
       this.cachePlayerUiRefs(root);
+      // The artwork alone from the first moment; updateLoadingVisibility takes it off (B212).
+      if (Environment.isBrowser() && !this.isExternalFrameMode() && PlayerSettingsStore.get().loadingOverlayEnabled !== false)
+        globalThis.document?.documentElement?.classList?.add("nv-art-wait");
       const progressShellEl = root.querySelector("#playerProgressShell");
       if (progressShellEl) {
         // Mouse and finger: drag, see the time, jump on release (B52).
