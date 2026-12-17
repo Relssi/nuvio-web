@@ -304,6 +304,19 @@ export async function routeToOutput(media) {
   return true;
 }
 
+function canCapture(media) {
+  return typeof media?.captureStream === "function";
+}
+
+function dropTap(tap) {
+  try {
+    tap.source?.disconnect();
+    tap.stream?.getTracks?.().forEach((track) => track.stop());
+  } catch (_) {
+    // Already gone.
+  }
+}
+
 function rms(analyser, buffer) {
   analyser.getFloatTimeDomainData(buffer);
   let sum = 0;
@@ -499,7 +512,8 @@ export class DubAudioSync {
     this.mainWasMuted = main.muted;
     await this.setupGraph();
     assertCurrent();
-    if (!this.graph && !remembered?.manual && !allowManualFallback) {
+    // A browser that cannot copy the sound (Safari on a Mac) asks the server.
+    if (!this.graph && !remembered?.manual && !allowManualFallback && canCapture(main)) {
       // Without listening to both sounds the dub would play out of sync (B87).
       const error = new Error("cannot sync here");
       error.code = "cannot-sync";
@@ -509,9 +523,10 @@ export class DubAudioSync {
       this.autoOffset = false;
       main.muted = true;
     }
-    // A movie the person had muted stays muted.
-    dub.muted = this.mainWasMuted;
-    if (!this.mainWasMuted) {
+    // A movie the person had muted stays muted. With the engine the dub starts
+    // silent: it is heard once it is in sync.
+    dub.muted = this.graph ? true : this.mainWasMuted;
+    if (!this.graph && !this.mainWasMuted) {
       dub.removeAttribute("muted");
     }
     // The speed may have been changed while the dub was loading.
@@ -529,8 +544,16 @@ export class DubAudioSync {
       this.dub.volume = Math.max(0, Math.min(1, Number(main.volume ?? 1)));
       // One mute for both sounds: the mute button, the slider and the remote
       // control all act on the movie's element.
-      if (this.graph) this.dub.muted = Boolean(main.muted);
-      else if (!main.muted) this.dub.muted = false;
+      if (!this.graph) {
+        if (!main.muted) this.dub.muted = false;
+        return;
+      }
+      const dubHeard = this.heard && !this.dubBlocked;
+      if (main.muted !== Boolean(this.userMuted || dubHeard)) {
+        // Muted or unmuted from outside (volume bar, remote): the person's choice.
+        this.userMuted = Boolean(main.muted);
+      }
+      this.applyMutes();
     });
     on("seeking", () => {
       // Our own seek is told apart by where it goes, so a skip by the viewer
@@ -584,10 +607,11 @@ export class DubAudioSync {
     };
   }
 
-  // Sound routing: the dub goes to the speakers; the picture's own sound
-  // goes only to a "listener" (for the automatic offset), not to the speakers.
-  // Only when the engine is really running: attaching the movie to a
-  // suspended engine would freeze it (B40). Otherwise: manual offset mode.
+  // Both sounds are listened to through copies (captureStream), only to find
+  // the delay. The <video> elements are never attached to the audio engine:
+  // an element attached once stays attached, and the next movie that opens in
+  // it from a direct link plays in total silence (B206). Who is heard is
+  // decided with the elements' own mute. No engine or no copies: no graph.
   async setupGraph() {
     const main = this.main;
     const dub = this.dub;
@@ -595,53 +619,70 @@ export class DubAudioSync {
     if (!dub) return;
     const running =
       Boolean(context) &&
+      typeof context.createMediaStreamSource === "function" &&
+      canCapture(main) &&
+      canCapture(dub) &&
       canAnalyse(main) &&
       canAnalyse(dub) &&
       !isAppleMobile() &&
       (await ensureRunning(context));
     // Cancelled while waiting: the movie's sound is not ours to touch.
-    if (this.dub !== dub) return;
-    if (!running) {
-      return;
-    }
+    if (this.dub !== dub || !running) return;
     try {
-      const mainSource = sourceFor(context, main);
-      const dubSource = sourceFor(context, dub);
       const mainAnalyser = context.createAnalyser();
       const dubAnalyser = context.createAnalyser();
       mainAnalyser.fftSize = 2048;
       dubAnalyser.fftSize = 2048;
-      // Original sound heard while the dub is not in sync, the dub after (B87).
-      const mainOut = context.createGain();
-      const dubOut = context.createGain();
-      mainOut.gain.value = 1;
-      dubOut.gain.value = 0;
-      try {
-        mainSource.disconnect();
-      } catch (_) {
-        // Not connected yet.
-      }
-      mainSource.connect(mainAnalyser);
-      mainAnalyser.connect(mainOut);
-      mainOut.connect(soundOutput(context));
-      dubSource.connect(dubAnalyser);
-      dubAnalyser.connect(dubOut);
-      dubOut.connect(soundOutput(context));
-      followVolume(main);
-      main.muted = this.mainWasMuted;
+      this.userMuted = Boolean(this.mainWasMuted);
       this.graph = {
         context,
-        mainSource,
-        dubSource,
         mainAnalyser,
         dubAnalyser,
-        mainOut,
-        dubOut,
+        taps: {},
         buffer: new Float32Array(mainAnalyser.fftSize)
       };
     } catch (_) {
       this.graph = null;
     }
+  }
+
+  // The copy of an element's sound, attached to its analyser. The sound track
+  // only exists once the element plays, and a new file brings a new one.
+  tap(kind, media) {
+    const graph = this.graph;
+    if (!graph.taps) return true;
+    let tap = graph.taps[kind];
+    const src = String(media.currentSrc || media.src || "");
+    if (tap && (tap.src !== src || tap.track?.readyState === "ended")) {
+      dropTap(tap);
+      tap = null;
+    }
+    if (!tap) {
+      try {
+        tap = { src, stream: media.captureStream(), source: null, track: null };
+      } catch (_) {
+        return false;
+      }
+      graph.taps[kind] = tap;
+    }
+    if (!tap.source) {
+      const track = tap.stream.getAudioTracks()[0];
+      if (!track) return false;
+      tap.track = track;
+      tap.source = graph.context.createMediaStreamSource(tap.stream);
+      tap.source.connect(kind === "main" ? graph.mainAnalyser : graph.dubAnalyser);
+    }
+    return true;
+  }
+
+  // One of the two is silent, never both (unless the person muted).
+  applyMutes() {
+    if (!this.graph || !this.main || !this.dub) return;
+    const dubHeard = this.heard && !this.dubBlocked;
+    const main = Boolean(this.userMuted || dubHeard);
+    const dub = Boolean(this.userMuted || !dubHeard);
+    if (this.main.muted !== main) this.main.muted = main;
+    if (this.dub.muted !== dub) this.dub.muted = dub;
   }
 
   // Starts the dubbed sound. iPhone can refuse it (B203): without the audio
@@ -654,13 +695,15 @@ export class DubAudioSync {
       () => {
         if (this.dub !== dub || dub.paused) return;
         this.dubBlocked = false;
-        if (this.active && !this.graph && this.main) this.main.muted = true;
+        if (!this.active || !this.main) return;
+        if (this.graph) this.applyMutes();
+        else this.main.muted = true;
       },
       (error) => {
         if (error?.name !== "NotAllowedError" || this.dub !== dub || !this.active) return;
-        if (!this.graph && this.main) {
+        if (this.main) {
           this.dubBlocked = true;
-          this.main.muted = this.mainWasMuted;
+          this.main.muted = this.graph ? this.userMuted : this.mainWasMuted;
         }
         if (this.autoStatus !== "tap") {
           this.statusBeforeTap = this.autoStatus;
@@ -732,20 +775,7 @@ export class DubAudioSync {
   // Which sound the speakers get: the dub (true) or the original (false).
   setHeard(heard) {
     this.heard = Boolean(heard);
-    const graph = this.graph;
-    if (!graph?.mainOut || !graph?.dubOut) return;
-    const now = graph.context.currentTime || 0;
-    for (const [node, value] of [
-      [graph.mainOut, this.heard ? 0 : 1],
-      [graph.dubOut, this.heard ? 1 : 0]
-    ]) {
-      try {
-        node.gain.cancelScheduledValues?.(now);
-        node.gain.setTargetAtTime(value, now, FADE_S / 3);
-      } catch (_) {
-        node.gain.value = value;
-      }
-    }
+    this.applyMutes();
   }
 
   sample() {
@@ -764,6 +794,8 @@ export class DubAudioSync {
     )
       return;
     if (dub.readyState < 3 || main.readyState < 3) return;
+    const listening = [this.tap("main", main), this.tap("dub", dub)];
+    if (!listening.every(Boolean)) return;
     const loudness = rms(graph.mainAnalyser, graph.buffer);
     // Silence (muted, volume 0) is not time spent searching.
     if (this.autoOffset && this.autoStatus !== "synced" && loudness > 1e-4)
@@ -904,6 +936,19 @@ export class DubAudioSync {
     const dub = this.dub;
     if (!this.active || !main || !dub) return;
     if (!this.graph && !this.dubBlocked && !main.muted) main.muted = true;
+    if (this.graph && this.heard && !this.dubBlocked && !main.muted) main.muted = true;
+    // The dub plays but this browser decodes none of its sound (Dolby, DTS):
+    // back to the original sound instead of silence (B206).
+    if (this.heard && !dub.paused && dub.readyState >= 3 && dub.webkitAudioDecodedByteCount === 0) {
+      this.silentSince ??= Date.now();
+      if (Date.now() - this.silentSince > 4000) {
+        this.silentSince = null;
+        this.setStatus("unsure");
+        return;
+      }
+    } else {
+      this.silentSince = null;
+    }
     // Watchdog (B40): a suspended engine freezes the movie; try to wake it
     // (a tap always does, see installContextKeeper).
     const context = this.graph?.context;
@@ -1008,15 +1053,16 @@ export class DubAudioSync {
   toggleMute() {
     if (!this.dub) return false;
     if (this.graph && this.main) {
-      this.main.muted = !this.main.muted;
-      this.dub.muted = this.main.muted;
-    } else {
-      this.dub.muted = !this.dub.muted;
+      this.userMuted = !this.userMuted;
+      this.applyMutes();
+      return this.userMuted;
     }
+    this.dub.muted = !this.dub.muted;
     return this.dub.muted;
   }
 
   isMuted() {
+    if (this.graph) return Boolean(this.userMuted);
     return Boolean(this.dub?.muted);
   }
 
@@ -1047,7 +1093,7 @@ export class DubAudioSync {
       !this.active || this.dubBlocked
         ? this.mainWasMuted
         : this.graph
-          ? Boolean(this.main?.muted)
+          ? Boolean(this.userMuted)
           : this.dub
             ? Boolean(this.dub.muted)
             : this.mainWasMuted;
@@ -1068,22 +1114,7 @@ export class DubAudioSync {
     );
     this.docListeners = [];
     if (this.graph) {
-      const { context, mainSource, dubSource, mainAnalyser, dubAnalyser, mainOut, dubOut } =
-        this.graph;
-      for (const node of [mainSource, dubSource, mainAnalyser, dubAnalyser, mainOut, dubOut]) {
-        try {
-          node.disconnect();
-        } catch (_) {
-          // Already disconnected.
-        }
-      }
-      // The picture's sound now always goes through the engine: send it back
-      // to the speakers.
-      try {
-        mainSource.connect(soundOutput(context));
-      } catch (_) {
-        // Engine closed.
-      }
+      Object.values(this.graph.taps || {}).forEach(dropTap);
     }
     this.graph = null;
     try {

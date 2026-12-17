@@ -62,6 +62,10 @@ class FakeMedia extends EventTarget {
     this.attributes.delete(name);
     if (name === "crossorigin") this.crossOrigin = null;
   }
+  captureStream() {
+    const tracks = [{ readyState: "live", stop() {} }];
+    return { getAudioTracks: () => tracks, getTracks: () => tracks };
+  }
   remove() {
     this.isConnected = false;
   }
@@ -91,7 +95,7 @@ globalThis.AudioContext = class {
     this.destination = {};
   }
   resume() {}
-  createMediaElementSource() {
+  createMediaStreamSource() {
     return node();
   }
   createAnalyser() {

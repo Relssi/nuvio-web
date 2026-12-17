@@ -77,6 +77,10 @@ class FakeMedia extends EventTarget {
     this.paused = true;
   }
   load() {}
+  captureStream() {
+    const tracks = [{ readyState: "live", stop() {} }];
+    return { getAudioTracks: () => tracks, getTracks: () => tracks };
+  }
   canPlayType() {
     return "maybe";
   }
@@ -130,8 +134,10 @@ globalThis.AudioContext = class {
     this.destination = {};
   }
   resume() {}
-  createMediaElementSource(el) {
-    if (!el) throw new TypeError("parameter 1 is not of type HTMLMediaElement");
+  createMediaElementSource() {
+    throw new Error("B206: a <video> must never be attached to the audio engine");
+  }
+  createMediaStreamSource() {
     return node();
   }
   createGain() {
@@ -285,7 +291,7 @@ test("doadora sem dados: volta o original e depois desiste", async (t) => {
     main._t += ms / 1000;
   };
   await advance(t, 7000, 1000, play);
-  assert.equal(sync.graph.mainOut.gain.value, 1);
+  assert.equal(main.muted, false);
   assert.ok(!states.includes("unsure"));
   await advance(t, 30000, 1000, play);
   assert.ok(states.includes("unsure"));
@@ -352,15 +358,16 @@ test("filme mutado continua mutado quando a dublagem entra", async (t) => {
 test("um mudo só: M, barra de volume e controle pelo celular", async (t) => {
   const main = fresh(t);
   const sync = await started(t, main);
+  // Not in sync yet: the movie's own sound.
+  assert.deepEqual([main.muted, sync.dub.muted], [false, true]);
   sync.toggleMute();
-  assert.equal(main.muted, true);
-  assert.equal(sync.dub.muted, true);
+  assert.deepEqual([main.muted, sync.dub.muted], [true, true]);
   main.muted = false;
   main.dispatchEvent(new Event("volumechange"));
-  assert.equal(sync.dub.muted, false);
+  assert.deepEqual([main.muted, sync.dub.muted], [false, true]);
   main.muted = true;
   main.dispatchEvent(new Event("volumechange"));
-  assert.equal(sync.dub.muted, true);
+  assert.deepEqual([main.muted, sync.dub.muted], [true, true]);
   sync.stop();
   assert.equal(main.muted, true);
 });

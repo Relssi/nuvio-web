@@ -91,18 +91,11 @@ test("waiting for the dub succeeds when the metadata arrives", async () => {
 
 test("B87: the dub is heard only once in sync; lost or never found keeps the original", async () => {
   const { DubAudioSync } = await import("./dubAudioSync.js");
-  const gain = () => ({
-    gain: {
-      value: -1,
-      cancelScheduledValues() {},
-      setTargetAtTime(value) {
-        this.value = value;
-      }
-    }
-  });
-  const sync = new DubAudioSync({});
-  sync.graph = { context: { currentTime: 0 }, mainOut: gain(), dubOut: gain() };
-  const heard = () => [sync.graph.mainOut.gain.value, sync.graph.dubOut.gain.value];
+  const sync = new DubAudioSync({ muted: false });
+  sync.dub = { muted: true };
+  sync.graph = {};
+  // [movie heard, dub heard]
+  const heard = () => [Number(!sync.main.muted), Number(!sync.dub.muted)];
   sync.setStatus("listening");
   assert.deepEqual(heard(), [1, 0]); // searching: original sound
   sync.setStatus("synced");

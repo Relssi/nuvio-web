@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B206 — filme mudo depois de uma dublagem automática
+
+- **Sintoma:** o filme toca e não sai som nenhum, sem erro; volta ao recarregar a página.
+- **Causa:** a sincronia ligava o `#videoPlayer` ao Web Audio com `createMediaElementSource`, e um elemento ligado fica ligado para sempre. O próximo vídeo nele vindo de link direto sem CORS sai em silêncio (medido: áudio decodificado, saída 0).
+- **Correção:** a sincronia ouve uma cópia (`captureStream`) e quem é ouvido se decide com `muted`. Dublagem sem nenhum áudio decodificado devolve o som original.
+- **Teste:** `dubAudioRegressions.test.mjs` (o mock falha se `createMediaElementSource` for chamado), `dubAudioSync.test.mjs`.
+
 ## B205 — 4K abria em inglês; dublagem só começava a sincronizar depois do play
 
 - **Sintoma:** escolher 4K (na página ou na engrenagem) deixava o áudio original; a sincronia só começava com o filme já rodando.

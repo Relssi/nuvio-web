@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — corrigido o filme mudo (B206, por Claude)
+
+- Depois de assistir algo com a dublagem automática, o próximo filme podia abrir sem som nenhum até recarregar a página. Corrigido.
+
 ## 17/12/2026 — 4K já abre em português (B205, por Claude)
 
 - Escolheu 4K: toca o 4K. Se o arquivo tem português, usa ele; se não, a dublagem entra sozinha e sincronizada.

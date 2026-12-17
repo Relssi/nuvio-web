@@ -781,7 +781,7 @@ async function main() {
 
   await check("B87", "a borrowed dub is only heard once it is in sync", async () => {
     const sync = await source("js/ui/screens/player/dubAudioSync.js");
-    if (!sync.includes("dubOut.gain.value = 0"))
+    if (!sync.includes("this.userMuted || !dubHeard"))
       return "the dub is heard before it is in sync again";
     if (!sync.includes('error.code = "cannot-sync"'))
       return "a dub that cannot be synced is played anyway";
