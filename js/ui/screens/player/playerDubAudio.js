@@ -562,7 +562,12 @@ async function tryDubSource(
         if (state === "synced" || state === "manual" || state === "found") {
           // The server's answer is kept as it is, like a delay set by hand.
           const manual = state !== "synced";
-          rememberDubOffset(pairKey, { offset: sync.offset, ratio: sync.ratio, manual });
+          rememberDubOffset(pairKey, {
+            offset: sync.offset,
+            ratio: sync.ratio,
+            manual,
+            server: state === "found"
+          });
         }
       },
       onProgress: ({ percent, etaSeconds }) => {

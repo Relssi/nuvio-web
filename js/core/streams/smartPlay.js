@@ -157,6 +157,9 @@ export function orderSmart(streams = [], quality = activeQuality(), phone = isPh
   const key = (stream) => [
     isCam(stream) ? 1 : 0,
     languageTier(stream) === 3 ? 1 : 0,
+    // 4K asked for: a 4K that can start comes first even without Portuguese,
+    // the voice is borrowed over it (B205).
+    quality === 2160 && qualityOf(stream) === 2160 && isReadySource(stream) ? 0 : 1,
     // Portuguese first: a dubbed smaller file beats an English 4K.
     languageTier(stream) <= 1 ? 0 : 1,
     distance(stream),

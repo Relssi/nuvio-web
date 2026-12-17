@@ -1,3 +1,4 @@
+import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import {
   getOriginalAudioLanguage,
   pickTorboxAudioIndex
@@ -438,15 +439,15 @@ function forgetOtherTitle(screen) {
 
 // Pure, for the tests: which source to play for a resolution so that the sound
 // stays as chosen, and which voice to borrow when the file cannot give it.
-export function planPicture({ intent, choices = [], borrowed = null }) {
+export function planPicture({ intent, choices = [], borrowed = null, findVoice = () => null }) {
   const dubbed = choices.find(isDubbedChoice) || null;
   const original = choices.find((choice) => !isDubbedChoice(choice)) || null;
   if (intent?.kind === "original") return { target: original || dubbed, voice: null };
   if (intent?.kind === "borrowed") return { target: original || dubbed, voice: borrowed };
   if (dubbed) return { target: dubbed, voice: null };
-  // Portuguese wanted, none in this resolution: the picture only. A borrowed
-  // voice needs syncing, so it is used only when the person picks it (B89).
-  return { target: original, voice: null };
+  // Portuguese wanted, none in this resolution: the picture, with the best
+  // dubbed voice over it. The delay is found by itself (B205).
+  return { target: original, voice: original ? findVoice(original) : null };
 }
 
 // The dub syncs by listening to the picture's sound, which the page may only
@@ -644,7 +645,10 @@ export async function chooseAudioRow(screen, row) {
 // A new resolution changes the picture only: the sound stays as chosen (B85).
 export async function choosePicture(screen, resolution) {
   const playing = screen.getCurrentStreamCandidate?.() || null;
-  const intent = currentAudioIntent(screen);
+  let intent = currentAudioIntent(screen);
+  // English only because the file opened that way is not a choice (B205).
+  if (!screen.audioIntent && intent.kind === "original" && prefersPortugueseAudio())
+    intent = { kind: "pt" };
   // Only guessed from what is playing: not a choice to repeat on the series.
   if (!screen.audioIntent) screen.inferredAudioIntent = intent;
   const chosen = intent !== screen.inferredAudioIntent;
@@ -656,7 +660,14 @@ export async function choosePicture(screen, resolution) {
   const { target, voice } = planPicture({
     intent,
     choices: languageChoices(screen.getOrderedStreamCandidates(), resolution, playing),
-    borrowed
+    borrowed,
+    findVoice: (picture) =>
+      prefersPortugueseAudio()
+        ? findDubSources(picture, candidates, {
+            title: screen.params?.playerTitle || "",
+            rejected: screen.dubRejected || null
+          }).find((source) => !screen.dubFailed?.has(brokenStreamKey(source))) || null
+        : null
   });
   if (!target || target === playing || (playing?.url && target.url === playing.url)) return;
   void getDubAudioContext()?.resume?.();
@@ -671,8 +682,18 @@ export async function choosePicture(screen, resolution) {
   screen.closeSourcesPanel?.();
   screen.rearmSourceFallback?.(target);
   await screen.playStreamCandidate(target, { preservePlaybackState: true });
-  if (voice) await borrow(screen, voice);
-  else if (intent.kind === "pt" && !isDubbedChoice(target)) {
+  if (voice) {
+    const stale = choiceChanged(screen);
+    if (!(await waitForPicture()) || stale()) return;
+    // The file may carry Portuguese after all, whatever its name says.
+    const entries = screen.getAudioEntries?.() || [];
+    const index = intent.kind === "borrowed" ? -1 : portugueseIndex(entries);
+    if (index >= 0) {
+      if (!entries[index]?.selected) screen.applyAudioTrack?.(index, { rememberSelection: true });
+      return;
+    }
+    await borrow(screen, voice);
+  } else if (intent.kind === "pt" && !isDubbedChoice(target)) {
     screen.showAspectToast?.(
       "Sem arquivo dublado nesta qualidade. As vozes em português estão na engrenagem",
       3200

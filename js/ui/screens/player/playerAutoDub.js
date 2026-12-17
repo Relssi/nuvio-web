@@ -6,7 +6,7 @@ import { PlayerController } from "../../../core/player/playerController.js";
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { isDubbedChoice } from "../../../core/streams/playerQualityMenu.js";
 import { findDubSource, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
-import { getDubAudioContext } from "./dubAudioSync.js";
+import { canUseAudioEngine, getDubAudioContext } from "./dubAudioSync.js";
 import { listenablePicture } from "./playerAudioMenu.js";
 
 const WAIT_MS = 45000;
@@ -91,7 +91,8 @@ export async function startAutoDub(screen, target) {
   }
   if (stale() || !(video()?.readyState >= 3)) return;
   // A direct TorBox file is switched to the stream the sync can listen to.
-  const picture = await listenablePicture(screen, video());
+  // On iPhone nobody listens in the page, so the picture stays as it is (B205).
+  const picture = canUseAudioEngine() ? await listenablePicture(screen, video()) : video();
   source = screen.sourceSwitchToken;
   if (stale() || !picture) return;
   let tries = 0;

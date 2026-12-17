@@ -13,9 +13,11 @@ import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { streamRepository } from "../../../data/repository/streamRepository.js";
 import { findDubSources } from "../player/playerDubAudio.js";
+import { installDubWarmup, warmMovie } from "../player/dubWarmup.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
 
 const START_AFTER_MS = 600;
+installDubWarmup();
 let state = { id: "", status: "idle", streams: [] };
 let timer = null;
 let installed = false;
@@ -91,6 +93,7 @@ async function search(id) {
     state.status = state.streams.length ? "done" : "empty";
     if (state.streams.length) {
       void prefetchDubAudioForSynopsis(id, state.streams);
+      if (prefersPortugueseAudio()) void warmMovie(id);
     }
   } catch (_) {
     if (state.id !== id) return;
@@ -111,6 +114,7 @@ function install() {
       event.stopPropagation();
       chooseQuality(Number(chip.dataset.smartQuality), state.id);
       paint();
+      if (state.streams.length && prefersPortugueseAudio()) void warmMovie(state.id);
     },
     true
   );

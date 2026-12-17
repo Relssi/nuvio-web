@@ -76,10 +76,13 @@ test("changing quality keeps Portuguese when the new resolution has it", () => {
   assert.equal(plan.voice, null);
 });
 
-test("B89: a resolution without a dubbed file does not borrow a voice by itself", () => {
-  const plan = planPicture({ intent: { kind: "pt" }, choices: [original4k] });
+test("B205: a resolution without a dubbed file plays with the best dubbed voice over it", () => {
+  const findVoice = () => dub;
+  const plan = planPicture({ intent: { kind: "pt" }, choices: [original4k], findVoice });
   assert.equal(plan.target, original4k);
-  assert.equal(plan.voice, null);
+  assert.equal(plan.voice, dub);
+  const kept = planPicture({ intent: { kind: "original" }, choices: [original4k], findVoice });
+  assert.equal(kept.voice, null);
 });
 
 test("changing quality keeps the original sound, and a borrowed voice", () => {

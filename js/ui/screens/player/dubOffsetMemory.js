@@ -33,10 +33,13 @@ export function recallDubOffset(key) {
   return entry && Number.isFinite(entry.offset) && entry.ratio > 0 ? entry : null;
 }
 
-export function rememberDubOffset(key, { offset, ratio, manual = false }) {
+export function rememberDubOffset(key, { offset, ratio, manual = false, server = false }) {
   if (!key || !Number.isFinite(offset) || !(ratio > 0)) return;
   try {
-    const entries = { ...load(), [key]: { offset, ratio, manual, at: Date.now() } };
+    const entries = {
+      ...load(),
+      [key]: { offset, ratio, manual, ...(server ? { server } : {}), at: Date.now() }
+    };
     const newest = Object.entries(entries)
       .sort((a, b) => b[1].at - a[1].at)
       .slice(0, MAX_ENTRIES);

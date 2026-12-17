@@ -26,10 +26,17 @@ test("sem escolha, pega a melhor qualidade que tem português", () => {
   assert.equal(smart.orderSmart(list, 0, false)[0].name, "Filme 1080p Dublado");
 });
 
-test("escolheu 4K sem 4K dublado: dublado menor antes do 4K em inglês, e CAM vai pro fim", () => {
+test("B205: escolheu 4K sem 4K dublado: toca o 4K (a voz vem emprestada), e CAM vai pro fim", () => {
   const ordered = names(smart.orderSmart(list, 2160, false));
-  assert.equal(ordered[0], "Filme 1080p Dublado");
+  assert.match(ordered[0], /2160p|4K/);
+  assert.doesNotMatch(ordered[0], /Dublado/);
   assert.equal(ordered.at(-1), "Filme 2160p HDCAM Dublado");
+});
+
+test("B205: 4K que o TorBox não tem não passa na frente do dublado", () => {
+  const off = { ...s("Movie 2160p WEB-DL"), debridCacheStatus: { state: "NOT_CACHED" } };
+  const dub = s("Filme 1080p Dublado");
+  assert.equal(smart.orderSmart([off, dub], 2160, false)[0], dub);
 });
 
 test("escolheu 4K e existe 4K dublado: toca o 4K dublado", () => {
@@ -127,7 +134,7 @@ test("com o teste ligado, a fonte certamente quebrada some na hora, só naquele 
 test("dublada sem resolução no nome vem antes de qualquer fonte em inglês", () => {
   const dub = s("FenixFlix Dublado");
   const all = [s("Movie 2160p"), s("Movie 1080p WEB-DL"), s("Movie 720p"), dub];
-  for (const quality of [0, 2160, 1080, 720]) {
+  for (const quality of [0, 1080, 720]) {
     assert.equal(smart.orderSmart(all, quality, false)[0], dub);
   }
   // With a dubbed file that does say the target size, that one is first.

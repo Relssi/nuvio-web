@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B205 — 4K abria em inglês; dublagem só começava a sincronizar depois do play
+
+- **Sintoma:** escolher 4K (na página ou na engrenagem) deixava o áudio original; a sincronia só começava com o filme já rodando.
+- **Causa:** `orderSmart` punha qualquer dublado antes do 4K e `planPicture` nunca emprestava voz sozinho (B89, de quando a sincronia levava minutos); `startSmartDub` não rodava no iPhone; no computador o servidor do B204 não era usado.
+- **Correção:** 4K escolhido toca o 4K pronto; sem faixa em português a melhor voz entra sozinha (faixa PT do arquivo tem prioridade, "Desligar" é respeitado); o servidor responde também no computador; `dubWarmup.js` calcula o atraso com a pessoa parada no card ou na página do filme.
+- **Teste:** `dubWarmup.test.mjs`, `smartPlay.test.mjs`, `playerAudioMenu.test.mjs` (B205).
+
 ## B204 — Dublagem no iPhone só sincronizava na mão
 
 - **Sintoma:** no iPhone o atraso da dublagem tinha que ser acertado no −0,5s / +0,5s.

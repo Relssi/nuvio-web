@@ -574,7 +574,8 @@ export class DubAudioSync {
     this.missedChecks = 0;
     if (this.graph) this.sampler = setInterval(() => this.sample(), SAMPLE_MS);
     this.setStatus(!this.graph ? "manual-only" : this.autoOffset ? "listening" : "manual");
-    if (!this.graph && !remembered) void this.findOffsetOnServer();
+    if (!remembered) void this.findOffsetOnServer();
+    else if (remembered.server) this.setStatus("found");
     return {
       ratio: this.ratio,
       mainDuration: main.duration,
@@ -674,12 +675,12 @@ export class DubAudioSync {
   async findOffsetOnServer() {
     const main = this.main;
     const dub = this.dub;
-    if (!this.active || this.graph || !main || !dub || this.serverSearch) return false;
+    if (!this.active || !main || !dub || this.serverSearch) return false;
     const url = typeof this.mainUrl === "function" ? this.mainUrl() : this.mainUrl;
     if (!url || !this.findOffset) return false;
     const search = {};
     this.serverSearch = search;
-    this.setServerStatus("finding");
+    if (!this.graph) this.setServerStatus("finding");
     const found = await this.findOffset({
       mainUrl: url,
       dubUrl: dub.currentSrc || dub.src,
@@ -689,8 +690,16 @@ export class DubAudioSync {
     if (this.serverSearch !== search || this.dub !== dub || !this.active) return false;
     this.serverSearch = null;
     if (!found) {
-      this.setServerStatus("manual-only");
+      if (!this.graph) this.setServerStatus("manual-only");
       return false;
+    }
+    if (this.graph) {
+      // The page is listening too: the answer is its first match, and it keeps
+      // refining from there (B205).
+      if (!this.autoOffset || this.autoStatus === "synced") return false;
+      this.missedChecks = 0;
+      this.realign(found.ratio, found.offset);
+      return true;
     }
     this.ratio = found.ratio;
     this.offset = found.offset;

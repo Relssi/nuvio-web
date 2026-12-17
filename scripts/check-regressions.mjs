@@ -758,8 +758,9 @@ async function main() {
       return "uncached dubbed sources are dropped again";
     const menu = await source("js/ui/screens/player/playerAudioMenu.js");
     if (!menu.includes("startDubDownload(")) return "the download button is gone";
-    if (!menu.includes("return { target: original, voice: null };"))
-      return "a voice that needs syncing is borrowed without being asked";
+    // B205 (asked for by the owner): no Portuguese file borrows the best voice.
+    if (!menu.includes('if (intent?.kind === "original")'))
+      return "the original sound, when chosen, is no longer kept";
     return true;
   });
 

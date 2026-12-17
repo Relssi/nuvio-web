@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — 4K já abre em português (B205, por Claude)
+
+- Escolheu 4K: toca o 4K. Se o arquivo tem português, usa ele; se não, a dublagem entra sozinha e sincronizada.
+- Parou em cima de um filme ou abriu a página dele: o site já procura a fonte e acerta a dublagem em segundo plano.
+- No computador a dublagem também usa o servidor, então sincroniza em segundos.
+
 ## 17/12/2026 — Dublagem sincroniza sozinha no iPhone (B204, por Claude)
 
 - No iPhone, um servidor no Hugging Face compara os dois áudios e acerta o atraso em uns segundos.

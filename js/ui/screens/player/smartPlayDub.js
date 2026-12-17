@@ -5,7 +5,6 @@ import { PlayerController } from "../../../core/player/playerController.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { getDubProbe } from "../../../core/debrid/torboxDubProbeStore.js";
 import { pickTorboxAudioIndex } from "../../../core/debrid/torboxAudioChoice.js";
-import { canUseAudioEngine } from "./dubAudioSync.js";
 import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
 import { dubProbeKey } from "../../../core/debrid/torboxDubProbeStore.js";
 import { loadSeriesChoice } from "../../../core/streams/seriesPreference.js";
@@ -31,18 +30,17 @@ export function smartDubDecision(stream, probe = getDubProbe(stream), rank = dub
   return rank <= 2 ? "leave" : "dub";
 }
 
-// The file's real tracks, whatever its name or the probe say.
-function hasPortugueseTrack(screen) {
+// The file's real tracks, whatever its name or the probe say. -1: none.
+function portugueseTrack(screen) {
   const tracks = (screen.getAudioEntries?.() || []).map((entry) => ({
     language: entry.track?.language || entry.languageText || "",
     title: entry.label || ""
   }));
-  return tracks.length > 0 && pickTorboxAudioIndex(tracks, ["pt"]) >= 0;
+  return tracks.length > 0 ? pickTorboxAudioIndex(tracks, ["pt"]) : -1;
 }
 
 export function startSmartDub(screen) {
-  // Nothing was asked for: where a dub cannot sync, stay quiet.
-  if (!canUseAudioEngine()) return;
+  // Also on iPhone: there the delay comes from the server (B205).
   if (!isSmartPlayOn() || !prefersPortugueseAudio()) return;
   if (screen.smartDubToken === screen.playerMountToken) return;
   const token = (screen.smartDubToken = screen.playerMountToken);
@@ -93,7 +91,13 @@ export function startSmartDub(screen) {
         tries -= 1;
         continue;
       }
-      if (hasPortugueseTrack(screen)) return;
+      const portuguese = portugueseTrack(screen);
+      if (portuguese >= 0) {
+        // It is in the file but another track opened: just select it (B205).
+        if (!screen.getAudioEntries()[portuguese]?.selected)
+          screen.applyAudioTrack?.(portuguese, { rememberSelection: true });
+        return;
+      }
       const target = autoDubTargetFor(screen, [stream]);
       if (!target) continue;
       void startAutoDub(screen, target);
