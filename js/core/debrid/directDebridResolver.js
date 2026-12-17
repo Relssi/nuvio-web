@@ -953,7 +953,12 @@ export const DirectDebridResolver = {
     const create = await DebridApi.torboxCreateTorrent(apiKey, magnet);
     const torrentId = create.data?.data?.torrent_id ?? create.data?.data?.id;
     if (!create.ok || !torrentId) return failure(create.status === 409 ? "not_cached" : "error");
-    const torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
+    let torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
+    // TorBox answers "not found" for a moment right after adding a torrent (B205).
+    for (let tries = 0; tries < 3 && torrent.status === 404; tries += 1) {
+      await new Promise((done) => setTimeout(done, 1500));
+      torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
+    }
     const files = torrent.data?.data?.files || [];
     const file = Array.isArray(files)
       ? selectDebridFile(files, resolve, { season, episode, kind: "torbox" })
