@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Dublagem sem trocar a imagem
+
+- O Play automático prioriza 4K disponível em qualquer idioma. No celular, o modo automático continua limitado a 1080p. A escolha manual de 4K vale também no celular.
+- A dublagem automática e a opção de usar só o áudio mantêm o vídeo aberto. Quando o navegador não consegue analisar o som, o servidor tenta calcular o atraso.
+- Nenhuma configuração nova é necessária. Os testes locais simularam quatro perfis. Ainda falta medir o tempo de início e a sincronia em aparelhos reais.
+
 ## 17/12 — O português é preparado antes do Play (Claude)
 
 - A espera fica na tela do filme: a dublagem é testada e carregada ali, e o Play abre com ela.

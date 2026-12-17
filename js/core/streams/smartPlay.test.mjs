@@ -21,9 +21,15 @@ const list = [
 ];
 const names = (streams) => streams.map((x) => x.name);
 
-test("sem escolha, pega a melhor qualidade que tem português", () => {
-  assert.equal(smart.automaticQuality(list, false), 1080);
-  assert.equal(smart.orderSmart(list, 0, false)[0].name, "Filme 1080p Dublado");
+test("4K automatico com voz separada, respeitando o limite do celular", () => {
+  const foreign = s("Movie 2160p Italian");
+  assert.equal(smart.languageTier(foreign), 3);
+  for (const quality of [0, 2160]) {
+    assert.equal(smart.orderSmart([list[2], foreign], quality, false)[0], foreign);
+  }
+  assert.equal(smart.automaticQuality(list, false), 2160);
+  assert.equal(smart.orderSmart(list, 0, false)[0], list[1]);
+  assert.equal(smart.orderSmart(list, 0, true)[0], list[2]);
 });
 
 test("B205: escolheu 4K sem 4K dublado: toca o 4K (a voz vem emprestada), e CAM vai pro fim", () => {
@@ -146,7 +152,7 @@ test("com o teste ligado, a fonte certamente quebrada some na hora, só naquele 
 test("dublada sem resolução no nome vem antes de qualquer fonte em inglês", () => {
   const dub = s("FenixFlix Dublado");
   const all = [s("Movie 2160p"), s("Movie 1080p WEB-DL"), s("Movie 720p"), dub];
-  for (const quality of [0, 1080, 720]) {
+  for (const quality of [1080, 720]) {
     assert.equal(smart.orderSmart(all, quality, false)[0], dub);
   }
   // With a dubbed file that does say the target size, that one is first.
@@ -157,17 +163,17 @@ test("dublada sem resolução no nome vem antes de qualquer fonte em inglês", (
 test("fonte que o TorBox não tem não decide a qualidade nem é prometida na página", () => {
   for (const state of ["CHECKING", "NOT_CACHED", "UNKNOWN"]) {
     const off = { ...s("Filme 2160p Dublado"), debridCacheStatus: { state } };
-    const all = [s("Filme 720p Dublado"), s("Movie 2160p WEB-DL"), off];
+    const all = [s("Filme 720p Dublado"), off];
     assert.equal(smart.automaticQuality(all, false), 720);
     const summary = smart.summarizeQualities([off]);
     assert.equal(summary.find((entry) => entry.value === 2160).count, 0);
   }
 });
 
-test("sem escolha, 1080p dublado antes do 4K dublado (B65); 4K só se não há 1080p", () => {
+test("sem escolha, prefere 4K dublado disponivel", () => {
   const both = [s("Filme 4K PT-BR"), s("Filme 1080p Dublado")];
-  assert.equal(smart.automaticQuality(both, false), 1080);
-  assert.equal(smart.orderSmart(both, 0, false)[0].name, "Filme 1080p Dublado");
+  assert.equal(smart.automaticQuality(both, false), 2160);
+  assert.equal(smart.orderSmart(both, 0, false)[0].name, "Filme 4K PT-BR");
   assert.equal(smart.automaticQuality([both[0], s("Filme 720p Dublado")], false), 2160);
   assert.equal(smart.orderSmart(both, 2160, false)[0].name, "Filme 4K PT-BR");
 });

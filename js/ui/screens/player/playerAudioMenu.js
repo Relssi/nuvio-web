@@ -35,12 +35,7 @@ import {
   toggleDubAudio
 } from "./playerDubAudio.js";
 import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
-import {
-  canAnalyse,
-  canAutoSyncDub,
-  canUseAudioEngine,
-  getDubAudioContext
-} from "./dubAudioSync.js";
+import { canAnalyse, canUseAudioEngine, getDubAudioContext } from "./dubAudioSync.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
 const DOWNLOAD_CHECK_MS = 3000;
@@ -494,14 +489,8 @@ async function borrow(screen, source, { mediaElement = null } = {}) {
     mediaElement?.remove?.();
     return;
   }
-  // Only reload into TorBox web stream when WebAudio auto-sync can actually run
-  // (desktop CORS/hls); on iPhone/non-CORS keep the 4K picture untouched and run
-  // local DubAudioSync directly.
-  const video = canAutoSyncDub(picture)
-    ? picture
-    : canUseAudioEngine()
-      ? await listenablePicture(screen, picture)
-      : picture;
+  // For direct files DubAudioSync can estimate the offset on the server.
+  const video = picture;
   if (stale() || screen.dubAudio || screen.dubAudioLoading) {
     mediaElement?.remove?.();
     return;

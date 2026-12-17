@@ -125,13 +125,13 @@ export function languageTier(stream, anime = isAnimeContext()) {
   return isForeignOnly(stream) ? 3 : 2;
 }
 
-// The quality aimed at when nothing was chosen: 1080p when there is one with
-// Portuguese (B65), else the best with Portuguese; 1080p at most on a phone.
+// Prefer ready 4K regardless of language. Keep the automatic phone cap.
 export function automaticQuality(streams = [], phone = isPhone()) {
   const cap = phone ? 1080 : 2160;
   const usable = streams.filter(
     (s) => isReadySource(s) && !isCam(s) && qualityOf(s) && qualityOf(s) <= cap
   );
+  if (usable.some((s) => qualityOf(s) === 2160)) return 2160;
   // Confirmed and promised by the name count together: one small source that
   // happened to be checked first must not pull the quality down.
   for (const tiers of [[0, 1], [2]]) {
@@ -173,11 +173,8 @@ export function orderSmart(streams = [], quality = activeQuality(), phone = isPh
   };
   const key = (stream) => [
     isCam(stream) ? 1 : 0,
+    target === 2160 && qualityOf(stream) === 2160 && isReadySource(stream) ? 0 : 1,
     languageTier(stream) === 3 ? 1 : 0,
-    // 4K asked for: a 4K that can start comes first even without Portuguese,
-    // the voice is borrowed over it (B205).
-    quality === 2160 && qualityOf(stream) === 2160 && isReadySource(stream) ? 0 : 1,
-    // Portuguese first: a dubbed smaller file beats an English 4K.
     languageTier(stream) <= 1 ? 0 : 1,
     distance(stream),
     languageTier(stream),

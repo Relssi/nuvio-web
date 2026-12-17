@@ -417,7 +417,43 @@ test("primeira doadora não sincroniza: a segunda é tentada", async (t) => {
   await advance(t, 1000);
 });
 
-test("play automático tenta converter o arquivo direto do TorBox", async (t) => {
+for (const [platform, userAgent] of Object.entries({
+  iOS: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1",
+  Windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Edg/131.0",
+  Android: "Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36",
+  Web: "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0"
+})) {
+  test(platform + " mantém 4K com voz de outra fonte 1080p", async (t) => {
+    const main = fresh(t);
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent } });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, "navigator", previous);
+      else delete globalThis.navigator;
+    });
+    const url = "https://cdn.example/4k.mp4";
+    main.currentSrc = url;
+    const current = {
+      ...screenWith([]).getCurrentStreamCandidate(),
+      title: "Filme.2024.2160p.ENG",
+      url
+    };
+    const screen = screenWith([donor("a")], current);
+    screen.playStreamCandidate = screen.playStreamByUrl = () => assert.fail("video reload");
+    DirectDebridResolver.resolveDubbedAudioSource = async () => ({ status: "success", url: "u" });
+    const pending = autoMod.startAutoDub(screen, current);
+    await advance(t, 3000);
+    await pending;
+    assert.ok(screen.dubAudio?.active);
+    assert.notEqual(screen.dubAudio.dub, main);
+    assert.equal(current.url, url);
+    assert.equal(main.currentSrc, url);
+    dubMod.stopDubAudio(screen);
+    assert.equal(main.muted, false);
+  });
+}
+
+test("play automático mantém o arquivo direto do TorBox", async (t) => {
   const main = fresh(t);
   main.currentSrc = "https://cdn.torbox.example/film.mp4";
   globalThis.location = { href: "https://nuvio.example/", origin: "https://nuvio.example" };
@@ -432,7 +468,8 @@ test("play automático tenta converter o arquivo direto do TorBox", async (t) =>
   await advance(t, 3000);
   await p;
   delete globalThis.location;
-  assert.equal(adopted, 1);
+  assert.equal(adopted, 0);
+  assert.equal(main.currentSrc, "https://cdn.torbox.example/film.mp4");
 });
 
 test("faixa em português no arquivo: o play automático não dubla por cima", async (t) => {
@@ -559,7 +596,7 @@ test("o botão automático não cancela a voz que a pessoa começou enquanto ele
   main.readyState = 1;
   DirectDebridResolver.resolveDubbedAudioSource = () => new Promise(() => {});
   const screen = screenWith([donor("a")]);
-  screen.playStreamCandidate = async () => {};
+  screen.playStreamCandidate = async () => assert.fail("dublagem trocou o vídeo");
   const p = autoMod.startAutoDub(screen, { url: "https://other" });
   await advance(t, 2000);
   main.readyState = 4;

@@ -786,8 +786,13 @@ async function main() {
     if (!sync.includes('error.code = "cannot-sync"'))
       return "a dub that cannot be synced is played anyway";
     const menu = await source("js/ui/screens/player/playerAudioMenu.js");
-    if (!menu.includes("listenablePicture("))
-      return "direct TorBox pictures are no longer switched to the stream that can be synced";
+    const auto = await source("js/ui/screens/player/playerAutoDub.js");
+    const borrow = menu.slice(
+      menu.indexOf("async function borrow("),
+      menu.indexOf("async function playDubbedFile(")
+    );
+    if (/listenablePicture\(|playStream(ByUrl|Candidate)\(/.test(auto + borrow))
+      return "borrowing audio may replace the playing picture";
     return true;
   });
 

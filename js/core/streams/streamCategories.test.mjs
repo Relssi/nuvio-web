@@ -39,12 +39,12 @@ test("a title appears only where the category changes", () => {
   assert.equal(streamCategoryHeader(english4k, dubbed4k), "4K Original");
 });
 
-test("plays dubbed 1080p by itself, before 4K", async () => {
+test("smart play prioritizes 4K and prefers Portuguese at equal resolution", async () => {
   const { orderStreamsForAutoPlay } = await import("./streamCategories.js");
   assert.deepEqual(orderStreamsForAutoPlay([old, english4k, dubbed4k, dubbed1080]), [
-    dubbed1080,
     dubbed4k,
     english4k,
+    dubbed1080,
     old
   ]);
 });
