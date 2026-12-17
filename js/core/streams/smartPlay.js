@@ -3,6 +3,7 @@
 // abrindo o site com ?teste=1 e desliga com ?teste=0. Desligado, nada muda.
 import { Environment } from "../../platform/environment.js";
 import { isAnimeContext } from "./audioDefault.js";
+import { brokenStreamKey } from "./brokenStreamStore.js";
 import { dubRank, isForeignOnly, streamResolutionScore } from "./streamOrdering.js";
 
 const FLAG_KEY = "nuvioSmartPlay";
@@ -140,8 +141,24 @@ export function automaticQuality(streams = [], phone = isPhone()) {
   return cap;
 }
 
+// The files whose dub delay the server already found (B205): between equal
+// sources, Play opens one of those, so it starts in sync.
+function preparedPictures() {
+  try {
+    const entries = JSON.parse(read("nuvioDubOffsets") || "{}") || {};
+    return new Set(
+      Object.entries(entries)
+        .filter(([, entry]) => entry?.server)
+        .map(([key]) => key.split(">")[0])
+    );
+  } catch (_) {
+    return new Set();
+  }
+}
+
 export function orderSmart(streams = [], quality = activeQuality(), phone = isPhone()) {
   const target = quality || automaticQuality(streams, phone);
+  const prepared = preparedPictures();
   // The chosen size first, then the smaller ones, then the bigger ones.
   const distance = (stream) => {
     const q = qualityOf(stream);
@@ -163,7 +180,8 @@ export function orderSmart(streams = [], quality = activeQuality(), phone = isPh
     // Portuguese first: a dubbed smaller file beats an English 4K.
     languageTier(stream) <= 1 ? 0 : 1,
     distance(stream),
-    languageTier(stream)
+    languageTier(stream),
+    prepared.has(brokenStreamKey(stream)) ? 0 : 1
   ];
   return streams
     .map((stream, index) => ({ stream, index, key: key(stream) }))

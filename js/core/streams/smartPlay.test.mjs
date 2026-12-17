@@ -33,6 +33,18 @@ test("B205: escolheu 4K sem 4K dublado: toca o 4K (a voz vem emprestada), e CAM 
   assert.equal(ordered.at(-1), "Filme 2160p HDCAM Dublado");
 });
 
+test("B205: entre dois 4K iguais, toca o que já tem a dublagem preparada", () => {
+  const a = { ...s("Movie 2160p WEB-DL"), infoHash: "aaa" };
+  const b = { ...s("Movie 2160p WEB-DL"), infoHash: "bbb" };
+  assert.equal(smart.orderSmart([a, b], 2160, false)[0], a);
+  data.set(
+    "nuvioDubOffsets",
+    JSON.stringify({ "bbb:*>voz": { offset: 1, ratio: 1, server: true } })
+  );
+  assert.equal(smart.orderSmart([a, b], 2160, false)[0], b);
+  data.delete("nuvioDubOffsets");
+});
+
 test("B205: 4K que o TorBox não tem não passa na frente do dublado", () => {
   const off = { ...s("Movie 2160p WEB-DL"), debridCacheStatus: { state: "NOT_CACHED" } };
   const dub = s("Filme 1080p Dublado");
