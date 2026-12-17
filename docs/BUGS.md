@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B211 — dublagem abria muda, filme aparecia antes do português, tela preta com spinner
+
+- **Sintoma:** no iPhone o filme abria no original, a dublagem carregava depois e às vezes ficava muda; esperas apareciam como spinner no preto.
+- **Causa do mudo:** o player põe o `<video>` no mudo enquanto abre (`setStartupPresentationAudioMuted`). A dublagem lia `main.muted` nessa hora como escolha da pessoa e nascia muda.
+- **Correção:** `systemMuted` separa o mudo do player do mudo da pessoa; no Safari, arquivo com `audioTracks` vazio conta como sem som; `dubStartCover.js` mantém a capa até a voz estar tocando (teto de 45 s); no navegador, espera longa mostra a capa em vez do spinner.
+- **Teste:** `dubStartCover.test.mjs`.
+
 ## B210 — achados provocando erros no site
 
 - **Sintoma 1:** `Cannot read properties of null (reading title)` toda vez que a página do filme tentava adiantar a dublagem (apareceu no registro do B209).

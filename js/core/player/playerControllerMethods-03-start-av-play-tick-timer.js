@@ -42,7 +42,7 @@ export function createPlayerControllerMethods03() {
         return;
       }
       try {
-        const gated = Boolean(this.startupAudioGateActive || this.startupPresentationAudioMuted);
+        const gated = Boolean(this.startupAudioGateActive || this.startupPresentationAudioMuted || this.dubCoverMuted);
         // A pending conversion reload must restore the latest startup mute state.
         if (this.webOsDtsAudioState) this.webOsDtsAudioState.originalMuted = gated;
         this.video.defaultMuted = gated;

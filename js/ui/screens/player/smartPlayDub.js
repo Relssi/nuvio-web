@@ -12,6 +12,7 @@ import { dubRank, prefersPortugueseAudio } from "../../../core/streams/streamOrd
 import { Router } from "../../navigation/routerState.js";
 import { autoDubTargetFor, startAutoDub } from "./playerAutoDub.js";
 import { hasPreparedDub } from "./dubPrepared.js";
+import { startDubCover } from "./dubStartCover.js";
 
 const STEP_MS = 2000;
 const SLICE_MS = 250;
@@ -62,7 +63,13 @@ export function startSmartDub(screen) {
     );
   };
   let probes = 0;
-  void (async () => {
+  const cover =
+    smartDubDecision(screen.getCurrentStreamCandidate?.()) === "leave" || stop()
+      ? null
+      : startDubCover(screen, {
+          isHere: () => screen.playerMountToken === token && Router.getCurrent() === "player"
+        });
+  const run = async () => {
     for (let tries = 0; tries < TRIES; tries += 1) {
       // A voice already loaded does not wait for the first pause (B207).
       const pause = tries === 0 && hasPreparedDub() ? SLICE_MS : STEP_MS;
@@ -103,8 +110,9 @@ export function startSmartDub(screen) {
       }
       const target = autoDubTargetFor(screen, [stream]);
       if (!target) continue;
-      void startAutoDub(screen, target);
+      await startAutoDub(screen, target);
       return;
     }
-  })();
+  };
+  void run().finally(() => cover?.settle());
 }

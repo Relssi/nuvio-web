@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-17-j",
+    "date": "17 dez 2026",
+    "title": "Play já em português",
+    "items": [
+      "O filme só aparece quando a dublagem está pronta.",
+      "Corrigida a dublagem que abria muda.",
+      "Se precisar esperar, aparece a capa do filme no lugar da tela preta."
+    ]
+  },
+  {
     "id": "2026-12-17-i",
     "date": "17 dez 2026",
     "title": "Menos espera quando algo falha",

@@ -569,6 +569,12 @@ async function tryDubSource(
       allowManualFallback,
       mediaElement,
       mainUrl: () => PlayerController.currentPlaybackUrl || video.currentSrc,
+      systemMuted: () =>
+        Boolean(
+          PlayerController.startupPresentationAudioMuted ||
+          PlayerController.startupAudioGateActive ||
+          PlayerController.dubCoverMuted
+        ),
       onStatus: (state, value) => {
         document.getElementById(PANEL_ID)?.__update?.(state, value);
         if (state === "unsure") {

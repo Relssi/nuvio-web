@@ -195,6 +195,17 @@ export function waitForDubMetadata(video, hls, Hls, timeoutMs) {
   });
 }
 
+// Chrome counts the sound it decoded; Safari lists the sound tracks it can
+// play. A streamed playlist may list none while it plays fine, so only a file
+// is judged by its tracks (B211).
+export function hasNoSound(media) {
+  if (typeof media?.webkitAudioDecodedByteCount === "number")
+    return media.webkitAudioDecodedByteCount === 0;
+  const src = String(media?.currentSrc || media?.src || "");
+  if (!/^https?:/i.test(src) || /m3u8|\/hls\b|request_hls/i.test(src)) return false;
+  return media.audioTracks?.length === 0;
+}
+
 function bufferedAhead(media) {
   const now = Number(media?.currentTime || 0);
   const ranges = media?.buffered;
@@ -371,10 +382,14 @@ export class DubAudioSync {
       allowManualFallback = false,
       mediaElement = null,
       mainUrl = null,
-      findOffset = requestDubOffset
+      findOffset = requestDubOffset,
+      // True while the player itself holds the movie muted (opening): that
+      // mute is not the person's (B211).
+      systemMuted = () => false
     } = {}
   ) {
     this.stop();
+    this.systemMuted = systemMuted;
     const gen = this.gen;
     const assertCurrent = () => {
       if (gen === this.gen) return;
@@ -538,7 +553,7 @@ export class DubAudioSync {
     }
     report({ percent: 100, etaSeconds: 0 });
 
-    this.mainWasMuted = main.muted;
+    this.mainWasMuted = main.muted && !this.systemMuted();
     await this.setupGraph();
     assertCurrent();
     // A browser that cannot copy the sound (Safari on a Mac) asks the server.
@@ -571,6 +586,7 @@ export class DubAudioSync {
     on("volumechange", () => {
       if (!this.active || !this.dub) return;
       this.dub.volume = Math.max(0, Math.min(1, Number(main.volume ?? 1)));
+      if (this.systemMuted()) return;
       // One mute for both sounds: the mute button, the slider and the remote
       // control all act on the movie's element.
       if (!this.graph) {
@@ -971,7 +987,7 @@ export class DubAudioSync {
     if (this.graph && this.heard && !this.dubBlocked && !main.muted) main.muted = true;
     // The dub plays but this browser decodes none of its sound (Dolby, DTS):
     // back to the original sound instead of silence (B206).
-    if (this.heard && !dub.paused && dub.readyState >= 3 && dub.webkitAudioDecodedByteCount === 0) {
+    if (this.heard && !dub.paused && dub.readyState >= 3 && hasNoSound(dub)) {
       this.silentSince ??= Date.now();
       if (Date.now() - this.silentSince > 4000) {
         this.silentSince = null;

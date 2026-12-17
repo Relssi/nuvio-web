@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — dublagem muda e tela preta (B211, por Claude)
+
+- O filme só aparece quando o português está pronto; até lá fica a capa com o logo.
+- Corrigida a dublagem que abria muda.
+- Saiu o spinner na tela preta: se precisar esperar, aparece a capa.
+
 ## 17/12/2026 — dois bugs achados nos testes de erro (B210, por Claude)
 
 - Corrigido um erro escondido que impedia a página do filme de adiantar a dublagem.

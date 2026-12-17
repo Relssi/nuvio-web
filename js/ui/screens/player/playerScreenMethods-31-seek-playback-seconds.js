@@ -232,13 +232,30 @@ export function createPlayerScreenMethods31() {
       if (clearingBlackoutOnOverlayHide) {
         overlay.classList.add("playback-ready");
       }
-      overlay.classList.toggle("hidden", !showStartupOverlay);
+      // In the browser any wait is shown over the artwork, never as a spinner
+      // on black (B211). A short stall shows nothing at all.
+      const artwork =
+        Boolean(globalThis.document?.documentElement) &&
+        internals.Environment.isBrowser() &&
+        PlayerSettingsStore.get().loadingOverlayEnabled !== false;
+      if (artwork && showBufferingSpinner) {
+        if (!this.bufferCoverSince) {
+          this.bufferCoverSince = Date.now();
+          setTimeout(() => this.bufferCoverSince && this.updateLoadingVisibility(), 750);
+        }
+      } else {
+        this.bufferCoverSince = 0;
+      }
+      const stalled = this.bufferCoverSince > 0 && Date.now() - this.bufferCoverSince >= 700;
+      const dubCover = Boolean(this.dubCover);
+      overlay.classList.toggle("hidden", !(showStartupOverlay || dubCover || stalled));
+      overlay.classList.toggle("dub-cover", dubCover);
       if (clearingBlackoutOnOverlayHide) {
         this.clearHdrTransitionBlackout?.();
         setTimeout(() => overlay.classList.remove("playback-ready"), 250);
       }
       overlay.classList.remove("seek-only", "logo-only");
-      bufferingSpinner?.classList.toggle("hidden", !showBufferingSpinner);
+      bufferingSpinner?.classList.toggle("hidden", !showBufferingSpinner || artwork);
       if (!showStartupOverlay && this.loadingProgress != null) {
         this.loadingProgress = 1;
         this.setLoadingLogoFillTarget(1);
