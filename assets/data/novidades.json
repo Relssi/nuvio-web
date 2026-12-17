@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-17-i",
+    "date": "17 dez 2026",
+    "title": "Menos espera quando algo falha",
+    "items": [
+      "Se o servidor da dublagem não responde, o filme libera bem antes."
+    ]
+  },
+  {
     "id": "2026-12-17-h",
     "date": "17 dez 2026",
     "title": "Registro de problemas",

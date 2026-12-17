@@ -118,3 +118,21 @@ test("B207: each episode keeps its own delay", async () => {
   assert.equal(recallDubOffset(plan.key).offset, 3);
   assert.equal(recallDubOffset(warmupPlan(streams, 2160).key), null);
 });
+
+test("B210: a voice already loaded does not wait forever for a silent server", async () => {
+  const { prepareTitle } = await import("./dubWarmup.js");
+  data.clear();
+  const outcome = await prepareTitle(streams, {
+    quality: 2160,
+    resolve,
+    findOffset: () => new Promise(() => {}),
+    hold: async () => true,
+    patienceMs: 30
+  });
+  assert.equal(outcome, "ready");
+});
+
+test("B210: the dubbed voices can be listed before any picture is chosen", async () => {
+  const { findDubSources } = await import("./playerDubAudio.js");
+  assert.equal(findDubSources(null, streams).length, 2);
+});

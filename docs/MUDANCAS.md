@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — dois bugs achados nos testes de erro (B210, por Claude)
+
+- Corrigido um erro escondido que impedia a página do filme de adiantar a dublagem.
+- Se o servidor de sincronia não responde, o Play não fica mais travado 1 minuto à toa.
+
 ## 17/12/2026 — registro de problemas (B209, por Claude)
 
 - Quando algo dá errado (dublagem não abre, sincronia falha, vídeo dá erro), fica anotado. Dá pra ver e copiar no sininho, em "Problemas registrados".

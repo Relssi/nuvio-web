@@ -23,6 +23,9 @@ const REST_ON_CARD_MS = 2500;
 // Each warm-up opens up to two files on TorBox: not for every card passed by.
 const MAX_PER_VISIT = 15;
 const MAX_MIRRORS_TRIED = 3;
+// With the voice already loaded, how long Play still waits for the server
+// (B210). The player finds the delay by itself too.
+const SERVER_PATIENCE_MS = 20000;
 
 const done = new Set();
 let running = false;
@@ -48,7 +51,8 @@ export async function prepareTitle(
     resolve = (stream) =>
       DirectDebridResolver.resolveDubbedAudioSource(stream, { season, episode }),
     findOffset = requestDubOffset,
-    hold = holdDub
+    hold = holdDub,
+    patienceMs = SERVER_PATIENCE_MS
   } = {}
 ) {
   const at = { season, episode };
@@ -67,13 +71,26 @@ export async function prepareTitle(
     }
     picture ||= await resolve(plan.picture);
     if (picture?.status !== "success") return "no-picture";
-    const [found, loaded] = await Promise.all([
-      findOffset({ mainUrl: picture.url, dubUrl: voice.url }),
-      hold(voice.url, startAt)
-    ]);
+    const answer = Promise.resolve(findOffset({ mainUrl: picture.url, dubUrl: voice.url })).then(
+      (found) => {
+        if (found && !recallDubOffset(key))
+          rememberDubOffset(key, { ...found, manual: true, server: true });
+        return found;
+      }
+    );
+    const loading = Promise.resolve(hold(voice.url, startAt));
+    let timer = null;
+    const patience = loading.then(
+      (loaded) =>
+        new Promise((done) => {
+          if (loaded) timer = setTimeout(() => done("slow"), patienceMs);
+        })
+    );
+    const found = await Promise.race([answer, patience]);
+    clearTimeout(timer);
+    if (found === "slow") return "ready";
     if (!found) continue;
-    if (!recallDubOffset(key)) rememberDubOffset(key, { ...found, manual: true, server: true });
-    if (loaded) return "ready";
+    if (await loading) return "ready";
   }
   return "no-match";
 }

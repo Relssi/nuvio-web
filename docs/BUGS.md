@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B210 — achados provocando erros no site
+
+- **Sintoma 1:** `Cannot read properties of null (reading title)` toda vez que a página do filme tentava adiantar a dublagem (apareceu no registro do B209).
+- **Causa 1:** `findDubSources(null, ...)` chamava `releaseFamily(null)`.
+- **Sintoma 2:** com o servidor de sincronia sem responder, o Play ficava travado 1 minuto mesmo com a dublagem carregada aos 12 s.
+- **Correção 2:** com a voz carregada, `prepareTitle` espera o servidor por no máximo 20 s.
+- **Teste:** `dubWarmup.test.mjs` (B210).
+
 ## B209 — não havia como saber o que deu errado no aparelho da pessoa
 
 - **Pedido:** registrar os erros do app sempre que acontecerem.

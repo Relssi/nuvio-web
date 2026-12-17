@@ -42,7 +42,7 @@ function rejectedSet(screen) {
 const PANEL_ID = "nuvio-dub-audio-panel";
 
 function releaseFamily(stream = {}) {
-  const text = [stream.title, stream.name, stream.description, stream.behaviorHints?.filename]
+  const text = [stream?.title, stream?.name, stream?.description, stream?.behaviorHints?.filename]
     .map((value) => String(value || "").toLowerCase())
     .join(" ");
   if (/remux/.test(text)) return "remux";
