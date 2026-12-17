@@ -50,7 +50,8 @@ export async function warmMovie(
     },
     resolve = (stream) => DirectDebridResolver.resolveDubbedAudioSource(stream),
     findOffset = requestDubOffset,
-    quality = chosenQuality()
+    // Nothing chosen: the 4K is the one worth having ready, a dubbed 1080p needs no help.
+    quality = chosenQuality() || 2160
   } = {}
 ) {
   const key = `${id}|${quality}`;
