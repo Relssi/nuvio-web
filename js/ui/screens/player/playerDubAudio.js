@@ -119,7 +119,13 @@ export function findDubSources(
   const score = (stream) => {
     const text = streamText(stream);
     const sameTitle = words.length > 0 && words.every((word) => text.includes(word));
-    return (sameTitle ? 2 : 0) + (family && releaseFamily(stream) === family ? 1 : 0);
+    // A voice whose delay was already found for this picture goes first (B205).
+    const prepared = current && recallDubOffset(dubPairKey(current, stream))?.server;
+    return (
+      (prepared ? 4 : 0) +
+      (sameTitle ? 2 : 0) +
+      (family && releaseFamily(stream) === family ? 1 : 0)
+    );
   };
   return dubbed
     .map((stream, index) => ({ stream, index, score: score(stream) }))

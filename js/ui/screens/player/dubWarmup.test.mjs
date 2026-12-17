@@ -61,3 +61,18 @@ test("B205: a film that already has Portuguese opens nothing on TorBox", async (
   assert.equal(outcome, "nothing-to-do");
   assert.equal(resolved, 0);
 });
+
+test("B205: Play borrows the voice that was prepared for that picture", async () => {
+  const { findDubSources } = await import("./playerDubAudio.js");
+  const { dubPairKey, rememberDubOffset } = await import("./dubOffsetMemory.js");
+  data.clear();
+  const other = {
+    url: "https://addon.example/3",
+    name: "Filme 1080p Dublado",
+    behaviorHints: { filename: "outra.1080p.dublado.mkv" }
+  };
+  const before = findDubSources(picture, [dub(1), other]);
+  const last = before.at(-1);
+  rememberDubOffset(dubPairKey(picture, last), { offset: 2, ratio: 1, server: true });
+  assert.equal(findDubSources(picture, [dub(1), other])[0], last);
+});
