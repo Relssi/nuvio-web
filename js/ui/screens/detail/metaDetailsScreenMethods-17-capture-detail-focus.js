@@ -1,3 +1,4 @@
+import { isPlayGated } from "./smartPlayDetail.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
@@ -382,6 +383,11 @@ export function createMetaDetailsScreenMethods17() {
       }
       this.trailerAutoplayTimer = setTimeout(
         () => {
+          // Not over the "getting ready" countdown under Play (B207).
+          if (isPlayGated(this.params?.itemId || this.meta?.id)) {
+            this.restartTrailerAutoplayTimer();
+            return;
+          }
           this.playTrailer({ muted: false, restart: true, initiatedByUser: false });
         },
         Math.min(15, Math.max(0, Number(PlayerSettingsStore.get().trailerDelaySeconds ?? 7))) * 1000
