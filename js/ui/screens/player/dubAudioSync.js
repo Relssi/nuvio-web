@@ -1,5 +1,6 @@
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
 import { followVolume, soundOutput } from "./soundLeveler.js";
+import { requestDubOffset } from "./remuxDubClient.js";
 // Dubbed audio from another source (B37, beta, browser only).
 //
 // The main <video> keeps playing the best picture; a hidden second <video>
@@ -351,7 +352,9 @@ export class DubAudioSync {
       onProgress = null,
       remembered = null,
       allowManualFallback = false,
-      mediaElement = null
+      mediaElement = null,
+      mainUrl = null,
+      findOffset = requestDubOffset
     } = {}
   ) {
     this.stop();
@@ -367,6 +370,9 @@ export class DubAudioSync {
     this.heard = false;
     this.listenedMs = 0;
     this.dubBlocked = false;
+    this.mainUrl = mainUrl;
+    this.findOffset = findOffset;
+    this.serverSearch = null;
     this.onStatus = onStatus;
     const main = this.main;
     if (!main) throw new Error("no video");
@@ -568,6 +574,7 @@ export class DubAudioSync {
     this.missedChecks = 0;
     if (this.graph) this.sampler = setInterval(() => this.sample(), SAMPLE_MS);
     this.setStatus(!this.graph ? "manual-only" : this.autoOffset ? "listening" : "manual");
+    if (!this.graph && !remembered) void this.findOffsetOnServer();
     return {
       ratio: this.ratio,
       mainDuration: main.duration,
@@ -662,11 +669,48 @@ export class DubAudioSync {
     );
   }
 
+  // Without the audio engine the delay is asked of the server (B204). The dub
+  // plays meanwhile; a tap on -0,5s / +0,5s takes over from the answer.
+  async findOffsetOnServer() {
+    const main = this.main;
+    const dub = this.dub;
+    if (!this.active || this.graph || !main || !dub || this.serverSearch) return false;
+    const url = typeof this.mainUrl === "function" ? this.mainUrl() : this.mainUrl;
+    if (!url || !this.findOffset) return false;
+    const search = {};
+    this.serverSearch = search;
+    this.setServerStatus("finding");
+    const found = await this.findOffset({
+      mainUrl: url,
+      dubUrl: dub.currentSrc || dub.src,
+      mainDuration: main.duration,
+      dubDuration: dub.duration
+    });
+    if (this.serverSearch !== search || this.dub !== dub || !this.active) return false;
+    this.serverSearch = null;
+    if (!found) {
+      this.setServerStatus("manual-only");
+      return false;
+    }
+    this.ratio = found.ratio;
+    this.offset = found.offset;
+    this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
+    this.setServerStatus("found");
+    return true;
+  }
+
+  // While the phone waits for the tap (B203) the message stays; the new status
+  // shows once the dub plays.
+  setServerStatus(status) {
+    if (this.autoStatus === "tap") this.statusBeforeTap = status;
+    else this.setStatus(status);
+  }
+
   setStatus(status) {
     // Sync lost after it worked: a whole new search before giving up.
     if (status === "listening" && this.autoStatus === "synced") this.listenedMs = 0;
     this.autoStatus = status;
-    if (status === "manual" || status === "manual-only") this.setHeard(true);
+    if (["manual", "manual-only", "finding", "found"].includes(status)) this.setHeard(true);
     else if (status === "listening" || status === "unsure") this.setHeard(false);
     // "synced": heard once the dub really plays at the matching moment (tick).
     try {
@@ -900,7 +944,7 @@ export class DubAudioSync {
     } else {
       this.starvedSince = null;
       // Manual delay: heard again as soon as the dub has sound.
-      if (!this.heard && (this.autoStatus === "manual" || this.autoStatus === "manual-only"))
+      if (!this.heard && ["manual", "manual-only", "finding", "found"].includes(this.autoStatus))
         this.setHeard(true);
     }
     const dubRate = this.userRate * this.ratio;
@@ -970,6 +1014,7 @@ export class DubAudioSync {
   // The -0.5 s / +0.5 s buttons: manual fine-tuning from here on.
   nudgeOffset(seconds) {
     this.autoOffset = false;
+    this.serverSearch = null;
     const next = Math.round((this.offset + Number(seconds || 0)) * 10) / 10;
     this.applyOffset(next);
     this.setStatus("manual");
@@ -981,6 +1026,7 @@ export class DubAudioSync {
     this.lastEstimateAt = 0;
     this.listenedMs = 0;
     this.setStatus(this.graph ? "listening" : "manual-only");
+    if (!this.graph) void this.findOffsetOnServer();
   }
 
   stop() {
@@ -1055,6 +1101,7 @@ export class DubAudioSync {
     }
     this.active = false;
     this.dubBlocked = false;
+    this.serverSearch = null;
     this.offset = 0;
     this.ratio = 1;
     this.mainSamples = [];

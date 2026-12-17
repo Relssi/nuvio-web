@@ -1007,6 +1007,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B204 — Dublagem no iPhone só sincronizava na mão
+
+- **Sintoma:** no iPhone o atraso da dublagem tinha que ser acertado no −0,5s / +0,5s.
+- **Causa:** o Safari não deixa a página ouvir o áudio do vídeo, então a comparação dos dois áudios não roda.
+- **Correção:** sem o motor de áudio, `DubAudioSync.findOffsetOnServer` pede o atraso ao Space `Relssi/VipsClub` (`/gradio_api/remux/sync`, `dubsync.py` no repositório do Space), que ouve dois trechos dos dois arquivos e só responde se concordarem. Sem resposta, fica o ajuste manual.
+- **Teste:** `dubDirectSource.test.mjs` (B204).
+
 ## B203 — Dublagem carregava e ficava tudo mudo (iPhone)
 
 - **Sintoma:** a dublagem emprestada carregava e não saía som nenhum, nem dela nem do filme.

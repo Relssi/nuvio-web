@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 17/12/2026 — Dublagem sincroniza sozinha no iPhone (B204, por Claude)
+
+- No iPhone, um servidor no Hugging Face compara os dois áudios e acerta o atraso em uns segundos.
+- Se o servidor não responder, continua o ajuste manual de antes.
+
 ## 17/12/2026 — Dublagem não fica mais muda (B203, por Claude)
 
 - Se o iPhone segurar o som da dublagem, o áudio original continua tocando e aparece o botão "Ouvir em português".

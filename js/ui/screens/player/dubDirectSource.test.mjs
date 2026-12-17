@@ -251,6 +251,39 @@ test("B203: once the tap starts the dub, the movie is muted again", async () => 
   assert.notEqual(sync.autoStatus, "tap");
 });
 
+test("B204: without the audio engine the delay comes from the server", async () => {
+  const { main, sync, allow } = blockedSetup();
+  allow();
+  sync.dub.paused = false;
+  sync.mainUrl = "https://cdn.example/movie.m3u8";
+  sync.dub.src = "https://addon.example/dub.mp4";
+  sync.findOffset = async () => ({ offset: 2.5, ratio: 1 });
+  assert.equal(await sync.findOffsetOnServer(), true);
+  assert.equal(sync.offset, 2.5);
+  assert.equal(sync.dub.currentTime, main.currentTime + 2.5);
+  assert.equal(sync.autoStatus, "found");
+});
+
+test("B204: a delay set by hand is not replaced by a late server answer", async () => {
+  const { sync } = blockedSetup();
+  sync.mainUrl = "https://cdn.example/movie.m3u8";
+  let answer;
+  sync.findOffset = () => new Promise((resolve) => (answer = resolve));
+  const search = sync.findOffsetOnServer();
+  sync.serverSearch = null;
+  answer({ offset: 9, ratio: 1 });
+  assert.equal(await search, false);
+  assert.equal(sync.offset, 0);
+});
+
+test("B204: no answer from the server leaves the manual adjustment", async () => {
+  const { sync } = blockedSetup();
+  sync.mainUrl = "https://cdn.example/movie.m3u8";
+  sync.findOffset = async () => null;
+  assert.equal(await sync.findOffsetOnServer(), false);
+  assert.equal(sync.autoStatus, "manual-only");
+});
+
 test("B202: a 1h35 picture against a 2h09 dub is explained as another film", () => {
   assert.equal(
     mismatchMessage({ mainDuration: 5725, dubDuration: 7755 }),

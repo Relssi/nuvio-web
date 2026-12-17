@@ -17,6 +17,8 @@ import {
   canUseAudioEngine,
   getDubAudioContext
 } from "./dubAudioSync.js";
+import { PlayerController } from "../../../core/player/playerController.js";
+import { wakeRemuxServer } from "./remuxDubClient.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -263,6 +265,8 @@ function showPanel(screen, sourceLabel) {
     synced: "auto ✓",
     manual: "manual",
     "manual-only": "ajuste manual",
+    finding: "procurando o atraso… (uns 15s)",
+    found: "auto ✓",
     tap: "o aparelho segurou o som",
     unsure: "não achei o atraso: versões diferentes? Ajuste ou troque a fonte"
   };
@@ -294,7 +298,8 @@ function showPanel(screen, sourceLabel) {
     hearButton.style.display = state === "tap" ? "" : "none";
     status.textContent = STATUS_TEXT[state] || "";
     offset.textContent = formatOffset(Number(value) || 0);
-    autoButton.style.visibility = state === "manual" ? "visible" : "hidden";
+    autoButton.style.visibility =
+      state === "manual" || state === "manual-only" ? "visible" : "hidden";
     panel.__sync?.();
   };
   // Loading progress (B41): "carregando 45% · ~6s".
@@ -435,6 +440,8 @@ export async function toggleDubAudio(
     return;
   }
   const allowManualFallback = !canAutoSyncDub(video);
+  // The free server sleeps when unused: it wakes while the dub loads.
+  if (allowManualFallback) wakeRemuxServer();
   const primedElement = mediaElement || primeDubMediaElement();
   // The tap on "Dub β" is what lets the browser start the audio engine.
   void getDubAudioContext()?.resume?.();
@@ -544,6 +551,7 @@ async function tryDubSource(
       remembered: recallDubOffset(pairKey),
       allowManualFallback,
       mediaElement,
+      mainUrl: () => PlayerController.currentPlaybackUrl || video.currentSrc,
       onStatus: (state, value) => {
         document.getElementById(PANEL_ID)?.__update?.(state, value);
         if (state === "unsure") {
@@ -551,8 +559,9 @@ async function tryDubSource(
           setTimeout(() => giveUpDub(screen, sync, source, onGiveUp), 0);
           return;
         }
-        if (state === "synced" || state === "manual") {
-          const manual = state === "manual";
+        if (state === "synced" || state === "manual" || state === "found") {
+          // The server's answer is kept as it is, like a delay set by hand.
+          const manual = state !== "synced";
           rememberDubOffset(pairKey, { offset: sync.offset, ratio: sync.ratio, manual });
         }
       },
