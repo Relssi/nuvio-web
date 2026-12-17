@@ -13,17 +13,10 @@ html.nv-po #playerLoadingOverlay.hidden {
   transition: opacity 90ms linear;
 }
 
-html.nv-po #playerLoadingOverlay .player-loading-backdrop,
-html.nv-po #playerLoadingOverlay .player-loading-gradient,
-html.nv-po #playerLoadingOverlay .player-loading-identity,
-html.nv-po #playerLoadingOverlay .player-loading-subtitle {
+/* The wait is shown over the film's artwork and logo (B211): the black
+   screen with a spinner is gone. Only the X stays. */
+#playerLoadingOverlay .nv-po-spinner {
   display: none;
-}
-
-/* Only torrent stats can still show: keep them under the spinner. */
-html.nv-po #playerLoadingOverlay .player-loading-center {
-  top: calc(50% + clamp(34px, 4vw, 52px));
-  transform: translate(-50%, 0);
 }
 
 /* Spinner: 20 px on a 688 px wide screen = 2.9 vw. */
