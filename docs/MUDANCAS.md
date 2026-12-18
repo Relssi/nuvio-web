@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Contorno no lugar certo
+
+- O contorno de foco da janela de qualidade fica em volta do botão escolhido e não puxa mais da esquerda.
+- **Ainda não testado:** ao vivo no site e no iPad.
+
 ## 18/12 — Navegação fluida na janela de qualidade
 
 - Cima/baixo andam linha por linha (sem pular os addons); contorno de foco desliza na cor do tema.

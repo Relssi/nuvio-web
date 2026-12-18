@@ -48,3 +48,12 @@ test("up and down walk the window row by row and the ring glides in the theme co
   );
   assert.match(css, /\.qs-ring[\s\S]*var\(--focus-color/);
 });
+
+test("the ring is placed in canvas pixels and survives a redraw (B228)", () => {
+  assert.match(src, /box\.width \/ panel\.offsetWidth/);
+  const panelSrc = readFileSync(
+    new URL("./playerScreenMethods-63-get-source-request-key.js", import.meta.url),
+    "utf8"
+  );
+  assert.match(panelSrc, /panel\.appendChild\(ring\)/);
+});

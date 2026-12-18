@@ -394,7 +394,10 @@ export function createPlayerScreenMethods63() {
         const opening = !panelMounted;
         const listNode = panel.querySelector(".player-sources-list");
         const keepScroll = listNode ? listNode.scrollTop : 0;
+        const ring = panel.querySelector(".qs-ring");
         panel.innerHTML = nextMarkup;
+        // The same ring element goes on living, so it never restarts from nowhere.
+        if (ring) panel.appendChild(ring);
         this.renderedSourcesMarkup = nextMarkup;
         const newList = panel.querySelector(".player-sources-list");
         if (newList && keepScroll && !opening) newList.scrollTop = keepScroll;

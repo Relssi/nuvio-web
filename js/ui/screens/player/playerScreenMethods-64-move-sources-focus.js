@@ -219,6 +219,9 @@ export function createPlayerScreenMethods64() {
       }
       const box = panel.getBoundingClientRect();
       const rect = node.getBoundingClientRect();
+      // The player is drawn on a scaled canvas: screen pixels are not CSS pixels.
+      const scale = panel.offsetWidth ? box.width / panel.offsetWidth : 1 || 1;
+      const edge = panel.clientLeft || 0;
       const list = node.closest?.(".player-sources-list");
       if (list) {
         const area = list.getBoundingClientRect();
@@ -228,10 +231,10 @@ export function createPlayerScreenMethods64() {
         }
       }
       ring.classList.toggle("no-anim", !animate);
-      ring.style.left = `${rect.left - box.left - 3}px`;
-      ring.style.top = `${rect.top - box.top - 3}px`;
-      ring.style.width = `${rect.width + 6}px`;
-      ring.style.height = `${rect.height + 6}px`;
+      ring.style.left = `${(rect.left - box.left) / scale - edge - 3}px`;
+      ring.style.top = `${(rect.top - box.top) / scale - edge - 3}px`;
+      ring.style.width = `${rect.width / scale + 6}px`;
+      ring.style.height = `${rect.height / scale + 6}px`;
       ring.style.borderRadius = getComputedStyle(node).borderRadius || "12px";
       ring.style.opacity = "1";
     },

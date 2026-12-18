@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B228 — contorno de foco fora do lugar e puxando da esquerda
+
+- **Sintoma:** o contorno aparecia deslocado (acima e ao lado do botão) e, ao trocar a qualidade com a seta, vinha deslizando do início da tela.
+- **Causa:** o player é desenhado num palco escalado (`browser-viewport-scale`): `getBoundingClientRect` devolve pixels da tela e o anel usa pixels do palco, então a posição saía errada. Além disso o anel era destruído e recriado a cada redesenho da janela, recomeçando do canto.
+- **Correção:** a posição é dividida pela escala (`rect.width / offsetWidth` do painel) e descontada a borda; o mesmo elemento do anel é mantido ao redesenhar a janela, então só desliza.
+- **Verificar:** conferido numa prévia com o palco escalado em 0,8: o anel envolve o botão. Setas esquerda/direita nas qualidades: o anel acompanha sem voltar ao início.
+- **Teste:** `soundNav.test.mjs` (ligação); o deslize em si não foi visto ao vivo.
+
 ## B227 — setas pulavam os addons e o contorno era feio
 
 - **Sintoma:** com as setas para cima/baixo a seleção pulava a linha dos addons; o contorno branco fino aparecia no lugar sem transição e não seguia o tema.

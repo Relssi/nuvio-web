@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-18-p",
+    "date": "18 dez 2026",
+    "title": "Contorno no lugar certo",
+    "items": [
+      "O contorno de foco da janela de qualidade agora fica exatamente em volta do botão escolhido e não puxa mais da esquerda a cada troca."
+    ]
+  },
+  {
     "id": "2026-12-18-o",
     "date": "18 dez 2026",
     "title": "Navegação fluida na janela de qualidade",
