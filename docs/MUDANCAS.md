@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Pausa na dublagem automática
+
+- O Play não espera pela dublagem e o player não inicia áudio de outra fonte sozinho. A escolha manual de áudio e as faixas do próprio vídeo continuam disponíveis.
+- A chave `AUTO_DUB_ENABLED` controla a pausa. Recarregue a página para receber a mudança. Os testes locais usam mídia simulada.
+
 ## 18/12 — Dublagem sem trocar a imagem
 
 - O Play automático prioriza 4K disponível em qualquer idioma. No celular, o modo automático continua limitado a 1080p. A escolha manual de 4K vale também no celular.

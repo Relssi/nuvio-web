@@ -1,3 +1,4 @@
+import { AUTO_DUB_ENABLED } from "../player/autoDubEnabled.js";
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
 // Play automático (B196, em teste): as qualidades embaixo do Assistir, e a
 // procura das fontes enquanto a sinopse é lida. Só leitura: conferir o áudio no
@@ -19,7 +20,7 @@ import { Environment } from "../../../platform/environment.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
 
 const START_AFTER_MS = 600;
-installDubWarmup();
+if (AUTO_DUB_ENABLED) installDubWarmup();
 let state = { id: "", status: "idle", streams: [] };
 let timer = null;
 let installed = false;
@@ -112,7 +113,7 @@ function closeGate() {
 }
 
 function prepare(id) {
-  if (!prefersPortugueseAudio() || !Environment.isBrowser()) return openGate();
+  if (!AUTO_DUB_ENABLED || !prefersPortugueseAudio() || !Environment.isBrowser()) return openGate();
   closeGate();
   const run = gate.run;
   if (!state.streams.length) return;
@@ -174,7 +175,7 @@ function paint() {
 }
 
 async function prefetchDubAudioForSynopsis(id, streams) {
-  if (!prefersPortugueseAudio()) return;
+  if (!AUTO_DUB_ENABLED || !prefersPortugueseAudio()) return;
   const cachedDubs = findDubSources(null, streams).slice(0, 2);
   for (const dubSource of cachedDubs) {
     if (state.id !== id) return;
@@ -259,7 +260,7 @@ export function smartPlayMarkup({ id, isSeries, startAt = 0, name = "", runtime 
       runtimeS: runtimeSeconds(runtime)
     };
     queued = null;
-    if (prefersPortugueseAudio() && Environment.isBrowser()) closeGate();
+    if (AUTO_DUB_ENABLED && prefersPortugueseAudio() && Environment.isBrowser()) closeGate();
     timer = setTimeout(() => void search(key), START_AFTER_MS);
   } else if (gate.run) {
     state.runtimeS ||= runtimeSeconds(runtime);

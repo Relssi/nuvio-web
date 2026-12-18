@@ -34,7 +34,7 @@ test("looks the next episode up once, and only for series", async () => {
   assert.deepEqual(asked, ["tt1:1:2"]);
 });
 
-test("B207: the next episode's Portuguese is prepared from the start of this one", async () => {
+test("paused auto dub skips early preparation of the next episode's voice", async () => {
   const asked = [];
   let seconds = 10;
   const screen = {
@@ -54,7 +54,7 @@ test("B207: the next episode's Portuguese is prepared from the start of this one
   preloadNextEpisode(screen, true);
   preloadNextEpisode(screen, true);
   await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.deepEqual(asked, ["tt1:1:2"]);
+  assert.deepEqual(asked, []);
 });
 
 test("warms an HLS stream down to its first piece", async () => {

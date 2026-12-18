@@ -1,3 +1,4 @@
+import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 // "Dublagem automática" in the gear menu (B69): when the chosen resolution has
 // no Portuguese audio, play its original picture and borrow the voice from a
 // dubbed source (the same Dub β as the player's button).
@@ -25,7 +26,7 @@ export function lacksPortuguese(choices = [], wantsPortuguese = prefersPortugues
 }
 
 export function autoDubTargetFor(screen, choices) {
-  if (!Environment.isBrowser()) return null;
+  if (!AUTO_DUB_ENABLED || !Environment.isBrowser()) return null;
   return autoDubTarget(
     choices,
     (target) =>
@@ -39,7 +40,7 @@ export function autoDubTargetFor(screen, choices) {
 
 // The button under the languages: on, off or not possible for this title.
 export function autoDubButtonMarkup(screen, target, isBrowser = Environment.isBrowser()) {
-  if (!isBrowser) return "";
+  if (!AUTO_DUB_ENABLED || !isBrowser) return "";
   const active = Boolean(screen?.dubAudio?.active);
   const possible = active || Boolean(target);
   const label = active
@@ -56,7 +57,7 @@ export async function startAutoDub(screen, target) {
     stopDubAudio(screen, { notify: true });
     return;
   }
-  if (!target) return;
+  if (!AUTO_DUB_ENABLED || !target) return;
   // Inside the click, so the browser lets the audio engine start.
   void getDubAudioContext()?.resume?.();
   screen.closeSourcesPanel?.();

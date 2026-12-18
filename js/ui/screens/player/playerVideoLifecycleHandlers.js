@@ -1,3 +1,4 @@
+import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { startPortugueseSearch } from "./portugueseSearch.js";
 import { startSmartDub } from "./smartPlayDub.js";
 import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
@@ -104,8 +105,10 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       forgetBrokenStream(this.getCurrentStreamCandidate());
     }
     // Look for Portuguese audio as soon as the film plays (B84).
-    startPortugueseSearch(this);
-    startSmartDub(this);
+    if (AUTO_DUB_ENABLED) {
+      startPortugueseSearch(this);
+      startSmartDub(this);
+    }
     // Follow dubbed downloads asked for, and say when one can be asked (B89).
     if (Environment.isBrowser()) {
       watchDubDownloads(this);

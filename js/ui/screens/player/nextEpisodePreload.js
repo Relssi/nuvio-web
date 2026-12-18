@@ -1,3 +1,4 @@
+import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 // The next episode is prepared while this one plays (B91): its sources are
 // looked up and the chosen link is opened on TorBox. Just before the end the
 // start of the video is asked for too (B107), so the switch is quicker.
@@ -81,7 +82,7 @@ function prepareNextDub(screen) {
 
 export function preloadNextEpisode(screen, isBrowser = Environment.isBrowser()) {
   if (!isBrowser || screen.params?.season == null) return;
-  prepareNextDub(screen);
+  if (AUTO_DUB_ENABLED) prepareNextDub(screen);
   const current = Number(screen.getPlaybackCurrentSeconds?.() || 0);
   const duration = Number(screen.getPlaybackDurationSeconds?.() || 0);
   if (!shouldPreload(current, duration)) return;

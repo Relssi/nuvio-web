@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const stubs = {
+  "autoDubEnabled.js": `export const AUTO_DUB_ENABLED = true;`,
   "smartPlay.js": `export const isSmartPlayOn = () => true; export const automaticQuality = () => 2160;
     export const chooseQuality = () => {}; export const chosenQuality = () => 0;
     export const summarizeQualities = () => [];`,

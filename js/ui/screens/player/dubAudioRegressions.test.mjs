@@ -7,6 +7,7 @@ import { registerHooks } from "node:module";
 const root = new URL("../../../", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const stubs = {
+  "autoDubEnabled.js": `export const AUTO_DUB_ENABLED = true;`,
   "loadStreamingLibs.js": `export const loadStreamingLibs = async () => {};`,
   "dubOffsetEstimator.js": `export const COMMON_SPEED_RATIOS = [25/23.976, 23.976/25];
     export const estimateDubAlignment = () => globalThis.__estimate;`,

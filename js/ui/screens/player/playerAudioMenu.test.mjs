@@ -5,6 +5,14 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 
 const { audioColumnMarkup, buildAudioRows, planPicture } = await import("./playerAudioMenu.js");
 
+test("paused auto dub never starts a new voice or interrupts playback", async () => {
+  const { startAutoDub, autoDubButtonMarkup } = await import("./playerAutoDub.js");
+  const screen = { closeSourcesPanel: () => assert.fail("auto dub started") };
+  assert.equal(autoDubButtonMarkup(screen, dub, true), "");
+  await startAutoDub(screen, dub);
+  assert.equal(screen.dubAudioLoading, undefined);
+});
+
 const dub = {
   infoHash: "abc",
   addonName: "Torrentio",

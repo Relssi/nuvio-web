@@ -4,6 +4,10 @@ import { registerHooks } from "node:module";
 
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const stubs = {
+  "streamOrdering.js": `export const prefersPortugueseAudio = () => true;`,
+  "environment.js": `export const Environment = { isBrowser: () => true };`,
+  "dubWarmup.js": `export const installDubWarmup = () => { globalThis.__probes++; };
+    export const prepareTitle = async () => { globalThis.__probes++; };`,
   "smartPlay.js": `export const isSmartPlayOn = () => true; export const automaticQuality = () => 1080;
     export const chooseQuality = () => {}; export const chosenQuality = () => 0;
     export const summarizeQualities = () => [];`,
@@ -31,13 +35,14 @@ globalThis.document = {
   addEventListener() {},
   querySelectorAll: () => [{ dataset: { smartPlay: id }, getClientRects: () => [1] }]
 };
-const { smartPlayMarkup } = await import("./smartPlayDetail.js");
+const { smartPlayMarkup, isPlayGated } = await import("./smartPlayDetail.js");
 
 test("abrir a página do filme procura e confere o cache, sem sondar o TorBox", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   for (let n = 0; n < 10; n++) {
     id = "tt" + n;
     smartPlayMarkup({ id, isSeries: false });
+    assert.equal(isPlayGated(id), false);
     t.mock.timers.tick(700);
     for (let i = 0; i < 40; i++) await Promise.resolve();
   }

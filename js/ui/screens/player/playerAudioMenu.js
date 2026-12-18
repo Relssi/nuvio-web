@@ -1,3 +1,4 @@
+import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import {
   getOriginalAudioLanguage,
@@ -253,6 +254,7 @@ export function watchDubDownloads(screen) {
           addReadySources(screen);
           const playing = screen.getCurrentStreamCandidate?.() || null;
           if (
+            AUTO_DUB_ENABLED &&
             Environment.isBrowser() &&
             !screen.dubAudio?.active &&
             playing &&
@@ -555,7 +557,7 @@ export async function applySeriesChoice(screen) {
   if (screen.seriesChoiceApplied === screen.playerMountToken || screen.params?.season == null)
     return;
   const audio = loadSeriesChoice(screen.params.itemId)?.audio;
-  if (!audio) {
+  if (!audio || (!AUTO_DUB_ENABLED && audio === "borrowed")) {
     // Nothing saved when the episode started: what is chosen from now on is
     // already playing and must not be applied again on the next play or seek.
     screen.seriesChoiceApplied = screen.playerMountToken;
@@ -651,7 +653,7 @@ export async function choosePicture(screen, resolution) {
     choices: languageChoices(screen.getOrderedStreamCandidates(), resolution, playing),
     borrowed,
     findVoice: (picture) =>
-      prefersPortugueseAudio()
+      AUTO_DUB_ENABLED && prefersPortugueseAudio()
         ? findDubSources(picture, candidates, {
             title: screen.params?.playerTitle || "",
             rejected: screen.dubRejected || null
