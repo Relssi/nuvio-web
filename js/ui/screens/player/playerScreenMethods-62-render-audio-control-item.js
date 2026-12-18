@@ -343,6 +343,7 @@ export function createPlayerScreenMethods62() {
       this.sourcePanelRenderFrame = setTimeout(render, 0);
     },
     checkListedSources() {
+      if (!this.sourcesPanelVisible) return;
       void probeSources(this.streamCandidates || [], {
         onChange: () => this.scheduleSourcesPanelRender()
       });

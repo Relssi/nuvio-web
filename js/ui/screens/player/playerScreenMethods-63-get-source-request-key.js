@@ -3,6 +3,7 @@ import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
 import { webIcon } from "./playerWebIcons.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
+import { movieDubButtonMarkup, startMovieDub } from "./movieAutoDub.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
@@ -273,7 +274,7 @@ export function createPlayerScreenMethods63() {
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
-            ${soundMenu ? soundLevelMarkup(this) + audioColumnMarkup(sounds) : ""}
+            ${soundMenu ? soundLevelMarkup(this) + audioColumnMarkup(sounds) + movieDubButtonMarkup(this) : ""}
             ${
               this.sourcesLoading && !filtered.length
                 ? `<div class="player-sources-empty">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`
@@ -361,6 +362,13 @@ export function createPlayerScreenMethods63() {
           void chooseAudioRow(this, sounds[Number(button.dataset.audioRow)]);
         };
       });
+
+      const movieDubButton = panel.querySelector("[data-movie-dub]");
+      if (movieDubButton)
+        movieDubButton.onclick = (event) => {
+          event.stopPropagation();
+          void startMovieDub(this, { manual: true });
+        };
 
       panel.querySelectorAll("[data-sound-level]").forEach((button) => {
         button.onclick = (event) => {

@@ -9,7 +9,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "./autoDubEnabled.js") {
       return {
-        url: "data:text/javascript,export%20const%20AUTO_DUB_ENABLED%20%3D%20true%3B",
+        url: "data:text/javascript,export%20const%20AUTO_DUB_ENABLED%20%3D%20true%3Bexport%20const%20movieDubEnabledFor%3D()%3D%3Efalse%3B",
         shortCircuit: true
       };
     }

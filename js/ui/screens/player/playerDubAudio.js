@@ -1,5 +1,6 @@
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
-import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
+import { AUTO_DUB_ENABLED, movieDubEnabledFor } from "./autoDubEnabled.js";
+import { MovieDubSync, canSyncMovieDub } from "./movieDubSync.js";
 import {
   playTicketFor,
   ticketVoiceLink,
@@ -17,6 +18,7 @@ import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.
 import {
   dubRank,
   preferDubbedStreams,
+  streamResolutionScore,
   prefersPortugueseAudio
 } from "../../../core/streams/streamOrdering.js";
 import {
@@ -152,6 +154,36 @@ export function findDubSources(
     .map((stream, index) => ({ stream, index, score: score(stream) }))
     .sort((left, right) => right.score - left.score || left.index - right.index)
     .map((entry) => entry.stream);
+}
+
+// Only confirmed/declared Portuguese direct links, or cached torrents whose
+// Portuguese track can be verified by the resolver. Do not start downloads.
+export function findMovieDubSources(screen, current = screen?.getCurrentStreamCandidate?.()) {
+  const candidates = findDubSources(current, screen?.streamCandidates || [], {
+    title: screen?.params?.playerTitle || "",
+    rejected: screen?.dubRejected || null
+  }).filter((stream) => {
+    if (screen?.dubFailed?.has(brokenStreamKey(stream))) return false;
+    const direct = /^https?:\/\//i.test(String(stream.url || ""));
+    const languages = [
+      ...(Array.isArray(stream.languages) ? stream.languages : []),
+      ...(Array.isArray(stream.parsed?.languages) ? stream.parsed.languages : []),
+      stream.language,
+      stream.lang
+    ];
+    const portuguese =
+      dubRank(stream) <= 1 ||
+      languages.some((language) =>
+        /^(pt|pt-br|pt_br|pob|por|portuguese|português)$/i.test(String(language || ""))
+      ) ||
+      /\b(?:jp|en|eng|es)\s*\/\s*pt\b|\bpt\s*\/\s*(?:jp|en|eng|es)\b/i.test(streamText(stream));
+    return direct
+      ? portuguese && dubRank(stream) !== 4 && streamResolutionScore(stream) <= 1080
+      : String(stream.debridCacheStatus?.state || "").toUpperCase() === "CACHED";
+  });
+  // Torrent donors are resolved at 144p; direct donors are limited to Full HD
+  // or below, so the second video does not compete with the 4K picture.
+  return candidates;
 }
 
 export function canOfferDubAudio(screen) {
@@ -435,14 +467,21 @@ export function primeDubMediaElement() {
 export async function toggleDubAudio(
   screen,
   video,
-  { source: chosen = null, onGiveUp = null, skipFailed = false, mediaElement = null } = {}
+  {
+    source: chosen = null,
+    onGiveUp = null,
+    skipFailed = false,
+    mediaElement = null,
+    movieAuto = false
+  } = {}
 ) {
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
     mediaElement?.remove?.();
     stopDubAudio(screen, { notify: true });
     return;
   }
-  if (!AUTO_DUB_ENABLED) {
+  const testedMovieMode = movieAuto && movieDubEnabledFor(screen) && canSyncMovieDub(video);
+  if (!AUTO_DUB_ENABLED && !testedMovieMode) {
     mediaElement?.remove?.();
     return;
   }
@@ -451,23 +490,25 @@ export async function toggleDubAudio(
   const rejected = rejectedSet(screen);
   // A source picked in the menu is the only one tried (B80).
   const sources = withMirrors(
-    chosen
-      ? [chosen]
-      : (skipFailed ? (list) => list : (list) => preparedVoiceFirst(screen, list))(
-          findDubSources(current, screen?.streamCandidates || [], {
-            title: screen?.params?.playerTitle || "",
-            season: screen?.params?.season ?? null,
-            episode: screen?.params?.episode ?? null,
-            rejected
-          })
-        )
-          .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
-          .filter(
-            (source, index, list) =>
-              list.findIndex((other) => brokenStreamKey(other) === brokenStreamKey(source)) ===
-              index
+    testedMovieMode
+      ? findMovieDubSources(screen, current).slice(0, MAX_DUB_TRIES)
+      : chosen
+        ? [chosen]
+        : (skipFailed ? (list) => list : (list) => preparedVoiceFirst(screen, list))(
+            findDubSources(current, screen?.streamCandidates || [], {
+              title: screen?.params?.playerTitle || "",
+              season: screen?.params?.season ?? null,
+              episode: screen?.params?.episode ?? null,
+              rejected
+            })
           )
-          .slice(0, MAX_DUB_TRIES),
+            .filter((source) => !skipFailed || !screen?.dubFailed?.has(brokenStreamKey(source)))
+            .filter(
+              (source, index, list) =>
+                list.findIndex((other) => brokenStreamKey(other) === brokenStreamKey(source)) ===
+                index
+            )
+            .slice(0, MAX_DUB_TRIES),
     screen?.streamCandidates || []
   );
   if (!sources.length || !video) {
@@ -476,7 +517,7 @@ export async function toggleDubAudio(
     screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
     return;
   }
-  const allowManualFallback = !canAutoSyncDub(video);
+  const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);
   // The free server sleeps when unused: it wakes while the dub loads.
   if (allowManualFallback) wakeRemuxServer();
   const primedElement = mediaElement || primeDubMediaElement();
@@ -499,6 +540,7 @@ export async function toggleDubAudio(
       stillLoading,
       progress,
       onGiveUp,
+      testedMovieMode,
       allowManualFallback,
       // iPhone only lets the element touched by the tap play with sound, so
       // the next source reuses it (B202). Elsewhere each try gets a new one:
@@ -531,13 +573,17 @@ export async function toggleDubAudio(
     }
   }
   if (!stillLoading()) return;
+  screen.dubAudioLoading = null;
+  removePanel();
+  screen.renderControlButtons?.();
+  if (testedMovieMode && findMovieDubSources(screen, current).length && onGiveUp) {
+    onGiveUp();
+    return;
+  }
   logProblem(
     "Nenhuma dublagem funcionou, ficou no áudio original",
     mismatches ? mismatchMessage(lastMismatch) : lastError
   );
-  screen.dubAudioLoading = null;
-  removePanel();
-  screen.renderControlButtons?.();
   screen.showAspectToast?.(
     mismatches
       ? mismatchMessage(lastMismatch)
@@ -557,6 +603,7 @@ async function tryDubSource(
     stillLoading,
     progress,
     onGiveUp = null,
+    testedMovieMode = false,
     allowManualFallback = false,
     mediaElement = null,
     onError = null,
@@ -574,7 +621,7 @@ async function tryDubSource(
   const ticket = playTicketFor(screen?.params?.itemId);
   const openLink = ticket?.voice === source ? ticket.link : ticketVoiceLink(source);
   const resolved = await (
-    isDubPrepared(openLink)
+    !testedMovieMode && isDubPrepared(openLink)
       ? Promise.resolve({ status: "success", url: openLink })
       : DirectDebridResolver.resolveDubbedAudioSource(source, {
           season: screen?.params?.season ?? null,
@@ -584,12 +631,12 @@ async function tryDubSource(
     .catch(() => null)
     .finally(() => clearInterval(creep));
   if (!stillLoading()) return "cancelled";
-  if (resolved?.status !== "success") {
+  if (resolved?.status !== "success" || (testedMovieMode && !resolved.confident)) {
     logProblem("Uma dublagem não abriu", resolved?.reason || resolved?.status || "resolve-failed");
     onError?.(resolved?.reason || resolved?.status || "resolve-failed");
     return "failed";
   }
-  const sync = new DubAudioSync(video);
+  const sync = testedMovieMode ? new MovieDubSync(video) : new DubAudioSync(video);
   screen.dubAudio = sync;
   const pairKey = dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
     season: screen?.params?.season,
@@ -597,7 +644,8 @@ async function tryDubSource(
   });
   try {
     const info = await sync.start(resolved.url, {
-      remembered: recallDubOffset(pairKey),
+      remembered: testedMovieMode ? null : recallDubOffset(pairKey),
+      ...(testedMovieMode ? { findOffset: null } : {}),
       allowManualFallback,
       mediaElement,
       mainUrl: () => PlayerController.currentPlaybackUrl || video.currentSrc,
@@ -614,7 +662,7 @@ async function tryDubSource(
           setTimeout(() => giveUpDub(screen, sync, source, onGiveUp), 0);
           return;
         }
-        if (state === "synced" || state === "manual" || state === "found") {
+        if (!testedMovieMode && (state === "synced" || state === "manual" || state === "found")) {
           // The server's answer is kept as it is, like a delay set by hand.
           const manual = state !== "synced";
           rememberDubOffset(pairKey, {
