@@ -282,7 +282,7 @@ export function createPlayerScreenMethods63() {
           </div>
 
           ${soundMenu ? `<div class="player-sound-label">Vídeo</div>` : ""}
-          <div class="player-sources-filters"${soundMenu ? ` style="--seg-n:${filters.length};--seg-idx:${segIndex};--seg-prev:${segPrev}"` : ""}>
+          <div class="player-sources-filters"${soundMenu ? ` style="--seg-n:${filters.length};--seg-idx:${segIndex};--seg-prev:${segPrev}"${segPrev !== segIndex ? " data-seg-moved" : ""}` : ""}>
             ${filters
               .map((filter, index) => {
                 const selected =
@@ -389,8 +389,20 @@ export function createPlayerScreenMethods63() {
       const panelMounted = Boolean(panel.querySelector(".player-sources-header"));
       const markupUnchanged = panelMounted && this.renderedSourcesMarkup === nextMarkup;
       if (!markupUnchanged) {
+        // Redrawing the window must not look like a new window: keep the scroll
+        // place, and play the opening motion only when it really opens (B226).
+        const opening = !panelMounted;
+        const listNode = panel.querySelector(".player-sources-list");
+        const keepScroll = listNode ? listNode.scrollTop : 0;
         panel.innerHTML = nextMarkup;
         this.renderedSourcesMarkup = nextMarkup;
+        const newList = panel.querySelector(".player-sources-list");
+        if (newList && keepScroll && !opening) newList.scrollTop = keepScroll;
+        if (opening && soundMenu) {
+          panel.classList.add("qs-opening");
+          clearTimeout(this.qsOpeningTimer);
+          this.qsOpeningTimer = setTimeout(() => panel.classList.remove("qs-opening"), 600);
+        }
       }
 
       this.reapplySoundNav?.();

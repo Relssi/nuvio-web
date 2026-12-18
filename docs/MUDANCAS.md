@@ -8,6 +8,16 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Navegação fluida na janela de qualidade
+
+- Cima/baixo andam linha por linha (sem pular os addons); contorno de foco desliza na cor do tema.
+- **Ainda não testado:** no teclado e no iPad de verdade.
+
+## 18/12 — Janela de qualidade sem piscar
+
+- A janela não pisca mais quando chegam fontes novas e a rolagem fica no lugar.
+- **Ainda não testado:** com addons reais.
+
 ## 18/12 — Trocar de qualidade ficou direto
 
 - Setas esquerda/direita nas qualidades mostram as fontes daquela qualidade na hora; Enter leva às fontes; só tocar numa fonte abre o vídeo.

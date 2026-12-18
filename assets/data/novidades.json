@@ -1,5 +1,22 @@
 [
   {
+    "id": "2026-12-18-o",
+    "date": "18 dez 2026",
+    "title": "Navegação fluida na janela de qualidade",
+    "items": [
+      "As setas para cima e para baixo andam linha por linha e não pulam mais os addons.",
+      "O contorno de foco agora desliza de um botão para outro, na cor do tema escolhido."
+    ]
+  },
+  {
+    "id": "2026-12-18-n",
+    "date": "18 dez 2026",
+    "title": "Janela de qualidade sem piscar",
+    "items": [
+      "A janela não pisca mais quando os addons trazem fontes novas, e a rolagem fica no lugar."
+    ]
+  },
+  {
     "id": "2026-12-18-m",
     "date": "18 dez 2026",
     "title": "Trocar de qualidade ficou direto",

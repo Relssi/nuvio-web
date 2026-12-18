@@ -1300,8 +1300,7 @@ html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter:not(.
 }
 
 #playerSourcesPanel .kb-focus {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
+  outline: none;
 }
 
 /* B223: the quality window as in the approved mock-up: segmented picture
@@ -1704,8 +1703,7 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   }
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+#playerSourcesPanel.qs-opening {
   animation: qs-open 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1727,7 +1725,6 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   border-radius: calc(10px * var(--qs));
   background: #ffffff;
   transform: translateX(calc(var(--seg-idx, 0) * 100%));
-  animation: qs-seg-slide 0.38s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
 }
 
@@ -1789,12 +1786,68 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(html.desktop-web, html[data-layout="mobile"])
-    #playerSourcesPanel.player-sources-panel:has(.is-sound),
+  #playerSourcesPanel.qs-opening,
   .player-sound-swap.is-swap *,
   :is(html.desktop-web, html[data-layout="mobile"])
     #playerSourcesPanel:has(.is-sound)
     .player-sources-filters::after {
     animation: none !important;
   }
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filters[data-seg-moved]::after {
+  animation: qs-seg-slide 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* B227: one focus ring that glides, in the colour of the user's theme. */
+#playerSourcesPanel .qs-ring {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px solid var(--focus-color, #ffffff);
+  background: rgb(var(--focus-color-rgb, 255 255 255) / 0.1);
+  box-shadow: 0 0 22px rgb(var(--focus-color-rgb, 255 255 255) / 0.35);
+  opacity: 0;
+  transition:
+    left 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    top 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.24s ease,
+    opacity 0.16s ease;
+}
+
+#playerSourcesPanel .qs-ring.no-anim {
+  transition: opacity 0.16s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #playerSourcesPanel .qs-ring {
+    transition: none;
+  }
+}
+
+/* The gliding ring is the only focus mark in this window. */
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .focused:not(.selected) {
+  box-shadow: none;
+  outline: none;
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filter.focused {
+  border-color: transparent;
+  background: transparent;
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filter.focused.selected {
+  background: transparent;
+  color: #101218;
 }

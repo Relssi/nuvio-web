@@ -1007,6 +1007,22 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B227 — setas pulavam os addons e o contorno era feio
+
+- **Sintoma:** com as setas para cima/baixo a seleção pulava a linha dos addons; o contorno branco fino aparecia no lugar sem transição e não seguia o tema.
+- **Causa:** a navegação escolhia o controle pelo menor desvio horizontal, e um cartão largo "ganhava" da linha de chips; o contorno era um `outline` fixo.
+- **Correção:** cima/baixo percorrem as linhas uma a uma (na linha seguinte vai para o controle mais perto do ponto atual); esquerda/direita ficam na mesma linha. Um único anel (`.qs-ring`) desliza entre os controles, com a cor do tema (`--focus-color`) e um brilho suave; o outro realce de foco da janela foi desligado. Respeita "reduzir movimento".
+- **Verificar:** setas para baixo a partir das qualidades passam por Addon/fonte, fontes, volume e faixas, sem pular nada; o anel acompanha com um deslize.
+- **Teste:** `soundNav.test.mjs` confere a ligação; o deslize em si só foi lido no código, não visto num navegador.
+
+## B226 — janela de qualidade piscando a cada atualização dos addons
+
+- **Sintoma:** a janela de qualidade piscava sem parar enquanto os addons respondiam.
+- **Causa:** a cada chegada de fontes o painel é redesenhado por inteiro; a animação de abertura estava ligada a `:has(.is-sound)`, então recomeçava a cada redesenho (o conteúdo some e volta), e a posição da rolagem se perdia. O deslizar do seletor também tocava a cada redesenho.
+- **Correção:** a abertura só toca quando a janela realmente abre (classe `qs-opening`, 0,6 s); a rolagem é guardada e devolvida ao redesenhar; o deslizar do seletor só toca quando a qualidade muda (`data-seg-moved`).
+- **Verificar:** abrir a engrenagem e deixar os addons responderem: sem piscar, sem a lista voltar ao topo.
+- **Teste:** `soundNav.test.mjs`. Não testado ao vivo com addons de verdade.
+
 ## B225 — trocar de qualidade só desenhava um contorno e o Enter fechava a janela
 
 - **Sintoma:** com as setas, 4K/1080p/720p só ganhavam um contorno; a lista de fontes não mudava. Com Enter a janela fechava e era preciso abrir de novo.
