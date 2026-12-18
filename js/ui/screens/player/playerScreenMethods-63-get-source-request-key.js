@@ -54,6 +54,8 @@ export function createPlayerScreenMethods63() {
       this.sourcesPanelVisible = false;
       this.sourcesLastNavigationRepeatAt = 0;
       this.soundNavKey = "";
+      this.soundSwapKey = "";
+      this.soundSegIndex = null;
       this.sourcesError = "";
       this.renderSourcesPanel();
       this.updateModalBackdrop();
@@ -219,6 +221,14 @@ export function createPlayerScreenMethods63() {
 
       const orderedSources = this.getOrderedStreamCandidates();
       const filters = this.getSourceFilters(orderedSources);
+      if (
+        this.soundAddon &&
+        isAudioMenuOn() &&
+        !this.getResolutionSources(orderedSources).some((stream) => stream.addonName === this.soundAddon)
+      ) {
+        // The chosen add-on has nothing in this picture quality: back to all.
+        this.soundAddon = "";
+      }
       const filtered = this.getFilteredSources(orderedSources);
       const badgeSettings = StreamBadgeSettingsStore.snapshot();
       const showAddonLogo = badgeSettings.showAddonLogo === true;
@@ -239,6 +249,17 @@ export function createPlayerScreenMethods63() {
       const searching = AUTO_DUB_ENABLED && lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0]));
       // Website: picture on the left, every usable sound on the right (B80).
       const soundMenu = isAudioMenuOn();
+      const segIndex = Math.max(
+        0,
+        filters.findIndex(
+          (filter) => chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex]) === filter
+        )
+      );
+      const segPrev = this.soundSegIndex ?? segIndex;
+      this.soundSegIndex = segIndex;
+      const swapKey = `${segIndex}|${this.soundAddon || ""}`;
+      const swapping = soundMenu && this.soundSwapKey !== swapKey;
+      this.soundSwapKey = swapKey;
       const sounds = soundMenu ? audioRows(this) : [];
       let nextMarkup = `
           <div class="player-sources-header">
@@ -261,7 +282,7 @@ export function createPlayerScreenMethods63() {
           </div>
 
           ${soundMenu ? `<div class="player-sound-label">Vídeo</div>` : ""}
-          <div class="player-sources-filters">
+          <div class="player-sources-filters"${soundMenu ? ` style="--seg-n:${filters.length};--seg-idx:${segIndex};--seg-prev:${segPrev}"` : ""}>
             ${filters
               .map((filter, index) => {
                 const selected =
@@ -279,7 +300,8 @@ export function createPlayerScreenMethods63() {
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
             ${
               soundMenu
-                ? addonChipsMarkup(this.getResolutionSources(orderedSources), this.soundAddon || "") +
+                ? `<div class="player-sound-swap${swapping ? " is-swap" : ""}">` +
+                  addonChipsMarkup(this.getResolutionSources(orderedSources), this.soundAddon || "") +
                   `<div class="player-sound-label">Fontes disponíveis (${
                     this.soundAddon ? `${escapeHtml(this.soundAddon)} - ` : ""
                   }${escapeHtml(resolutionLabel(chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex])))})</div>` +
@@ -291,7 +313,7 @@ export function createPlayerScreenMethods63() {
                       return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false })}</article>`;
                     })
                     .join("") +
-                  `</div><div class="player-sound-label">Áudio</div>` +
+                  `</div></div><div class="player-sound-label">Áudio</div>` +
                   autoDubSwitchFor(this) +
                   soundLevelMarkup(this) +
                   audioColumnMarkup(sounds) +

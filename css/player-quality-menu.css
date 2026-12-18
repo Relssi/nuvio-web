@@ -1680,3 +1680,121 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   background: transparent;
   box-shadow: none;
 }
+
+/* B224: motion. The window opens with a soft rise; the picture choice has a
+   white pill that slides; the add-ons and sources fade up when the picture or
+   add-on changes (and only then, so arriving sources do not flicker). */
+@keyframes qs-open {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+}
+
+@keyframes qs-seg-slide {
+  from {
+    transform: translateX(calc((var(--seg-prev) - var(--seg-idx)) * 100%));
+  }
+}
+
+@keyframes qs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+  animation: qs-open 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filters {
+  position: relative;
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filters::after {
+  content: "";
+  position: absolute;
+  top: calc(4px * var(--qs));
+  bottom: calc(4px * var(--qs));
+  left: calc(4px * var(--qs));
+  width: calc((100% - 8px * var(--qs)) / var(--seg-n, 4));
+  border-radius: calc(10px * var(--qs));
+  background: #ffffff;
+  transform: translateX(calc(var(--seg-idx, 0) * 100%));
+  animation: qs-seg-slide 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filter {
+  position: relative;
+  z-index: 1;
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-filter.selected {
+  background: transparent;
+  color: #101218;
+}
+
+.player-sound-swap.is-swap .addon-chips,
+.player-sound-swap.is-swap > .player-sound-label {
+  animation: qs-rise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.player-sound-swap.is-swap .player-sound-source {
+  animation: qs-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.player-sound-swap.is-swap .player-sound-source:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.player-sound-swap.is-swap .player-sound-source:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.player-sound-swap.is-swap .player-sound-source:nth-child(n + 4) {
+  animation-delay: 0.14s;
+}
+
+.player-sound-source,
+.addon-chip,
+.is-sound .player-audio-row,
+.is-sound .player-level-btn {
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.player-sound-source:hover,
+.addon-chip:hover {
+  transform: translateY(-1px);
+}
+
+.player-sound-source:active,
+.addon-chip:active,
+.is-sound .player-audio-row:active,
+.is-sound .player-level-btn:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(html.desktop-web, html[data-layout="mobile"])
+    #playerSourcesPanel.player-sources-panel:has(.is-sound),
+  .player-sound-swap.is-swap *,
+  :is(html.desktop-web, html[data-layout="mobile"])
+    #playerSourcesPanel:has(.is-sound)
+    .player-sources-filters::after {
+    animation: none !important;
+  }
+}

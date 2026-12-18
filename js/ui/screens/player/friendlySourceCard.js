@@ -190,7 +190,7 @@ export function addonChipsMarkup(sources = [], selected = "") {
     const name = String(stream.addonName || "").trim();
     if (name) counts.set(name, (counts.get(name) || 0) + 1);
   });
-  if (counts.size < 2) return "";
+  if (counts.size < 1) return "";
   const dot = (name) => {
     let hash = 0;
     for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 360;

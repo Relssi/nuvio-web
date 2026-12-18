@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Addons por qualidade e janela com movimento
+
+- Linha Addon / fonte sempre visível e atualizada a cada qualidade.
+- Movimento na janela de qualidade.
+- Play da série protegido contra falha do trailer e com registro do motivo quando não abre. **Causa real ainda não confirmada.**
+
 ## 18/12 — Janela de qualidade igual ao desenho
 
 - Filtro por addon (Todos, Meteor, Torrentio…) logo abaixo das qualidades, com contagem.

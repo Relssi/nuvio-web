@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-18-l",
+    "date": "18 dez 2026",
+    "title": "Addons por qualidade e janela com movimento",
+    "items": [
+      "A linha Addon / fonte agora aparece sempre e muda a cada qualidade que você escolhe.",
+      "A janela de qualidade abre com um movimento suave, o seletor de qualidade desliza e as fontes entram em cascata.",
+      "O Play da página de séries ganhou proteção contra falhas do trailer e passa a registrar o motivo quando não abre."
+    ]
+  },
+  {
     "id": "2026-12-18-k",
     "date": "18 dez 2026",
     "title": "Janela de qualidade com filtro por addon",

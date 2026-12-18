@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { preferDubbedStreams, sortStreamsBySizeAscending } from "../../../core/streams/streamOrdering.js";
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { detachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
 
 export function createMetaDetailsScreenMethods20() {
@@ -118,12 +119,17 @@ export function createMetaDetailsScreenMethods20() {
       }
     },
     stopTrailerPlaybackForNavigation() {
-      this.stopTrailerPlayback({
-        keepDom: false,
-        restartAutoplay: false,
-        restoreFocus: false,
-        immediateClear: true
-      });
+      // A trailer that fails to stop must never stop the Play button (B224).
+      try {
+        this.stopTrailerPlayback({
+          keepDom: false,
+          restartAutoplay: false,
+          restoreFocus: false,
+          immediateClear: true
+        });
+      } catch (error) {
+        logProblem("O trailer atrapalhou o Play", error);
+      }
     },
     async openEpisodeStreamChooser(videoId, options = {}) {
       if (!videoId || !this.meta) {

@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B224 — addons só com 2+, janela parada e Play da série que não abria
+
+- **Sintoma:** a linha de addons sumia quando a qualidade tinha só um addon (ex.: 1080p); a janela de qualidade não tinha movimento; na página da série (Dexter) o botão Retomar/Reproduzir não abria mesmo com vários cliques, só saindo e entrando de novo.
+- **Causa:** `addonChipsMarkup` escondia a linha com menos de 2 addons. Sobre o Play: não reproduzido aqui; a chamada que para o trailer antes de navegar não tinha proteção, então um erro ali interrompia a navegação em silêncio, e nada era registrado.
+- **Correção:** a linha de addons aparece com 1 ou mais e é recalculada a cada qualidade (o addon escolhido volta para "Todos" se não existir na nova qualidade). Movimento: abertura da janela, pílula branca deslizando no seletor, fontes entrando em cascata só quando a qualidade/addon muda, toque com pequena resposta; respeita "reduzir movimento". Play: `stopTrailerPlaybackForNavigation` e `playDefaultFromHero` agora capturam erros e gravam no registro de problemas ("O trailer atrapalhou o Play", "O Play da página não abriu", "O Play não achou o episódio").
+- **Verificar:** trocar 4K/1080p/720p e ver os addons mudarem; no Dexter, tocar em Retomar várias vezes. Se não abrir, o motivo aparece no sino, no registro de problemas.
+- **Teste:** prévia local da janela; testes do player passam. O bug do Play **não foi reproduzido nem confirmado como corrigido**.
+
 ## B223 — janela de qualidade igual ao desenho aprovado
 
 - **Sintoma:** a janela não tinha filtro por addon e os cartões, botões e rótulos não seguiam o desenho aprovado (segunda imagem).

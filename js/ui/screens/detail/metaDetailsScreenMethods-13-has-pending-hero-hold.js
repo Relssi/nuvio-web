@@ -1,4 +1,5 @@
 import { holdPlay } from "./smartPlayDetail.js";
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { detailShuffleSettings, openDetailShuffle } from "./detailEpisodeShuffle.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
@@ -167,19 +168,25 @@ export function createMetaDetailsScreenMethods13() {
         holdPlay(this.params?.itemId || this.meta?.id, () => void this.playDefaultFromHero(options))
       )
         return;
-      if (isSeriesDetailMeta(this.meta, this.episodes)) {
-        if (detailShuffleSettings(this).enabled && !this.nextEpisodeToWatch) {
-          openDetailShuffle(this);
+      try {
+        if (isSeriesDetailMeta(this.meta, this.episodes)) {
+          if (detailShuffleSettings(this).enabled && !this.nextEpisodeToWatch) {
+            openDetailShuffle(this);
+            return;
+          }
+          const targetEpisode =
+            this.nextEpisodeToWatch || this.episodes?.find((entry) => entry.season === this.selectedSeason) || this.episodes?.[0] || null;
+          if (!targetEpisode?.id) {
+            logProblem("O Play não achou o episódio para abrir", `${this.episodes?.length || 0} episódios na lista`);
+          } else {
+            await this.openEpisodeStreamChooser(targetEpisode.id, { startOver, manualSelection });
+          }
           return;
         }
-        const targetEpisode =
-          this.nextEpisodeToWatch || this.episodes?.find((entry) => entry.season === this.selectedSeason) || this.episodes?.[0] || null;
-        if (targetEpisode?.id) {
-          await this.openEpisodeStreamChooser(targetEpisode.id, { startOver, manualSelection });
-        }
-        return;
+        await this.openMovieStreamChooser({ startOver, manualSelection });
+      } catch (error) {
+        logProblem("O Play da página não abriu", error);
       }
-      await this.openMovieStreamChooser({ startOver, manualSelection });
     },
     async toggleLibraryFromHero() {
       if (this.libraryTogglePending) {
