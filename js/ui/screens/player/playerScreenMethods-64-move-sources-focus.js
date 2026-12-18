@@ -20,7 +20,7 @@ export function createPlayerScreenMethods64() {
     moveSourcesFocus(direction) {
       // Android: any move (Up included) keeps the panel from jumping to the playing stream later.
       this.sourcesUserMoved = true;
-      const orderedSources = this.getOrderedStreamCandidates();
+      const orderedSources = this.getOrderedStreamCandidates({ includeBroken: true });
       const filters = this.getSourceFilters(orderedSources);
       const list = this.getFilteredSources(orderedSources);
       this.ensureSourcesFocus(filters, list);
@@ -107,7 +107,7 @@ export function createPlayerScreenMethods64() {
     async activateSourcesFocus() {
       const zone = this.sourcesFocus.zone;
       const index = Number(this.sourcesFocus.index || 0);
-      const orderedSources = this.getOrderedStreamCandidates();
+      const orderedSources = this.getOrderedStreamCandidates({ includeBroken: true });
       const filters = this.getSourceFilters(orderedSources);
       const list = this.getFilteredSources(orderedSources);
 
@@ -155,6 +155,9 @@ export function createPlayerScreenMethods64() {
       if (isAudioMenuOn() && (await this.handleSoundNavKey(keyCode))) {
         return true;
       }
+      if (!isAudioMenuOn() && this.uiRefs?.sourcesPanel?.querySelector("[data-addon-chip]") && (await this.handleSoundNavKey(keyCode))) {
+        return true;
+      }
 
       if (keyCode === 37) {
         this.moveSourcesFocus("left");
@@ -188,16 +191,19 @@ export function createPlayerScreenMethods64() {
     soundNavItems() {
       const panel = this.uiRefs?.sourcesPanel;
       const selector =
-        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub]";
+        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub], [data-source-more], [data-source-audio-jump]";
       return Array.from(panel?.querySelectorAll?.(selector) || []).filter((node) => node.getClientRects?.().length > 0);
     },
     soundNavKeyOf(node) {
       const d = node.dataset || {};
+      if (d.sourcesZone === "list" && d.sourceKey) return `z:list:${d.sourceKey}`;
       if (d.sourcesZone) return `z:${d.sourcesZone}:${d.sourcesIndex}`;
       if (d.addonChip !== undefined) return `c:${d.addonChip}`;
       if (d.soundLevel) return `l:${d.soundLevel}`;
       if (d.audioRow !== undefined) return `a:${d.audioRow}`;
       if (d.autoDubSwitch !== undefined) return "s";
+      if (d.sourceMore !== undefined) return "more";
+      if (d.sourceAudioJump !== undefined) return "audio-jump";
       return "m";
     },
     markSoundNav(node) {
@@ -207,7 +213,7 @@ export function createPlayerScreenMethods64() {
       node.classList.add("kb-focus");
       this.soundNavKey = this.soundNavKeyOf(node);
       const zoneNode = node.closest?.(".player-sound-sources") || node.closest?.(".player-sources-list");
-      if (zoneNode && typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "nearest" });
+      if (zoneNode && typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "nearest", inline: "nearest" });
     },
     reapplySoundNav() {
       if (!this.soundNavKey) return;
@@ -244,6 +250,22 @@ export function createPlayerScreenMethods64() {
           current.click();
         }
         return true;
+      }
+      const sourceList = current.closest?.(".player-sound-sources");
+      if (sourceList && (keyCode === 38 || keyCode === 40)) {
+        const localItems = items.filter((item) => sourceList.contains(item));
+        const next = localItems[localItems.indexOf(current) + (keyCode === 40 ? 1 : -1)];
+        if (next) {
+          this.markSoundNav(next);
+          return true;
+        }
+        if (keyCode === 40) {
+          const audio = items.find(
+            (item) => item.dataset?.audioRow !== undefined || item.dataset?.soundLevel || item.dataset?.autoDubSwitch !== undefined
+          );
+          if (audio) this.markSoundNav(audio);
+          return true;
+        }
       }
       const from = current.getBoundingClientRect();
       const fx = from.left + from.width / 2;
@@ -293,7 +315,7 @@ export function createPlayerScreenMethods64() {
         // Left/right along the qualities shows that quality straight away.
         if ((keyCode === 37 || keyCode === 39) && best.dataset?.sourcesZone === "filter" && current.dataset?.sourcesZone === "filter") {
           const index = Number(best.dataset.sourcesIndex || 0);
-          const filters = this.getSourceFilters(this.getOrderedStreamCandidates());
+          const filters = this.getSourceFilters(this.getOrderedStreamCandidates({ includeBroken: true }));
           this.sourcesFocus = { zone: "filter", index };
           this.setSourceFilter(filters[index] || "all");
           this.renderSourcesPanel();
@@ -339,7 +361,7 @@ export function createPlayerScreenMethods64() {
           row.classList.remove("focused");
           row.style.outline = "";
         });
-        const filters = this.getSourceFilters(this.getOrderedStreamCandidates());
+        const filters = this.getSourceFilters(this.getOrderedStreamCandidates({ includeBroken: true }));
         this.sourcesFocus = filters.length
           ? { zone: "filter", index: clamp(filters.indexOf(this.sourceFilter), 0, filters.length - 1) }
           : { zone: "top", index: 0 };

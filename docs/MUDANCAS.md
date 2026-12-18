@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Lista de fontes compacta na engrenagem
+
+- Todos mostra uma fonte por addon; ao escolher um addon, aparecem quatro, com Ver mais para carregar as próximas quatro.
+- As opções de addon ficam em uma faixa horizontal e as fontes em uma área rolável com altura limitada. O botão Áudio leva diretamente aos controles.
+- Uma falha anterior não esconde um addon inteiro da escolha manual, quando ele ainda retorna fontes elegíveis.
+- Testes simulados em navegador e TV. Ainda falta conferir o retorno real do FenixFlix para From.
+
 ## 18/12 — Todas as fontes no player, incluindo TVs
 
 - A engrenagem abre em Todas, com a contagem de fontes e opção de filtrar por qualidade. Fontes ainda sem verificação também aparecem para escolha manual.

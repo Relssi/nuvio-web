@@ -221,7 +221,7 @@ import {
 import { streamMergeKey, mergeStreamItem } from "./playerScreenHelpers-10-format-subtitle-track-display.js";
 import { t } from "./playerScreenHelpers-02-language-code-aliases.js";
 
-export function flattenStreamGroups(streamResult, scopeParams = null) {
+export function flattenStreamGroups(streamResult, scopeParams = null, { includeBroken = false } = {}) {
   if (!streamResult || streamResult.status !== "success") {
     return [];
   }
@@ -296,7 +296,7 @@ export function flattenStreamGroups(streamResult, scopeParams = null) {
       }
     });
   });
-  return hideBrokenStreams(flattened, scopeParams);
+  return includeBroken ? flattened : hideBrokenStreams(flattened, scopeParams);
 }
 
 export function mergeStreamItems(existing = [], incoming = []) {

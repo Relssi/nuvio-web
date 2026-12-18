@@ -1597,3 +1597,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** a lista descartava fontes sem teste de reprodução concluído e, nas TVs, reduzia cada resolução a uma fonte por idioma.
 - **Correção:** a engrenagem começa em Todas, lista cada fonte elegível e exibe o total. O avatar circular aparece junto ao addon.
 - **Verificar:** `node --test js/ui/screens/player/soundNav.test.mjs`; comparar a contagem das duas listas com os addons reais.
+
+## B233 — A engrenagem ficava lenta e um addon podia sumir da lista [auto + manual]
+
+- **Sintoma:** centenas de cards prejudicavam o desempenho e a troca de áudio; um addon podia desaparecer após tentativas com erro.
+- **Causa:** a janela desenhava todas as fontes simultaneamente e a filtragem de falhas removia opções manuais.
+- **Correção:** Todos mostra uma fonte por addon. Cada addon abre quatro fontes por vez, com expansão, espaço limitado e atalho para áudio. Fontes elegíveis com falha anterior continuam disponíveis para tentativa manual.
+- **Verificar:** `node --test js/ui/screens/player/soundNav.test.mjs`; conferir o FenixFlix na série informada e os controles de áudio.

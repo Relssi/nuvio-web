@@ -117,14 +117,14 @@ export function createPlayerScreenMethods63() {
           if (token !== this.sourceLoadToken) {
             return;
           }
-          const chunkItems = flattenStreamGroups(chunkResult);
+          const chunkItems = flattenStreamGroups(chunkResult, this.params, { includeBroken: true });
           if (!chunkItems.length) {
             return;
           }
           this.streamCandidates = mergeStreamItems(this.streamCandidates, chunkItems);
           this.focusPlayingSourceIfUntouched?.({ allowFirstResult: this.sourcesFocus?.zone === "filter" });
           this.scheduleSourcesPanelRender();
-          void this.preloadPlayerSourceLogos(chunkItems);
+          void this.preloadPlayerSourceLogos();
         }
       };
 
@@ -133,7 +133,7 @@ export function createPlayerScreenMethods63() {
         if (token !== this.sourceLoadToken) {
           return;
         }
-        const merged = mergeStreamItems(this.streamCandidates, flattenStreamGroups(result));
+        const merged = mergeStreamItems(this.streamCandidates, flattenStreamGroups(result, this.params, { includeBroken: true }));
         if (merged.length) {
           this.streamCandidates = merged;
           this.focusPlayingSourceIfUntouched?.({ allowFirstResult: this.sourcesFocus?.zone === "filter" });
@@ -188,7 +188,7 @@ export function createPlayerScreenMethods63() {
       }, 120);
     },
     scrollSourcesCardIntoView(target, padding = 12) {
-      const list = target?.closest?.(".player-sources-list");
+      const list = target?.closest?.(".player-sound-sources") || target?.closest?.(".player-sources-list");
       if (!list || typeof list.getBoundingClientRect !== "function" || typeof target?.getBoundingClientRect !== "function") {
         return;
       }
@@ -220,17 +220,21 @@ export function createPlayerScreenMethods63() {
         return;
       }
 
-      const orderedSources = this.getOrderedStreamCandidates();
+      const orderedSources = this.getOrderedStreamCandidates({ includeBroken: true });
       const filters = this.getSourceFilters(orderedSources);
-      if (
-        this.soundAddon &&
-        isAudioMenuOn() &&
-        !this.getResolutionSources(orderedSources).some((stream) => stream.addonName === this.soundAddon)
-      ) {
+      const resolutionSources = this.getResolutionSources(orderedSources);
+      if (this.soundAddon && !resolutionSources.some((stream) => stream.addonName === this.soundAddon)) {
         // The chosen add-on has nothing in this picture quality: back to all.
         this.soundAddon = "";
       }
       const filtered = this.getFilteredSources(orderedSources);
+      const total = this.soundAddon
+        ? resolutionSources.filter((stream) => stream.addonName === this.soundAddon).length
+        : resolutionSources.length;
+      const more =
+        this.soundAddon && filtered.length < total
+          ? `<button type="button" class="player-source-more focusable" data-source-more data-native-click>Ver mais (${total - filtered.length})</button>`
+          : "";
       const badgeSettings = StreamBadgeSettingsStore.snapshot();
       const showAddonLogo = badgeSettings.showAddonLogo === true;
       const badgePlacement = resolvePlayerSourceBadgePlacement(badgeSettings);
@@ -296,20 +300,20 @@ export function createPlayerScreenMethods63() {
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
-            ${!soundMenu ? `<div class="player-filter-count">${filtered.length} de ${orderedSources.length} fontes</div>` : ""}
+            ${!soundMenu ? addonChipsMarkup(resolutionSources, this.soundAddon || "") + `<div class="player-filter-count">${filtered.length} de ${total} fontes</div>` : ""}
             ${
               soundMenu
                 ? `<div class="player-sound-swap${swapping ? " is-swap" : ""}">` +
-                  addonChipsMarkup(this.getResolutionSources(orderedSources), this.soundAddon || "") +
-                  `<div class="player-sound-label">Fontes disponíveis (${
+                  addonChipsMarkup(resolutionSources, this.soundAddon || "") +
+                  `<div class="player-sound-label player-source-list-heading"><span>Fontes disponíveis (${
                     this.soundAddon ? `${escapeHtml(this.soundAddon)} - ` : ""
-                  }${escapeHtml(resolutionLabel(this.getSourceResolution(orderedSources)))}) · ${filtered.length} de ${orderedSources.length}</div>` +
+                  }${escapeHtml(resolutionLabel(this.getSourceResolution(orderedSources)))}) · ${filtered.length} de ${total}</span><button type="button" class="player-source-audio-jump" data-source-audio-jump data-native-click>Áudio ↓</button></div>` +
                   `<div class="player-sound-sources">` +
                   filtered
                     .map((stream, index) => {
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
                       const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
-                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(
+                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}" data-source-key="${escapeAttribute(streamMergeKey(stream))}">${friendlySoundCardMarkup(
                         stream,
                         {
                           showSize: badgeSettings.showFileSizeBadges !== false,
@@ -320,7 +324,8 @@ export function createPlayerScreenMethods63() {
                       )}</article>`;
                     })
                     .join("") +
-                  `</div></div><div class="player-sound-label">Áudio</div>` +
+                  more +
+                  `</div></div><div class="player-sound-label" data-source-audio-heading>Áudio</div>` +
                   autoDubSwitchFor(this) +
                   soundLevelMarkup(this) +
                   audioColumnMarkup(sounds) +
@@ -366,7 +371,7 @@ export function createPlayerScreenMethods63() {
                     </div>`
                           : "";
                         return `
-                  <article class="player-source-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">
+                  <article class="player-source-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}" data-source-key="${escapeAttribute(streamMergeKey(stream))}">
                     <div class="player-source-main">
                       ${topBadges}
                       ${mainTitle}
@@ -377,7 +382,7 @@ export function createPlayerScreenMethods63() {
                   </article>
                 `;
                       })
-                      .join("")
+                      .join("") + more
             }
             ${AUTO_DUB_ENABLED && !soundMenu && lacksPortuguese(filtered) ? `<div class="player-no-ptbr">${searching ? "Procurando áudio em português…" : "Áudio PT-BR não disponível"}</div>` : ""}
             ${soundMenu && searching ? `<div class="player-no-ptbr">Procurando áudio em português…</div>` : ""}
@@ -439,10 +444,36 @@ export function createPlayerScreenMethods63() {
         button.onclick = (event) => {
           event.stopPropagation();
           this.soundAddon = button.dataset.addonChip || "";
+          this.sourceVisibleLimit = 4;
           this.sourcesFocus = { zone: "list", index: 0 };
           this.renderSourcesPanel();
+          const sourceList = panel.querySelector(".player-sound-sources");
+          if (sourceList) sourceList.scrollTop = 0;
+          this.checkListedSources?.();
         };
       });
+
+      const moreButton = panel.querySelector("[data-source-more]");
+      if (moreButton) {
+        moreButton.onclick = (event) => {
+          event.stopPropagation();
+          const firstNew = filtered.length;
+          this.sourceVisibleLimit = (this.sourceVisibleLimit || 4) + 4;
+          this.renderSourcesPanel();
+          const card = panel.querySelector(`[data-sources-zone="list"][data-sources-index="${firstNew}"]`);
+          if (card && this.soundNavKey === "more") this.markSoundNav(card);
+          this.checkListedSources?.();
+        };
+      }
+      const audioJump = panel.querySelector("[data-source-audio-jump]");
+      if (audioJump) {
+        audioJump.onclick = (event) => {
+          event.stopPropagation();
+          panel.querySelector("[data-source-audio-heading]")?.scrollIntoView({ block: "start" });
+          const audio = panel.querySelector("[data-audio-row], [data-sound-level], [data-auto-dub-switch]");
+          if (audio) this.markSoundNav(audio);
+        };
+      }
 
       const autoDubSwitch = panel.querySelector("[data-auto-dub-switch]");
       if (autoDubSwitch)
@@ -466,7 +497,7 @@ export function createPlayerScreenMethods63() {
       });
 
       const focusedCard = panel.querySelector(".player-source-card.focused");
-      if (focusedCard) {
+      if (focusedCard && (!this.soundNavKey || this.soundNavKey.startsWith("z:list:"))) {
         this.scrollSourcesCardIntoView(focusedCard);
       }
       // A full render resets the chip row to its start; keep the selected addon chip in view, like Android.
@@ -491,7 +522,7 @@ export function createPlayerScreenMethods63() {
       const zone = String(this.sourcesFocus?.zone || "filter");
       const index = Number(this.sourcesFocus?.index || 0);
       if (zone === "list") {
-        const focusedStream = this.getFilteredSources(this.getOrderedStreamCandidates())[index];
+        const focusedStream = this.getFilteredSources(this.getOrderedStreamCandidates({ includeBroken: true }))[index];
         if (focusedStream) {
           this.sourcesFocus.key = streamMergeKey(focusedStream);
         }

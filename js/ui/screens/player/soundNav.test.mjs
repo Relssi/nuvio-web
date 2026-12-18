@@ -66,7 +66,7 @@ test("the quality window lists every source of the quality and shows the add-on 
   assert.match(card, /addon-avatar/);
 });
 
-test("all quality sources stay visible across the browser and TV platforms", async () => {
+test("one source per addon, then four at a time, including previously failed addons", async () => {
   const storage = new Map();
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
@@ -79,6 +79,9 @@ test("all quality sources stay visible across the browser and TV platforms", asy
   const { Environment } = await import("../../../platform/environment.js");
   const { createPlayerScreenMethods62 } =
     await import("./playerScreenMethods-62-render-audio-control-item.js");
+  const { markBrokenStream, hideBrokenStreams, setBrokenStreamScope } =
+    await import("../../../core/streams/brokenStreamStore.js");
+  const { flattenStreamGroups } = await import("./playerScreenHelpers-11-flatten-stream-groups.js");
   const original = Environment.isBrowser;
   try {
     for (const browser of [true, false]) {
@@ -87,6 +90,7 @@ test("all quality sources stay visible across the browser and TV platforms", asy
         ...createPlayerScreenMethods62(),
         sourceFilter: "all",
         currentStreamIndex: 0,
+        params: { videoId: "from:1:1", season: 1, episode: 1 },
         streamCandidates: Array.from({ length: 235 }, (_, index) => ({
           url:
             index === 0
@@ -96,14 +100,41 @@ test("all quality sources stay visible across the browser and TV platforms", asy
           title: index < 200 ? "1080p Dual" : "720p Original"
         }))
       };
-      assert.equal(screen.getFilteredSources().length, 235);
+      const fenix = {
+        url: "https://example.test/fenix.mp4",
+        addonName: "FenixFlix",
+        title: "1080p",
+        raw: { name: "From Fenix" }
+      };
+      screen.streamCandidates.push(fenix);
+      setBrokenStreamScope(screen.params);
+      markBrokenStream(fenix, { sure: true });
+      assert.ok(!hideBrokenStreams(screen.streamCandidates, screen.params).includes(fenix));
+      assert.equal(screen.getResolutionSources().length, 236);
+      assert.deepEqual(
+        new Set(screen.getFilteredSources().map((stream) => stream.addonName)),
+        new Set(["A", "B", "FenixFlix"])
+      );
       assert.ok(screen.getSourceFilters().includes("all"));
       screen.sourceFilter = "res-1080";
-      assert.equal(screen.getFilteredSources().length, 200);
-      if (browser) {
-        screen.soundAddon = "A";
-        assert.equal(screen.getFilteredSources().length, 100);
-      }
+      assert.equal(screen.getFilteredSources().length, 3);
+      screen.soundAddon = "A";
+      assert.equal(screen.getFilteredSources().length, 4);
+      screen.sourceVisibleLimit = 8;
+      assert.equal(screen.getFilteredSources().length, 8);
+      screen.setSourceFilter("res-720");
+      assert.equal(screen.getFilteredSources().length, 4);
+      screen.sourceFilter = "all";
+      screen.soundAddon = "FenixFlix";
+      assert.deepEqual(screen.getFilteredSources(), [fenix]);
+      const result = {
+        status: "success",
+        data: [
+          { addonName: "FenixFlix", streams: [{ url: fenix.url, name: "From Fenix" }] },
+          { addonName: "A", streams: [{ url: "https://example.test/other.m3u8", name: "Other" }] }
+        ]
+      };
+      assert.equal(flattenStreamGroups(result, screen.params, { includeBroken: true }).length, 2);
     }
   } finally {
     Environment.isBrowser = original;

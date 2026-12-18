@@ -1890,3 +1890,40 @@ html[data-layout="mobile"] .addon-avatar {
   flex-shrink: 0;
   margin-right: 5px;
 }
+
+/* Keep host choices and source results within their own bounded areas. */
+#playerSourcesPanel .addon-chip-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 3px;
+}
+#playerSourcesPanel .addon-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-sources {
+  max-height: min(30vh, calc(250px * var(--qs, 1)));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  padding: 3px 6px;
+}
+#playerSourcesPanel .player-source-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#playerSourcesPanel .player-source-more,
+#playerSourcesPanel .player-source-audio-jump {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}

@@ -1,5 +1,5 @@
 import { isAudioMenuOn } from "./playerAudioMenu.js";
-import { probeSources } from "./playableSources.js";
+import { isReadyOnDebrid, probeSources } from "./playableSources.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { availableResolutions, chosenResolution, isDubbedChoice, resolutionId } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
@@ -233,16 +233,17 @@ export function createPlayerScreenMethods62() {
       return keyCode === 37 || keyCode === 38 || keyCode === 39 || keyCode === 40 || isSelectKeyCode(keyCode);
     },
     // Resolutions instead of add-on names (B66).
-    getSourceFilters(orderedStreams = this.getOrderedStreamCandidates()) {
+    getSourceFilters(orderedStreams = this.getOrderedStreamCandidates({ includeBroken: true })) {
       return ["all", ...availableResolutions(orderedStreams)];
     },
-    getSourceResolution(orderedStreams = this.getOrderedStreamCandidates()) {
+    getSourceResolution(orderedStreams = this.getOrderedStreamCandidates({ includeBroken: true })) {
       const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
       return this.sourceFilter === "all" ? "all" : chosenResolution(this.sourceFilter, orderedStreams, playing) || "all";
     },
-    getOrderedStreamCandidates() {
+    getOrderedStreamCandidates({ includeBroken = false } = {}) {
       // Pending probes and uncached sources are still valid manual choices.
-      const usable = hideBrokenStreams(this.streamCandidates || [], this.params);
+      const candidates = this.streamCandidates || [];
+      const usable = includeBroken ? candidates : hideBrokenStreams(candidates, this.params);
       return preferDubbedStreams(
         sortStreamsBySizeAscending(
           orderStreamsByAddonOrder(usable, [], {
@@ -252,17 +253,28 @@ export function createPlayerScreenMethods62() {
       );
     },
     // The window lists every source of the quality (B231), including all qualities when selected.
-    getResolutionSources(orderedStreams = this.getOrderedStreamCandidates()) {
+    getResolutionSources(orderedStreams = this.getOrderedStreamCandidates({ includeBroken: true })) {
       const resolution = this.getSourceResolution(orderedStreams);
       const inResolution = resolution === "all" ? orderedStreams : orderedStreams.filter((stream) => resolutionId(stream) === resolution);
       return [...inResolution.filter(isDubbedChoice), ...inResolution.filter((stream) => !isDubbedChoice(stream))];
     },
-    getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {
+    getFilteredSources(orderedStreams = this.getOrderedStreamCandidates({ includeBroken: true })) {
       const all = this.getResolutionSources(orderedStreams);
+      const working = new Set(hideBrokenStreams(all, this.params));
+      const ready = all.filter((stream) => working.has(stream) && isReadyOnDebrid(stream));
+      const readySet = new Set(ready);
+      const ranked = [...ready, ...all.filter((stream) => !readySet.has(stream))];
       const addon = this.soundAddon || "";
-      if (!addon || !isAudioMenuOn()) return all;
-      const narrowed = all.filter((stream) => String(stream.addonName || "") === addon);
-      return narrowed.length ? narrowed : all;
+      if (addon) {
+        return ranked.filter((stream) => String(stream.addonName || "") === addon).slice(0, this.sourceVisibleLimit || 4);
+      }
+      const seen = new Set();
+      return ranked.filter((stream) => {
+        const name = String(stream.addonName || "");
+        if (seen.has(name)) return false;
+        seen.add(name);
+        return true;
+      });
     },
     focusPlayingSourceIfUntouched({ allowFirstResult = false } = {}) {
       if (!this.sourcesPanelVisible || this.sourcesUserMoved) {
@@ -307,6 +319,7 @@ export function createPlayerScreenMethods62() {
     },
     setSourceFilter(filter) {
       const available = this.getSourceFilters();
+      this.sourceVisibleLimit = 4;
       if (!available.includes(filter)) {
         this.sourceFilter = available[0] || "all";
         return;
@@ -354,7 +367,7 @@ export function createPlayerScreenMethods62() {
     },
     checkListedSources() {
       if (!this.sourcesPanelVisible) return;
-      void probeSources(this.streamCandidates || [], {
+      void probeSources(this.getFilteredSources(), {
         onChange: () => this.scheduleSourcesPanelRender()
       });
     },
@@ -371,6 +384,7 @@ export function createPlayerScreenMethods62() {
       this.moreActionsVisible = false;
 
       this.soundAddon = "";
+      this.sourceVisibleLimit = 4;
       this.sourceFilter = "all";
       const filters = this.getSourceFilters();
       this.sourcesFocus = {
