@@ -243,7 +243,9 @@ test("4. travada de 9s: UI diz pausado + painel de fontes, mas o video nunca foi
         Environment: browser,
         logEngineFsDebug() {},
         t: (k, a, f) => f
-      }
+      },
+      logProblem() {},
+      setProblemTitle() {}
     }
   );
   const screen = loose(
@@ -252,6 +254,7 @@ test("4. travada de 9s: UI diz pausado + painel de fontes, mas o video nunca foi
       bufferingActive: true,
       loadingVisible: false,
       paused: false,
+      playerMountToken: 1,
       activePlaybackUrl: "https://x/filme.mp4",
       currentEngineFsStream: null,
       streamCandidates: [{}, {}],
@@ -384,11 +387,17 @@ test("6. refresh de link expirado em andamento passa por cima da fonte escolhida
   assert.deepEqual(started, [C.url]);
 });
 
-test("7. hls.js: um minuto de reproducao saudavel devolve a recuperacao de midia", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 1000000 });
+test("7. hls.js: recuperacao saudavel cancela reinicio de rede e devolve a recuperacao de midia", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000000 });
   const handlers = {};
   let recoveries = 0;
-  const hls = { on: (e, fn) => (handlers[e] = fn), recoverMediaError: () => (recoveries += 1) };
+  let restarts = 0;
+  const hls = {
+    on: (e, fn) => (handlers[e] = fn),
+    recoverMediaError: () => (recoveries += 1),
+    stopLoad() {},
+    startLoad: () => (restarts += 1)
+  };
   const Events = new Proxy({}, { get: (_, p) => p });
   const make = await load(
     "js/core/player/playerControllerMethods-13-resolve-remote-media-source-type.js",
@@ -397,6 +406,7 @@ test("7. hls.js: um minuto de reproducao saudavel devolve a recuperacao de midia
       Date,
       createStreamRedirectReporter: () => () => {},
       internals: {
+        isTerminalHlsHttpStatus: () => false,
         hlsJsEngine: {
           getConstructor: () => ({
             Events,
@@ -423,6 +433,17 @@ test("7. hls.js: um minuto de reproducao saudavel devolve a recuperacao de midia
   } catch (_) {
     // Stubs may not cover the attach step; the handlers are registered before it.
   }
+  const networkFail = () => handlers.ERROR(null, { fatal: true, type: "net" });
+  networkFail();
+  networkFail();
+  handlers.FRAG_BUFFERED();
+  t.mock.timers.tick(1500);
+  assert.equal(restarts, 0, "um fragmento recuperado cancela o reinício já agendado");
+  networkFail();
+  networkFail();
+  t.mock.timers.tick(1500);
+  assert.equal(restarts, 1, "erros repetidos agendam somente um reinício");
+  handlers.FRAG_BUFFERED();
   const fail = () => handlers.ERROR(null, { fatal: true, type: "media" });
   fail();
   assert.equal(recoveries, 1);

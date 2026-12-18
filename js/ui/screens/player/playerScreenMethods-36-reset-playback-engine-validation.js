@@ -368,6 +368,7 @@ export function createPlayerScreenMethods36() {
         Number.isFinite(bufferingBaselineSeconds) &&
         currentSeconds > bufferingBaselineSeconds + STARTUP_PLAYBACK_ADVANCE_EPSILON_SECONDS;
       if (bufferingRecovered) {
+        this.recordPlaybackStall?.({ recovered: true });
         this.bufferingActive = false;
         this.clearBufferingSpinnerTimer();
       }

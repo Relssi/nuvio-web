@@ -2,6 +2,9 @@
 import * as internals from "./playerScreenContext.js";
 
 const TIZEN_AVPLAY_DIRECT_STARTUP_STALL_TIMEOUT_MS = 20000;
+// Hls.js allows 15 seconds for a fragment's first byte. Give VOD that full
+// window plus time to retry before the screen tears down a working engine.
+const HLS_VOD_REBUFFER_STALL_TIMEOUT_MS = 20000;
 // Less than this between two stall checks (12 s apart) while the swarm is paused
 // is trickle traffic, not a reader consuming data.
 const STALLED_READER_MIN_DOWNLOAD_BYTES = 1024 * 1024;
@@ -152,6 +155,9 @@ export function createPlayerScreenMethods37() {
           return playbackEngine.endsWith("avplay") ? 60000 : 45000;
         }
         return 18000;
+      }
+      if (playbackEngine === "hls.js" && !PlayerController.isLivePlaybackItemType?.() && !PlayerController.currentPlaybackIsLive) {
+        return HLS_VOD_REBUFFER_STALL_TIMEOUT_MS;
       }
       if (Environment.isTizen()) {
         return playbackEngine.endsWith("avplay") ? 22000 : 16000;

@@ -149,6 +149,7 @@ export function createPlayerControllerMethods13() {
       this.hlsInstance = hls;
       this.playbackEngine = "hls.js";
       let networkRecoveryAttempts = 0;
+      let networkRecoveryTimer = null;
       let mediaRecoveryAttempts = 0;
       let lastMediaRecoveryAt = 0;
       let startupMediaFailures = 0;
@@ -227,13 +228,15 @@ export function createPlayerControllerMethods13() {
             emitFatalHlsNetworkError(data, responseCode);
             return;
           }
+          if (networkRecoveryTimer !== null) return;
           // Android attemptAutoRetry: two retries 1.5s apart before surfacing the error.
           if (networkRecoveryAttempts >= HLS_MAX_NETWORK_RECOVERY_ATTEMPTS) {
             emitFatalHlsNetworkError(data, responseCode);
             return;
           }
           networkRecoveryAttempts += 1;
-          setTimeout(() => {
+          networkRecoveryTimer = setTimeout(() => {
+            networkRecoveryTimer = null;
             if (this.hlsInstance !== hls || !this.isPlaybackRequestActive(playToken, url)) return;
             try {
               hls.stopLoad();
@@ -270,6 +273,12 @@ export function createPlayerControllerMethods13() {
 
       // Android resets its retry budget once playback progresses again.
       hls.on(Hls.Events.FRAG_BUFFERED, () => {
+        // A fragment arrived before the delayed restart. Keep the recovered
+        // pipeline instead of interrupting video and audio again.
+        if (networkRecoveryTimer !== null) {
+          clearTimeout(networkRecoveryTimer);
+          networkRecoveryTimer = null;
+        }
         networkRecoveryAttempts = 0;
         startupMediaFailures = 0;
         // A minute of healthy playback gives the decoder recovery back.

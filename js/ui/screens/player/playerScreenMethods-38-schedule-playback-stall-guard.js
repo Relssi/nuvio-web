@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
 
 export function createPlayerScreenMethods38() {
   const {
@@ -15,12 +16,49 @@ export function createPlayerScreenMethods38() {
   } = internals;
 
   return {
+    recordPlaybackStall({ recovered = false, startedAt = this.lastPlaybackProgressAt } = {}) {
+      const durationMs = Date.now() - Number(startedAt);
+      if (!Number.isFinite(durationMs) || Number(startedAt) <= 0 || (recovered && durationMs < 3000)) return;
+      const video = PlayerController.video;
+      const currentSeconds = Number(this.getPlaybackCurrentSeconds?.() ?? video?.currentTime);
+      const bufferedEnd = PlayerController.getBufferedTimeSeconds?.();
+      const bufferedAhead = bufferedEnd == null || !Number.isFinite(currentSeconds) ? null : Math.max(0, bufferedEnd - currentSeconds);
+      const readyState = Number(PlayerController.getPlaybackReadyState?.() ?? video?.readyState ?? 0);
+      const hls = PlayerController.hlsInstance;
+      const bandwidth = Number(hls?.bandwidthEstimate);
+      const bitrate = Number(hls?.levels?.[hls.currentLevel]?.bitrate);
+      const lastHlsError = PlayerController.getLastHlsErrorDiagnostic?.();
+      const candidate = Array.isArray(this.streamCandidates) ? this.getCurrentStreamCandidate?.() : null;
+      if (this.params?.playerTitle) setProblemTitle(this.params.playerTitle);
+      logProblem(
+        recovered ? "Vídeo voltou após buffering" : "Reprodução travou",
+        [
+          candidate?.addonName,
+          PlayerController.playbackEngine,
+          `espera ${(durationMs / 1000).toFixed(1)}s`,
+          Number.isFinite(currentSeconds) ? `posição ${Math.round(currentSeconds)}s` : "",
+          bufferedAhead == null ? "" : `buffer ${bufferedAhead.toFixed(1)}s`,
+          video?.videoHeight > 0 ? `${video.videoHeight}p` : "",
+          Number.isFinite(bandwidth) && bandwidth > 0 ? `conexão ${(bandwidth / 1000000).toFixed(1)} Mbps` : "",
+          Number.isFinite(bitrate) && bitrate > 0 ? `vídeo ${(bitrate / 1000000).toFixed(1)} Mbps` : "",
+          `readyState ${readyState}, rede ${Number(video?.networkState ?? 0)}`,
+          lastHlsError?.details ? `último HLS ${lastHlsError.details}` : "",
+          lastHlsError?.responseCode ? `HTTP ${lastHlsError.responseCode}` : ""
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      );
+    },
     schedulePlaybackStallGuard({ timeoutMs: timeoutOverrideMs = null } = {}) {
       this.clearPlaybackStallGuard();
       if (this.isExternalFrameMode() || !this.activePlaybackUrl) {
         return;
       }
       const startup = !this.hasPresentedPlaybackFrame || !this.startupPlaybackHasAdvanced;
+      const playbackUrl = this.activePlaybackUrl;
+      const mountToken = this.playerMountToken;
+      const startSeconds = Number(this.getPlaybackCurrentSeconds?.() ?? PlayerController.video?.currentTime);
+      const startedAt = Date.now();
       const timeoutMs =
         Number.isFinite(Number(timeoutOverrideMs)) && Number(timeoutOverrideMs) > 0
           ? Number(timeoutOverrideMs)
@@ -31,7 +69,8 @@ export function createPlayerScreenMethods38() {
           this.isExternalFrameMode() ||
           (!this.loadingVisible && !this.bufferingActive) ||
           (!startup && this.paused) ||
-          !this.activePlaybackUrl
+          this.activePlaybackUrl !== playbackUrl ||
+          this.playerMountToken !== mountToken
         ) {
           return;
         }
@@ -52,7 +91,12 @@ export function createPlayerScreenMethods38() {
             return;
           }
         }
-        if (readyState >= 3 && !startup) {
+        const currentSeconds = Number(this.getPlaybackCurrentSeconds?.() ?? PlayerController.video?.currentTime);
+        const clockAdvanced =
+          !Number.isFinite(startSeconds) || !Number.isFinite(currentSeconds) || Math.abs(currentSeconds - startSeconds) > 0.1;
+        const avplay = String(PlayerController.playbackEngine || "").endsWith("avplay");
+        if (readyState >= 3 && !startup && (clockAdvanced || avplay)) {
+          this.recordPlaybackStall({ recovered: true, startedAt });
           this.loadingVisible = false;
           this.bufferingActive = false;
           this.clearBufferingSpinnerTimer?.();
@@ -63,6 +107,7 @@ export function createPlayerScreenMethods38() {
 
         if (startup && this.currentEngineFsStream) {
           const stats = await this.fetchCurrentEngineFsStats();
+          if (this.activePlaybackUrl !== playbackUrl || this.playerMountToken !== mountToken) return;
           if (!stats && Environment.isWebOS() && this.scheduleEngineFsStartupRetry({ mediaErrorCode: 0, stats: null })) {
             return;
           }
@@ -87,6 +132,7 @@ export function createPlayerScreenMethods38() {
         const terminalHlsHttpStatus = Number(lastHlsErrorDiagnostic?.responseCode || 0);
         const terminalHlsHttpFailure = isTerminalHlsHttpStatus(terminalHlsHttpStatus);
         const terminalHlsErrorDetail = terminalHlsHttpFailure ? "HTTP " + terminalHlsHttpStatus : "";
+        if (!startup) this.recordPlaybackStall({ startedAt });
         if (isExpiredStreamUrl(this.activePlaybackUrl)) {
           this.showExpiredStreamError(this.activePlaybackUrl, {
             sourceCandidate: this.getStreamCandidateByUrl(this.activePlaybackUrl) || this.getCurrentStreamCandidate(),

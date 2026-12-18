@@ -32,6 +32,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       this.resetPostValidationRecoveryValidationWindow();
     }
     const currentSeconds = this.getPlaybackCurrentSeconds();
+    const continuingBuffering = this.bufferingActive && Boolean(this.playbackStallTimer);
     this.dismissPauseOverlay();
     // Match Android's post-first-frame buffering state: keep the startup
     // overlay closed and preserve the user's current controls visibility.
@@ -42,9 +43,11 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       !this.sourcesPanelVisible &&
       !this.isSeekOverlaySuppressingControls()
     ) {
+      if (!this.bufferingActive) {
+        this.bufferingSpinnerBaselineSeconds = currentSeconds;
+        this.lastPlaybackProgressAt = Date.now();
+      }
       this.bufferingActive = true;
-      this.bufferingSpinnerBaselineSeconds = currentSeconds;
-      this.lastPlaybackProgressAt = Date.now();
       this.loadingVisible = false;
       this.updateLoadingVisibility();
       this.scheduleBufferingSpinnerRefresh();
@@ -56,7 +59,9 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
         this.setControlsVisible(true, { focus: false });
       }
     }
-    this.schedulePlaybackStallGuard();
+    // Repeated waiting events are part of the same interruption. Do not move
+    // its deadline forward without actual playback progress.
+    if (!continuingBuffering) this.schedulePlaybackStallGuard();
     this.updateUiTick();
   };
 
@@ -125,6 +130,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;
     this.beginPlaybackEngineValidation();
+    if (this.bufferingActive) this.recordPlaybackStall?.({ recovered: true });
     this.bufferingActive = false;
     this.clearBufferingSpinnerTimer();
     if (this.seekLoading) {

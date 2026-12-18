@@ -24,6 +24,7 @@ globalThis.document ??= {
 const { PlayerScreen } = await import("./playerScreen.js");
 const { PlayerController } = await import("../../../core/player/playerController.js");
 const { createPlayerVideoLifecycleHandlers } = await import("./playerVideoLifecycleHandlers.js");
+const { readProblems, clearProblems } = await import("../../../core/diagnostics/problemLog.js");
 
 function make(overrides = {}) {
   const screen = Object.create(PlayerScreen);
@@ -53,6 +54,78 @@ async function withController(patch, run) {
     Object.assign(PlayerController, previous);
   }
 }
+
+test("a repeated waiting event preserves the initial buffering deadline", () => {
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000000 });
+  try {
+    let scheduled = 0;
+    const screen = make({
+      bufferingActive: false,
+      playbackStallTimer: null,
+      playbackEngineValidated: true,
+      sourcesPanelVisible: false,
+      isSeekOverlaySuppressingControls: () => false,
+      dismissPauseOverlay() {},
+      scheduleBufferingSpinnerRefresh() {},
+      updateUiTick() {},
+      schedulePlaybackStallGuard() {
+        scheduled += 1;
+        this.playbackStallTimer = 1;
+      }
+    });
+    const { onWaiting } = createPlayerVideoLifecycleHandlers.call(screen, {}, () => false);
+    onWaiting();
+    const firstProgressAt = screen.lastPlaybackProgressAt;
+    mock.timers.tick(4000);
+    onWaiting();
+    assert.equal(scheduled, 1);
+    assert.equal(screen.lastPlaybackProgressAt, firstProgressAt);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("HLS films get enough rebuffer time to finish a fragment request", async () => {
+  await withController(
+    { playbackEngine: "hls.js", currentPlaybackIsLive: false, isLivePlaybackItemType: () => false },
+    () => {
+      assert.equal(make().getPlaybackStallTimeoutMs({ startup: false }), 20000);
+    }
+  );
+});
+
+test("recovered buffering records the source and throughput without its playback URL", async () => {
+  mock.timers.enable({ apis: ["Date"], now: 1000000 });
+  clearProblems();
+  try {
+    await withController(
+      {
+        playbackEngine: "hls.js",
+        hlsInstance: {
+          bandwidthEstimate: 5000000,
+          currentLevel: 0,
+          levels: [{ bitrate: 9000000 }]
+        },
+        video: { currentTime: 600, videoHeight: 1080, networkState: 2, readyState: 3 },
+        getBufferedTimeSeconds: () => 601
+      },
+      () => {
+        const candidate = { addonName: "Addon Teste", url: "https://example.test/private-token" };
+        const screen = make({
+          streamCandidates: [candidate],
+          getCurrentStreamCandidate: () => candidate
+        });
+        screen.recordPlaybackStall({ recovered: true, startedAt: 996000 });
+        const entry = readProblems()[0];
+        assert.match(entry.detail, /Addon Teste.*buffer 1\.0s.*conexão 5\.0 Mbps.*vídeo 9\.0 Mbps/);
+        assert.doesNotMatch(entry.detail, /private-token/);
+      }
+    );
+  } finally {
+    clearProblems();
+    mock.timers.reset();
+  }
+});
 
 test("finishing a same-source recovery keeps the film out of the startup state", () => {
   const screen = make();

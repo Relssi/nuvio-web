@@ -577,7 +577,9 @@ test("5. PlayerScreen.schedulePlaybackStallGuard bounds post-first-frame bufferi
 
   const methods38 = loadFactory(player38Source, "createPlayerScreenMethods38", internals, {
     setTimeout: fakeTimers.setTimeout,
-    clearTimeout: fakeTimers.clearTimeout
+    clearTimeout: fakeTimers.clearTimeout,
+    logProblem() {},
+    setProblemTitle() {}
   })();
 
   const makeScreen = (overrides = {}) => ({
@@ -656,6 +658,17 @@ test("5. PlayerScreen.schedulePlaybackStallGuard bounds post-first-frame bufferi
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(screenReady.bufferingActive, false);
     assert.ok(clearBufferingTimerCalls >= 1);
+
+    // HTML media may report sufficient data while its decoder is stalled. A
+    // stationary clock must still enter the recovery path.
+    internals.PlayerController.playbackEngine = "hls.js";
+    const recoveriesBefore = recoverCalls;
+    const frozen = makeScreen({ getPlaybackCurrentSeconds: () => 120 });
+    frozen.schedulePlaybackStallGuard();
+    fakeTimers.runAll();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(recoverCalls, recoveriesBefore + 1);
+    internals.PlayerController.playbackEngine = "tizen-avplay";
 
     // Case C: paused during post-first-frame -> timer exits early without opening sources or clearing pause state.
     readyState = 1;
