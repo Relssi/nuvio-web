@@ -1,5 +1,5 @@
 /* Play launch + player close (reference: Netflix iPad 13.3-16.8 s / 18.3-19.3 s).
-   Cut to pure black, small X top-left, thin grey 8-spoke spinner in the centre,
+   Cut to pure black, thin grey 8-spoke spinner in the centre,
    controls appear within one frame, close fades the player in ~230 ms. */
 
 html.nv-po #playerLoadingOverlay {
@@ -14,7 +14,7 @@ html.nv-po #playerLoadingOverlay.hidden {
 }
 
 /* The wait is shown over the film's artwork and logo (B211): the black
-   screen with a spinner is gone. Only the X stays. */
+   screen with a spinner is gone. */
 #playerLoadingOverlay .nv-po-spinner {
   display: none;
 }
@@ -68,55 +68,6 @@ body.performance-constrained .nv-po-spin {
 #playerLoadingOverlay.hidden .nv-po-spin,
 #playerUiRoot.post-play-visible .nv-po-spin {
   animation: none !important;
-}
-
-/* X: 12 px at (20, 24) on 688 px wide = 1.75 vw, thin white strokes. */
-.nv-po-x {
-  position: absolute;
-  z-index: 3;
-  top: max(env(safe-area-inset-top, 0px), 0px);
-  left: max(env(safe-area-inset-left, 0px), 0px);
-  width: 56px;
-  height: 56px;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.nv-po-x svg {
-  width: clamp(14px, 1.8vw, 22px);
-  height: clamp(14px, 1.8vw, 22px);
-}
-
-.nv-po-x:active {
-  opacity: 0.6;
-}
-
-#playerLoadingOverlay.hidden .nv-po-x {
-  pointer-events: none;
-}
-
-/* Close: the whole player fades out while easing back a little. */
-@keyframes nvPoClose {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-#playerUiRoot.nv-po-closing {
-  animation: nvPoClose 230ms cubic-bezier(0.25, 0.1, 0.25, 1) forwards !important;
-  pointer-events: none;
 }
 
 html.nv-po body.performance-constrained #playerLoadingOverlay.hidden,

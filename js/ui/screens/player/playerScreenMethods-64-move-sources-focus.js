@@ -205,19 +205,32 @@ export function createPlayerScreenMethods64() {
       if (d.sourceMore !== undefined) return "more";
       return "m";
     },
-    markSoundNav(node) {
+    markSoundNav(node, { scroll = true } = {}) {
       const panel = this.uiRefs?.sourcesPanel;
-      panel?.querySelectorAll?.(".kb-focus").forEach((el) => el.classList.remove("kb-focus"));
+      panel?.querySelectorAll?.(".kb-focus, [data-sources-zone].focused").forEach((el) => {
+        if (el !== node) el.classList.remove("kb-focus", "focused");
+      });
       if (!node) return;
       node.classList.add("kb-focus");
       this.soundNavKey = this.soundNavKeyOf(node);
+      this.sourcesUserMoved = true;
+      if (node.dataset?.sourcesZone) {
+        this.sourcesFocus = {
+          zone: node.dataset.sourcesZone,
+          index: Number(node.dataset.sourcesIndex || 0),
+          ...(node.dataset.sourceKey ? { key: node.dataset.sourceKey } : {})
+        };
+      }
       const zoneNode = node.closest?.(".player-sound-sources") || node.closest?.(".player-sources-list");
-      if (zoneNode && typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (scroll && zoneNode && typeof node.scrollIntoView === "function") {
+        const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        node.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "nearest" });
+      }
     },
     reapplySoundNav() {
       if (!this.soundNavKey) return;
       const node = this.soundNavItems().find((item) => this.soundNavKeyOf(item) === this.soundNavKey);
-      if (node) node.classList.add("kb-focus");
+      if (node) this.markSoundNav(node, { scroll: false });
     },
     async handleSoundNavKey(keyCode) {
       const isSelect = isSelectKeyCode(keyCode);
@@ -250,6 +263,19 @@ export function createPlayerScreenMethods64() {
         }
         return true;
       }
+      if (keyCode === 40 && current.dataset?.addonChip !== undefined) {
+        const currentTop = current.getBoundingClientRect().top;
+        const hasNextAddonRow = items.some(
+          (item) => item.dataset?.addonChip !== undefined && item.getBoundingClientRect().top > currentTop + 14
+        );
+        if (!hasNextAddonRow) {
+          const firstSource = items.find((item) => item.dataset?.sourcesZone === "list");
+          if (firstSource) {
+            this.markSoundNav(firstSource);
+            return true;
+          }
+        }
+      }
       const sourceList = current.closest?.(".player-sound-sources");
       if (sourceList && (keyCode === 38 || keyCode === 40)) {
         const localItems = items.filter((item) => sourceList.contains(item));
@@ -257,6 +283,14 @@ export function createPlayerScreenMethods64() {
         if (next) {
           this.markSoundNav(next);
           return true;
+        }
+        if (keyCode === 38) {
+          const addons = items.filter((item) => item.dataset?.addonChip !== undefined);
+          const selected = addons.find((item) => item.classList.contains("selected"));
+          if (selected || addons.length) {
+            this.markSoundNav(selected || addons[addons.length - 1]);
+            return true;
+          }
         }
         if (keyCode === 40) {
           const audio = items.find(

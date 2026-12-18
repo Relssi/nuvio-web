@@ -2020,3 +2020,25 @@ html[data-layout="mobile"] .addon-avatar {
   cursor: pointer;
   white-space: nowrap;
 }
+
+/* Animate the focus treatment without expanding or clipping the card. */
+#playerSourcesPanel .player-sound-source.kb-focus {
+  outline: 2px solid var(--focus-color, #ffffff);
+  outline-offset: -2px;
+  animation: player-source-focus-in 160ms ease-out both;
+}
+
+@keyframes player-source-focus-in {
+  from {
+    outline-color: rgba(255, 255, 255, 0.55);
+  }
+  to {
+    outline-color: var(--focus-color, #ffffff);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #playerSourcesPanel .player-sound-source.kb-focus {
+    animation: none;
+  }
+}

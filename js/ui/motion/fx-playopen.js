@@ -1,6 +1,5 @@
 // Play launch (reference: Netflix iPad, 13.3-16.8 s open, 18.3-19.3 s close).
-// Tapping play cuts straight to black with a small X (top-left) and a thin
-// grey 8-spoke spinner in the centre; when the film is ready the controls
+// Tapping play cuts straight to the loading screen; when the film is ready the controls
 // appear almost at once (under 100 ms). Closing fades the player out in
 // about 230 ms and the previous screen returns.
 import { motionAllowed } from "./webMotion.js";
@@ -42,26 +41,10 @@ export function spinnerMarkup() {
   return `<div class="nv-po-spinner" aria-hidden="true"><div class="nv-po-spin">${spokes}</div></div>`;
 }
 
-export function closeButtonMarkup() {
-  return (
-    '<button type="button" class="nv-po-x" aria-label="Fechar">' +
-    '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">' +
-    '<path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
-    "</svg></button>"
-  );
-}
-
 function dressOverlay(overlay) {
   if (!overlay || overlay.__nvPo) return;
   overlay.__nvPo = true;
-  overlay.insertAdjacentHTML("beforeend", spinnerMarkup() + closeButtonMarkup());
-  // O X usa o mesmo caminho do botao Voltar do player (data-player-pointer-action):
-  // o clique chega em onPointerActivate e sai do filme como sempre.
-  const x = overlay.querySelector(".nv-po-x");
-  x?.setAttribute("data-player-pointer-action", "back");
-  x?.addEventListener("click", () => {
-    overlay.closest("#playerUiRoot")?.classList.add("nv-po-closing");
-  });
+  overlay.insertAdjacentHTML("beforeend", spinnerMarkup());
 }
 
 function dressRoot(root) {

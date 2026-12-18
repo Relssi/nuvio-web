@@ -488,7 +488,7 @@ export function createPlayerScreenMethods63() {
       });
 
       const focusedCard = panel.querySelector(".player-source-card.focused");
-      if (focusedCard && (!this.soundNavKey || this.soundNavKey.startsWith("z:list:"))) {
+      if (focusedCard && !this.soundNavKey) {
         this.scrollSourcesCardIntoView(focusedCard);
       }
       bindSourceScrollRail(panel);

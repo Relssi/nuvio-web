@@ -1611,3 +1611,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** faixa sem quebra de linha, barra nativa e aumento de escala no card focado dentro de uma área limitada.
 - **Correção:** hosters quebram em linhas completas; a rolagem de fontes usa indicador próprio fora dos cards; o foco mantém o tamanho do card.
 - **Verificar:** abrir a engrenagem com muitos hosters, percorrer fontes com teclado e mouse e conferir os controles de áudio abaixo da lista.
+
+## B235 — Foco sumia ao sair dos hosters e X aparecia sobre a arte do player [auto + manual]
+
+- **Sintoma:** a seta para baixo na última linha de hosters podia selecionar uma fonte fora da área visível. As mudanças de foco eram bruscas e havia um X no canto superior esquerdo do carregamento.
+- **Causa:** a navegação dependia da posição visual dos cards rolados e a animação de abertura injetava um botão de fechar redundante sobre a arte.
+- **Correção:** a entrada na lista vai diretamente à primeira fonte, com identidade de foco preservada e rolagem suave. O botão injetado foi removido.
+- **Verificar:** `node --test js/ui/screens/player/soundNav.test.mjs js/ui/motion/fx-playopen.test.mjs`.

@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Foco suave e limpeza do carregamento
+
+- Ao descer da última linha de hosters, o foco entra na primeira fonte e mantém o contorno mesmo quando a lista estava rolada.
+- A navegação entre fontes usa rolagem suave e uma transição curta no contorno, respeitando a preferência por movimento reduzido.
+- O X sobre o vídeo e o banner de carregamento foi removido.
+
 ## 18/12 — Hosters visíveis e rolagem discreta
 
 - Todos os hosters ocupam linhas completas na engrenagem, sem barra horizontal. Os nomes e as contagens mantêm a mesma hierarquia visual.

@@ -198,3 +198,55 @@ test("hosters wrap and the scroll rail follows the source viewport", async () =>
   list.onscroll();
   assert.ok(!classes.has("is-scrollable"));
 });
+
+test("down from the last host row focuses the first source, even when it is scrolled away", async () => {
+  const { createPlayerScreenMethods64 } =
+    await import("./playerScreenMethods-64-move-sources-focus.js");
+  const scrolls = [];
+  const sourceList = { contains: (node) => node.dataset.sourcesZone === "list" };
+  const makeNode = (dataset, top, initial = []) => {
+    const classes = new Set(initial);
+    return {
+      dataset,
+      classList: {
+        add: (...names) => names.forEach((name) => classes.add(name)),
+        remove: (...names) => names.forEach((name) => classes.delete(name)),
+        contains: (name) => classes.has(name)
+      },
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({ top, bottom: top + 36, left: 0, width: 120, height: 36 }),
+      closest: (selector) =>
+        selector === ".player-sound-sources" && dataset.sourcesZone === "list" ? sourceList : null,
+      scrollIntoView: (options) => scrolls.push({ node: dataset, options })
+    };
+  };
+  const rating = makeNode({ addonChip: "Ratings" }, 300, ["kb-focus"]);
+  const first = makeNode({ sourcesZone: "list", sourcesIndex: "0", sourceKey: "first" }, 240);
+  const second = makeNode({ sourcesZone: "list", sourcesIndex: "1", sourceKey: "second" }, 420);
+  const items = [rating, first, second];
+  const panel = {
+    querySelectorAll(selector) {
+      return selector.startsWith(".kb-focus")
+        ? items.filter(
+            (item) => item.classList.contains("kb-focus") || item.classList.contains("focused")
+          )
+        : items;
+    }
+  };
+  const screen = {
+    ...createPlayerScreenMethods64(),
+    uiRefs: { sourcesPanel: panel }
+  };
+  await screen.handleSoundNavKey(40);
+  assert.ok(first.classList.contains("kb-focus"));
+  assert.ok(!rating.classList.contains("kb-focus"));
+  assert.deepEqual(screen.sourcesFocus, { zone: "list", index: 0, key: "first" });
+  assert.equal(scrolls.at(-1).options.behavior, "smooth");
+  first.classList.remove("kb-focus");
+  screen.reapplySoundNav();
+  assert.ok(first.classList.contains("kb-focus"));
+  await screen.handleSoundNavKey(40);
+  assert.ok(second.classList.contains("kb-focus"));
+  assert.ok(!first.classList.contains("kb-focus"));
+  assert.equal(scrolls.at(-1).options.behavior, "smooth");
+});

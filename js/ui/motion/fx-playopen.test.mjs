@@ -5,8 +5,7 @@ import {
   spokeOpacities,
   spokeAngles,
   closeProgress,
-  spinnerMarkup,
-  closeButtonMarkup
+  spinnerMarkup
 } from "./fx-playopen.js";
 
 test("spoke opacities fade from 1 to the floor", () => {
@@ -28,7 +27,7 @@ test("close progress is clamped and monotonic", () => {
   assert.equal(closeProgress(10, 0), 1);
 });
 
-test("markup has eight spokes and a labelled close button", () => {
+test("markup has eight spokes without a close button", () => {
   assert.equal((spinnerMarkup().match(/<i /g) || []).length, 8);
-  assert.match(closeButtonMarkup(), /aria-label="Fechar"/);
+  assert.doesNotMatch(spinnerMarkup(), /<button|nv-po-x/);
 });
