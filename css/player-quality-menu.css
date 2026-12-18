@@ -997,3 +997,8 @@ html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
   background: #ffffff;
   color: #101218;
 }
+
+.player-auto-dub-switch.is-off-series {
+  cursor: default;
+  opacity: 0.7;
+}

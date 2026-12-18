@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B217 — iPad só mostrava as novidades depois de fechar e abrir o app
+
+- **Sintoma:** as mudanças publicadas (chave da dublagem, correção das travadas) não apareciam no iPad; só depois de fechar o app por completo e abrir de novo. Nas séries, a chave não aparecia na engrenagem e não havia explicação.
+- **Causa:** o site fica como app na tela inicial (`apple-mobile-web-app-capable`) e continua rodando o código com que abriu; o servidor já revalida o arquivo (`no-cache` + ETag), mas nada pedia a página de novo. A chave só era montada para filmes.
+- **Correção:** cada build grava `dist/build-id.json` e leva o mesmo id dentro do bundle (`__NUVIO_BUILD_ID__`). `js/bootstrap/webAutoUpdate.js` pergunta ao servidor ao voltar para o app e a cada 5 min; se há build mais novo, recarrega a página, uma vez por build e nunca com o player aberto (tenta de novo a cada 30 s). Nas séries a engrenagem mostra "Dublagem automática: só em filmes".
+- **Verificar:** publicar um build novo com o iPad aberto na home: ao voltar para o app, ele recarrega sozinho. A primeira atualização depois deste envio ainda precisa de um fechar/abrir, porque o código antigo não sabe se atualizar.
+- **Teste:** `webAutoUpdate.test.mjs` e a checagem B217 do `check-regressions.mjs`.
+
 ## B216 — Série travando: tela de loading do episódio e engrenagem abrindo sozinha
 
 - **Sintoma:** assistindo uma série (From), o episódio mostrava de novo a tela de loading, o vídeo travava e a engrenagem abria sozinha, várias vezes.

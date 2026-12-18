@@ -1,5 +1,10 @@
 import { movieDubEnabledFor } from "./autoDubEnabled.js";
-import { autoDubSwitchMarkup, isAutoDubOn, setAutoDubOn } from "./autoDubSwitch.js";
+import {
+  autoDubSeriesNoteMarkup,
+  autoDubSwitchMarkup,
+  isAutoDubOn,
+  setAutoDubOn
+} from "./autoDubSwitch.js";
 import { canSyncMovieDub, choosePortugueseTrack } from "./movieDubSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { Environment } from "../../../platform/environment.js";
@@ -29,7 +34,11 @@ function explicitlyOriginal(screen) {
 
 // The gear's switch: shown for movies on the website, off by default (B214).
 export function autoDubSwitchFor(screen) {
-  return movieDubEnabledFor(screen) && Environment.isBrowser() ? autoDubSwitchMarkup() : "";
+  if (!Environment.isBrowser()) return "";
+  if (movieDubEnabledFor(screen)) return autoDubSwitchMarkup();
+  return screen?.params?.season != null && !screen.params?.playerPreview
+    ? autoDubSeriesNoteMarkup()
+    : "";
 }
 
 export function toggleAutoDub(screen) {

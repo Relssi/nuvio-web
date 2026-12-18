@@ -823,6 +823,10 @@ async function buildSubtitleAutoSyncWorker() {
   });
 }
 
+// One id per build: the website compares it with the one it is running and
+// reloads itself when a newer build is online (B217).
+const buildId = String(Date.now());
+
 async function buildBundle() {
   const { version } = await readAppMetadata();
 
@@ -838,9 +842,11 @@ async function buildBundle() {
     metafile: true,
     define: {
       "process.env.NODE_ENV": '"production"',
-      __NUVIO_APP_VERSION__: JSON.stringify(version)
+      __NUVIO_APP_VERSION__: JSON.stringify(version),
+      __NUVIO_BUILD_ID__: JSON.stringify(buildId)
     }
   });
+  await writeFile(path.join(distDir, "build-id.json"), JSON.stringify({ id: buildId }));
   if (
     Object.keys(result.metafile.inputs).some((input) => input.includes("node_modules/core-js/"))
   ) {

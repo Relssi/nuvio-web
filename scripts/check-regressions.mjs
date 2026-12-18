@@ -1310,6 +1310,13 @@ async function main() {
       const license = await readFile(path.join(dir, "ETERNALDUB-LICENSE.txt"), "utf8");
       if (!license.includes("MIT License")) return "EternalDub license missing";
     });
+
+    await check("B217", "the website reloads itself when a newer build is online", async () => {
+      const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
+      if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";
+      const bundle = await readFile(path.join(rootDir, "dist", "app.bundle.js"), "utf8");
+      if (!bundle.includes(`"${id}"`)) return "the bundle does not carry the same build id";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

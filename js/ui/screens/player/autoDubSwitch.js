@@ -32,3 +32,13 @@ export function autoDubSwitchMarkup(on = isAutoDubOn()) {
     }</div>`
   );
 }
+
+// Series: the automatic dub is paused there, and the gear says so instead of
+// leaving the person to look for a switch that is not there (B217).
+export function autoDubSeriesNoteMarkup() {
+  return (
+    `<div class="player-auto-dub-switch is-off-series" aria-disabled="true">` +
+    `<span>Dublagem automática</span><b>só em filmes</b></div>` +
+    `<div class="player-level-state">Nas séries ela está pausada por enquanto. Escolha a faixa de áudio que quiser abaixo.</div>`
+  );
+}

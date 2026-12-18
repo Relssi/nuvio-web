@@ -1240,6 +1240,10 @@ async function bootstrapApp() {
   }
   Router.init();
   PlayerController.init();
+  if (Platform.isBrowser()) {
+    const { installWebAutoUpdate } = await import("./bootstrap/webAutoUpdate.js");
+    installWebAutoUpdate({ getRoute: () => Router.getCurrent() });
+  }
 
   installCustomPosterFallback();
   // Rotten Tomatoes scores (CineRotten): cached copy renders at once, file refreshes daily.

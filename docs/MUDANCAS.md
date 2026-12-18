@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — O site se atualiza sozinho (iPad e iPhone)
+
+- O site passa a perguntar ao servidor se há versão nova ao voltar para o app e a cada 5 minutos, e recarrega sozinho. Nunca no meio de um filme.
+- Nas séries a engrenagem diz que a dublagem automática é só para filmes por enquanto.
+- **Precisa de alguém:** no iPad, fechar o app por completo e abrir de novo **uma vez** depois deste envio. Dali em diante ele se atualiza sozinho.
+- **Ainda não testado:** em iPad de verdade; só testes automáticos e o build.
+
 ## 18/12 — Menos travadas nas séries
 
 - No site, o player espera 45 s (antes 9 s) numa travada no meio do episódio antes de tentar recuperar. Com isso o episódio não recarrega nem a engrenagem abre sozinha a cada travada por conexão lenta.
