@@ -140,3 +140,61 @@ test("one source per addon, then four at a time, including previously failed add
     Environment.isBrowser = original;
   }
 });
+
+test("hosters wrap and the scroll rail follows the source viewport", async () => {
+  const css = readFileSync(
+    new URL("../../../../css/player-quality-menu.css", import.meta.url),
+    "utf8"
+  );
+  assert.match(css, /#playerSourcesPanel \.addon-chip-row \{[^}]*flex-wrap: wrap/);
+  assert.match(
+    css,
+    /#playerSourcesPanel \.player-sound-sources::-webkit-scrollbar \{[^}]*display: none/
+  );
+  const { bindSourceScrollRail } = await import("./sourceScrollRail.js");
+  const list = {
+    scrollTop: 0,
+    clientHeight: 200,
+    scrollHeight: 800,
+    querySelectorAll: () => []
+  };
+  const classes = new Set();
+  const thumb = {
+    style: {},
+    get offsetHeight() {
+      return parseFloat(this.style.height);
+    },
+    getBoundingClientRect: () => ({ top: 0, height: 50 })
+  };
+  const rail = {
+    clientHeight: 200,
+    classList: {
+      toggle: (name, value) => (value ? classes.add(name) : classes.delete(name)),
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name)
+    },
+    querySelector: () => thumb,
+    getBoundingClientRect: () => ({ top: 0, height: 200 })
+  };
+  const panel = {
+    querySelector: (selector) => (selector === ".player-sound-sources" ? list : rail)
+  };
+  bindSourceScrollRail(panel);
+  assert.ok(classes.has("is-scrollable"));
+  assert.equal(thumb.style.height, "50px");
+  list.scrollTop = 300;
+  list.onscroll();
+  assert.equal(thumb.style.transform, "translateY(75px)");
+  rail.onpointerdown({
+    button: 0,
+    clientY: 175,
+    target: rail,
+    stopPropagation() {},
+    preventDefault() {}
+  });
+  assert.equal(list.scrollTop, 600);
+  rail.onpointerup();
+  list.scrollHeight = 200;
+  list.onscroll();
+  assert.ok(!classes.has("is-scrollable"));
+});

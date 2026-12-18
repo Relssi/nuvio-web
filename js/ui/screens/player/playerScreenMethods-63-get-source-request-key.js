@@ -3,6 +3,7 @@ import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
 import { addonAvatarMarkup, addonChipsMarkup, friendlySoundCardMarkup } from "./friendlySourceCard.js";
 import { webIcon } from "./playerWebIcons.js";
 import { morphChildren } from "./domMorph.js";
+import { bindSourceScrollRail } from "./sourceScrollRail.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { autoDubSwitchFor, movieDubButtonMarkup, startMovieDub, toggleAutoDub } from "./movieAutoDub.js";
@@ -305,10 +306,10 @@ export function createPlayerScreenMethods63() {
               soundMenu
                 ? `<div class="player-sound-swap${swapping ? " is-swap" : ""}">` +
                   addonChipsMarkup(resolutionSources, this.soundAddon || "") +
-                  `<div class="player-sound-label player-source-list-heading"><span>Fontes disponíveis (${
+                  `<div class="player-sound-label">Fontes disponíveis (${
                     this.soundAddon ? `${escapeHtml(this.soundAddon)} - ` : ""
-                  }${escapeHtml(resolutionLabel(this.getSourceResolution(orderedSources)))}) · ${filtered.length} de ${total}</span><button type="button" class="player-source-audio-jump" data-source-audio-jump data-native-click>Áudio ↓</button></div>` +
-                  `<div class="player-sound-sources">` +
+                  }${escapeHtml(resolutionLabel(this.getSourceResolution(orderedSources)))}) · ${filtered.length} de ${total} fontes</div>` +
+                  `<div class="player-sound-scroll"><div class="player-sound-sources">` +
                   filtered
                     .map((stream, index) => {
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
@@ -325,7 +326,7 @@ export function createPlayerScreenMethods63() {
                     })
                     .join("") +
                   more +
-                  `</div></div><div class="player-sound-label" data-source-audio-heading>Áudio</div>` +
+                  `</div><div class="player-source-scroll-rail" aria-hidden="true"><span class="player-source-scroll-thumb"></span></div></div></div><div class="player-sound-label">Áudio</div>` +
                   autoDubSwitchFor(this) +
                   soundLevelMarkup(this) +
                   audioColumnMarkup(sounds) +
@@ -465,16 +466,6 @@ export function createPlayerScreenMethods63() {
           this.checkListedSources?.();
         };
       }
-      const audioJump = panel.querySelector("[data-source-audio-jump]");
-      if (audioJump) {
-        audioJump.onclick = (event) => {
-          event.stopPropagation();
-          panel.querySelector("[data-source-audio-heading]")?.scrollIntoView({ block: "start" });
-          const audio = panel.querySelector("[data-audio-row], [data-sound-level], [data-auto-dub-switch]");
-          if (audio) this.markSoundNav(audio);
-        };
-      }
-
       const autoDubSwitch = panel.querySelector("[data-auto-dub-switch]");
       if (autoDubSwitch)
         autoDubSwitch.onclick = (event) => {
@@ -500,7 +491,8 @@ export function createPlayerScreenMethods63() {
       if (focusedCard && (!this.soundNavKey || this.soundNavKey.startsWith("z:list:"))) {
         this.scrollSourcesCardIntoView(focusedCard);
       }
-      // A full render resets the chip row to its start; keep the selected addon chip in view, like Android.
+      bindSourceScrollRail(panel);
+      // A full render resets the chip row to its start; keep the selected quality chip in view, like Android.
       const chipRow = panel.querySelector(".player-sources-filters");
       const selectedChip = chipRow?.querySelector(".player-sources-filter.selected");
       if (selectedChip && chipRow.scrollWidth > chipRow.clientWidth) {

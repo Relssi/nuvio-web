@@ -191,7 +191,7 @@ export function createPlayerScreenMethods64() {
     soundNavItems() {
       const panel = this.uiRefs?.sourcesPanel;
       const selector =
-        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub], [data-source-more], [data-source-audio-jump]";
+        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub], [data-source-more]";
       return Array.from(panel?.querySelectorAll?.(selector) || []).filter((node) => node.getClientRects?.().length > 0);
     },
     soundNavKeyOf(node) {
@@ -203,7 +203,6 @@ export function createPlayerScreenMethods64() {
       if (d.audioRow !== undefined) return `a:${d.audioRow}`;
       if (d.autoDubSwitch !== undefined) return "s";
       if (d.sourceMore !== undefined) return "more";
-      if (d.sourceAudioJump !== undefined) return "audio-jump";
       return "m";
     },
     markSoundNav(node) {

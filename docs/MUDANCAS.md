@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Hosters visíveis e rolagem discreta
+
+- Todos os hosters ocupam linhas completas na engrenagem, sem barra horizontal. Os nomes e as contagens mantêm a mesma hierarquia visual.
+- A área interna das fontes usa uma barra fina própria, separada das bordas dos cards. A seleção mantém o contorno no lugar.
+- O botão de salto para áudio foi removido. Os controles de áudio continuam logo abaixo da área de fontes.
+
 ## 18/12 — Lista de fontes compacta na engrenagem
 
 - Todos mostra uma fonte por addon; ao escolher um addon, aparecem quatro, com Ver mais para carregar as próximas quatro.

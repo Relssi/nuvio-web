@@ -210,7 +210,7 @@ export function addonChipsMarkup(sources = [], selected = "") {
     return `<i class="addon-dot" style="background:hsl(${hash} 70% 62%)"></i>`;
   };
   const chip = (value, label, count, extra) =>
-    `<button type="button" class="addon-chip${selected === value ? " selected" : ""}" data-addon-chip="${escape(value)}" data-native-click>${extra}${escape(label)} (${count})</button>`;
+    `<button type="button" class="addon-chip${selected === value ? " selected" : ""}" data-addon-chip="${escape(value)}" aria-pressed="${selected === value}" data-native-click>${extra}<span class="addon-chip-name">${escape(label)}</span><span class="addon-chip-count">${count}</span></button>`;
   return `<div class="addon-chips"><div class="player-sound-label">Addon / fonte</div><div class="addon-chip-row">${
     chip("", "Todos", sources.length, selected === "" ? '<span class="addon-check">✓</span>' : "") +
     [...counts]

@@ -1604,3 +1604,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** a janela desenhava todas as fontes simultaneamente e a filtragem de falhas removia opções manuais.
 - **Correção:** Todos mostra uma fonte por addon. Cada addon abre quatro fontes por vez, com expansão, espaço limitado e atalho para áudio. Fontes elegíveis com falha anterior continuam disponíveis para tentativa manual.
 - **Verificar:** `node --test js/ui/screens/player/soundNav.test.mjs`; conferir o FenixFlix na série informada e os controles de áudio.
+
+## B234 — Hosters cortados e barra nativa na engrenagem [manual]
+
+- **Sintoma:** hosters escondidos na horizontal, barras de rolagem fora do estilo e bordas de cards cortadas.
+- **Causa:** faixa sem quebra de linha, barra nativa e aumento de escala no card focado dentro de uma área limitada.
+- **Correção:** hosters quebram em linhas completas; a rolagem de fontes usa indicador próprio fora dos cards; o foco mantém o tamanho do card.
+- **Verificar:** abrir a engrenagem com muitos hosters, percorrer fontes com teclado e mouse e conferir os controles de áudio abaixo da lista.

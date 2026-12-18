@@ -1891,31 +1891,124 @@ html[data-layout="mobile"] .addon-avatar {
   margin-right: 5px;
 }
 
-/* Keep host choices and source results within their own bounded areas. */
+/* Hosts wrap naturally, so every option stays visible without a horizontal scroll. */
 #playerSourcesPanel .addon-chip-row {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--qs, 1));
+  overflow: visible;
   padding: 3px;
 }
+
 #playerSourcesPanel .addon-chip {
-  flex: 0 0 auto;
-  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: calc(34px * var(--qs, 1));
+  padding: calc(5px * var(--qs, 1)) calc(10px * var(--qs, 1));
+  gap: calc(5px * var(--qs, 1));
+  white-space: normal;
+  text-align: left;
 }
+
+#playerSourcesPanel .addon-chip-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#playerSourcesPanel .addon-chip-count {
+  flex-shrink: 0;
+  color: inherit;
+  opacity: 0.72;
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
+}
+
+#playerSourcesPanel .addon-dot,
+#playerSourcesPanel .addon-check {
+  flex-shrink: 0;
+}
+
+#playerSourcesPanel .addon-chip.kb-focus {
+  outline-offset: -2px;
+}
+
+/* The scroll rail sits outside the cards, preserving their complete border and focus ring. */
+#playerSourcesPanel .player-sound-scroll {
+  position: relative;
+  min-width: 0;
+  padding-right: 12px;
+}
+
 :is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-sources {
   max-height: min(30vh, calc(250px * var(--qs, 1)));
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  padding: 3px 6px;
+  padding: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-#playerSourcesPanel .player-source-list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+
+#playerSourcesPanel .player-sources-list.is-sound {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-#playerSourcesPanel .player-source-more,
-#playerSourcesPanel .player-source-audio-jump {
+
+#playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar,
+#playerSourcesPanel .player-sound-sources::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+#playerSourcesPanel .player-source-scroll-rail {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 12px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  cursor: pointer;
+}
+
+#playerSourcesPanel .player-source-scroll-rail.is-scrollable {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#playerSourcesPanel .player-source-scroll-thumb {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+  height: 100%;
+  transform: translateY(0);
+}
+
+#playerSourcesPanel .player-source-scroll-rail:hover .player-source-scroll-thumb,
+#playerSourcesPanel .player-source-scroll-rail.is-dragging .player-source-scroll-thumb {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+#playerSourcesPanel .player-sound-source.focused,
+#playerSourcesPanel .player-sound-source.selected.focused,
+:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-source.selected,
+#playerSourcesPanel .player-sound-source.kb-focus {
+  transform: none;
+  border-width: 1px;
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+#playerSourcesPanel .player-source-more {
   flex: 0 0 auto;
   min-height: 36px;
   padding: 6px 12px;
