@@ -1196,3 +1196,52 @@ html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-title {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+
+/* B221: the chips were still 88px tall with 40px of padding (sizes meant for
+   the TV), and the card text was the small side-panel size. */
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters {
+  display: flex;
+  gap: 12px;
+  overflow: visible;
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters::before {
+  display: none;
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filter {
+  height: 54px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  font-size: 19px;
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter.selected,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filter.selected {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #101218;
+}
+
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-quality {
+  font-size: 22px;
+}
+
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-audio,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-availability,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-meta,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-details summary,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-addon,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-chips,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-chips b {
+  font-size: 16px;
+}
+
+html.desktop-web #playerSourcesPanel .player-sound-source {
+  padding: 16px 20px;
+}

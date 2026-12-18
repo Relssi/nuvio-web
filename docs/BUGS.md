@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B221 — janela de qualidade quebrada no computador
+
+- **Sintoma:** no PC os botões 4K/1080p/720p sumiam (só uma ponta aparecia) e o texto das fontes ficava minúsculo.
+- **Causa:** as regras de TV (`components-37.css`) davam 88px de altura, 40px de margem lateral e 32px de espaço entre os botões; em linha única eles estouravam a janela. O texto dos cartões usava o tamanho do painel lateral.
+- **Correção:** só para a janela nova (`:has(.is-sound)`): botões de 54px, margem 12px, espaço 12px, borda fina; textos dos cartões a 16px e título a 22px.
+- **Verificar:** prévia local do mesmo HTML e CSS no navegador: botões em fila, janela centralizada, cartões legíveis. Ainda não conferido no site publicado nem no iPad.
+- **Teste:** visual.
+
 ## B220 — janela de qualidade cobria a lateral inteira
 
 - **Sintoma:** depois do B218 a janela da engrenagem ficava colada à direita, ocupando toda a altura.

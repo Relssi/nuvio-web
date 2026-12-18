@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Janela de qualidade arrumada no computador
+
+- Botões de qualidade em fila e textos das fontes maiores no computador.
+- **Ainda não conferido:** no site publicado e no iPad.
+
 ## 18/12 — Janela de qualidade centralizada
 
 - A janela de qualidade e idioma abre no centro, do tamanho do conteúdo, como na imagem de referência. Faixas de áudio em botões em fila; fontes rolam dentro da janela.
