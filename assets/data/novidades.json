@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-d",
+    "date": "18 dez 2026",
+    "title": "Menos travadas nas séries",
+    "items": [
+      "Quando o vídeo trava um pouco por conexão lenta, o player espera mais antes de desistir.",
+      "Acabou o episódio recarregando e a engrenagem abrindo sozinha a cada travada."
+    ]
+  },
+  {
     "id": "2026-12-18-c",
     "date": "18 dez 2026",
     "title": "Dublagem automática no iPhone e iPad",

@@ -5,6 +5,7 @@ const TIZEN_AVPLAY_DIRECT_STARTUP_STALL_TIMEOUT_MS = 20000;
 // Hls.js allows 15 seconds for a fragment's first byte. Give VOD that full
 // window plus time to retry before the screen tears down a working engine.
 const HLS_VOD_REBUFFER_STALL_TIMEOUT_MS = 20000;
+const BROWSER_REBUFFER_STALL_TIMEOUT_MS = 45000;
 // Less than this between two stall checks (12 s apart) while the swarm is paused
 // is trickle traffic, not a reader consuming data.
 const STALLED_READER_MIN_DOWNLOAD_BYTES = 1024 * 1024;
@@ -155,6 +156,12 @@ export function createPlayerScreenMethods37() {
           return playbackEngine.endsWith("avplay") ? 60000 : 45000;
         }
         return 18000;
+      }
+      // Website: a rebuffer on a slow connection is not a dead source. Giving up
+      // after 9 s reloaded the episode (loading screen again) and then opened
+      // the gear by itself, over and over (B216).
+      if (Environment.isBrowser()) {
+        return BROWSER_REBUFFER_STALL_TIMEOUT_MS;
       }
       if (playbackEngine === "hls.js" && !PlayerController.isLivePlaybackItemType?.() && !PlayerController.currentPlaybackIsLive) {
         return HLS_VOD_REBUFFER_STALL_TIMEOUT_MS;

@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Menos travadas nas séries
+
+- No site, o player espera 45 s (antes 9 s) numa travada no meio do episódio antes de tentar recuperar. Com isso o episódio não recarrega nem a engrenagem abre sozinha a cada travada por conexão lenta.
+- **Não resolve** uma fonte pesada demais para a sua internet: se ainda travar, o registro de problemas do sino mostra a fonte, a conexão e o bitrate.
+- **Ainda não testado:** numa série de verdade; só testes automáticos.
+
 ## 18/12 — Dublagem automática também no iPhone e iPad
 
 - No iPhone e no iPad a dublagem de filmes agora abre (botão "Dublar em português" e chave da engrenagem), com o atraso vindo do servidor de sincronia (EternalDub). Antes só funcionava no computador e no Android.

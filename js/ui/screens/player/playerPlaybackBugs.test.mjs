@@ -85,13 +85,16 @@ test("a repeated waiting event preserves the initial buffering deadline", () => 
   }
 });
 
-test("HLS films get enough rebuffer time to finish a fragment request", async () => {
+test("on the website a rebuffer waits long enough for a slow connection (B216)", async () => {
   await withController(
     { playbackEngine: "hls.js", currentPlaybackIsLive: false, isLivePlaybackItemType: () => false },
     () => {
-      assert.equal(make().getPlaybackStallTimeoutMs({ startup: false }), 20000);
+      assert.equal(make().getPlaybackStallTimeoutMs({ startup: false }), 45000);
     }
   );
+  await withController({ playbackEngine: "native-file" }, () => {
+    assert.equal(make().getPlaybackStallTimeoutMs({ startup: false }), 45000);
+  });
 });
 
 test("recovered buffering records the source and throughput without its playback URL", async () => {

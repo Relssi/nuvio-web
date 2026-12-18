@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B216 — Série travando: tela de loading do episódio e engrenagem abrindo sozinha
+
+- **Sintoma:** assistindo uma série (From), o episódio mostrava de novo a tela de loading, o vídeo travava e a engrenagem abria sozinha, várias vezes.
+- **Causa:** no site, uma travada (rebuffer) de mais de 9 s era tratada como fonte morta: o player recarregava o episódio (`recoverValidatedPlaybackOnStall` → `playStreamByUrl`, daí o loading) e, esgotadas as tentativas, pausava e abria o painel "Qualidade e idioma" com "Choose another source manually" (`openSourcesPanel` em `schedulePlaybackStallGuard`). Com conexão lenta ou fonte pesada, isso se repetia e piorava a travada.
+- **Correção:** no site (`Environment.isBrowser()`), `getPlaybackStallTimeoutMs` espera 45 s numa travada no meio do filme antes de recuperar. TVs (Tizen/webOS) ficam como estavam.
+- **Verificar:** assistir uma série numa conexão fraca: a travada passa sem recarregar nem abrir a engrenagem; o registro de problemas (sino) mostra "Reprodução travou" com conexão e bitrate quando passa de 45 s.
+- **Teste:** `playerPlaybackBugs.test.mjs` (B216). Se continuar, a causa é a fonte pesada demais para a conexão: o registro de problemas diz qual.
+
 ## B215 — Dublagem automática não fazia nada no iPhone e no iPad
 
 - **Sintoma:** depois do B213/B214, nada mudou em celulares e tablets: a chave e o servidor novo não tinham efeito.
