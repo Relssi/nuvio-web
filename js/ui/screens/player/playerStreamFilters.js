@@ -1,8 +1,7 @@
 // Filters and order of "Escolher stream". Everything is read from what the
 // add-on wrote about each file, so "Sem informação" is a real answer.
 import { resolutionId, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
-import { dubRank } from "../../../core/streams/streamOrdering.js";
-import { sizeOf } from "../../../core/debrid/torboxDubDownload.js";
+import { dubRank, getStreamSizeBytes } from "../../../core/streams/streamOrdering.js";
 import { isReadyOnDebrid } from "./playableSources.js";
 
 const STORAGE_KEY = "nuvio.streamFilters";
@@ -15,12 +14,7 @@ const textOf = (source = {}) =>
     .replace(/_/g, " ");
 
 export function sizeInGb(source = {}) {
-  const bytes = Number(source.behaviorHints?.videoSize || 0);
-  if (bytes > 0) return bytes / 1024 ** 3;
-  const match = sizeOf(source).match(/([\d.,]+)\s*([GM])B/i);
-  if (!match) return 0;
-  const value = Number(match[1].replace(",", "."));
-  return match[2].toUpperCase() === "M" ? value / 1024 : value;
+  return (getStreamSizeBytes(source) || 0) / 1024 ** 3;
 }
 
 export function streamTags(source = {}) {

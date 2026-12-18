@@ -137,6 +137,13 @@ export const FocusEngine = {
       return;
     }
 
+    if (
+      event?.target?.matches?.(".friendly-source-details > summary") &&
+      ["Enter", " "].includes(event.key)
+    ) {
+      return;
+    }
+
     if (hasActiveModal()) {
       return;
     }
@@ -192,6 +199,12 @@ export const FocusEngine = {
   },
 
   handleKeyUp(event) {
+    if (
+      event?.target?.matches?.(".friendly-source-details > summary") &&
+      ["Enter", " "].includes(event.key)
+    ) {
+      return;
+    }
     const normalizedEvent = buildNormalizedEvent(event);
     const keyIdentity = this.getKeyIdentity(normalizedEvent);
     if (

@@ -126,3 +126,15 @@ test("legacy webOS webkitvisibilitychange also resets a held key", () => {
   dispatch("keyup", keyEvent());
   assert.equal(lastKeyUp?.keyDownDurationMs, 0);
 });
+
+test("opening technical source details with a keyboard keeps the native summary activation", () => {
+  FocusEngine.resetActiveKeys();
+  lastKeyUp = null;
+  const event = keyEvent({ key: "Enter", keyCode: 13 });
+  event.target = { matches: (selector) => selector === ".friendly-source-details > summary" };
+  event.preventDefault = () => assert.fail("the native summary must keep its default action");
+  dispatch("keydown", event);
+  dispatch("keyup", event);
+  assert.equal(FocusEngine.activeKeyDownStartedAt.size, 0);
+  assert.equal(lastKeyUp, null);
+});

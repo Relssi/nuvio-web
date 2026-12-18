@@ -106,7 +106,7 @@ export function windowFilterMarkup(screen, streams = []) {
       false
     ) +
     (count ? chip("clear", "", "Limpar", false) : "") +
-    `<span class="player-filter-count">${shown} de ${streams.length}</span></div>${lines}`
+    `<span class="player-filter-count">${shown} de ${streams.length} fontes</span></div>${lines}`
   );
 }
 

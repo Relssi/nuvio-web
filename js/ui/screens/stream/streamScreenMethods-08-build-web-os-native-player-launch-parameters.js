@@ -1,6 +1,7 @@
 import { streamCategoryHeader, streamCategoryLabel } from "../../../core/streams/streamCategories.js";
 import { saveReusableStreamLink } from "../../../core/streams/streamLinkReuse.js";
 import { hasClearKeys } from "../../../core/streams/clearKeys.js";
+import { friendlySourceMarkup } from "../player/friendlySourceCard.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
@@ -207,10 +208,13 @@ export function createStreamScreenMethods08() {
       const providerHeader = stream.partyShared ? "" : streamCategoryHeader(stream, previousStream);
       const partyShared = Boolean(stream.partyShared);
       const partySource = !partyShared && Boolean(this.isPartySourceStream?.(stream));
-      const lazyBadges = isPerformanceConstrainedRuntime() && hasStreamBadges(stream, streamBadgesEnabled, badgeSettings);
+      const constrained = isPerformanceConstrainedRuntime();
+      const friendly = Environment.isBrowser() && !constrained;
+      const displayBadgeSettings = friendly && badgeSettings ? { ...badgeSettings, showFileSizeBadges: false } : badgeSettings;
+      const lazyBadges = constrained && hasStreamBadges(stream, streamBadgesEnabled, displayBadgeSettings);
       const badges = lazyBadges
         ? `<div class="stream-route-card-badges stream-route-card-badges-lazy" data-lazy-stream-badges data-stream-badge-row="${index}" data-badges-hydrated="false" aria-label="${escapeHtml(t("settings_stream_badges_section", {}, "Fusion Style"))}"></div>`
-        : renderStreamBadges(stream, streamBadgesEnabled, badgeSettings);
+        : renderStreamBadges(stream, streamBadgesEnabled, displayBadgeSettings);
       const showAddonLogo = badgeSettings?.showAddonLogo === true;
       const badgePlacement = resolveStreamBadgePlacement(badgeSettings);
       const topBadges = badgePlacement === "TOP" ? badges : "";
@@ -259,9 +263,12 @@ export function createStreamScreenMethods08() {
                      data-stream-row="${index}">
               <div class="stream-route-card-copy">
                 ${topBadges || ""}
-                <div class="stream-route-card-heading" dir="${contentTextDirection(headline)}">${escapeHtml(headline)}</div>
                 ${partySource ? `<div class="stream-route-party-source" dir="auto">${escapeHtml(t("party_source", {}, "Party's source"))}</div>` : ""}
-                ${descriptionLines.map((line, lineIndex) => `<div class="stream-route-card-line${lineIndex > 0 ? " secondary" : ""}" dir="${contentTextDirection(line)}">${escapeHtml(line).replace(/([._-])(?=\S)/g, "$1<wbr>")}</div>`).join("")}
+                ${
+                  friendly
+                    ? friendlySourceMarkup(stream, { showSize: badgeSettings?.showFileSizeBadges !== false, showAddon: !showAddonLogo })
+                    : `<div class="stream-route-card-heading" dir="${contentTextDirection(headline)}">${escapeHtml(headline)}</div>${descriptionLines.map((line, lineIndex) => `<div class="stream-route-card-line${lineIndex > 0 ? " secondary" : ""}" dir="${contentTextDirection(line)}">${escapeHtml(line).replace(/([._-])(?=\S)/g, "$1<wbr>")}</div>`).join("")}`
+                }
                 ${bottomBadges || ""}
               </div>
               ${addonIdentity}

@@ -911,3 +911,88 @@ html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
 #episodeSidePanel .player-episode-stream-card .player-source-addon {
   line-height: 1.2;
 }
+
+#episodeSidePanel .player-episode-stream-card.friendly-source-card {
+  background: #222;
+  border: 1px solid #353535;
+  padding: 14px 12px;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+#episodeSidePanel .player-episode-stream-card.friendly-source-card.focused {
+  border-color: var(--player-focus-ring);
+  background: var(--player-focus-background);
+  transform: none;
+}
+
+#episodeSidePanel .friendly-source-card .player-source-side {
+  justify-content: flex-start;
+  max-width: 74px;
+}
+
+#episodeSidePanel .friendly-source-card .player-source-addon {
+  max-width: 74px;
+  color: #d4d4d4;
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.friendly-source-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.35;
+}
+
+.friendly-source-quality {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--player-text-primary, #fff);
+}
+
+.friendly-source-audio {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e1e1e1;
+  overflow-wrap: anywhere;
+}
+
+.friendly-source-audio.is-portuguese,
+.friendly-source-availability.is-ready {
+  color: #a6e7b5;
+}
+
+.friendly-source-availability,
+.friendly-source-meta {
+  font-size: 12px;
+  color: #d0d0d0;
+  overflow-wrap: anywhere;
+}
+
+.friendly-source-meta:empty {
+  display: none;
+}
+
+.friendly-source-details {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #c7c7c7;
+  overflow-wrap: anywhere;
+}
+
+.friendly-source-details summary {
+  width: fit-content;
+  color: #d7d7d7;
+  cursor: pointer;
+  padding: 5px 0;
+}
+
+.friendly-source-details[open] > div {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

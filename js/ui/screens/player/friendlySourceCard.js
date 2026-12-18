@@ -1,0 +1,156 @@
+import {
+  facts,
+  languageFor
+} from "../../../core/debrid/debridStreamPresentationHelpers-02-has-token.js";
+import {
+  AUDIO_CHANNEL_LABELS,
+  AUDIO_TAG_LABELS
+} from "../../../core/debrid/debridStreamPresentationHelpers-01-resolution-labels.js";
+import {
+  dubRank,
+  getStreamSizeBytes,
+  streamResolutionScore
+} from "../../../core/streams/streamOrdering.js";
+
+const QUALITY = {
+  2160: "4K Ultra HD",
+  1440: "2K Quad HD",
+  1080: "1080p Full HD",
+  720: "720p HD",
+  576: "576p",
+  480: "480p SD"
+};
+const LANGUAGES = {
+  PT_BR: "Português (Brasil)",
+  PT: "Português",
+  EN: "Inglês",
+  JA: "Japonês",
+  KO: "Coreano",
+  ZH: "Chinês",
+  ES: "Espanhol",
+  LA: "Espanhol latino",
+  FR: "Francês",
+  DE: "Alemão",
+  IT: "Italiano",
+  HI: "Hindi",
+  PL: "Polonês",
+  CS: "Tcheco",
+  HE: "Hebraico"
+};
+const ORIGINS = {
+  BLURAY_REMUX: "Blu-ray sem compressão adicional",
+  BLURAY: "Blu-ray",
+  WEB_DL: "Web",
+  WEBRIP: "Web",
+  HDRIP: "HD digital",
+  HD_RIP: "HD digital",
+  DVDRIP: "DVD",
+  HDTV: "TV HD",
+  CAM: "Gravado no cinema",
+  TS: "Gravado no cinema",
+  TC: "Cópia de cinema",
+  SCR: "Cópia de prévia"
+};
+const escape = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+export function friendlySourceInfo(stream = {}, { showSize = true } = {}) {
+  const metadata = facts(stream);
+  const rank = dubRank(stream);
+  const resolution = streamResolutionScore(stream);
+  const raw = [
+    ...new Set(
+      [
+        stream.label,
+        stream.name,
+        stream.description,
+        stream.title,
+        stream.behaviorHints?.filename
+      ].filter(Boolean)
+    )
+  ].join("\n");
+  const languages = new Set(
+    [
+      ...(Array.isArray(stream.languages) ? stream.languages : []).map(languageFor),
+      ...metadata.languages
+    ].filter(Boolean)
+  );
+  if (/\bjp\s*\/|\/\s*jp\b/i.test(raw)) languages.add("JA");
+  if (rank <= 1 && !languages.has("PT") && !languages.has("PT_BR")) languages.add("PT");
+  if (rank === 4) {
+    languages.delete("PT_BR");
+    languages.delete("PT");
+  }
+  if (languages.has("PT_BR")) languages.delete("PT");
+  const portuguese = languages.has("PT_BR") || languages.has("PT");
+  const names = [...languages].map((code) => LANGUAGES[code]).filter(Boolean);
+  const audio = portuguese
+    ? `${rank === 0 ? "Dublado" : "Dublado (a confirmar)"} · ${names.join(" + ")}`
+    : names.length
+      ? names.join(" + ")
+      : rank === 2 || /\bdual\b/i.test(raw)
+        ? "Áudio duplo · idiomas a confirmar"
+        : languages.has("MULTI")
+          ? "Vários idiomas · a confirmar"
+          : "Idioma não informado";
+  const cacheState = String(stream.debridCacheStatus?.state || "").toUpperCase();
+  const cached = cacheState === "CACHED";
+  const advertisedReady =
+    (!cacheState || cacheState === "UNKNOWN") &&
+    /\b(?:instant(?:âneo)?|ready|cached)\b/i.test(raw) &&
+    !/\b(?:not\s+cached|uncached|not\s+ready)\b/i.test(raw);
+  const availability = cached
+    ? "Pronto para assistir"
+    : advertisedReady
+      ? "Pronto segundo a fonte"
+      : cacheState === "NOT_CACHED" || cacheState === "UNCACHED"
+        ? "Precisa preparar o vídeo"
+        : cacheState === "CHECKING"
+          ? "Verificando disponibilidade"
+          : stream.url
+            ? "Reprodução direta"
+            : "Disponibilidade a confirmar";
+  const size = getStreamSizeBytes(stream);
+  const sizeText =
+    size && showSize
+      ? `${(size >= 1024 ** 3 ? size / 1024 ** 3 : size / 1024 ** 2).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${size >= 1024 ** 3 ? "GB" : "MB"}`
+      : "";
+  const picture = [
+    metadata.hasDolbyVision ? "Dolby Vision" : "",
+    metadata.hasHdr ? "HDR" : ""
+  ].filter(Boolean);
+  const channels = metadata.audioChannels
+    .map((value) => AUDIO_CHANNEL_LABELS[value])
+    .filter(Boolean);
+  const sound = metadata.audioTags.map((value) => AUDIO_TAG_LABELS[value]).filter(Boolean);
+  return {
+    quality: QUALITY[resolution] || (resolution ? `${resolution}p` : "Qualidade não informada"),
+    audio,
+    portuguese,
+    availability,
+    ready: cached || advertisedReady,
+    summary: [
+      sizeText,
+      ORIGINS[metadata.quality],
+      ...picture,
+      channels.length ? `Som ${channels.join(" / ")}` : "",
+      metadata.audioTags.includes("ATMOS") ? "Dolby Atmos" : ""
+    ].filter(Boolean),
+    technical: [
+      sound.join(" / "),
+      metadata.codec === "AVC" ? "H.264" : metadata.codec !== "UNKNOWN" ? metadata.codec : ""
+    ].filter(Boolean),
+    raw
+  };
+}
+
+export function friendlySourceMarkup(stream, { showSize = true, showAddon = false } = {}) {
+  const info = friendlySourceInfo(stream, { showSize });
+  return `<div class="friendly-source-info">
+    <div class="friendly-source-quality">${escape(info.quality)}</div>
+    <div class="friendly-source-audio${info.portuguese ? " is-portuguese" : ""}">${escape(info.audio)}</div>
+    <div class="friendly-source-availability${info.ready ? " is-ready" : ""}">${escape(info.availability)}</div>
+    <div class="friendly-source-meta">${[...info.summary, showAddon ? stream.addonName : ""].filter(Boolean).map(escape).join(" · ")}</div>
+    ${info.raw ? `<details class="friendly-source-details" data-native-click><summary>Detalhes técnicos</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
+  </div>`;
+}

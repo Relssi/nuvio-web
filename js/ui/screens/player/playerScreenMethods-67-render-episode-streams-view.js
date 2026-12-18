@@ -3,6 +3,7 @@ import * as internals from "./playerScreenContext.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { episodeResumeParams } from "./episodeResume.js";
+import { friendlySourceMarkup } from "./friendlySourceCard.js";
 import { bindWindowFilters, isPlayingTarget, playWindowStream, streamWindowTarget, windowFilterMarkup } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods67() {
@@ -24,6 +25,7 @@ export function createPlayerScreenMethods67() {
     getPlayerSourceLogoDisplayUrl,
     renderPlayerSourceBadges,
     resolvePlayerSourceBadgePlacement,
+    streamMergeKey,
     streamDirectPlaybackUrl
   } = internals;
 
@@ -94,14 +96,12 @@ export function createPlayerScreenMethods67() {
                 : streams
                     .map((stream, index) => {
                       const focused = focus.zone === "streams" && focus.index === index;
-                      const badges = renderPlayerSourceBadges(stream, badgeSettings);
+                      const badges = renderPlayerSourceBadges(stream, { ...badgeSettings, showFileSizeBadges: false });
                       const topBadges = badgePlacement === "TOP" ? badges : "";
                       const bottomBadges = badgePlacement === "BOTTOM" ? badges : "";
                       const addonLogoUrl = showAddonLogo
                         ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender())
                         : "";
-                      const sourceLabel = stream.label || "Stream";
-                      const sourceDescription = stream.description || stream.addonName || "";
                       const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
                       const sourceSide = showAddonLogo
                         ? `<div class="player-source-side">
@@ -110,12 +110,11 @@ export function createPlayerScreenMethods67() {
                           </div>`
                         : "";
                       return `
-                        <article class="player-source-card player-episode-stream-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}"
-                                 data-episode-stream-index="${index}">
+                        <article class="player-source-card player-episode-stream-card friendly-source-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}"
+                                 data-episode-stream-index="${index}" data-source-key="${escapeAttribute(streamMergeKey(stream) || stream.id || "")}">
                           <div class="player-source-main">
                             ${topBadges}
-                            <div class="player-source-title" dir="${contentTextDirection(sourceLabel)}">${escapeHtml(sourceLabel)}</div>
-                            <div class="player-source-desc" dir="${contentTextDirection(sourceDescription)}">${escapeHtml(sourceDescription)}</div>
+                            ${friendlySourceMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false, showAddon: !showAddonLogo })}
                             ${bottomBadges}
                           </div>
                           ${sourceSide}
@@ -140,6 +139,12 @@ export function createPlayerScreenMethods67() {
       const shouldAnimateEntry = !existingPanel || existingPanel.classList.contains("is-exiting");
       // Results keep arriving: do not throw the person back to the top.
       const listScroll = existingPanel?.querySelector(".player-episode-stream-list")?.scrollTop || 0;
+      const openSourceKeys = new Set(
+        Array.from(
+          existingPanel?.querySelectorAll(".friendly-source-details[open]") || [],
+          (details) => details.closest("[data-source-key]")?.dataset.sourceKey
+        ).filter(Boolean)
+      );
       existingPanel?.remove();
       if (!this.episodePanelVisible) {
         return;
@@ -215,6 +220,14 @@ export function createPlayerScreenMethods67() {
                  <div class="player-episode-list">${cards}</div>`
           }
         `;
+      if (openSourceKeys.size) {
+        panel.querySelectorAll("[data-source-key]").forEach((card) => {
+          if (openSourceKeys.has(card.dataset.sourceKey)) {
+            const details = card.querySelector(".friendly-source-details");
+            if (details) details.open = true;
+          }
+        });
+      }
       panelHost.appendChild(panel);
       bindWindowFilters(this, panel);
       if (shouldAnimateEntry) {
