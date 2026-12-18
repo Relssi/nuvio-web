@@ -1,6 +1,5 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
-import { chooseQuality, qualityMarkup, torboxMetaOf } from "./torboxExtras.js";
 import { webIcon } from "./playerWebIcons.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
@@ -238,7 +237,6 @@ export function createPlayerScreenMethods63() {
       // Website: picture on the left, every usable sound on the right (B80).
       const soundMenu = isAudioMenuOn();
       const sounds = soundMenu ? audioRows(this) : [];
-      const torboxMeta = soundMenu ? torboxMetaOf(this.getCurrentStreamCandidate?.()) : null;
       let nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">Qualidade e idioma</div>
@@ -272,7 +270,6 @@ export function createPlayerScreenMethods63() {
               `;
               })
               .join("")}
-            ${qualityMarkup(torboxMeta)}
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
@@ -362,13 +359,6 @@ export function createPlayerScreenMethods63() {
         button.onclick = (event) => {
           event.stopPropagation();
           void chooseAudioRow(this, sounds[Number(button.dataset.audioRow)]);
-        };
-      });
-
-      panel.querySelectorAll("[data-torbox-quality]").forEach((button) => {
-        button.onclick = (event) => {
-          event.stopPropagation();
-          void chooseQuality(this, button.dataset.torboxQuality);
         };
       });
 

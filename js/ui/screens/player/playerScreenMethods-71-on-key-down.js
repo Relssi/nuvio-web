@@ -262,7 +262,7 @@ export function createPlayerScreenMethods71() {
         return;
       }
 
-      if (keyCode === 84) {
+      if (keyCode === 84 && !internals.Environment?.isBrowser?.()) {
         if (this.audioDialogVisible) {
           this.closeAudioDialog();
         } else {
@@ -271,7 +271,7 @@ export function createPlayerScreenMethods71() {
         return;
       }
 
-      if (keyCode === 67) {
+      if (keyCode === 67 || keyCode === 84) {
         if (this.sourcesPanelVisible) {
           this.closeSourcesPanel();
         } else {

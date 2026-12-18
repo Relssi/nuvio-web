@@ -700,9 +700,12 @@ async function main() {
   });
 
   await check("B95", "a choice on the gear is not remembered as already applied", async () => {
-    const extras = await source("js/ui/screens/player/torboxExtras.js");
-    if (!extras.includes("candidate.torboxStreamMeta = next"))
-      return "quality and subtitle are written into the resolver's kept copy again";
+    const panel = await source(
+      "js/ui/screens/player/playerScreenMethods-63-get-source-request-key.js"
+    );
+    const playing = await source("js/ui/screens/player/playerVideoLifecycleHandlers.js");
+    if (panel.includes("data-torbox-quality") || playing.includes("applySeriesExtras"))
+      return "the removed lighter-quality option can still be applied";
     const audio = await source("js/ui/screens/player/playerScreenMethods-61-apply-audio-track.js");
     if (!audio.includes("candidate.torboxStreamMeta = nextMeta"))
       return "the audio track is written into the resolver's kept copy again";

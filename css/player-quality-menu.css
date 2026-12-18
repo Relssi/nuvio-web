@@ -201,26 +201,6 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sources-filter.selected {
   color: rgba(255, 255, 255, 0.75);
 }
 
-.player-extra-btn {
-  min-height: 38px;
-  margin-bottom: 6px;
-  padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  background: transparent;
-  color: #ffffff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.player-extra-btn.selected {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #101218;
-}
-
 /* "Escolher stream": one wide column with every source (B96). */
 html.desktop-web #playerSourcesPanel .player-sources-list.is-streams,
 html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-streams {
@@ -532,9 +512,7 @@ html[data-layout="mobile"] #playerSourcesPanel .player-level-state {
 }
 
 html.desktop-web #playerSourcesPanel .player-level-btn,
-html[data-layout="mobile"] #playerSourcesPanel .player-level-btn,
-html.desktop-web #playerSourcesPanel .player-extra-btn,
-html[data-layout="mobile"] #playerSourcesPanel .player-extra-btn {
+html[data-layout="mobile"] #playerSourcesPanel .player-level-btn {
   font-size: 17px;
   min-height: 50px;
 }
@@ -658,8 +636,7 @@ html[data-layout="mobile"] #playerSourcesPanel .player-stream-name {
   font-size: 24px;
 }
 
-html[data-layout="mobile"] #playerSourcesPanel .player-level-btn,
-html[data-layout="mobile"] #playerSourcesPanel .player-extra-btn {
+html[data-layout="mobile"] #playerSourcesPanel .player-level-btn {
   font-size: 26px;
   min-height: 72px;
 }

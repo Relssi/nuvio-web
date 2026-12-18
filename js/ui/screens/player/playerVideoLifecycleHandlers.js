@@ -3,7 +3,7 @@ import { startPortugueseSearch } from "./portugueseSearch.js";
 import { startSmartDub } from "./smartPlayDub.js";
 import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
 import { applySoundLevel } from "./playerSoundLevel.js";
-import { addTorboxIntro, applySeriesExtras } from "./torboxExtras.js";
+import { addTorboxIntro } from "./torboxExtras.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { forgetBrokenStream } from "../../../core/streams/brokenStreamStore.js";
 import { loadSeriesChoice, saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
@@ -119,9 +119,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
         saveSeriesChoice(this.params.itemId, { addon });
       }
       // Volume leveling after the sound is chosen: both may reload the stream.
-      void applySeriesChoice(this)
-        .then(() => applySeriesExtras(this))
-        .finally(() => applySoundLevel(this));
+      void applySeriesChoice(this).finally(() => applySoundLevel(this));
       if (PlayerSettingsStore.get().skipIntroEnabled) addTorboxIntro(this);
     }
     this.playbackRecoveryActive = false;

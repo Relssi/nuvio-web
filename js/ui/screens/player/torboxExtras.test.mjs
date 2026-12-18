@@ -8,15 +8,7 @@ globalThis.localStorage = {
   removeItem: (key) => storage.delete(key)
 };
 globalThis.window ||= globalThis;
-const { lighterQualities, torboxIntro } = await import("./torboxExtras.js");
-
-test("only lighter qualities than the file are offered", () => {
-  assert.deepEqual(
-    lighterQualities({ videoWidth: 1920 }).map((entry) => entry.label),
-    ["720p", "480p"]
-  );
-  assert.deepEqual(lighterQualities({ videoWidth: 640 }), []);
-});
+const { torboxIntro } = await import("./torboxExtras.js");
 
 test("an opening starting at zero or too long is not trusted", () => {
   const intro = (start_time, end_time) => torboxIntro({ intro: { start_time, end_time } });

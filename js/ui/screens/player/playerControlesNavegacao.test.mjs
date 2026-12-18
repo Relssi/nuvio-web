@@ -10,6 +10,7 @@ const load = async (f, n) =>
 const m21 = await load("21-resolve-next-episode-info", "21");
 const m22 = await load("22-should-show-next-episode-card", "22");
 const m24 = await load("24-open-next-episode-stream-picker", "24");
+const m28 = await load("28-unbind-video-events", "28");
 const m32 = await load("32-update-ui-tick", "32");
 const m60 = await load("60-get-audio-entries", "60");
 const m69 = await load("69-sync-pointer-focus", "69");
@@ -21,6 +22,7 @@ const { exitBrowserFullscreen } = await import("./browserFullscreen.js");
 const { PlayerController } = await import("../../../core/player/playerController.js");
 const { Router } = await import("../../navigation/router.js");
 const { CastManager } = await import("../../../core/cast/castManager.js");
+const { Environment } = await import("../../../platform/environment.js");
 const no = () => {};
 const ev = (keyCode) => ({
   keyCode,
@@ -81,6 +83,43 @@ test("Audio fecha o painel de Episodios", () => {
   };
   s.openAudioDialog();
   assert.equal(hidden, true);
+});
+
+test("navegador usa somente a engrenagem para selecionar o audio", async (t) => {
+  const originalIsBrowser = Environment.isBrowser;
+  t.after(() => {
+    Environment.isBrowser = originalIsBrowser;
+  });
+  const controls = {
+    ...m28,
+    getPlaybackControlPaused: () => false,
+    getPlayerUiState: () => ({}),
+    resolveNextEpisodeInfo: () => null,
+    hasSubtitleTracksAvailable: () => false,
+    hasAudioTracksAvailable: () => true
+  };
+  Environment.isBrowser = () => false;
+  assert.ok(controls.getControlDefinitions().some((control) => control.action === "audioTrack"));
+  Environment.isBrowser = () => true;
+  const actions = controls.getControlDefinitions().map((control) => control.action);
+  assert.ok(actions.includes("source"));
+  assert.ok(!actions.includes("audioTrack"));
+  const screen = {
+    ...m71,
+    ...keys(),
+    handleSourcesPanelKey: async () => false,
+    openSourcesPanel() {
+      this.sourcesPanelVisible = true;
+    },
+    closeSourcesPanel() {
+      this.sourcesPanelVisible = false;
+    },
+    openAudioDialog: () => assert.fail("não deve abrir o menu de áudio duplicado")
+  };
+  await screen.onKeyDown(ev(84));
+  assert.equal(screen.sourcesPanelVisible, true);
+  await screen.onKeyDown(ev(84));
+  assert.equal(screen.sourcesPanelVisible, false);
 });
 
 test("'ainda esta ai?': clique na imagem nao da play; play externo vale como continuar", () => {
