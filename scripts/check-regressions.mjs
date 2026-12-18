@@ -1143,6 +1143,24 @@ async function main() {
         return `expected 302 to /__login, got ${response.status} ${response.headers.get("location")}`;
       }
     });
+    await check(
+      "B06",
+      "player preview keeps the login gate and returns to the test link",
+      async () => {
+        const suffix = "?playerTeste=1";
+        const response = await fetch(app.base + "/" + suffix, { redirect: "manual" });
+        if (response.status !== 302 || response.headers.get("location") !== "/__login" + suffix)
+          return "preview skipped login or lost the test flag";
+        const signedIn = await fetch(app.base + "/__login" + suffix, {
+          method: "POST",
+          redirect: "manual",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "password=" + encodeURIComponent(PASSWORD)
+        });
+        if (signedIn.status !== 302 || signedIn.headers.get("location") !== "/" + suffix)
+          return "login did not return to player preview";
+      }
+    );
     await check("B06", "proxy refuses requests without a session", async () => {
       const response = await fetch(proxyUrl(echoUrl));
       if (response.status !== 401) return `expected 401, got ${response.status}`;

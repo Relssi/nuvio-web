@@ -293,6 +293,11 @@ export function createRouterMethods02() {
       this.persistWebOsResumeRoute(this.current, this.currentParams);
       // A title deep link from a webOS launch opens here, once navigation is past startup (sign-in, profiles, setup).
       await openPendingLaunchDeepLink(this, NON_BACKSTACK_ROUTES);
+      if (this.current === "home" && this.onPreviewHome) {
+        const open = this.onPreviewHome;
+        this.onPreviewHome = null;
+        void open().catch(() => console.warn("Player preview unavailable"));
+      }
     },
     navigateFromPostPlayRecommendation(routeName, params = {}, options = {}) {
       const targetRoute = String(routeName || "").trim();

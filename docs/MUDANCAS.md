@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Player de teste com os addons da conta
+
+- O link `/?playerTeste=1` abre Big Buck Bunny sem som após o login e a escolha de perfil. O vídeo inicial vem da demonstração HLS do Mux.
+- O player consulta as fontes do filme após sincronizar a lista compartilhada. Addons de catálogo ou legendas não fornecem vídeo. A disponibilidade varia por conta e título.
+- A entrada normal continua igual. O teste usa o perfil selecionado e pode registrar o curta no histórico.
+
 ## 18/12 — Pausa na dublagem automática
 
 - O Play não espera pela dublagem e o player não inicia áudio de outra fonte sozinho. A escolha manual de áudio e as faixas do próprio vídeo continuam disponíveis.

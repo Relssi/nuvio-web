@@ -1230,6 +1230,14 @@ async function bootstrapApp() {
   await I18n.init();
 
   markBootStage("Initializing navigation");
+  if (Platform.isBrowser() && new URLSearchParams(location.search).get("playerTeste") === "1") {
+    Router.onPreviewHome = async () => {
+      if (!AuthManager.isAuthenticated) return;
+      const { openPlayerPreview } = await import("./bootstrap/playerPreview.js");
+      const { LibrarySyncService } = await import("./core/profile/librarySyncService.js");
+      await openPlayerPreview(Router, LibrarySyncService);
+    };
+  }
   Router.init();
   PlayerController.init();
 

@@ -130,7 +130,7 @@ function renderLoginPage(message = "") {
 </style>
 </head>
 <body>
-<form method="post" action="${LOGIN_PATH}">
+<form method="post">
   <h1>Acesso restrito</h1>
   <label for="password">Senha</label>
   <input id="password" name="password" type="password" autocomplete="current-password" autofocus required>
@@ -190,6 +190,7 @@ export async function handleAuth(request, response, requestUrl) {
     return false;
   }
   const pathname = requestUrl.pathname;
+  const preview = requestUrl.searchParams.get("playerTeste") === "1" ? "?playerTeste=1" : "";
   const method = String(request.method || "GET").toUpperCase();
 
   if (pathname === "/healthz") {
@@ -207,7 +208,7 @@ export async function handleAuth(request, response, requestUrl) {
   if (pathname === LOGIN_PATH) {
     if (method !== "POST") {
       if (hasValidSession(request)) {
-        redirect(response, "/");
+        redirect(response, "/" + preview);
       } else {
         sendLoginPage(response, 200, "");
       }
@@ -228,7 +229,7 @@ export async function handleAuth(request, response, requestUrl) {
     failedAttempts.delete(key);
     const expiresAt = String(Date.now() + SESSION_TTL_MS);
     setSessionCookie(response, request, `${expiresAt}.${sign(expiresAt)}`, SESSION_TTL_MS / 1000);
-    redirect(response, "/");
+    redirect(response, "/" + preview);
     return true;
   }
 
@@ -238,7 +239,7 @@ export async function handleAuth(request, response, requestUrl) {
 
   const acceptsHtml = /text\/html/i.test(String(request.headers.accept || ""));
   if (method === "GET" && (pathname === "/" || pathname === "/index.html" || acceptsHtml)) {
-    redirect(response, LOGIN_PATH);
+    redirect(response, LOGIN_PATH + preview);
     return true;
   }
   response.writeHead(401, {
