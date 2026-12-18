@@ -53,6 +53,7 @@ export function createPlayerScreenMethods63() {
       streamRepository.setLocalPluginSearchPaused(true);
       this.sourcesPanelVisible = false;
       this.sourcesLastNavigationRepeatAt = 0;
+      this.soundNavKey = "";
       this.sourcesError = "";
       this.renderSourcesPanel();
       this.updateModalBackdrop();
@@ -370,6 +371,7 @@ export function createPlayerScreenMethods63() {
         this.renderedSourcesMarkup = nextMarkup;
       }
 
+      this.reapplySoundNav?.();
       const autoDubButton = panel.querySelector("[data-auto-dub]");
       if (autoDubButton) {
         autoDubButton.onclick = (event) => {

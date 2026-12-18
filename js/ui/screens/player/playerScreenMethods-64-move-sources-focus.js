@@ -152,7 +152,7 @@ export function createPlayerScreenMethods64() {
         await this.reloadSources({ forceRefresh: true, clearBroken: true });
         return true;
       }
-      if (isAudioMenuOn() && this.handleSoundRowsKey(keyCode)) {
+      if (isAudioMenuOn() && (await this.handleSoundNavKey(keyCode))) {
         return true;
       }
 
@@ -182,6 +182,86 @@ export function createPlayerScreenMethods64() {
       }
 
       return false;
+    },
+    // Arrow keys (computer) and the TV remote walk every control of the quality
+    // window by where it is on the screen (B222).
+    soundNavItems() {
+      const panel = this.uiRefs?.sourcesPanel;
+      const selector = "[data-sources-zone], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub]";
+      return Array.from(panel?.querySelectorAll?.(selector) || []).filter((node) => node.getClientRects?.().length > 0);
+    },
+    soundNavKeyOf(node) {
+      const d = node.dataset || {};
+      if (d.sourcesZone) return `z:${d.sourcesZone}:${d.sourcesIndex}`;
+      if (d.soundLevel) return `l:${d.soundLevel}`;
+      if (d.audioRow !== undefined) return `a:${d.audioRow}`;
+      if (d.autoDubSwitch !== undefined) return "s";
+      return "m";
+    },
+    markSoundNav(node) {
+      const panel = this.uiRefs?.sourcesPanel;
+      panel?.querySelectorAll?.(".kb-focus").forEach((el) => el.classList.remove("kb-focus"));
+      if (!node) return;
+      node.classList.add("kb-focus");
+      this.soundNavKey = this.soundNavKeyOf(node);
+      const zoneNode = node.closest?.(".player-sound-sources") || node.closest?.(".player-sources-list");
+      if (zoneNode && typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "nearest" });
+    },
+    reapplySoundNav() {
+      if (!this.soundNavKey) return;
+      const node = this.soundNavItems().find((item) => this.soundNavKeyOf(item) === this.soundNavKey);
+      if (node) node.classList.add("kb-focus");
+    },
+    async handleSoundNavKey(keyCode) {
+      const isSelect = isSelectKeyCode(keyCode);
+      if (!isSelect && !(keyCode >= 37 && keyCode <= 40)) return false;
+      const items = this.soundNavItems();
+      if (!items.length) return false;
+      const current = items.find((item) => item.classList.contains("kb-focus"));
+      if (!current) {
+        if (!isSelect) {
+          this.markSoundNav(
+            items.find((item) => item.dataset?.sourcesZone === "filter" && item.classList.contains("selected")) || items[0]
+          );
+          return true;
+        }
+        return false;
+      }
+      if (isSelect) {
+        const d = current.dataset || {};
+        if (d.sourcesZone) {
+          this.sourcesFocus = { zone: d.sourcesZone, index: Number(d.sourcesIndex || 0) };
+          await this.activateSourcesFocus();
+        } else {
+          current.click();
+        }
+        return true;
+      }
+      const from = current.getBoundingClientRect();
+      const fx = from.left + from.width / 2;
+      const fy = from.top + from.height / 2;
+      let best = null;
+      let bestScore = Infinity;
+      for (const item of items) {
+        if (item === current) continue;
+        const r = item.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        let along;
+        let across;
+        if (keyCode === 40) [along, across] = [r.top - from.bottom + 2, Math.abs(cx - fx)];
+        else if (keyCode === 38) [along, across] = [from.top - r.bottom + 2, Math.abs(cx - fx)];
+        else if (keyCode === 39) [along, across] = [r.left - from.right + 2, Math.abs(cy - fy)];
+        else [along, across] = [from.left - r.right + 2, Math.abs(cy - fy)];
+        if (along < 0) continue;
+        const score = along + across * 3;
+        if (score < bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+      if (best) this.markSoundNav(best);
+      return true;
     },
     // On the website the list zone is the sound column: the remote walks its
     // rows, and OK presses the focused one (the sources list is not drawn).

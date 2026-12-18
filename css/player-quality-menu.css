@@ -1245,3 +1245,61 @@ html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-chips
 html.desktop-web #playerSourcesPanel .player-sound-source {
   padding: 16px 20px;
 }
+
+/* B222: glass like the player bar, thin glass scrollbars, and a ring for the
+   control the arrow keys / remote are on. */
+html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-sound),
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+  background: rgba(24, 24, 28, 0.62);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.player-sound-source,
+.is-sound .player-level-btn,
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter:not(.selected) {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#playerSourcesPanel .player-sources-list.is-sound,
+#playerSourcesPanel .player-sound-sources,
+#playerSourcesPanel .player-sources-filters {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+#playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar,
+#playerSourcesPanel .player-sound-sources::-webkit-scrollbar {
+  width: 8px;
+}
+
+#playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar-track,
+#playerSourcesPanel .player-sound-sources::-webkit-scrollbar-track,
+#playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar-button,
+#playerSourcesPanel .player-sound-sources::-webkit-scrollbar-button {
+  display: none;
+  background: transparent;
+}
+
+#playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar-thumb,
+#playerSourcesPanel .player-sound-sources::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28) padding-box;
+}
+
+#playerSourcesPanel .player-sound-sources::-webkit-scrollbar-thumb:hover,
+#playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.5) padding-box;
+}
+
+#playerSourcesPanel .kb-focus {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}

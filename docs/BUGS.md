@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B222 — barras feias e janela de qualidade sem setas
+
+- **Sintoma:** barras de rolagem grossas e cinzas na janela de qualidade; o visual não seguia o vidro do player; as setas do teclado/controle só andavam pelas faixas de áudio.
+- **Causa:** a janela usava fundo mais opaco e a barra padrão do navegador; a navegação por teclado (`handleSoundRowsKey`) só conhecia as linhas de áudio.
+- **Correção:** vidro igual ao da barra do player (`rgba(24,24,28,.62)`, blur 30px), cartões e botões em vidro, barras finas de 8px translúcidas. Nova navegação `handleSoundNavKey`: as setas andam por todos os controles da janela pela posição na tela (topo, qualidades, fontes, volume, chave, faixas); OK ativa; o foco aparece com um anel branco (`.kb-focus`) que se mantém quando a janela se redesenha.
+- **Verificar:** abrir a engrenagem e usar só as setas e Enter/OK.
+- **Teste:** `soundNav.test.mjs` (confere a ligação); a navegação em si precisa de teste manual no teclado e no controle de TV.
+
 ## B221 — janela de qualidade quebrada no computador
 
 - **Sintoma:** no PC os botões 4K/1080p/720p sumiam (só uma ponta aparecia) e o texto das fontes ficava minúsculo.

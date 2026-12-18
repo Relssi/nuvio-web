@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Janela de qualidade em vidro e com setas
+
+- Vidro igual ao do player e barras de rolagem finas.
+- Setas do teclado e do controle andam por qualidades, fontes, volume e faixas; OK escolhe.
+- **Ainda não testado:** com o controle de TV e no iPad; só os testes automáticos.
+
 ## 18/12 — Janela de qualidade arrumada no computador
 
 - Botões de qualidade em fila e textos das fontes maiores no computador.
