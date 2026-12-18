@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Janela de qualidade com tamanho fixo
+
+- A janela mantém sempre o mesmo tamanho ao trocar de qualidade.
+- **Ainda não testado:** em tela real.
+
 ## 18/12 — Janela de qualidade sem piscar
 
 - A janela só atualiza o que mudou; contorno de foco simples no próprio botão, na cor do tema.

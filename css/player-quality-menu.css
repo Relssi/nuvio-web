@@ -1314,8 +1314,9 @@ html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter:not(.
   inset: 0;
   margin: auto;
   width: min(calc(660px * var(--qs)), calc(100% - 32px));
-  height: fit-content;
-  max-height: min(94%, calc(1000px * var(--qs)));
+  /* One size for every quality: never shrinks with fewer sources (B230). */
+  height: min(94%, calc(1000px * var(--qs)));
+  max-height: none;
   padding: 0;
   overflow: hidden;
   border-radius: calc(26px * var(--qs));
@@ -1837,4 +1838,12 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
     transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
     background-color 0.2s ease,
     border-color 0.2s ease;
+}
+
+:is(html.desktop-web, html[data-layout="mobile"])
+  #playerSourcesPanel:has(.is-sound)
+  .player-sources-list.is-sound {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }

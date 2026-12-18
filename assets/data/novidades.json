@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-18-r",
+    "date": "18 dez 2026",
+    "title": "Janela de qualidade com tamanho fixo",
+    "items": [
+      "A janela de qualidade agora tem sempre o mesmo tamanho, o maior, e não encolhe quando há poucas fontes."
+    ]
+  },
+  {
     "id": "2026-12-18-q",
     "date": "18 dez 2026",
     "title": "Janela de qualidade sem piscar, de verdade",

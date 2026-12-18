@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B230 — janela de qualidade encolhia conforme a quantidade de fontes
+
+- **Sintoma:** ao trocar 4K/1080p/720p a janela mudava de altura, pulando na tela.
+- **Causa:** altura `fit-content`: acompanhava o conteúdo.
+- **Correção:** altura fixa (a máxima: 94% da tela, até 1000px); a lista rola por dentro quando precisa.
+- **Verificar:** trocar de qualidade: a moldura não muda de tamanho.
+- **Teste:** só leitura de CSS; não visto numa tela real.
+
 ## B229 — janela ainda piscava ao trocar de qualidade e o anel de foco era ruim
 
 - **Sintoma:** ao trocar a qualidade a janela inteira piscava; o anel flutuante ficava "pessimo e horrivel".
