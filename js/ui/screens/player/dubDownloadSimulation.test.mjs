@@ -2,6 +2,20 @@
 // torrents download at different speeds, on a fake clock (B199, B200).
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+
+// Exercise the download watcher with dubbing explicitly enabled.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "./autoDubEnabled.js") {
+      return {
+        url: "data:text/javascript,export%20const%20AUTO_DUB_ENABLED%20%3D%20true%3B",
+        shortCircuit: true
+      };
+    }
+    return nextResolve(specifier, context);
+  }
+});
 
 const store = new Map();
 globalThis.localStorage = {

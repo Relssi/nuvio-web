@@ -19,6 +19,30 @@ const dub = {
   name: "Show 1080p WEB-DL Dublado"
 };
 
+test("paused dubbing only offers native tracks and blocks external audio entry points", async () => {
+  const { audioRows, chooseAudioRow, watchDubDownloads } = await import("./playerAudioMenu.js");
+  const { toggleDubAudio, canOfferDubAudio } = await import("./playerDubAudio.js");
+  const screen = {
+    params: {},
+    streamCandidates: [dub],
+    getOrderedStreamCandidates: () => assert.fail("looked up another file"),
+    getAudioEntries: () => [{ label: "English", selected: true }, { label: "Português" }],
+    closeSourcesPanel: () => assert.fail("started external audio")
+  };
+  const rows = audioRows(screen);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((row) => row.kind === "track"));
+  assert.ok(!audioColumnMarkup(rows).includes("só o áudio"));
+  assert.equal(canOfferDubAudio(screen), false);
+  for (const kind of ["file", "dub", "download"]) {
+    await chooseAudioRow(screen, { kind, source: dub });
+  }
+  await toggleDubAudio(screen, {}, { source: dub });
+  watchDubDownloads(screen);
+  assert.equal(screen.dubAudioLoading, undefined);
+  assert.equal(screen.dubDownloadWatch, undefined);
+});
+
 test("lists the dubbed voices before the other tracks of the video", () => {
   const rows = buildAudioRows({
     tracks: [{ label: "Inglês", selected: true }, { label: "Japonês" }],

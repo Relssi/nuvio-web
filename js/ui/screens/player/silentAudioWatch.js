@@ -1,4 +1,5 @@
 import { logProblem } from "../../../core/diagnostics/problemLog.js";
+import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 // Sources that play without sound (B49).
 //
 // Chrome, Brave and Opera drop Dolby (AC-3 / E-AC-3), DTS and TrueHD audio:
@@ -51,7 +52,7 @@ export function stopSilentAudioWatch(screen) {
 
 export function startSilentAudioWatch(screen) {
   stopSilentAudioWatch(screen);
-  if (!screen) return;
+  if (!screen || screen.params?.playerPreview) return;
   const url = String(screen.activePlaybackUrl || "");
   let played = 0;
   let lastTime = null;
@@ -102,7 +103,9 @@ async function switchAwayFromSilentSource(screen) {
       : null;
   if (!next) {
     screen.showAspectToast?.(
-      "Esta fonte está sem som neste navegador (áudio Dolby). Escolha outra fonte, use o Dub β ou abra no Edge.",
+      AUTO_DUB_ENABLED
+        ? "Esta fonte está sem som neste navegador (áudio Dolby). Escolha outra fonte, use o Dub β ou abra no Edge."
+        : "Esta fonte está sem som neste navegador (áudio Dolby). Escolha outra fonte ou abra no Edge.",
       6000
     );
     return;

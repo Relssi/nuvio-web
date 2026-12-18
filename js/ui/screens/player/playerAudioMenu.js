@@ -232,6 +232,7 @@ function addReadySources(screen) {
 
 // While the film is open, follows the downloads asked for (B89).
 export function watchDubDownloads(screen) {
+  if (!AUTO_DUB_ENABLED) return;
   addReadySources(screen);
   const videoId = videoIdOf(screen);
   const token = screen.playerMountToken;
@@ -311,7 +312,7 @@ async function downloadDub(screen, row) {
 // Pre-testa em paralelo as fontes dubladas disponíveis (B202):
 // quem falha é escondido do menu e quem passa fica pronto em cache.
 export function precheckDubSources(screen) {
-  if (!Environment.isBrowser()) return;
+  if (!AUTO_DUB_ENABLED || !Environment.isBrowser()) return;
   const token = screen?.playerMountToken;
   if (!screen || screen.dubPrecheckToken === token) return;
   const current = screen.getCurrentStreamCandidate?.() || null;
@@ -346,6 +347,12 @@ export function precheckDubSources(screen) {
 }
 
 export function audioRows(screen) {
+  if (!AUTO_DUB_ENABLED) {
+    return buildAudioRows({
+      tracks: screen.getAudioEntries?.() || [],
+      original: getOriginalAudioLanguage() || "en"
+    });
+  }
   addReadySources(screen);
   const current = screen.getCurrentStreamCandidate?.() || null;
   const playingKey = current ? brokenStreamKey(current) : "";
@@ -485,6 +492,10 @@ function choiceChanged(screen) {
 }
 
 async function borrow(screen, source, { mediaElement = null } = {}) {
+  if (!AUTO_DUB_ENABLED) {
+    mediaElement?.remove?.();
+    return;
+  }
   const stale = choiceChanged(screen);
   const picture = await waitForPicture();
   if (!picture || stale()) {
@@ -593,6 +604,7 @@ export async function applySeriesChoice(screen) {
 
 export async function chooseAudioRow(screen, row) {
   if (!row) return;
+  if (!AUTO_DUB_ENABLED && row.kind !== "track") return;
   // The menu stays open to show the progress.
   if (row.kind === "download") {
     await downloadDub(screen, row);

@@ -18,6 +18,7 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 ## 18/12 — Pausa na dublagem automática
 
 - O Play não espera pela dublagem e o player não inicia áudio de outra fonte sozinho. A escolha manual de áudio e as faixas do próprio vídeo continuam disponíveis.
+- Durante a pausa, o menu de áudio só exibe as faixas do vídeo. Os atalhos para sincronizar áudio externo, baixar dublagem e trocar para outro arquivo pelo menu de áudio ficam desativados. As fontes de vídeo dubladas continuam na escolha normal de fontes.
 - A chave `AUTO_DUB_ENABLED` controla a pausa. Recarregue a página para receber a mudança. Os testes locais usam mídia simulada.
 
 ## 18/12 — Dublagem sem trocar a imagem

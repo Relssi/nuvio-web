@@ -1,4 +1,5 @@
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
+import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import {
   playTicketFor,
   ticketVoiceLink,
@@ -154,7 +155,7 @@ export function findDubSources(
 }
 
 export function canOfferDubAudio(screen) {
-  if (!Environment.isBrowser() || !prefersPortugueseAudio()) return false;
+  if (!AUTO_DUB_ENABLED || !Environment.isBrowser() || !prefersPortugueseAudio()) return false;
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) return true;
   const current = screen?.getCurrentStreamCandidate?.() || null;
   if (!current || dubRank(current) <= 1) return false;
@@ -439,6 +440,10 @@ export async function toggleDubAudio(
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
     mediaElement?.remove?.();
     stopDubAudio(screen, { notify: true });
+    return;
+  }
+  if (!AUTO_DUB_ENABLED) {
+    mediaElement?.remove?.();
     return;
   }
   if (screen?.params?.playerTitle) setProblemTitle(screen.params.playerTitle);
