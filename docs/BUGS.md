@@ -1618,3 +1618,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** a navegação dependia da posição visual dos cards rolados e a animação de abertura injetava um botão de fechar redundante sobre a arte.
 - **Correção:** a entrada na lista vai diretamente à primeira fonte, com identidade de foco preservada e rolagem suave. O botão injetado foi removido.
 - **Verificar:** `node --test js/ui/screens/player/soundNav.test.mjs js/ui/motion/fx-playopen.test.mjs`.
+
+## B236 — A aba de episódios exigia selecionar o addon novamente [auto + manual]
+
+- **Sintoma:** escolher outro episódio podia abrir a janela de fontes, interrompendo a sequência.
+- **Correção:** a aba horizontal inicia diretamente com o fornecedor que está em reprodução, incluindo a ação de próximo episódio. A escolha só usa fontes desse fornecedor; se nenhuma responder, o episódio atual é mantido.
+- **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; abrir a aba, mudar temporada, percorrer os cards e selecionar outro episódio.

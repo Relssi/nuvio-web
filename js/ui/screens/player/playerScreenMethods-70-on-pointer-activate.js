@@ -213,6 +213,12 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
+      const episodeNavNode = target.closest?.("[data-episode-action='previous'], [data-episode-action='next']");
+      if (episodeNavNode && this.episodePanelVisible) {
+        this.moveEpisodePanel(episodeNavNode.dataset.episodeAction === "previous" ? -1 : 1);
+        return true;
+      }
+
       const episodeCloseNode = target.closest?.("[data-episode-action='close']");
       if (episodeCloseNode && this.episodePanelVisible) {
         this.hideEpisodePanel();

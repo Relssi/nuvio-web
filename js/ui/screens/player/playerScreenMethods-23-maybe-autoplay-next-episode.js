@@ -1,3 +1,4 @@
+import { sameEpisodeProvider } from "./episodeProvider.js";
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { loadSeriesChoice, orderForSeries } from "../../../core/streams/seriesPreference.js";
 import { preloadNextEpisode } from "./nextEpisodePreload.js";
@@ -240,7 +241,7 @@ export function createPlayerScreenMethods23() {
         bingeGroupOnly: Boolean(options.bingeGroupOnly || bingeGroupOnlyManualMode)
       });
     },
-    async resolveNextEpisodeStreamByAutoPlayPolicy(nextEpisode, itemType, settings) {
+    async resolveNextEpisodeStreamByAutoPlayPolicy(nextEpisode, itemType, settings, providerContext = null) {
       streamRepository.setLocalPluginSearchPaused(false);
       const installedAddonNames = new Set(
         ((await addonRepository.getInstalledAddons().catch(() => [])) || [])
@@ -248,6 +249,8 @@ export function createPlayerScreenMethods23() {
           .filter(Boolean)
       );
       let latestStreams = [];
+      const matchingStreams = (streams) =>
+        providerContext ? streams.filter((stream) => sameEpisodeProvider(providerContext, this.getPlaybackSourceContext(stream))) : streams;
       // Website: wait for every add-on, or the dubbed one may arrive too late.
       const waitForAll = Environment.isBrowser();
       let timeoutElapsed = !waitForAll && Number(settings.streamAutoPlayTimeoutSeconds || 0) === 0;
@@ -287,18 +290,14 @@ export function createPlayerScreenMethods23() {
         return selected;
       };
       const onChunk = (streams) => {
-        latestStreams = Array.isArray(streams) ? streams : latestStreams;
+        latestStreams = Array.isArray(streams) ? matchingStreams(streams) : latestStreams;
         void (async () => {
+          if (providerContext && latestStreams.length && (await trySelect(false))) return;
           if (hasPreferredBingeGroup && (await trySelect(true))) {
             return;
           }
-          if (timeoutElapsed) {
-            finish(
-              await this.selectNextEpisodeStreamByAutoPlayPolicy(latestStreams, settings, {
-                installedAddonNames,
-                nextEpisode
-              })
-            );
+          if (timeoutElapsed && latestStreams.length) {
+            await trySelect(false);
           }
         })();
       };
@@ -308,10 +307,7 @@ export function createPlayerScreenMethods23() {
         selectionTimer = setTimeout(() => {
           timeoutElapsed = true;
           if (latestStreams.length) {
-            void this.selectNextEpisodeStreamByAutoPlayPolicy(latestStreams, settings, {
-              installedAddonNames,
-              nextEpisode
-            }).then((selected) => finish(selected));
+            void trySelect(false);
           }
         }, timeoutSeconds * 1000);
       }
@@ -328,7 +324,7 @@ export function createPlayerScreenMethods23() {
         onChunk
       })
         .then(async (streams) => {
-          latestStreams = Array.isArray(streams) ? streams : latestStreams;
+          latestStreams = Array.isArray(streams) ? matchingStreams(streams) : latestStreams;
           finish(
             await this.selectNextEpisodeStreamByAutoPlayPolicy(latestStreams, settings, {
               installedAddonNames,

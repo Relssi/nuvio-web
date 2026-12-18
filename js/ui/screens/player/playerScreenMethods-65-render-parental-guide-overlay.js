@@ -244,6 +244,8 @@ export function createPlayerScreenMethods65() {
       this.closeChaptersPanel?.({ restoreFocus: false });
       this.episodePanelVisible = true;
       this.episodePanelMode = "episodes";
+      const current = this.episodes.findIndex((episode) => this.isEpisodePanelCurrentEpisode(episode));
+      if (current >= 0) this.episodePanelIndex = current;
       this.episodePanelStreamsError = "";
       this.episodePanelStreamsLoading = false;
       this.subtitleDialogVisible = false;

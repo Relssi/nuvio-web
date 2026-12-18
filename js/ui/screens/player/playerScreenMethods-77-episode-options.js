@@ -64,14 +64,6 @@ export function createPlayerScreenMethods77() {
               this.closeEpisodeOptionsDialog();
               void this.playEpisodeFromPanel();
             }
-          },
-          {
-            label: t("play_manually", {}, "Play manually"),
-            key: "playManually",
-            onAction: () => {
-              this.closeEpisodeOptionsDialog();
-              void this.playEpisodeFromPanel(null, { manualSelection: true });
-            }
           }
         ],
         onDismiss: () => this.closeEpisodeOptionsDialog()

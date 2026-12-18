@@ -271,57 +271,43 @@ export function createPlayerScreenMethods66() {
       }
 
       const seasons = this.getEpisodePanelSeasons();
-      const hasSeasonTabs = seasons.length > 1;
-      const entries = this.getEpisodePanelEntries();
-      const currentPosition = Math.max(
-        0,
-        entries.findIndex((entry) => entry.index === this.episodePanelIndex)
-      );
+      const hasSeasonTabs = seasons.length > 0;
+      const zone = this.episodePanelFocusZone || "episodes";
 
       if (keyCode === 38) {
-        if (this.episodePanelFocusZone === "episodes") {
-          if (currentPosition > 0) {
-            this.moveEpisodePanel(-1);
-          } else {
-            this.episodePanelFocusZone = hasSeasonTabs ? "seasons" : "close";
-            this.renderEpisodePanel();
-          }
-          return true;
-        }
-        if (this.episodePanelFocusZone === "seasons") {
+        if (zone === "episodes") {
+          this.episodePanelFocusZone = hasSeasonTabs ? "seasons" : "close";
+          this.renderEpisodePanel();
+        } else if (zone === "seasons") {
           this.episodePanelFocusZone = "close";
           this.renderEpisodePanel();
-          return true;
         }
         return true;
       }
 
       if (keyCode === 40) {
-        if (this.episodePanelFocusZone === "close") {
-          this.episodePanelFocusZone = hasSeasonTabs ? "seasons" : "episodes";
-          this.renderEpisodePanel();
-          return true;
-        }
-        if (this.episodePanelFocusZone === "seasons") {
+        if (zone === "close" || zone === "seasons") {
           this.episodePanelFocusZone = "episodes";
           this.renderEpisodePanel();
-          return true;
         }
-        this.moveEpisodePanel(1);
         return true;
       }
 
       if (keyCode === 37 || keyCode === 39) {
-        if (this.episodePanelFocusZone === "seasons") {
-          this.moveEpisodePanelSeason(keyCode === 37 ? -1 : 1);
-        } else if (this.episodePanelFocusZone === "episodes" && hasSeasonTabs) {
-          // Android: Left/Right on an episode switch season; Left on the first season moves up to the tabs.
-          if (keyCode === 37 && seasons.indexOf(Number(this.episodePanelSeason)) <= 0) {
-            this.episodePanelFocusZone = "seasons";
+        const delta = keyCode === 37 ? -1 : 1;
+        if (zone === "episodes") {
+          this.moveEpisodePanel(delta);
+        } else if (zone === "seasons") {
+          const seasonIndex = Math.max(0, seasons.indexOf(Number(this.episodePanelSeason)));
+          if (delta > 0 && seasonIndex === seasons.length - 1) {
+            this.episodePanelFocusZone = "close";
             this.renderEpisodePanel();
           } else {
-            this.moveEpisodePanelSeason(keyCode === 37 ? -1 : 1, { focusZone: "episodes" });
+            this.moveEpisodePanelSeason(delta);
           }
+        } else if (zone === "close" && delta < 0 && hasSeasonTabs) {
+          this.episodePanelFocusZone = "seasons";
+          this.renderEpisodePanel();
         }
         return true;
       }
@@ -336,14 +322,8 @@ export function createPlayerScreenMethods66() {
           this.renderEpisodePanel();
           return true;
         }
-        // Android opens the episode options overlay on a long OK press and plays on
-        // release; the actual play is committed in onKeyUp.
-        if (!event?.repeat) {
-          this.episodePanelPendingSelect = true;
-          this.scheduleEpisodePanelLongPress();
-        } else if (this.episodePanelPendingSelect) {
-          this.triggerEpisodePanelLongPress();
-        }
+        // Commit once on key-up. The episode uses the playing provider directly.
+        if (!event?.repeat) this.episodePanelPendingSelect = true;
         return true;
       }
 
@@ -375,14 +355,26 @@ export function createPlayerScreenMethods66() {
         const containerRect = container.getBoundingClientRect();
         const targetRect = target.getBoundingClientRect();
         if (targetRect.left < containerRect.left + padding) {
-          container.scrollLeft -= containerRect.left + padding - targetRect.left;
+          const left = container.scrollLeft - (containerRect.left + padding - targetRect.left);
+          if (container.scrollTo)
+            container.scrollTo({
+              left,
+              behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth"
+            });
+          else container.scrollLeft = left;
         } else if (targetRect.right > containerRect.right - padding) {
-          container.scrollLeft += targetRect.right - (containerRect.right - padding);
+          const left = container.scrollLeft + targetRect.right - (containerRect.right - padding);
+          if (container.scrollTo)
+            container.scrollTo({
+              left,
+              behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth"
+            });
+          else container.scrollLeft = left;
         }
       };
 
       const selected = panel.querySelector(".player-episode-item.focused") || panel.querySelector(".player-episode-item.selected");
-      scrollVerticallyWithin(panel.querySelector(".player-episode-list"), selected);
+      scrollHorizontallyWithin(panel.querySelector(".player-episode-list"), selected, 4);
 
       // Android keeps the selected season tab in view even while focus is on the episodes.
       const selectedSeason = panel.querySelector(".player-episode-season-tab.selected");

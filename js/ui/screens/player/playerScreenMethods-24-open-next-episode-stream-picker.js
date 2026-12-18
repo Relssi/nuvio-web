@@ -113,14 +113,19 @@ export function createPlayerScreenMethods24() {
         return false;
       }
 
-      // Website: the next episode starts by itself, like Play (B69, B91).
-      const settings = playSettings(PlayerSettingsStore.get());
-      const mode = String(settings.streamAutoPlayMode || "MANUAL").toUpperCase();
-      const shouldAutoSelectInManualMode =
-        mode === "MANUAL" && (Boolean(settings.autoplayNextEpisode) || Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode));
-      if (mode === "MANUAL" && !shouldAutoSelectInManualMode) {
-        return this.openNextEpisodeStreamPicker(nextEpisode, { forceReload: true });
+      const currentProvider = this.getPlaybackSourceContext(this.getCurrentStreamCandidate()) || this.getPlaybackSourceContext();
+      const providerName = currentProvider?.addonName || "addon atual";
+      if (!currentProvider) {
+        this.showAspectToast?.("Não foi possível identificar o addon atual.", 4000);
+        return false;
       }
+      // The next episode uses the same provider, including when settings were manual.
+      const settings = {
+        ...playSettings(PlayerSettingsStore.get()),
+        streamAutoPlayMode: "FIRST_STREAM",
+        streamAutoPlaySource: "ALL_SOURCES",
+        streamAutoPlayRegex: ""
+      };
 
       const launchToken = Number(this.nextEpisodeLaunchToken || 0) + 1;
       this.nextEpisodeLaunchToken = launchToken;
@@ -141,7 +146,7 @@ export function createPlayerScreenMethods24() {
       this.renderNextEpisodeCard();
 
       try {
-        const resolution = await this.resolveNextEpisodeStreamByAutoPlayPolicy(nextEpisode, itemType, settings);
+        const resolution = await this.resolveNextEpisodeStreamByAutoPlayPolicy(nextEpisode, itemType, settings, currentProvider);
         if (!this.isNextEpisodeLaunchActive(launchToken)) {
           return false;
         }
@@ -149,18 +154,9 @@ export function createPlayerScreenMethods24() {
         const selectedStream = resolution.selectedStream || null;
 
         if (!selectedStream) {
-          console.warn("Next episode auto-selection did not find a stream; opening picker", {
-            videoId: nextEpisode.videoId,
-            totalStreams: streamItems.length,
-            mode,
-            preferBingeGroup: Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode),
-            error: resolution.error?.message || null
-          });
-          return this.openNextEpisodeStreamPicker(nextEpisode, {
-            streamItems: resolution.error ? null : streamItems,
-            forceReload: Boolean(resolution.error),
-            error: resolution.error
-          });
+          this.cancelNextEpisodeLaunch();
+          this.showAspectToast?.(`Nenhuma fonte disponível em ${providerName} para o próximo episódio.`, 5000);
+          return false;
         }
         const bestStreamCandidate = selectedStream;
         const bestStream = streamDirectPlaybackUrl(bestStreamCandidate) || null;
@@ -234,7 +230,9 @@ export function createPlayerScreenMethods24() {
           return false;
         }
         console.warn("Next episode play failed", error);
-        return this.openNextEpisodeStreamPicker(nextEpisode, { forceReload: true, error });
+        this.cancelNextEpisodeLaunch();
+        this.showAspectToast?.(`Não foi possível abrir o próximo episódio em ${providerName}.`, 5000);
+        return false;
       }
     },
     persistPlayerPresentationSettings() {

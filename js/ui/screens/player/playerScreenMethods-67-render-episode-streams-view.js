@@ -1,6 +1,8 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
+import { morphChildren } from "./domMorph.js";
+import { loadEpisodeProviderStreams } from "./episodeProvider.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { episodeResumeParams } from "./episodeResume.js";
 import { addonAvatarMarkup, friendlySourceMarkup } from "./friendlySourceCard.js";
@@ -19,7 +21,6 @@ export function createPlayerScreenMethods67() {
     t,
     escapeHtml,
     escapeAttribute,
-    formatEpisodePanelDate,
     episodeDisplayCode,
     episodeThumbnailUrl,
     getPlayerSourceLogoDisplayUrl,
@@ -137,6 +138,7 @@ export function createPlayerScreenMethods67() {
       const existingPanel = panelHost.querySelector("#episodeSidePanel");
       const shouldAnimateEntry = !existingPanel || existingPanel.classList.contains("is-exiting");
       // Results keep arriving: do not throw the person back to the top.
+      const isStreamsView = this.episodePanelMode === "streams";
       const listScroll = existingPanel?.querySelector(".player-episode-stream-list")?.scrollTop || 0;
       const openSourceKeys = new Set(
         Array.from(
@@ -144,24 +146,25 @@ export function createPlayerScreenMethods67() {
           (details) => details.closest("[data-source-key]")?.dataset.sourceKey
         ).filter(Boolean)
       );
-      existingPanel?.remove();
       if (!this.episodePanelVisible) {
+        existingPanel?.remove();
         return;
       }
-      const panel = document.createElement("div");
+      let panel = document.createElement("div");
       panel.id = "episodeSidePanel";
-      panel.className = "player-episode-panel";
+      panel.className = isStreamsView ? "player-episode-panel" : "player-episode-panel is-episode-rail";
+      panelHost.classList?.toggle("episode-rail-open", !isStreamsView);
 
       this.syncEpisodePanelSeasonToIndex();
       const seasons = this.getEpisodePanelSeasons();
-      const hasSeasonTabs = seasons.length > 1;
+      const hasSeasonTabs = seasons.length > 0;
       panel.classList.toggle("has-season-tabs", hasSeasonTabs);
       const focusedZone = this.episodePanelFocusZone || "episodes";
       const seasonTabs = hasSeasonTabs
         ? `<div class="player-episode-season-tabs">
               ${seasons
                 .map((season, index) => {
-                  const selected = Number(season) === Number(this.episodePanelSeason);
+                  const selected = seasons.length === 1 || Number(season) === Number(this.episodePanelSeason);
                   const focused = focusedZone === "seasons" && selected;
                   return `
                   <button
@@ -177,6 +180,13 @@ export function createPlayerScreenMethods67() {
             </div>`
         : "";
       const entries = this.getEpisodePanelEntries();
+      const position = Math.max(
+        0,
+        entries.findIndex((entry) => entry.index === this.episodePanelIndex)
+      );
+      const duration = Number(this.getPlaybackDurationSeconds?.()) || 0;
+      const currentTime = Number(this.getPlaybackCurrentSeconds?.()) || 0;
+      const percent = duration > 0 ? Math.max(0, Math.min(100, (currentTime / duration) * 100)) : 0;
       const cards = entries
         .map(({ episode, index }) => {
           const selected = index === this.episodePanelIndex;
@@ -185,39 +195,31 @@ export function createPlayerScreenMethods67() {
           const current = this.isEpisodePanelCurrentEpisode(episode);
           const code = episodeDisplayCode(episode);
           const thumbnail = episodeThumbnailUrl(episode);
-          const date = formatEpisodePanelDate(episode.released);
+          const runtime = Number.parseInt(episode.runtimeMinutes || episode.runtime || episode.durationMinutes || "", 10);
           return `
             <div class="player-episode-item focusable${selectedClass}" tabindex="-1" data-episode-index="${index}">
               <div class="player-episode-thumb-wrap">
                 ${thumbnail ? `<img class="player-episode-thumb" src="${escapeAttribute(thumbnail)}" alt="" />` : `<div class="player-episode-thumb-fallback"></div>`}
-                ${code ? `<div class="player-episode-code">${escapeHtml(code)}</div>` : ""}
-                ${current ? `<div class="player-episode-current">&#10003;</div>` : ""}
+                ${current ? `<div class="player-episode-current"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 1.5 10 6 3 10.5Z"/></svg>REPRODUZINDO</div><div class="player-episode-current-progress"><span style="width:${percent}%"></span></div>` : code ? `<div class="player-episode-code">${escapeHtml(code)}</div>` : ""}
               </div>
               <div class="player-episode-copy">
-                <div class="player-episode-item-title" dir="${contentTextDirection(episode.title || t("episodes_episode", {}, "Episode"))}">${escapeHtml(episode.title || t("episodes_episode", {}, "Episode"))}</div>
-                ${date ? `<div class="player-episode-date">${escapeHtml(date)}</div>` : ""}
-                <div class="player-episode-item-subtitle" dir="${contentTextDirection(episode.overview || "")}">${escapeHtml(episode.overview || "")}</div>
+                <div class="player-episode-item-title" dir="${contentTextDirection(episode.title || t("episodes_episode", {}, "Episode"))}"><span class="player-episode-title-text">${escapeHtml([code, episode.title || t("episodes_episode", {}, "Episode")].filter(Boolean).join(" · "))}</span>${!current && runtime > 0 ? ` <span class="player-episode-runtime">${runtime} min</span>` : ""}</div>
               </div>
             </div>
           `;
         })
         .join("");
 
-      const isStreamsView = this.episodePanelMode === "streams";
       const streamFocus = this.episodePanelStreamFocus || { zone: "actions", index: 0 };
       panel.innerHTML = `
           <div class="player-episode-panel-header">
             <div class="player-episode-panel-title">${escapeHtml(isStreamsView ? t("episodes_panel_streams_title", {}, "Streams") : t("episodes_panel_title", {}, "Episodes"))}</div>
-            <button type="button" class="player-episode-close-btn focusable${isStreamsView ? (streamFocus.zone === "close" ? " focused" : "") : focusedZone === "close" ? " focused" : ""}" tabindex="-1" data-episode-action="close">
-              ${escapeHtml(t("episodes_panel_close", {}, "Close"))}
+            ${!isStreamsView ? seasonTabs + `<div class="player-episode-rail-navigation"><button type="button" class="player-episode-rail-arrow" data-episode-action="previous" aria-label="Episódio anterior"${position <= 0 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="player-episode-rail-count">${entries.length ? position + 1 : 0}/${entries.length}</span><button type="button" class="player-episode-rail-arrow" data-episode-action="next" aria-label="Próximo episódio"${position >= entries.length - 1 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>` : ""}
+            <button type="button" aria-label="${escapeAttribute(t("episodes_panel_close", {}, "Close"))}" class="player-episode-close-btn focusable${isStreamsView ? (streamFocus.zone === "close" ? " focused" : "") : focusedZone === "close" ? " focused" : ""}" tabindex="-1" data-episode-action="close">
+              ${isStreamsView ? escapeHtml(t("episodes_panel_close", {}, "Close")) : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`}
             </button>
           </div>
-          ${
-            isStreamsView
-              ? this.renderEpisodeStreamsView()
-              : `${seasonTabs}
-                 <div class="player-episode-list">${cards}</div>`
-          }
+          ${isStreamsView ? this.renderEpisodeStreamsView() : `<div class="player-episode-list">${cards}</div>`}
         `;
       if (openSourceKeys.size) {
         panel.querySelectorAll("[data-source-key]").forEach((card) => {
@@ -227,7 +229,32 @@ export function createPlayerScreenMethods67() {
           }
         });
       }
-      panelHost.appendChild(panel);
+      const seasonKey = String(this.episodePanelSeason ?? seasons[0] ?? "");
+      if (!isStreamsView && existingPanel?.classList.contains("is-episode-rail") && !shouldAnimateEntry) {
+        const sameSeason = existingPanel.dataset.episodeSeason === seasonKey;
+        morphChildren(existingPanel, panel);
+        panel = existingPanel;
+        const rail = panel.querySelector(".player-episode-list");
+        if (rail && !sameSeason) rail.scrollLeft = 0;
+      } else {
+        existingPanel?.remove();
+        panelHost.appendChild(panel);
+      }
+      if (!isStreamsView) {
+        panel.dataset.episodeSeason = seasonKey;
+        const runtimeLabels = Array.from(panel.querySelectorAll(".player-episode-runtime")).map((runtime) => ({
+          runtime,
+          singleLine: runtime.previousElementSibling?.getClientRects?.().length === 1
+        }));
+        runtimeLabels.forEach(({ runtime, singleLine }) => runtime.classList.toggle("is-next-line", singleLine));
+        const controls = panelHost.querySelector(".player-controls-bottom");
+        const rootBounds = panelHost.getBoundingClientRect?.();
+        const barBounds = controls?.getBoundingClientRect?.();
+        if (rootBounds && barBounds && barBounds.height > 0) {
+          const gap = Math.max(8, rootBounds.height * 0.012);
+          panel.style.setProperty("--episode-rail-bottom", `${Math.max(0, rootBounds.bottom - barBounds.top) + gap}px`);
+        }
+      }
       bindWindowFilters(this, panel);
       if (shouldAnimateEntry) {
         panel.classList.add("is-entering");
@@ -252,6 +279,7 @@ export function createPlayerScreenMethods67() {
       this.episodePanelPendingSelect = false;
       this.closeEpisodeOptionsDialog?.();
       this.episodePanelVisible = false;
+      this.uiRefs?.root?.classList?.remove("episode-rail-open");
       this.episodePanelStreamLoadToken = Number(this.episodePanelStreamLoadToken || 0) + 1;
       const panel = this.uiRefs?.root?.querySelector("#episodeSidePanel");
       panel?.classList.add("is-exiting");
@@ -281,7 +309,7 @@ export function createPlayerScreenMethods67() {
       this.updateLoadingVisibility();
       this.syncLoadingOverlayStatus();
     },
-    async playEpisodeFromPanel(selectedStream = null, { manualSelection = false } = {}) {
+    async playEpisodeFromPanel(selectedStream = null) {
       // Website: another source for what is playing swaps it in place (B99).
       if (selectedStream && isAudioMenuOn() && isPlayingTarget(this, streamWindowTarget(this))) {
         await playWindowStream(this, selectedStream);
@@ -294,21 +322,21 @@ export function createPlayerScreenMethods67() {
       if (!selected?.id) {
         return;
       }
-      streamRepository.setLocalPluginSearchPaused(true);
-      const settings = PlayerSettingsStore.get() || {};
-      const autoPlayMode = String(settings.streamAutoPlayMode || "MANUAL").toUpperCase();
-      if (!selectedStream && this.episodePanelMode !== "streams") {
-        // Android autoplays the chosen episode when stream auto-play is not manual;
-        // just like the next-episode flow, load the sources (cache included) and pick
-        // the best one without opening the picker.
-        if (manualSelection || autoPlayMode === "MANUAL" || selected.available === false) {
-          await this.openEpisodeStreamsView();
-          return;
-        }
+      if (!selectedStream && this.isEpisodePanelCurrentEpisode(selected)) {
+        this.hideEpisodePanel();
+        return;
       }
+      const currentProvider = this.getPlaybackSourceContext(this.getCurrentStreamCandidate()) || this.getPlaybackSourceContext();
+      const providerName = currentProvider?.addonName || "addon atual";
+      if (!selectedStream && selected.available === false) {
+        this.showAspectToast?.("Este episódio ainda não está disponível.", 4000);
+        return;
+      }
+      streamRepository.setLocalPluginSearchPaused(false);
+      const settings = PlayerSettingsStore.get() || {};
       // Se a pessoa sai do player durante a busca, nao puxar de volta (B184).
       const startMountToken = this.playerMountToken;
-      const leftPlayer = () => this.playerMountToken !== startMountToken;
+      const leftPlayer = () => this.playerMountToken !== startMountToken || !this.episodePanelVisible;
       this.switchingEpisode = true;
       if (!selectedStream) {
         this.setEpisodeAutoPlaySearching(true);
@@ -317,20 +345,12 @@ export function createPlayerScreenMethods67() {
         const itemType = this.params?.itemType || "series";
         const streamItems = selectedStream
           ? this.episodePanelStreams
-          : await this.getPlayableStreamsForVideo(selected.id, itemType, {
-              season: selected.season,
-              episode: selected.episode
-            });
+          : await loadEpisodeProviderStreams(this, selected, itemType, currentProvider);
         if (leftPlayer()) {
           return;
         }
         if (!streamItems.length) {
-          if (!selectedStream) {
-            // Android opens the stream picker when the search finds nothing to play.
-            this.setEpisodeAutoPlaySearching(false);
-            this.switchingEpisode = false;
-            await this.openEpisodeStreamsView();
-          }
+          this.showAspectToast?.(`Nenhuma fonte disponível em ${providerName} para este episódio.`, 5000);
           return;
         }
         const bestStreamCandidate =
@@ -340,8 +360,8 @@ export function createPlayerScreenMethods67() {
           })) ||
           this.selectBestStreamCandidate(streamItems) ||
           streamItems[0];
-        // Picked by hand: the next episodes follow this add-on (B105).
-        if (selectedStream?.addonName) saveSeriesChoice(this.params?.itemId, { addon: selectedStream.addonName });
+        // Keep the chosen provider for following episodes.
+        if (bestStreamCandidate?.addonName) saveSeriesChoice(this.params?.itemId, { addon: bestStreamCandidate.addonName });
         const bestStream = streamDirectPlaybackUrl(bestStreamCandidate) || null;
         const nextEpisode = this.getNextEpisodeInSequence(selected);
         await PlayerController.flushCurrentProgress({ allowCloudSync: false });
@@ -397,9 +417,12 @@ export function createPlayerScreenMethods67() {
             replaceHistory: true
           }
         );
+      } catch (error) {
+        if (!leftPlayer()) this.showAspectToast?.(`Não foi possível abrir este episódio em ${providerName}.`, 5000);
       } finally {
         this.switchingEpisode = false;
         this.setEpisodeAutoPlaySearching(false);
+        if (!leftPlayer()) streamRepository.setLocalPluginSearchPaused(true);
       }
     }
   };

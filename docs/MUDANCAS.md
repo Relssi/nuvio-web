@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Painel horizontal de episódios
+
+- O painel flutuante abre de baixo com opacidade e curva suave, seguindo o protótipo: temporadas na mesma linha, miniaturas horizontais, episódio atual com indicação de reprodução e progresso, navegação e duração.
+- Escolher um episódio, inclusive pelo botão de próximo, usa as fontes do addon atual e inicia sem abrir a seleção de hosters. Se o addon atual não tiver fonte disponível, o player informa a indisponibilidade.
+- O painel conserva o foco e a posição da faixa ao navegar. A procura começa assim que o fornecedor atual responde.
+
 ## 18/12 — Foco suave e limpeza do carregamento
 
 - Ao descer da última linha de hosters, o foco entra na primeira fonte e mantém o contorno mesmo quando a lista estava rolada.
