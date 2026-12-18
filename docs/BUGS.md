@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B215 — Dublagem automática não fazia nada no iPhone e no iPad
+
+- **Sintoma:** depois do B213/B214, nada mudou em celulares e tablets: a chave e o servidor novo não tinham efeito.
+- **Causa:** a dublagem de filmes só abria onde a página consegue ouvir o som (`canSyncMovieDub`: `captureStream` e motor de áudio). No Safari do iPhone/iPad isso não existe, então `startMovieDub` e o botão "Dublar em português" desistiam logo, e o caminho com servidor de sincronia (B204) só rodava no modo antigo, que está pausado. Nas TVs (Tizen/webOS) o código não roda: não é navegador.
+- **Correção:** `toggleDubAudio` ganhou o modo `serverMovieMode`: sem motor de áudio, o filme abre a dublagem pelas mesmas fontes de filmes e o atraso vem do servidor (EternalDub, B213). `startMovieDub` e o botão deixaram de exigir `canSyncMovieDub`.
+- **Verificar:** no iPhone/iPad, ligar a chave na engrenagem de um filme com imagem sem faixa em português: a dublagem entra e acerta o atraso sozinha; sem resposta do servidor, fica o ajuste manual.
+- **Teste:** `autoDubSwitch.test.mjs` (B215). Não testado em iPhone de verdade.
+
 ## B214 — Dublagem automática ligava sozinha
 
 - **Sintoma:** em filmes, a voz em português entrava sem a pessoa pedir, e a escolha da faixa de áudio ficava em segundo plano.

@@ -481,7 +481,11 @@ export async function toggleDubAudio(
     return;
   }
   const testedMovieMode = movieAuto && movieDubEnabledFor(screen) && canSyncMovieDub(video);
-  if (!AUTO_DUB_ENABLED && !testedMovieMode) {
+  // iPhone / iPad (and any browser that cannot listen to the sound): the movie
+  // dub still opens, and the delay comes from the sync server (B215).
+  const serverMovieMode = movieAuto && movieDubEnabledFor(screen) && !canSyncMovieDub(video);
+  const movieMode = testedMovieMode || serverMovieMode;
+  if (!AUTO_DUB_ENABLED && !movieMode) {
     mediaElement?.remove?.();
     return;
   }
@@ -490,7 +494,7 @@ export async function toggleDubAudio(
   const rejected = rejectedSet(screen);
   // A source picked in the menu is the only one tried (B80).
   const sources = withMirrors(
-    testedMovieMode
+    movieMode
       ? findMovieDubSources(screen, current).slice(0, MAX_DUB_TRIES)
       : chosen
         ? [chosen]
@@ -576,7 +580,7 @@ export async function toggleDubAudio(
   screen.dubAudioLoading = null;
   removePanel();
   screen.renderControlButtons?.();
-  if (testedMovieMode && findMovieDubSources(screen, current).length && onGiveUp) {
+  if (movieMode && findMovieDubSources(screen, current).length && onGiveUp) {
     onGiveUp();
     return;
   }

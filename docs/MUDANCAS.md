@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Dublagem automática também no iPhone e iPad
+
+- No iPhone e no iPad a dublagem de filmes agora abre (botão "Dublar em português" e chave da engrenagem), com o atraso vindo do servidor de sincronia (EternalDub). Antes só funcionava no computador e no Android.
+- **TVs (Tizen/webOS):** não mudam. Elas rodam o app empacotado, sem a engrenagem do site, e este envio é só do site.
+- **Ainda não testado:** em iPhone/iPad de verdade; só testes automáticos.
+
 ## 18/12 — Chave da dublagem automática na engrenagem
 
 - No player de filmes, a engrenagem ganhou a chave **Dublagem automática**, desligada por padrão. Só liga a voz em português sozinha se você ligar.

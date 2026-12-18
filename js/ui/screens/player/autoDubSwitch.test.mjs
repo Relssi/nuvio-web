@@ -36,3 +36,14 @@ test("movieAutoDub only starts by itself when the switch is on", async () => {
   ).readFile(new URL("./movieAutoDub.js", import.meta.url), "utf8");
   assert.match(source, /!manual && \(!isAutoDubOn\(\)/);
 });
+
+test("iPhone and iPad open the movie dub too, with the delay from the server (B215)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const dub = await readFile(new URL("./playerDubAudio.js", import.meta.url), "utf8");
+  assert.match(
+    dub,
+    /serverMovieMode = movieAuto && movieDubEnabledFor\(screen\) && !canSyncMovieDub\(video\)/
+  );
+  const movie = await readFile(new URL("./movieAutoDub.js", import.meta.url), "utf8");
+  assert.doesNotMatch(movie, /if \(!canSyncMovieDub\(picture\)\) return;/);
+});

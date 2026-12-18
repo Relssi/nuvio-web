@@ -53,7 +53,7 @@ export function movieDubButtonMarkup(screen) {
   const native = nativePortuguese(screen);
   if (
     !active &&
-    (!canSyncMovieDub(PlayerController.video) ||
+    (!PlayerController.video ||
       native.index >= 0 ||
       (!native.explicit && dubRank(screen.getCurrentStreamCandidate?.() || {}) <= 1))
   )
@@ -75,7 +75,9 @@ export async function startMovieDub(screen, { manual = false } = {}) {
   if (!manual && (!isAutoDubOn() || !prefersPortugueseAudio() || explicitlyOriginal(screen)))
     return;
   const picture = PlayerController.video;
-  if (!canSyncMovieDub(picture)) return;
+  // Where the page cannot hear the sound (iPhone, iPad) the sync server gives
+  // the delay (B215): the dub is offered there too.
+  if (!picture) return;
   if (manual) {
     screen.audioIntent = { kind: "pt" };
     screen.audioIntentMount = screen.playerMountToken;
