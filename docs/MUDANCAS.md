@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Fontes dentro da aba de qualidade
+
+- Na engrenagem do site, as fontes aparecem logo abaixo de 4K/1080p/720p, em cartões com origem, áudio e tamanho. Um toque abre a fonte. O áudio fica embaixo.
+- A espera do Play pela qualidade preferida caiu de 4 s para 1,5 s.
+- **Ainda não testado:** o visual em iPad/iPhone de verdade, e o ganho real de tempo do filme.
+
 ## 18/12 — O site se atualiza sozinho (iPad e iPhone)
 
 - O site passa a perguntar ao servidor se há versão nova ao voltar para o app e a cada 5 minutos, e recarrega sozinho. Nunca no meio de um filme.

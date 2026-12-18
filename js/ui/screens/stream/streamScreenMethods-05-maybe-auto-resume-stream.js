@@ -36,7 +36,7 @@ function isOtherQuality(stream, params = {}) {
   return Boolean(chosen && quality && quality !== chosen);
 }
 // How long the chosen quality is waited for while add-ons are still answering.
-const CHOSEN_QUALITY_WAIT_MS = 4000;
+const CHOSEN_QUALITY_WAIT_MS = 1500;
 
 export function createStreamScreenMethods05() {
   const {

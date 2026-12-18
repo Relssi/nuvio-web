@@ -1,5 +1,6 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
+import { friendlySoundCardMarkup } from "./friendlySourceCard.js";
 import { webIcon } from "./playerWebIcons.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
@@ -274,7 +275,27 @@ export function createPlayerScreenMethods63() {
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
-            ${soundMenu ? autoDubSwitchFor(this) + soundLevelMarkup(this) + audioColumnMarkup(sounds) + movieDubButtonMarkup(this) : ""}
+            ${
+              soundMenu
+                ? `<div class="player-sound-heading">Fontes e transmissões${
+                    filtered.length
+                      ? ` (${escapeHtml(resolutionLabel(chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex])))})`
+                      : ""
+                  }</div>` +
+                  filtered
+                    .map((stream, index) => {
+                      const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
+                      const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
+                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false, playing: isCurrent })}</article>`;
+                    })
+                    .join("") +
+                  `<div class="player-sound-heading">Áudio</div>` +
+                  autoDubSwitchFor(this) +
+                  soundLevelMarkup(this) +
+                  audioColumnMarkup(sounds) +
+                  movieDubButtonMarkup(this)
+                : ""
+            }
             ${
               this.sourcesLoading && !filtered.length
                 ? `<div class="player-sources-empty">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`

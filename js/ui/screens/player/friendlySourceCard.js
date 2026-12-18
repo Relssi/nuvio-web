@@ -123,7 +123,11 @@ export function friendlySourceInfo(stream = {}, { showSize = true } = {}) {
     .map((value) => AUDIO_CHANNEL_LABELS[value])
     .filter(Boolean);
   const sound = metadata.audioTags.map((value) => AUDIO_TAG_LABELS[value]).filter(Boolean);
+  const chips = [...languages]
+    .filter((code) => LANGUAGES[code])
+    .map((code) => `${code.replace("_", "-")}${channels[0] ? ` ${channels[0]}` : ""}`);
   return {
+    chips,
     quality: QUALITY[resolution] || (resolution ? `${resolution}p` : "Qualidade não informada"),
     audio,
     portuguese,
@@ -152,5 +156,25 @@ export function friendlySourceMarkup(stream, { showSize = true, showAddon = fals
     <div class="friendly-source-availability${info.ready ? " is-ready" : ""}">${escape(info.availability)}</div>
     <div class="friendly-source-meta">${[...info.summary, showAddon ? stream.addonName : ""].filter(Boolean).map(escape).join(" · ")}</div>
     ${info.raw ? `<details class="friendly-source-details" data-native-click><summary>Detalhes técnicos</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
+  </div>`;
+}
+
+// The card of the gear's "Qualidade" tab: what it is, where it comes from, the
+// audio it carries, one click to play it (B218).
+export function friendlySoundCardMarkup(stream, { showSize = true, playing = false } = {}) {
+  const info = friendlySourceInfo(stream, { showSize });
+  const chips = info.chips.length
+    ? `<div class="friendly-source-chips"><span>Áudio:</span>${info.chips.map((chip) => `<b>${escape(chip)}</b>`).join("")}</div>`
+    : "";
+  return `<div class="friendly-source-info">
+    <div class="friendly-source-head">
+      <div class="friendly-source-quality">${escape(info.quality)}</div>
+      <div class="friendly-source-addon">${escape(playing ? "Reproduzindo" : stream.addonName || "")}</div>
+    </div>
+    <div class="friendly-source-audio${info.portuguese ? " is-portuguese" : ""}">${escape(info.audio)}</div>
+    <div class="friendly-source-availability${info.ready ? " is-ready" : ""}">${escape(info.availability)}</div>
+    <div class="friendly-source-meta">${info.summary.map(escape).join(" · ")}</div>
+    ${info.raw ? `<details class="friendly-source-details" data-native-click><summary>Detalhes técnicos</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
+    ${chips}
   </div>`;
 }

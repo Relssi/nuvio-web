@@ -1002,3 +1002,128 @@ html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
   cursor: default;
   opacity: 0.7;
 }
+
+/* Quality tab (B218): resolutions in a row, the sources under them, then the
+   audio. One column, like the mock-up. */
+html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-sound),
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  width: min(900px, calc(100% - 32px));
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters {
+  grid-column: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow: visible;
+  margin-bottom: 14px;
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters::before {
+  flex: 0 0 100%;
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filter {
+  flex: 1 1 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-list.is-sound,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-sound {
+  grid-column: 1;
+  overflow-y: auto;
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-list.is-sound::before,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-sound::before {
+  content: none;
+  display: none;
+}
+
+.player-sound-heading {
+  margin: 14px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--player-text-secondary);
+}
+
+.player-sound-source {
+  display: block;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+}
+
+.player-sound-source:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.player-sound-source.selected {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.friendly-source-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.friendly-source-addon {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.friendly-source-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.friendly-source-chips b {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.friendly-source-chips b:first-of-type {
+  background: #ffffff;
+  color: #101218;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-heading,
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-chips,
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-chips b,
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-addon {
+  font-size: 24px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-quality {
+  font-size: 30px;
+}
+
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-audio,
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-availability,
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-meta,
+html[data-layout="mobile"] #playerSourcesPanel .friendly-source-details summary {
+  font-size: 23px;
+}

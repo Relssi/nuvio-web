@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B218 — fontes jogadas em outra aba; filme demorava a começar
+
+- **Sintoma:** as fontes ficavam numa aba separada ("Escolher stream"), longe da qualidade e do áudio. Filmes demoravam para abrir.
+- **Causa:** o painel do site só listava qualidades e faixas de áudio. Na escolha automática, quando a qualidade preferida ainda não tinha chegado, o Play esperava 4 s fixos.
+- **Correção:** com a engrenagem do site, as qualidades ficam numa linha, abaixo vêm as fontes da qualidade escolhida (cartão com origem, áudio, tamanho e chips de áudio; um toque abre) e depois o Áudio. A espera da qualidade preferida caiu de 4 s para 1,5 s (`CHOSEN_QUALITY_WAIT_MS`).
+- **Verificar:** abrir a engrenagem num filme: 4K/1080p/720p em fila, cartões de fonte, depois Áudio. Medir o tempo do Play.
+- **Teste:** `friendlySourceCard.test.mjs` e `playerAudioMenu.test.mjs` seguem passando. Layout não conferido em iPad de verdade. O teste `streamFilterAndScrollRaf` já falhava antes.
+
 ## B217 — iPad só mostrava as novidades depois de fechar e abrir o app
 
 - **Sintoma:** as mudanças publicadas (chave da dublagem, correção das travadas) não apareciam no iPad; só depois de fechar o app por completo e abrir de novo. Nas séries, a chave não aparecia na engrenagem e não havia explicação.
