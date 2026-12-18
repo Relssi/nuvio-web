@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-k",
+    "date": "18 dez 2026",
+    "title": "Janela de qualidade com filtro por addon",
+    "items": [
+      "Nova linha Addon / fonte logo abaixo das qualidades: Todos, Meteor, Torrentio… com a quantidade de fontes de cada um.",
+      "Cartões das fontes redesenhados, com o addon como etiqueta, e controles de qualidade e volume em segmentos."
+    ]
+  },
+  {
     "id": "2026-12-18-j",
     "date": "18 dez 2026",
     "title": "Janela de qualidade em vidro e com setas",

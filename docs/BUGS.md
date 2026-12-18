@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B223 — janela de qualidade igual ao desenho aprovado
+
+- **Sintoma:** a janela não tinha filtro por addon e os cartões, botões e rótulos não seguiam o desenho aprovado (segunda imagem).
+- **Causa:** a janela só filtrava por qualidade; o visual foi montado em camadas (B218–B222) com regras que brigavam entre si.
+- **Correção:** linha "Addon / fonte" (Todos e cada addon com contagem; ✓ no escolhido, bolinha colorida nos outros) que filtra a lista (`soundAddon`, `getResolutionSources`/`getFilteredSources`); cartão com qualidade, dublagem, etiqueta do addon, tamanho/origem, chips de áudio e detalhes; qualidade e volume em segmentos; títulos de seção em maiúsculas pequenas; um só scroll; tudo escalado por `--qs` (1,5 no celular). As setas também andam pelos chips de addon.
+- **Verificar:** abrir a engrenagem de um filme/episódio com vários addons: tocar num addon filtra as fontes; setas e Enter funcionam.
+- **Teste:** conferido numa prévia local do mesmo HTML/CSS (computador e celular); `soundNav` e demais testes do player passam. Não conferido no iPad nem com o controle de TV. A bolinha de cada addon é uma cor gerada pelo nome, não o logo do addon.
+
 ## B222 — barras feias e janela de qualidade sem setas
 
 - **Sintoma:** barras de rolagem grossas e cinzas na janela de qualidade; o visual não seguia o vidro do player; as setas do teclado/controle só andavam pelas faixas de áudio.

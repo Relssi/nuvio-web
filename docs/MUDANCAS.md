@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Janela de qualidade igual ao desenho
+
+- Filtro por addon (Todos, Meteor, Torrentio…) logo abaixo das qualidades, com contagem.
+- Cartões de fonte redesenhados e controles em segmentos, como na imagem aprovada.
+- **Ainda não testado:** iPad e controle de TV.
+
 ## 18/12 — Janela de qualidade em vidro e com setas
 
 - Vidro igual ao do player e barras de rolagem finas.

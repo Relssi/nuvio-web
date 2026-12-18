@@ -249,10 +249,18 @@ export function createPlayerScreenMethods62() {
       );
     },
     // One source per language of the chosen resolution (B66).
-    getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {
+    // Every source of the chosen picture, before the add-on chip narrows it.
+    getResolutionSources(orderedStreams = this.getOrderedStreamCandidates()) {
       const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
       const resolution = chosenResolution(this.sourceFilter, orderedStreams, playing);
       return languageChoices(orderedStreams, resolution, playing);
+    },
+    getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {
+      const all = this.getResolutionSources(orderedStreams);
+      const addon = this.soundAddon || "";
+      if (!addon || !isAudioMenuOn()) return all;
+      const narrowed = all.filter((stream) => String(stream.addonName || "") === addon);
+      return narrowed.length ? narrowed : all;
     },
     focusPlayingSourceIfUntouched({ allowFirstResult = false } = {}) {
       if (!this.sourcesPanelVisible || this.sourcesUserMoved) {

@@ -1,6 +1,6 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
-import { friendlySoundCardMarkup } from "./friendlySourceCard.js";
+import { addonChipsMarkup, friendlySoundCardMarkup } from "./friendlySourceCard.js";
 import { webIcon } from "./playerWebIcons.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
@@ -253,13 +253,14 @@ export function createPlayerScreenMethods63() {
           <div class="player-source-current-meta">
             ${escapeHtml(
               this.params?.season != null && this.params?.episode != null
-                ? `S${this.params.season} E${this.params.episode}${this.params.playerSubtitle ? ` • ${this.params.playerSubtitle}` : ""}`
+                ? `S${this.params.season}${soundMenu ? "" : " "}E${this.params.episode}${this.params.playerSubtitle ? (soundMenu ? " · " : " • ") + this.params.playerSubtitle : ""}`
                 : this.params?.playerTitle || this.params?.itemId || ""
             )}
             ${this.params?.playerPreview && this.previewAddonStatus ? `<div role="status">${escapeHtml(this.previewAddonStatus)}</div>` : ""}
             ${this.params?.playerPreview && this.previewQueriedAddons?.length ? `<div>Consultados: ${escapeHtml(this.previewQueriedAddons.join(", "))}</div>` : ""}
           </div>
 
+          ${soundMenu ? `<div class="player-sound-label">Vídeo</div>` : ""}
           <div class="player-sources-filters">
             ${filters
               .map((filter, index) => {
@@ -278,20 +279,19 @@ export function createPlayerScreenMethods63() {
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
             ${
               soundMenu
-                ? `<div class="player-sound-heading">Fontes e transmissões${
-                    filtered.length
-                      ? ` (${escapeHtml(resolutionLabel(chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex])))})`
-                      : ""
-                  }</div>` +
+                ? addonChipsMarkup(this.getResolutionSources(orderedSources), this.soundAddon || "") +
+                  `<div class="player-sound-label">Fontes disponíveis (${
+                    this.soundAddon ? `${escapeHtml(this.soundAddon)} - ` : ""
+                  }${escapeHtml(resolutionLabel(chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex])))})</div>` +
                   `<div class="player-sound-sources">` +
                   filtered
                     .map((stream, index) => {
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
                       const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
-                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false, playing: isCurrent })}</article>`;
+                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false })}</article>`;
                     })
                     .join("") +
-                  `</div><div class="player-sound-heading">Áudio</div>` +
+                  `</div><div class="player-sound-label">Áudio</div>` +
                   autoDubSwitchFor(this) +
                   soundLevelMarkup(this) +
                   audioColumnMarkup(sounds) +
@@ -384,6 +384,15 @@ export function createPlayerScreenMethods63() {
         button.onclick = (event) => {
           event.stopPropagation();
           void chooseAudioRow(this, sounds[Number(button.dataset.audioRow)]);
+        };
+      });
+
+      panel.querySelectorAll("[data-addon-chip]").forEach((button) => {
+        button.onclick = (event) => {
+          event.stopPropagation();
+          this.soundAddon = button.dataset.addonChip || "";
+          this.sourcesFocus = { zone: "list", index: 0 };
+          this.renderSourcesPanel();
         };
       });
 

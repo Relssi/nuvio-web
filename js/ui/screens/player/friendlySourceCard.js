@@ -159,22 +159,56 @@ export function friendlySourceMarkup(stream, { showSize = true, showAddon = fals
   </div>`;
 }
 
-// The card of the gear's "Qualidade" tab: what it is, where it comes from, the
-// audio it carries, one click to play it (B218).
-export function friendlySoundCardMarkup(stream, { showSize = true, playing = false } = {}) {
+// The card of the gear's quality window: what it is, the add-on it comes from,
+// the audio it carries. One tap plays it (B218, B223).
+export function friendlySoundCardMarkup(stream, { showSize = true } = {}) {
   const info = friendlySourceInfo(stream, { showSize });
   const chips = info.chips.length
-    ? `<div class="friendly-source-chips"><span>Áudio:</span>${info.chips.map((chip) => `<b>${escape(chip)}</b>`).join("")}</div>`
+    ? `<div class="friendly-source-chips"><span>Áudio:</span>${info.chips.map((chip, index) => `<b${index ? "" : ' class="is-first"'}>${escape(chip)}</b>`).join("")}</div>`
     : "";
+  const notReady = info.ready
+    ? ""
+    : `<div class="friendly-source-availability">${escape(info.availability)}</div>`;
   return `<div class="friendly-source-info">
     <div class="friendly-source-head">
-      <div class="friendly-source-quality">${escape(info.quality)}</div>
-      <div class="friendly-source-addon">${escape(playing ? "Reproduzindo" : stream.addonName || "")}</div>
+      <span class="friendly-source-quality">${escape(info.quality)}</span>
+      <span class="friendly-source-audio${info.portuguese ? " is-portuguese" : ""}">${escape(info.audio)}</span>
+      <span class="friendly-source-addon">${escape(stream.addonName || "")}</span>
     </div>
-    <div class="friendly-source-audio${info.portuguese ? " is-portuguese" : ""}">${escape(info.audio)}</div>
-    <div class="friendly-source-availability${info.ready ? " is-ready" : ""}">${escape(info.availability)}</div>
     <div class="friendly-source-meta">${info.summary.map(escape).join(" · ")}</div>
-    ${info.raw ? `<details class="friendly-source-details" data-native-click><summary>Detalhes técnicos</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
+    ${notReady}
     ${chips}
+    ${info.raw ? `<details class="friendly-source-details" data-native-click><summary>Detalhes técnicos</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
   </div>`;
+}
+
+// "Todos (5) · Meteor (2) · Torrentio (2)": the add-on chips under the picture
+// choice (B223).
+export function addonChipsMarkup(sources = [], selected = "") {
+  const counts = new Map();
+  sources.forEach((stream) => {
+    const name = String(stream.addonName || "").trim();
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  });
+  if (counts.size < 2) return "";
+  const dot = (name) => {
+    let hash = 0;
+    for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 360;
+    return `<i class="addon-dot" style="background:hsl(${hash} 70% 62%)"></i>`;
+  };
+  const chip = (value, label, count, extra) =>
+    `<button type="button" class="addon-chip${selected === value ? " selected" : ""}" data-addon-chip="${escape(value)}" data-native-click>${extra}${escape(label)} (${count})</button>`;
+  return `<div class="addon-chips"><div class="player-sound-label">Addon / fonte</div><div class="addon-chip-row">${
+    chip("", "Todos", sources.length, selected === "" ? '<span class="addon-check">✓</span>' : "") +
+    [...counts]
+      .map(([name, count]) =>
+        chip(
+          name,
+          name,
+          count,
+          selected === name ? '<span class="addon-check">✓</span>' : dot(name)
+        )
+      )
+      .join("")
+  }</div></div>`;
 }

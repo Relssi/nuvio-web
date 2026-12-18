@@ -187,12 +187,14 @@ export function createPlayerScreenMethods64() {
     // window by where it is on the screen (B222).
     soundNavItems() {
       const panel = this.uiRefs?.sourcesPanel;
-      const selector = "[data-sources-zone], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub]";
+      const selector =
+        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-audio-row], [data-movie-dub]";
       return Array.from(panel?.querySelectorAll?.(selector) || []).filter((node) => node.getClientRects?.().length > 0);
     },
     soundNavKeyOf(node) {
       const d = node.dataset || {};
       if (d.sourcesZone) return `z:${d.sourcesZone}:${d.sourcesIndex}`;
+      if (d.addonChip !== undefined) return `c:${d.addonChip}`;
       if (d.soundLevel) return `l:${d.soundLevel}`;
       if (d.audioRow !== undefined) return `a:${d.audioRow}`;
       if (d.autoDubSwitch !== undefined) return "s";
