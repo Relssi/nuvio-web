@@ -383,6 +383,7 @@ export function mergeStreamItem(previous = {}, next = {}) {
     ...previous,
     ...next,
     id: previous.id || next.id,
+    addonLogo: next.addonLogo || previous.addonLogo || null,
     url: next.url || previous.url || "",
     externalUrl: next.externalUrl || previous.externalUrl || null,
     ytId: next.ytId || previous.ytId || null,

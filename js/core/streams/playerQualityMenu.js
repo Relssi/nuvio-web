@@ -19,7 +19,7 @@ export function resolutionId(stream = {}) {
 }
 
 export function resolutionLabel(id) {
-  return RESOLUTIONS.find((entry) => entry.id === id)?.label || id;
+  return id === "all" ? "Todas" : RESOLUTIONS.find((entry) => entry.id === id)?.label || id;
 }
 
 export function availableResolutions(streams = []) {

@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Todas as fontes no player, incluindo TVs
+
+- A engrenagem abre em Todas, com a contagem de fontes e opção de filtrar por qualidade. Fontes ainda sem verificação também aparecem para escolha manual.
+- O ícone circular do addon aparece junto ao nome no player e na aba de episódios, inclusive em TVs.
+- Recarregue o site para receber a atualização. Teste automatizado com 235 fontes em navegador e modo TV. Aparelhos físicos ainda não testados.
+
 ## 18/12 — Todas as fontes e foto do addon
 
 - A janela lista todas as fontes da qualidade e mostra o círculo do addon.

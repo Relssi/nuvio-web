@@ -3,7 +3,7 @@ import * as internals from "./playerScreenContext.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { episodeResumeParams } from "./episodeResume.js";
-import { friendlySourceMarkup } from "./friendlySourceCard.js";
+import { addonAvatarMarkup, friendlySourceMarkup } from "./friendlySourceCard.js";
 import { bindWindowFilters, isPlayingTarget, playWindowStream, streamWindowTarget, windowFilterMarkup } from "./playerStreamWindow.js";
 
 export function createPlayerScreenMethods67() {
@@ -105,8 +105,7 @@ export function createPlayerScreenMethods67() {
                       const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
                       const sourceSide = showAddonLogo
                         ? `<div class="player-source-side">
-                            ${addonLogoUrl ? `<img class="player-source-logo" src="${escapeAttribute(addonLogoUrl)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer" />` : ""}
-                            <div class="player-source-addon" dir="${contentTextDirection(sourceAddonName)}">${escapeHtml(sourceAddonName)}</div>
+                            <div class="player-source-addon player-source-addon-identity" dir="${contentTextDirection(sourceAddonName)}">${addonAvatarMarkup(stream, addonLogoUrl)}${escapeHtml(sourceAddonName)}</div>
                           </div>`
                         : "";
                       return `

@@ -1,6 +1,6 @@
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
-import { addonChipsMarkup, friendlySoundCardMarkup } from "./friendlySourceCard.js";
+import { addonAvatarMarkup, addonChipsMarkup, friendlySoundCardMarkup } from "./friendlySourceCard.js";
 import { webIcon } from "./playerWebIcons.js";
 import { morphChildren } from "./domMorph.js";
 import { searchPortuguese } from "./portugueseSearch.js";
@@ -8,7 +8,7 @@ import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { autoDubSwitchFor, movieDubButtonMarkup, startMovieDub, toggleAutoDub } from "./movieAutoDub.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
-import { chosenResolution, languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
+import { languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
 import { clearBrokenStreamsForScope } from "../../../core/streams/brokenStreamStore.js";
 import { resetSourceVerdicts } from "./playableSources.js";
 /* eslint-disable no-unused-vars */
@@ -252,9 +252,7 @@ export function createPlayerScreenMethods63() {
       const soundMenu = isAudioMenuOn();
       const segIndex = Math.max(
         0,
-        filters.findIndex(
-          (filter) => chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex]) === filter
-        )
+        filters.findIndex((filter) => this.getSourceResolution(orderedSources) === filter)
       );
       const segPrev = this.soundSegIndex ?? segIndex;
       this.soundSegIndex = segIndex;
@@ -286,8 +284,7 @@ export function createPlayerScreenMethods63() {
           <div class="player-sources-filters"${soundMenu ? ` style="--seg-n:${filters.length};--seg-idx:${segIndex};--seg-prev:${segPrev}"` : ""}>
             ${filters
               .map((filter, index) => {
-                const selected =
-                  chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex]) === filter;
+                const selected = this.getSourceResolution(orderedSources) === filter;
                 const focused = this.sourcesFocus.zone === "filter" && this.sourcesFocus.index === index;
                 return `
                 <div class="player-sources-filter focusable${selected ? " selected" : ""}${focused ? " focused" : ""}" data-sources-zone="filter" data-sources-index="${index}">
@@ -299,13 +296,14 @@ export function createPlayerScreenMethods63() {
           </div>
 
           <div class="player-sources-list${soundMenu ? " is-sound" : ""}">
+            ${!soundMenu ? `<div class="player-filter-count">${filtered.length} de ${orderedSources.length} fontes</div>` : ""}
             ${
               soundMenu
                 ? `<div class="player-sound-swap${swapping ? " is-swap" : ""}">` +
                   addonChipsMarkup(this.getResolutionSources(orderedSources), this.soundAddon || "") +
                   `<div class="player-sound-label">Fontes disponíveis (${
                     this.soundAddon ? `${escapeHtml(this.soundAddon)} - ` : ""
-                  }${escapeHtml(resolutionLabel(chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex])))})</div>` +
+                  }${escapeHtml(resolutionLabel(this.getSourceResolution(orderedSources)))}) · ${filtered.length} de ${orderedSources.length}</div>` +
                   `<div class="player-sound-sources">` +
                   filtered
                     .map((stream, index) => {
@@ -363,8 +361,7 @@ export function createPlayerScreenMethods63() {
                             : sourceTitle;
                         const sourceSide = showAddonLogo
                           ? `<div class="player-source-side">
-                      ${addonLogoUrl ? `<img class="player-source-logo" src="${escapeAttribute(addonLogoUrl)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer" />` : ""}
-                      <div class="player-source-addon" dir="${contentTextDirection(sourceAddonName)}">${escapeHtml(sourceAddonName)}</div>
+                      <div class="player-source-addon player-source-addon-identity" dir="${contentTextDirection(sourceAddonName)}">${addonAvatarMarkup(stream, addonLogoUrl)}${escapeHtml(sourceAddonName)}</div>
                       ${playingMarker}
                     </div>`
                           : "";

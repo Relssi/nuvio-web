@@ -1,13 +1,7 @@
 import { isAudioMenuOn } from "./playerAudioMenu.js";
-import { offeredSources, probeSources } from "./playableSources.js";
+import { probeSources } from "./playableSources.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
-import {
-  availableResolutions,
-  chosenResolution,
-  isDubbedChoice,
-  languageChoices,
-  resolutionId
-} from "../../../core/streams/playerQualityMenu.js";
+import { availableResolutions, chosenResolution, isDubbedChoice, resolutionId } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
@@ -240,12 +234,15 @@ export function createPlayerScreenMethods62() {
     },
     // Resolutions instead of add-on names (B66).
     getSourceFilters(orderedStreams = this.getOrderedStreamCandidates()) {
-      return availableResolutions(orderedStreams);
+      return ["all", ...availableResolutions(orderedStreams)];
+    },
+    getSourceResolution(orderedStreams = this.getOrderedStreamCandidates()) {
+      const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
+      return this.sourceFilter === "all" ? "all" : chosenResolution(this.sourceFilter, orderedStreams, playing) || "all";
     },
     getOrderedStreamCandidates() {
-      // Dubbed sources first when the preferred audio is Portuguese (B35).
-      const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
-      const usable = offeredSources(hideBrokenStreams(this.streamCandidates || []), playing);
+      // Pending probes and uncached sources are still valid manual choices.
+      const usable = hideBrokenStreams(this.streamCandidates || [], this.params);
       return preferDubbedStreams(
         sortStreamsBySizeAscending(
           orderStreamsByAddonOrder(usable, [], {
@@ -254,18 +251,11 @@ export function createPlayerScreenMethods62() {
         )
       );
     },
-    // One source per language of the chosen resolution (B66).
-    // Every source of the chosen picture, before the add-on chip narrows it.
+    // The window lists every source of the quality (B231), including all qualities when selected.
     getResolutionSources(orderedStreams = this.getOrderedStreamCandidates()) {
-      const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
-      const resolution = chosenResolution(this.sourceFilter, orderedStreams, playing);
-      if (isAudioMenuOn()) {
-        // The window lists every source of the quality, not one per language
-        // (B231); Portuguese ones first, the order otherwise kept.
-        const inResolution = orderedStreams.filter((stream) => resolutionId(stream) === resolution);
-        return [...inResolution.filter(isDubbedChoice), ...inResolution.filter((stream) => !isDubbedChoice(stream))];
-      }
-      return languageChoices(orderedStreams, resolution, playing);
+      const resolution = this.getSourceResolution(orderedStreams);
+      const inResolution = resolution === "all" ? orderedStreams : orderedStreams.filter((stream) => resolutionId(stream) === resolution);
+      return [...inResolution.filter(isDubbedChoice), ...inResolution.filter((stream) => !isDubbedChoice(stream))];
     },
     getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {
       const all = this.getResolutionSources(orderedStreams);
@@ -380,9 +370,9 @@ export function createPlayerScreenMethods62() {
       this.speedDialogVisible = false;
       this.moreActionsVisible = false;
 
+      this.soundAddon = "";
+      this.sourceFilter = "all";
       const filters = this.getSourceFilters();
-      this.sourceFilter =
-        chosenResolution(this.sourceFilter, this.getOrderedStreamCandidates(), this.streamCandidates?.[this.currentStreamIndex]) || "all";
       this.sourcesFocus = {
         zone: "filter",
         index: clamp(filters.indexOf(this.sourceFilter), 0, Math.max(0, filters.length - 1))

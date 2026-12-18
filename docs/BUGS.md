@@ -1590,3 +1590,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **"FrostStream - Não autenticado":** é um aviso do addon, não um vídeo; faça login no site do addon ou ignore.
 - **`Media code 4 / source not supported`:** o arquivo não é vídeo ou o formato (MKV com AC3/DTS/HEVC) não toca no navegador; escolha outra fonte.
 - **Requisições `/rest/v1/rpc/...` com 401/404:** o app tentando falar com o backend Nuvio, que ainda não está configurado. Não quebram nada.
+
+## B232 — A escolha manual escondia fontes pendentes e fontes de outras qualidades [auto + manual]
+
+- **Sintoma:** a lista na engrenagem podia apresentar menos resultados que a aba de episódios.
+- **Causa:** a lista descartava fontes sem teste de reprodução concluído e, nas TVs, reduzia cada resolução a uma fonte por idioma.
+- **Correção:** a engrenagem começa em Todas, lista cada fonte elegível e exibe o total. O avatar circular aparece junto ao addon.
+- **Verificar:** `node --test js/ui/screens/player/soundNav.test.mjs`; comparar a contagem das duas listas com os addons reais.

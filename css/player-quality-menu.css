@@ -1879,3 +1879,14 @@ html[data-layout="mobile"] .addon-avatar {
   height: 27px;
   font-size: 15px;
 }
+
+.player-source-addon-identity {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 120px;
+}
+.player-source-addon-identity .addon-avatar {
+  flex-shrink: 0;
+  margin-right: 5px;
+}

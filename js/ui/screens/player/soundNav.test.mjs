@@ -65,3 +65,47 @@ test("the quality window lists every source of the quality and shows the add-on 
   const card = readFileSync(new URL("./friendlySourceCard.js", import.meta.url), "utf8");
   assert.match(card, /addon-avatar/);
 });
+
+test("all quality sources stay visible across the browser and TV platforms", async () => {
+  const storage = new Map();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: (key) => storage.delete(key)
+    }
+  });
+  const { Environment } = await import("../../../platform/environment.js");
+  const { createPlayerScreenMethods62 } =
+    await import("./playerScreenMethods-62-render-audio-control-item.js");
+  const original = Environment.isBrowser;
+  try {
+    for (const browser of [true, false]) {
+      Environment.isBrowser = () => browser;
+      const screen = {
+        ...createPlayerScreenMethods62(),
+        sourceFilter: "all",
+        currentStreamIndex: 0,
+        streamCandidates: Array.from({ length: 235 }, (_, index) => ({
+          url:
+            index === 0
+              ? "https://example.test/stream.m3u8"
+              : "https://example.test/video-" + index + ".mp4",
+          addonName: index % 2 ? "A" : "B",
+          title: index < 200 ? "1080p Dual" : "720p Original"
+        }))
+      };
+      assert.equal(screen.getFilteredSources().length, 235);
+      assert.ok(screen.getSourceFilters().includes("all"));
+      screen.sourceFilter = "res-1080";
+      assert.equal(screen.getFilteredSources().length, 200);
+      if (browser) {
+        screen.soundAddon = "A";
+        assert.equal(screen.getFilteredSources().length, 100);
+      }
+    }
+  } finally {
+    Environment.isBrowser = original;
+  }
+});
