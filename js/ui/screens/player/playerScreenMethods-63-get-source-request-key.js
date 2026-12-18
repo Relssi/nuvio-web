@@ -311,7 +311,15 @@ export function createPlayerScreenMethods63() {
                     .map((stream, index) => {
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
                       const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
-                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false })}</article>`;
+                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(
+                        stream,
+                        {
+                          showSize: badgeSettings.showFileSizeBadges !== false,
+                          logoUrl: stream.addonLogo
+                            ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender()) || ""
+                            : ""
+                        }
+                      )}</article>`;
                     })
                     .join("") +
                   `</div></div><div class="player-sound-label">Áudio</div>` +

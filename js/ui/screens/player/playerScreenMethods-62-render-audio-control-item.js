@@ -1,7 +1,13 @@
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { offeredSources, probeSources } from "./playableSources.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
-import { availableResolutions, chosenResolution, languageChoices } from "../../../core/streams/playerQualityMenu.js";
+import {
+  availableResolutions,
+  chosenResolution,
+  isDubbedChoice,
+  languageChoices,
+  resolutionId
+} from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
@@ -253,6 +259,12 @@ export function createPlayerScreenMethods62() {
     getResolutionSources(orderedStreams = this.getOrderedStreamCandidates()) {
       const playing = this.streamCandidates?.[this.currentStreamIndex] || null;
       const resolution = chosenResolution(this.sourceFilter, orderedStreams, playing);
+      if (isAudioMenuOn()) {
+        // The window lists every source of the quality, not one per language
+        // (B231); Portuguese ones first, the order otherwise kept.
+        const inResolution = orderedStreams.filter((stream) => resolutionId(stream) === resolution);
+        return [...inResolution.filter(isDubbedChoice), ...inResolution.filter((stream) => !isDubbedChoice(stream))];
+      }
       return languageChoices(orderedStreams, resolution, playing);
     },
     getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {

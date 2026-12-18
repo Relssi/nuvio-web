@@ -159,9 +159,22 @@ export function friendlySourceMarkup(stream, { showSize = true, showAddon = fals
   </div>`;
 }
 
+// The round picture of an add-on: its logo, or its first letter on the add-on's
+// own colour when it has none (B231).
+export function addonAvatarMarkup(stream, logoUrl = "") {
+  const name = String(stream?.addonName || "").trim();
+  if (!name) return "";
+  if (logoUrl) {
+    return `<img class="addon-avatar" src="${escape(logoUrl)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer" />`;
+  }
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 360;
+  return `<i class="addon-avatar is-letter" style="background:hsl(${hash} 55% 42%)">${escape(name.charAt(0).toUpperCase())}</i>`;
+}
+
 // The card of the gear's quality window: what it is, the add-on it comes from,
 // the audio it carries. One tap plays it (B218, B223).
-export function friendlySoundCardMarkup(stream, { showSize = true } = {}) {
+export function friendlySoundCardMarkup(stream, { showSize = true, logoUrl = "" } = {}) {
   const info = friendlySourceInfo(stream, { showSize });
   const chips = info.chips.length
     ? `<div class="friendly-source-chips"><span>Áudio:</span>${info.chips.map((chip, index) => `<b${index ? "" : ' class="is-first"'}>${escape(chip)}</b>`).join("")}</div>`
@@ -173,7 +186,7 @@ export function friendlySoundCardMarkup(stream, { showSize = true } = {}) {
     <div class="friendly-source-head">
       <span class="friendly-source-quality">${escape(info.quality)}</span>
       <span class="friendly-source-audio${info.portuguese ? " is-portuguese" : ""}">${escape(info.audio)}</span>
-      <span class="friendly-source-addon">${escape(stream.addonName || "")}</span>
+      <span class="friendly-source-addon">${addonAvatarMarkup(stream, logoUrl)}${escape(stream.addonName || "")}</span>
     </div>
     <div class="friendly-source-meta">${info.summary.map(escape).join(" · ")}</div>
     ${notReady}

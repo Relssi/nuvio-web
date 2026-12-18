@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-s",
+    "date": "18 dez 2026",
+    "title": "Todas as fontes e foto do addon",
+    "items": [
+      "A janela de qualidade agora mostra todas as fontes de cada qualidade, não só uma dublada e uma sem dublagem (as dubladas vêm primeiro).",
+      "Cada fonte mostra a foto redonda do addon ao lado do nome (ou a inicial, se ele não tiver logo)."
+    ]
+  },
+  {
     "id": "2026-12-18-r",
     "date": "18 dez 2026",
     "title": "Janela de qualidade com tamanho fixo",

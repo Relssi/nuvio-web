@@ -1847,3 +1847,35 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   min-height: 0;
   overflow-y: auto;
 }
+
+/* B231: the round picture of the add-on, beside its name. */
+.friendly-source-addon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.addon-avatar {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.addon-avatar.is-letter {
+  display: inline-grid;
+  place-items: center;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+}
+
+html[data-layout="mobile"] .addon-avatar {
+  width: 27px;
+  height: 27px;
+  font-size: 15px;
+}

@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B231 — a janela mostrava só 2 fontes por qualidade; faltava a foto do addon
+
+- **Sintoma:** poucas fontes apareciam em cada qualidade, mesmo havendo muitas.
+- **Causa:** a janela usava `languageChoices`, que devolve no máximo uma fonte dublada e uma não dublada por qualidade (pensado para escolher o vídeo, não para listar).
+- **Correção:** na janela, a lista é toda a qualidade (dubladas primeiro, resto na ordem de sempre). Cada cartão ganhou o círculo do addon (logo, ou a inicial sobre a cor do addon).
+- **Verificar:** abrir a engrenagem: a contagem dos chips de addon bate com os cartões e há mais de 2 fontes quando existirem.
+- **Teste:** `soundNav.test.mjs` (ligação); não visto com addons reais.
+
 ## B230 — janela de qualidade encolhia conforme a quantidade de fontes
 
 - **Sintoma:** ao trocar 4K/1080p/720p a janela mudava de altura, pulando na tela.

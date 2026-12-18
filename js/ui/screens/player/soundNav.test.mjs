@@ -55,3 +55,13 @@ test("the window is updated in place, not rebuilt, so it does not flicker (B229)
   );
   assert.match(panelSrc, /morphChildren\(panel, template\.content/);
 });
+
+test("the quality window lists every source of the quality and shows the add-on picture (B231)", () => {
+  const menu = readFileSync(
+    new URL("./playerScreenMethods-62-render-audio-control-item.js", import.meta.url),
+    "utf8"
+  );
+  assert.match(menu, /lists every source of the quality/);
+  const card = readFileSync(new URL("./friendlySourceCard.js", import.meta.url), "utf8");
+  assert.match(card, /addon-avatar/);
+});

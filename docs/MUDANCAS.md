@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Todas as fontes e foto do addon
+
+- A janela lista todas as fontes da qualidade e mostra o círculo do addon.
+- **Ainda não testado:** com addons reais.
+
 ## 18/12 — Janela de qualidade com tamanho fixo
 
 - A janela mantém sempre o mesmo tamanho ao trocar de qualidade.
