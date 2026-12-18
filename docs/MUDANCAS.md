@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Sincronia da dublagem pelo EternalDub
+
+- A dublagem automática agora é sincronizada pelo **EternalDub**, que mede o atraso e a velocidade (PAL 25 fps, 24 fps) comparando música e efeitos do filme com a dublagem e confirmando em mais quatro pontos do filme.
+- Foi trocado o cálculo do servidor de sincronia (Space `Relssi/VipsClub` no Hugging Face); o código fica em `services/vipsclub/`. O site fala com o servidor do mesmo jeito de antes.
+- **Precisa de alguém:** enviar `services/vipsclub/` ao Space no Hugging Face (o Space só muda depois disso).
+- **Ainda não testado:** filmes reais pelo site. Testado só com áudio sintético: atraso de 2,5s e velocidade PAL achados.
+
 ## 18/12 — Player de teste com os addons da conta
 
 - O link `/?playerTeste=1` abre Big Buck Bunny sem som após o login e a escolha de perfil. O vídeo inicial vem da demonstração HLS do Mux.

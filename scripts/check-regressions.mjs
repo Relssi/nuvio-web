@@ -1299,6 +1299,17 @@ async function main() {
       if (!html.includes("04-table-access.sql")) return "denied table read (B18) not reported";
       if (html.includes("SECRET-TORBOX-KEY")) return "TorBox credential leaked into /__status";
     });
+
+    await check("B213", "dub sync server measures with EternalDub", async () => {
+      const dir = path.join(rootDir, "services", "vipsclub");
+      const sync = await readFile(path.join(dir, "dubsync.py"), "utf8");
+      if (!sync.includes("eternal.detectar_rapido")) return "dubsync.py no longer calls EternalDub";
+      const detector = await readFile(path.join(dir, "eternaldub_detect.py"), "utf8");
+      if (!detector.includes("def detectar_rapido"))
+        return "eternaldub_detect.py lost detectar_rapido";
+      const license = await readFile(path.join(dir, "ETERNALDUB-LICENSE.txt"), "utf8");
+      if (!license.includes("MIT License")) return "EternalDub license missing";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

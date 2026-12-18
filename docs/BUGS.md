@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B213 — Sincronia automática da dublagem trocada pelo EternalDub
+
+- **Sintoma:** a sincronia própria (comparar subidas de volume em dois pontos) falhava em muitos filmes e a dublagem ficava fora do tempo; o problema voltava a cada ajuste.
+- **Causa:** o método era simples demais: não olhava a forma do som por faixa de frequência, não confirmava com vários pontos do filme e só conhecia poucas velocidades.
+- **Correção:** o Space `Relssi/VipsClub` agora mede com o `detectar_atraso.py` do **EternalDub** (MIT, copiado sem alterações em `services/vipsclub/eternaldub_detect.py`): 1 minuto do filme contra a dublagem, atraso e velocidade (PAL 25 fps, 24 fps...), e 4 pontos de confirmação. A resposta `/gradio_api/remux/sync` continua `{ok, offset, ratio}`, então o site não mudou. `dubsync.py` converte `atraso` (filme = r·dub + atraso) para `offset` (dub = ratio·filme + offset).
+- **Verificar:** com dois áudios sintéticos de 40 min, dublagem 2,5s atrasada → `offset` 2,501 (confiança ALTA); dublagem mais rápida (PAL) → `ratio` 0,959. No site: abrir um filme dublado e conferir que a voz entra no tempo sem ajuste manual.
+- **Teste:** `check-regressions.mjs` confere que `services/vipsclub/dubsync.py` usa o EternalDub e que a licença está junto.
+
 ## B212 — A dublagem ainda carregava depois do Play, com a barra aparecendo
 
 - **Sintoma:** depois de tocar em Assistir, de 25s a 45s de espera dentro do player, com "Dublado β carregando 35%", botão Desligar e controles por cima da capa.
