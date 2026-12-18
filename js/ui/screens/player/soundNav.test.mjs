@@ -41,19 +41,17 @@ test("redrawing the window keeps its scroll and does not replay the opening moti
 
 test("up and down walk the window row by row and the ring glides in the theme colour (B227)", () => {
   assert.match(src, /walk the rows one by one/);
-  assert.match(src, /positionSoundRing/);
   const css = readFileSync(
     new URL("../../../../css/player-quality-menu.css", import.meta.url),
     "utf8"
   );
-  assert.match(css, /\.qs-ring[\s\S]*var\(--focus-color/);
+  assert.match(css, /\.kb-focus[\s\S]*var\(--focus-color/);
 });
 
-test("the ring is placed in canvas pixels and survives a redraw (B228)", () => {
-  assert.match(src, /box\.width \/ panel\.offsetWidth/);
+test("the window is updated in place, not rebuilt, so it does not flicker (B229)", () => {
   const panelSrc = readFileSync(
     new URL("./playerScreenMethods-63-get-source-request-key.js", import.meta.url),
     "utf8"
   );
-  assert.match(panelSrc, /panel\.appendChild\(ring\)/);
+  assert.match(panelSrc, /morphChildren\(panel, template\.content/);
 });

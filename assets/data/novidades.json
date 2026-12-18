@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-q",
+    "date": "18 dez 2026",
+    "title": "Janela de qualidade sem piscar, de verdade",
+    "items": [
+      "A janela agora só atualiza o que mudou, então trocar de qualidade ou chegar fonte nova não faz mais nada piscar.",
+      "O contorno de foco ficou simples: um destaque no próprio botão, na cor do tema."
+    ]
+  },
+  {
     "id": "2026-12-18-p",
     "date": "18 dez 2026",
     "title": "Contorno no lugar certo",

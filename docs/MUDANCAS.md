@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Janela de qualidade sem piscar
+
+- A janela só atualiza o que mudou; contorno de foco simples no próprio botão, na cor do tema.
+- **Ainda não testado:** ao vivo com addons reais.
+
 ## 18/12 — Contorno no lugar certo
 
 - O contorno de foco da janela de qualidade fica em volta do botão escolhido e não puxa mais da esquerda.

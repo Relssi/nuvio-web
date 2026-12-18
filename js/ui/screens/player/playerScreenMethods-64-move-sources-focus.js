@@ -200,44 +200,6 @@ export function createPlayerScreenMethods64() {
       if (d.autoDubSwitch !== undefined) return "s";
       return "m";
     },
-    // One focus ring that glides from control to control, in the theme colour
-    // (B227).
-    positionSoundRing(node, animate = true) {
-      const panel = this.uiRefs?.sourcesPanel;
-      if (!panel || typeof document === "undefined") return;
-      let ring = panel.querySelector(".qs-ring");
-      if (!ring) {
-        ring = document.createElement("div");
-        ring.className = "qs-ring";
-        ring.setAttribute("aria-hidden", "true");
-        panel.appendChild(ring);
-        animate = false;
-      }
-      if (!node) {
-        ring.style.opacity = "0";
-        return;
-      }
-      const box = panel.getBoundingClientRect();
-      const rect = node.getBoundingClientRect();
-      // The player is drawn on a scaled canvas: screen pixels are not CSS pixels.
-      const scale = panel.offsetWidth ? box.width / panel.offsetWidth : 1 || 1;
-      const edge = panel.clientLeft || 0;
-      const list = node.closest?.(".player-sources-list");
-      if (list) {
-        const area = list.getBoundingClientRect();
-        if (rect.bottom < area.top + 2 || rect.top > area.bottom - 2) {
-          ring.style.opacity = "0";
-          return;
-        }
-      }
-      ring.classList.toggle("no-anim", !animate);
-      ring.style.left = `${(rect.left - box.left) / scale - edge - 3}px`;
-      ring.style.top = `${(rect.top - box.top) / scale - edge - 3}px`;
-      ring.style.width = `${rect.width / scale + 6}px`;
-      ring.style.height = `${rect.height / scale + 6}px`;
-      ring.style.borderRadius = getComputedStyle(node).borderRadius || "12px";
-      ring.style.opacity = "1";
-    },
     markSoundNav(node) {
       const panel = this.uiRefs?.sourcesPanel;
       panel?.querySelectorAll?.(".kb-focus").forEach((el) => el.classList.remove("kb-focus"));
@@ -246,22 +208,11 @@ export function createPlayerScreenMethods64() {
       this.soundNavKey = this.soundNavKeyOf(node);
       const zoneNode = node.closest?.(".player-sound-sources") || node.closest?.(".player-sources-list");
       if (zoneNode && typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "nearest" });
-      this.soundRingAt = Date.now();
-      this.positionSoundRing(node, true);
     },
     reapplySoundNav() {
       if (!this.soundNavKey) return;
       const node = this.soundNavItems().find((item) => this.soundNavKeyOf(item) === this.soundNavKey);
-      if (!node) return;
-      node.classList.add("kb-focus");
-      this.positionSoundRing(node, false);
-      const list = this.uiRefs?.sourcesPanel?.querySelector?.(".player-sources-list");
-      if (list)
-        list.onscroll = () => {
-          // The glide after a key press already ends in the right place.
-          if (Date.now() - (this.soundRingAt || 0) < 160) return;
-          this.positionSoundRing(node, false);
-        };
+      if (node) node.classList.add("kb-focus");
     },
     async handleSoundNavKey(keyCode) {
       const isSelect = isSelectKeyCode(keyCode);

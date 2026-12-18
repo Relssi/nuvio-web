@@ -2,6 +2,7 @@ import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./p
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
 import { addonChipsMarkup, friendlySoundCardMarkup } from "./friendlySourceCard.js";
 import { webIcon } from "./playerWebIcons.js";
+import { morphChildren } from "./domMorph.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { autoDubSwitchFor, movieDubButtonMarkup, startMovieDub, toggleAutoDub } from "./movieAutoDub.js";
@@ -282,7 +283,7 @@ export function createPlayerScreenMethods63() {
           </div>
 
           ${soundMenu ? `<div class="player-sound-label">Vídeo</div>` : ""}
-          <div class="player-sources-filters"${soundMenu ? ` style="--seg-n:${filters.length};--seg-idx:${segIndex};--seg-prev:${segPrev}"${segPrev !== segIndex ? " data-seg-moved" : ""}` : ""}>
+          <div class="player-sources-filters"${soundMenu ? ` style="--seg-n:${filters.length};--seg-idx:${segIndex};--seg-prev:${segPrev}"` : ""}>
             ${filters
               .map((filter, index) => {
                 const selected =
@@ -394,10 +395,15 @@ export function createPlayerScreenMethods63() {
         const opening = !panelMounted;
         const listNode = panel.querySelector(".player-sources-list");
         const keepScroll = listNode ? listNode.scrollTop : 0;
-        const ring = panel.querySelector(".qs-ring");
-        panel.innerHTML = nextMarkup;
-        // The same ring element goes on living, so it never restarts from nowhere.
-        if (ring) panel.appendChild(ring);
+        if (panelMounted && soundMenu && typeof document !== "undefined") {
+          // Only what changed is touched: the quality tabs, the add-on chips and
+          // the cards keep their nodes, so nothing blinks (B229).
+          const template = document.createElement("template");
+          template.innerHTML = nextMarkup;
+          morphChildren(panel, template.content);
+        } else {
+          panel.innerHTML = nextMarkup;
+        }
         this.renderedSourcesMarkup = nextMarkup;
         const newList = panel.querySelector(".player-sources-list");
         if (newList && keepScroll && !opening) newList.scrollTop = keepScroll;

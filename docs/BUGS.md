@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B229 — janela ainda piscava ao trocar de qualidade e o anel de foco era ruim
+
+- **Sintoma:** ao trocar a qualidade a janela inteira piscava; o anel flutuante ficava "pessimo e horrivel".
+- **Causa:** o painel inteiro era reescrito (`innerHTML`) a cada troca ou resposta de addon: todos os elementos eram destruídos e recriados. O anel flutuante dependia de contas de posição sobre um palco escalado e nunca ficou confiável.
+- **Correção:** `domMorph.js` atualiza o painel no lugar, tocando só no que mudou (abas, chips e cartões mantêm seus elementos). O seletor de qualidade desliza por transição. O anel flutuante foi removido: o foco é um destaque no próprio botão (`.kb-focus`), na cor do tema (`--focus-color`), com transição suave.
+- **Verificar:** trocar a qualidade com as setas e deixar os addons responderem: nada pisca, a rolagem não volta ao topo.
+- **Teste:** `domMorph.test.mjs`; o morph também foi conferido num navegador de verdade (elementos preservados). Não testado com a janela real e addons reais.
+
 ## B228 — contorno de foco fora do lugar e puxando da esquerda
 
 - **Sintoma:** o contorno aparecia deslocado (acima e ao lado do botão) e, ao trocar a qualidade com a seta, vinha deslizando do início da tela.
