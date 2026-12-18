@@ -1,4 +1,5 @@
 import { movieDubEnabledFor } from "./autoDubEnabled.js";
+import { autoDubSwitchMarkup, isAutoDubOn, setAutoDubOn } from "./autoDubSwitch.js";
 import { canSyncMovieDub, choosePortugueseTrack } from "./movieDubSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { Environment } from "../../../platform/environment.js";
@@ -26,6 +27,26 @@ function explicitlyOriginal(screen) {
   );
 }
 
+// The gear's switch: shown for movies on the website, off by default (B214).
+export function autoDubSwitchFor(screen) {
+  return movieDubEnabledFor(screen) && Environment.isBrowser() ? autoDubSwitchMarkup() : "";
+}
+
+export function toggleAutoDub(screen) {
+  const on = !isAutoDubOn();
+  setAutoDubOn(on);
+  if (on) {
+    // The track picked by hand stays; "original" would keep the voice away.
+    if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
+    screen.movieDubRun = null;
+    void startMovieDub(screen);
+  } else if (screen.dubAudio || screen.dubAudioLoading) {
+    stopDubAudio(screen, { notify: true });
+  }
+  screen.renderSourcesPanel?.();
+  return on;
+}
+
 export function movieDubButtonMarkup(screen) {
   if (!movieDubEnabledFor(screen) || !Environment.isBrowser()) return "";
   const active = Boolean(screen.dubAudio || screen.dubAudioLoading);
@@ -51,7 +72,8 @@ export async function startMovieDub(screen, { manual = false } = {}) {
     }
     return;
   }
-  if (!manual && (!prefersPortugueseAudio() || explicitlyOriginal(screen))) return;
+  if (!manual && (!isAutoDubOn() || !prefersPortugueseAudio() || explicitlyOriginal(screen)))
+    return;
   const picture = PlayerController.video;
   if (!canSyncMovieDub(picture)) return;
   if (manual) {

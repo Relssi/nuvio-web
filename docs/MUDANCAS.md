@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Chave da dublagem automática na engrenagem
+
+- No player de filmes, a engrenagem ganhou a chave **Dublagem automática**, desligada por padrão. Só liga a voz em português sozinha se você ligar.
+- Com a chave desligada, todas as faixas de áudio do arquivo seguem na lista para você escolher; o botão "Dublar em português" continua para quando quiser dublar na mão.
+- Séries continuam sem dublagem automática (segue pausada).
+- **Ainda não testado:** no site real com um filme. Testes automáticos passam; `dubAudioRegressions.test.mjs` já falhava antes (falta um export no mock) e não foi mexido.
+
 ## 18/12 — Sincronia da dublagem pelo EternalDub
 
 - A dublagem automática agora é sincronizada pelo **EternalDub**, que mede o atraso e a velocidade (PAL 25 fps, 24 fps) comparando música e efeitos do filme com a dublagem e confirmando em mais quatro pontos do filme.

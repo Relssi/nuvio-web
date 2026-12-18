@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-b",
+    "date": "18 dez 2026",
+    "title": "Dublagem automática só se você quiser",
+    "items": [
+      "Na engrenagem do player há uma chave \"Dublagem automática\", desligada por padrão.",
+      "Com ela desligada nada é dublado sozinho e você escolhe qualquer faixa de áudio."
+    ]
+  },
+  {
     "id": "2026-12-18-a",
     "date": "18 dez 2026",
     "title": "Dublagem sincronizada pelo EternalDub",

@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B214 — Dublagem automática ligava sozinha
+
+- **Sintoma:** em filmes, a voz em português entrava sem a pessoa pedir, e a escolha da faixa de áudio ficava em segundo plano.
+- **Causa:** `startMovieDub` rodava sempre que o filme começava a tocar, sem nenhuma opção para desligar.
+- **Correção:** chave "Dublagem automática" no topo da engrenagem (`autoDubSwitch.js`), desligada por padrão e guardada no navegador (`nuvioAutoDubMovies`). Desligada, `startMovieDub` só roda pelo botão manual "Dublar em português" e toda faixa de áudio do arquivo segue escolhível no menu. Ligada, a dublagem entra sozinha em filmes, e uma faixa escolhida à mão continua valendo.
+- **Verificar:** abrir um filme, engrenagem: a chave aparece "Desligada" e nada é dublado sozinho; ligar e ver a dublagem entrar; trocar de faixa pelo menu.
+- **Teste:** `autoDubSwitch.test.mjs` (B214).
+
 ## B213 — Sincronia automática da dublagem trocada pelo EternalDub
 
 - **Sintoma:** a sincronia própria (comparar subidas de volume em dois pontos) falhava em muitos filmes e a dublagem ficava fora do tempo; o problema voltava a cada ajuste.
