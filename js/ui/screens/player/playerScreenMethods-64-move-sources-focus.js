@@ -1,4 +1,4 @@
-import { choosePicture, isAudioMenuOn } from "./playerAudioMenu.js";
+import { isAudioMenuOn } from "./playerAudioMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -128,7 +128,7 @@ export function createPlayerScreenMethods64() {
         const selected = filters[clamp(index, 0, Math.max(0, filters.length - 1))] || "all";
         this.setSourceFilter(selected);
         this.renderSourcesPanel();
-        if (isAudioMenuOn()) await choosePicture(this, selected);
+        // The website only browses a picture quality; a source is what plays (B225).
         return;
       }
 
@@ -231,6 +231,12 @@ export function createPlayerScreenMethods64() {
       }
       if (isSelect) {
         const d = current.dataset || {};
+        if (d.sourcesZone === "filter") {
+          // OK on a quality moves on to its sources, it does not close anything.
+          const firstSource = items.find((item) => item.dataset?.sourcesZone === "list");
+          if (firstSource) this.markSoundNav(firstSource);
+          return true;
+        }
         if (d.sourcesZone) {
           this.sourcesFocus = { zone: d.sourcesZone, index: Number(d.sourcesIndex || 0) };
           await this.activateSourcesFocus();
@@ -262,7 +268,17 @@ export function createPlayerScreenMethods64() {
           best = item;
         }
       }
-      if (best) this.markSoundNav(best);
+      if (best) {
+        this.markSoundNav(best);
+        // Left/right along the qualities shows that quality straight away.
+        if ((keyCode === 37 || keyCode === 39) && best.dataset?.sourcesZone === "filter" && current.dataset?.sourcesZone === "filter") {
+          const index = Number(best.dataset.sourcesIndex || 0);
+          const filters = this.getSourceFilters(this.getOrderedStreamCandidates());
+          this.sourcesFocus = { zone: "filter", index };
+          this.setSourceFilter(filters[index] || "all");
+          this.renderSourcesPanel();
+        }
+      }
       return true;
     },
     // On the website the list zone is the sound column: the remote walks its

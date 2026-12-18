@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B225 — trocar de qualidade só desenhava um contorno e o Enter fechava a janela
+
+- **Sintoma:** com as setas, 4K/1080p/720p só ganhavam um contorno; a lista de fontes não mudava. Com Enter a janela fechava e era preciso abrir de novo.
+- **Causa:** a seta só movia o anel de foco; o Enter chamava `choosePicture`, que troca o vídeo que está tocando e fecha a janela.
+- **Correção:** esquerda/direita entre as qualidades já mostram aquela qualidade (`setSourceFilter` + redesenho). Escolher uma qualidade (Enter ou clique) só navega: o Enter leva o foco para a primeira fonte; apenas um cartão de fonte toca o vídeo.
+- **Verificar:** abrir a engrenagem, usar seta direita nas qualidades: a lista de fontes e os addons mudam; Enter vai para a primeira fonte; Enter na fonte toca.
+- **Teste:** `soundNav.test.mjs`. Navegação em si conferida só por leitura de código, não por teclado real.
+
 ## B224 — addons só com 2+, janela parada e Play da série que não abria
 
 - **Sintoma:** a linha de addons sumia quando a qualidade tinha só um addon (ex.: 1080p); a janela de qualidade não tinha movimento; na página da série (Dexter) o botão Retomar/Reproduzir não abria mesmo com vários cliques, só saindo e entrando de novo.

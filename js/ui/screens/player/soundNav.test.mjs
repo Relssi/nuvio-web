@@ -19,3 +19,8 @@ test("the quality window is walked with the arrow keys and OK (B222)", () => {
     assert.ok(src.includes(part), part);
   }
 });
+
+test("picking a quality only browses it; it never plays or closes the window (B225)", () => {
+  assert.ok(!src.includes("choosePicture"), "no picture switch from the quality chips");
+  assert.match(src, /Left\/right along the qualities shows that quality straight away/);
+});

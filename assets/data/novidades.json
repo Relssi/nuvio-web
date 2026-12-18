@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-m",
+    "date": "18 dez 2026",
+    "title": "Trocar de qualidade ficou direto",
+    "items": [
+      "Com as setas, esquerda e direita nas qualidades mostram na hora as fontes daquela qualidade.",
+      "Escolher uma qualidade não fecha mais a janela: só a fonte que você tocar abre o vídeo."
+    ]
+  },
+  {
     "id": "2026-12-18-l",
     "date": "18 dez 2026",
     "title": "Addons por qualidade e janela com movimento",

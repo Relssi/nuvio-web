@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Trocar de qualidade ficou direto
+
+- Setas esquerda/direita nas qualidades mostram as fontes daquela qualidade na hora; Enter leva às fontes; só tocar numa fonte abre o vídeo.
+- **Ainda não testado:** no teclado e no iPad de verdade.
+
 ## 18/12 — Addons por qualidade e janela com movimento
 
 - Linha Addon / fonte sempre visível e atualizada a cada qualidade.
