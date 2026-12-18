@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B219 — "Procurando..." longo e Play lento nos filmes
+
+- **Sintoma:** na página do filme o aviso "Procurando..." ficava até o último addon responder; o Play demorava.
+- **Causa:** `smartPlayDetail.search` só mostrava resultado no fim de `getStreamsFromAllAddons` (cada addon pode levar até 60 s). Na tela de fontes, o Play automático ainda esperava 3 s (`streamAutoPlayTimeoutSeconds`) por uma fonte melhor.
+- **Correção:** `onChunk` atualiza qualidades e fontes a cada addon, com aviso "Procurando mais fontes… N já encontradas" e mini spinner (altura fixa, sem pulo de layout). No site, a espera do Play automático passa de 3 s para no máximo 1 s (TV e "sem limite" não mudam).
+- **Verificar:** abrir um filme: as qualidades se preenchem aos poucos; tocar Reproduzir começa em cerca de 1 s depois de haver fonte.
+- **Teste:** `smartPlayDetail.test.mjs` segue passando; ganho de tempo real não medido no site.
+
 ## B218 — fontes jogadas em outra aba; filme demorava a começar
 
 - **Sintoma:** as fontes ficavam numa aba separada ("Escolher stream"), longe da qualidade e do áudio. Filmes demoravam para abrir.

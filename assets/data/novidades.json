@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-18-g",
+    "date": "18 dez 2026",
+    "title": "Filmes abrem mais rápido",
+    "items": [
+      "Na página do filme, as qualidades e fontes aparecem conforme cada addon responde, sem esperar o mais lento.",
+      "Aviso de busca com contagem de fontes já encontradas.",
+      "O Play automático espera no máximo 1 segundo por uma fonte melhor."
+    ]
+  },
+  {
     "id": "2026-12-18-f",
     "date": "18 dez 2026",
     "title": "Fontes dentro da aba de qualidade",

@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Filmes abrem mais rápido
+
+- A página do filme mostra qualidades e fontes conforme cada addon responde, com contagem e spinner discreto.
+- O Play automático no site espera no máximo 1 s por uma fonte melhor (antes 3 s).
+- **Ainda não medido:** o tempo real no site e no iPad.
+
 ## 18/12 — Fontes dentro da aba de qualidade
 
 - Na engrenagem do site, as fontes aparecem logo abaixo de 4K/1080p/720p, em cartões com origem, áudio e tamanho. Um toque abre a fonte. O áudio fica embaixo.

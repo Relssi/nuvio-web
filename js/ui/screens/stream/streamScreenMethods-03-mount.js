@@ -85,7 +85,11 @@ export function createStreamScreenMethods03() {
       this.autoPlayAttempted = returningFromPlayer;
       this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
-      const autoPlayWaitSeconds = Math.max(0, Math.trunc(Number(playerSettings.streamAutoPlayTimeoutSeconds || 0)));
+      const configuredWaitSeconds = Math.max(0, Math.trunc(Number(playerSettings.streamAutoPlayTimeoutSeconds || 0)));
+      // The website starts as soon as one second has passed: waiting 3 s for a
+      // better source made every Play feel slow (B219). "No limit" stays.
+      const autoPlayWaitSeconds =
+        Environment.isBrowser() && configuredWaitSeconds !== 2147483647 ? Math.min(configuredWaitSeconds, 1) : configuredWaitSeconds;
       this.autoPlaySelectionReady = autoPlayWaitSeconds === 0;
       if (autoPlayWaitSeconds > 0 && autoPlayWaitSeconds !== 2147483647) {
         this.autoPlaySelectionWaitTimer = setTimeout(() => {

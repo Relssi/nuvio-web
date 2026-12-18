@@ -133,11 +133,17 @@ function prepare(id) {
     });
 }
 
+function searchingNote() {
+  const count = state.streams.length;
+  const text = count ? `Procurando mais fontes… ${count} já encontradas` : "Procurando fontes…";
+  return `<span class="smart-play-spin" aria-hidden="true"></span>${text}`;
+}
+
 function message(summary, target) {
-  if (state.status === "searching" && !state.streams.length) return "Procurando...";
+  if (state.status === "searching" && !state.streams.length) return searchingNote();
   if (state.status === "empty") return "";
   const here = summary.find((entry) => entry.value === target);
-  if (!here?.count) return state.status === "searching" ? "Procurando..." : "";
+  if (!here?.count) return state.status === "searching" ? searchingNote() : "";
   if (here.tier === 0) return "Dublado em português";
   if (here.tier === 1) return "Dublado, segundo o nome do arquivo";
   return "Sem português confirmado nessa qualidade";
@@ -191,10 +197,19 @@ async function prefetchDubAudioForSynopsis(id, streams) {
 async function search(id) {
   try {
     // Same request the Play will make, so its answer is reused.
+    // Each add-on's answer shows up as it arrives; one slow add-on no longer
+    // holds the others back (B219).
+    const arrived = [];
     const result = await streamRepository.getStreamsFromAllAddons("movie", id, {
       itemId: id,
       season: null,
-      episode: null
+      episode: null,
+      onChunk: (chunk) => {
+        if (state.id !== id || chunk?.status !== "success" || !Array.isArray(chunk.data)) return;
+        arrived.push(...chunk.data);
+        state.streams = flattenStreams({ status: "success", data: arrived });
+        paint();
+      }
     });
     if (state.id !== id) return;
     let groups = result?.status === "success" ? result.data || [] : [];

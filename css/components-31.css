@@ -750,3 +750,33 @@
   color: #fff;
   cursor: pointer;
 }
+
+/* Search note (B219): a small spinner and a count, in a row that keeps its
+   height so nothing jumps when the text changes. */
+.smart-play-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.smart-play-note .smart-play-spin {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+
+.smart-play-chip {
+  transition:
+    background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-play-note .smart-play-spin {
+    animation-duration: 2.4s;
+  }
+}
