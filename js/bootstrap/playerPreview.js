@@ -28,9 +28,16 @@ export async function openPlayerPreview(router, library) {
     screen?.params?.playerPreview &&
     screen.playerMountToken === mount;
   if (!active()) return;
+  screen.previewAddonStatus = "Sincronizando os addons da conta…";
+  screen.openSourcesPanel({ skipReload: true });
   await pull;
   if (!active()) return;
   const status = library.getLastPullStatus();
+  screen.previewAddonStatus =
+    status.state === "ok"
+      ? `${status.count} addons instalados · procurando fontes…`
+      : "Falha ao sincronizar os addons. Usando a lista local.";
+  screen.renderSourcesPanel();
   await screen.reloadSources({ forceRefresh: true });
   if (!active()) return;
   const count = new Set(
@@ -39,10 +46,10 @@ export async function openPlayerPreview(router, library) {
       .map((item) => item.addonId || item.addonName)
       .filter(Boolean)
   ).size;
-  screen.showAspectToast?.(
+  screen.previewAddonStatus =
     status.state === "ok"
-      ? `Addons instalados · ${status.count}   |   Com fontes para este filme · ${count}`
-      : "Falha ao sincronizar os addons. Usando a lista local.",
-    6000
-  );
+      ? `${status.count} addons instalados · ${count} com fontes para este filme`
+      : `Lista local · ${count} addons com fontes para este filme`;
+  screen.renderSourcesPanel();
+  screen.showAspectToast?.(screen.previewAddonStatus, 6000);
 }

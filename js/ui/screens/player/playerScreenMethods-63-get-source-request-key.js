@@ -88,6 +88,7 @@ export function createPlayerScreenMethods63() {
       this.sourceLoadAbortController = loadAbortController;
       this.sourcesLoading = true;
       this.sourcesError = "";
+      if (this.params?.playerPreview) this.previewQueriedAddons = [];
       this.renderSourcesPanel();
 
       const options = {
@@ -96,6 +97,16 @@ export function createPlayerScreenMethods63() {
         episode: this.params?.episode ?? null,
         forceRefresh,
         signal: loadAbortController?.signal || null,
+        onAddon: this.params?.playerPreview
+          ? (addon) => {
+              if (token !== this.sourceLoadToken) return;
+              const name = String(addon.displayName || addon.name || "").trim();
+              if (name && !this.previewQueriedAddons.includes(name)) {
+                this.previewQueriedAddons.push(name);
+                this.scheduleSourcesPanelRender();
+              }
+            }
+          : undefined,
         onChunk: (chunkResult) => {
           if (token !== this.sourceLoadToken) {
             return;
@@ -243,6 +254,8 @@ export function createPlayerScreenMethods63() {
                 ? `S${this.params.season} E${this.params.episode}${this.params.playerSubtitle ? ` • ${this.params.playerSubtitle}` : ""}`
                 : this.params?.playerTitle || this.params?.itemId || ""
             )}
+            ${this.params?.playerPreview && this.previewAddonStatus ? `<div role="status">${escapeHtml(this.previewAddonStatus)}</div>` : ""}
+            ${this.params?.playerPreview && this.previewQueriedAddons?.length ? `<div>Consultados: ${escapeHtml(this.previewQueriedAddons.join(", "))}</div>` : ""}
           </div>
 
           <div class="player-sources-filters">

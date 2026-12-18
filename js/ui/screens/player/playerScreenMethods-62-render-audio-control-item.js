@@ -347,7 +347,7 @@ export function createPlayerScreenMethods62() {
         onChange: () => this.scheduleSourcesPanelRender()
       });
     },
-    openSourcesPanel({ forceReload = false } = {}) {
+    openSourcesPanel({ forceReload = false, skipReload = false } = {}) {
       streamRepository.setLocalPluginSearchPaused(false);
       this.cancelSeekPreview({ commit: false });
       this.closeChaptersPanel?.({ restoreFocus: false });
@@ -386,7 +386,7 @@ export function createPlayerScreenMethods62() {
       // The website asks the add-ons again on every opening, so the list is
       // never stale and Reload is not needed (B96).
       const refresh = forceReload || isAudioMenuOn();
-      if (refresh || !sourceRequestKey || sourceRequestKey !== this.completedSourceRequestKey) {
+      if (!skipReload && (refresh || !sourceRequestKey || sourceRequestKey !== this.completedSourceRequestKey)) {
         this.reloadSources({ forceRefresh: refresh, clearBroken: forceReload });
       }
     }

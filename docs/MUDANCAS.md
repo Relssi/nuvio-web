@@ -12,6 +12,7 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 - O link `/?playerTeste=1` abre Big Buck Bunny sem som após o login e a escolha de perfil. O vídeo inicial vem da demonstração HLS do Mux.
 - O player consulta as fontes do filme após sincronizar a lista compartilhada. Addons de catálogo ou legendas não fornecem vídeo. A disponibilidade varia por conta e título.
+- O menu de fontes abre automaticamente e mostra a contagem de addons instalados, os nomes dos consultados e quantos retornaram fontes para o curta.
 - A entrada normal continua igual. O teste usa o perfil selecionado e pode registrar o curta no histórico.
 
 ## 18/12 — Pausa na dublagem automática

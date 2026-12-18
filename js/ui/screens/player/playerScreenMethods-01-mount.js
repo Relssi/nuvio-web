@@ -92,6 +92,8 @@ export function createPlayerScreenMethods01() {
       }
       this.params = params;
       PlayerController.previewMuted = params.playerPreview === true;
+      this.previewAddonStatus = params.playerPreview === true ? "Sincronizando os addons da conta…" : "";
+      this.previewQueriedAddons = [];
       this.streamLinkCacheProfileId = activeStreamLinkProfile();
       // Android: a link reopened from the reuse-last-link cache is fetched again after an error.
       this.linkCacheSourceUrl = params?.fromLinkCache ? String(params.streamUrl || "").trim() || null : null;
