@@ -282,6 +282,7 @@ export function createPlayerScreenMethods63() {
                       ? ` (${escapeHtml(resolutionLabel(chosenResolution(this.sourceFilter, orderedSources, this.streamCandidates[this.currentStreamIndex])))})`
                       : ""
                   }</div>` +
+                  `<div class="player-sound-sources">` +
                   filtered
                     .map((stream, index) => {
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
@@ -289,7 +290,7 @@ export function createPlayerScreenMethods63() {
                       return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">${friendlySoundCardMarkup(stream, { showSize: badgeSettings.showFileSizeBadges !== false, playing: isCurrent })}</article>`;
                     })
                     .join("") +
-                  `<div class="player-sound-heading">Áudio</div>` +
+                  `</div><div class="player-sound-heading">Áudio</div>` +
                   autoDubSwitchFor(this) +
                   soundLevelMarkup(this) +
                   audioColumnMarkup(sounds) +

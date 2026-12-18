@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 18/12 — Janela de qualidade centralizada
+
+- A janela de qualidade e idioma abre no centro, do tamanho do conteúdo, como na imagem de referência. Faixas de áudio em botões em fila; fontes rolam dentro da janela.
+- **Ainda não conferido:** o visual em iPad/iPhone de verdade.
+
 ## 18/12 — Filmes abrem mais rápido
 
 - A página do filme mostra qualidades e fontes conforme cada addon responde, com contagem e spinner discreto.

@@ -1007,6 +1007,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 - **Pedido:** ter no celular as opções do player.
 - **Feito:** linha de atalhos no controle com Áudio, Legendas (por idioma, incluindo "Sem legenda") e Velocidade; as listas vêm do player do PC/TV e a escolha é aplicada lá. As listas grandes só viajam enquanto o menu está aberto no celular.
 
+## B220 — janela de qualidade cobria a lateral inteira
+
+- **Sintoma:** depois do B218 a janela da engrenagem ficava colada à direita, ocupando toda a altura.
+- **Causa:** o painel manteve a posição de coluna lateral e, com as fontes dentro, o conteúdo chegava ao `max-height`.
+- **Correção:** com `.is-sound` o painel é centralizado (`inset:0; margin:auto; height:fit-content`), largura até 920px, linha separando o cabeçalho, volume em 3 colunas, faixas como botões em fila e as fontes rolam num bloco de até 36vh (`.player-sound-sources`).
+- **Verificar:** abrir a engrenagem: janela no centro, do tamanho do conteúdo, igual à referência.
+- **Teste:** só visual; não conferido em iPad de verdade.
+
 ## B219 — "Procurando..." longo e Play lento nos filmes
 
 - **Sintoma:** na página do filme o aviso "Procurando..." ficava até o último addon responder; o Play demorava.

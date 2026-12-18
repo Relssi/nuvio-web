@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-18-h",
+    "date": "18 dez 2026",
+    "title": "Janela de qualidade centralizada",
+    "items": [
+      "A janela de qualidade e idioma agora abre no centro, do tamanho do conteúdo, em vez de cobrir a lateral inteira.",
+      "As faixas de áudio viram botões em fila e as fontes rolam dentro da janela."
+    ]
+  },
+  {
     "id": "2026-12-18-g",
     "date": "18 dez 2026",
     "title": "Filmes abrem mais rápido",

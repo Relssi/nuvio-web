@@ -1127,3 +1127,72 @@ html[data-layout="mobile"] #playerSourcesPanel .friendly-source-meta,
 html[data-layout="mobile"] #playerSourcesPanel .friendly-source-details summary {
   font-size: 23px;
 }
+
+/* Quality window (B220): a centred window the size of its content, like the
+   mock-up, not a column down the side. The sources scroll inside it. */
+html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-sound),
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+  inset: 0;
+  margin: auto;
+  width: min(920px, calc(100% - 48px));
+  height: fit-content;
+  max-height: min(92%, 1000px);
+  padding: 0;
+  overflow: hidden;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-header,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-header {
+  padding: 26px 30px 0;
+  margin: 0;
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-source-current-meta,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-source-current-meta {
+  margin: 0;
+  padding: 0 30px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters {
+  padding: 18px 30px 0;
+  margin: 0;
+  flex-wrap: nowrap;
+}
+
+html.desktop-web #playerSourcesPanel .player-sources-list.is-sound,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-sound {
+  padding: 0 30px 26px;
+  min-height: 0;
+}
+
+.player-sound-sources {
+  max-height: 36vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.is-sound .player-audio-row {
+  display: inline-flex;
+  width: auto;
+  margin: 0 8px 8px 0;
+  border-radius: 999px !important;
+  padding: 10px 20px !important;
+}
+
+.is-sound .player-audio-detail {
+  display: none;
+}
+
+html.desktop-web #playerSourcesPanel .is-sound .player-audio-title,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-title {
+  font-size: 17px;
+}
+
+.is-sound .player-level-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
