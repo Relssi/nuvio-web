@@ -178,6 +178,9 @@ export function createPlayerScreenMethods53() {
       this.hideSubtitleDelayOverlay({ scheduleControls: false });
       this.syncTrackState();
       this.subtitleDialogVisible = true;
+      this.subtitlePanelPage = "languages";
+      this.subtitlePanelSearch = "";
+      this.subtitlePanelFocus = null;
       this.beginSubtitleDialogSession();
       this.audioDialogVisible = false;
       this.speedDialogVisible = false;
@@ -204,6 +207,8 @@ export function createPlayerScreenMethods53() {
     closeSubtitleDialog() {
       this.flushPersistPlayerPresentationSettings();
       this.subtitleDialogVisible = false;
+      this.subtitlePanelPage = "languages";
+      this.subtitlePanelFocus = null;
       this.subtitleFocusedRail = "language";
       this.subtitleFocusedLanguageKey = SUBTITLE_LANGUAGE_OFF_KEY;
       this.subtitleStyleControlSide = "minus";

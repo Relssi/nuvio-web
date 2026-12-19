@@ -391,6 +391,11 @@ export function createPlayerScreenMethods70() {
       }
 
       if (this.subtitleDialogVisible) {
+        if (this.subtitlePanelPage && this.subtitlePanelPage !== "languages") {
+          this.subtitlePanelPage = "languages";
+          this.renderSubtitleDialog();
+          return true;
+        }
         this.closeSubtitleDialog();
         return true;
       }

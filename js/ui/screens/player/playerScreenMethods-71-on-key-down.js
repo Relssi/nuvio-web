@@ -2,6 +2,7 @@ import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { isStreamInfoKey } from "./streamInfoOverlay.js";
 import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackPolicy.js";
 import { playerNavigationKeyCode } from "./episodePanelKeys.js";
+import { handleSubtitleOverviewKey } from "./subtitlePanelOverview.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -23,6 +24,10 @@ export function createPlayerScreenMethods71() {
         this.episodePanelExitDownHeld = false;
       }
       const isBackKey = isBackEvent(event);
+      if (this.subtitleDialogVisible && this.subtitlePanelPage === "languages" && !isBackKey) {
+        if (handleSubtitleOverviewKey(this, event, keyCode)) return;
+        if (event?.target?.matches?.(".subtitle-overview-search input")) return;
+      }
       if (this.isStartupErrorVisible()) {
         event?.preventDefault?.();
         event?.stopPropagation?.();
@@ -80,6 +85,11 @@ export function createPlayerScreenMethods71() {
         event?.preventDefault?.();
         event?.stopPropagation?.();
         event?.stopImmediatePropagation?.();
+        if (this.subtitleDialogVisible && this.subtitlePanelPage && this.subtitlePanelPage !== "languages") {
+          this.subtitlePanelPage = "languages";
+          this.renderSubtitleDialog();
+          return;
+        }
         if (this.episodePanelVisible && this.episodeSeasonMenuOpen) {
           this.toggleEpisodeSeasonMenu();
           return;

@@ -250,7 +250,7 @@ export function createPlayerScreenMethods28() {
           const buttonHtml = `
             <button class="player-control-btn focusable${control.primary ? " is-primary" : ""}${control.className ? ` ${escapeHtml(control.className)}` : ""}"
                     data-action="${control.action}"
-                    title="${escapeHtml(control.title || "")}">
+                    ${control.action === "muteToggle" ? "aria-label" : "title"}="${escapeHtml(control.title || "")}">
               ${inner}
             </button>
           `;
@@ -258,7 +258,7 @@ export function createPlayerScreenMethods28() {
             return `
                 <div class="player-volume-control">
                   ${buttonHtml}
-                  <input type="range" class="player-volume-slider" min="0" max="100" value="${volumePercent}" aria-label="Volume" />
+                  <input type="range" class="player-volume-slider" data-native-click min="0" max="100" value="${volumePercent}" aria-label="Volume" />
                 </div>
               `;
           }
@@ -273,6 +273,9 @@ export function createPlayerScreenMethods28() {
           : buttonMarkup.join("");
         const slider = wrap.querySelector(".player-volume-slider");
         if (slider) {
+          for (const type of ["pointerdown", "pointermove", "pointerup", "click", "keydown", "keyup"]) {
+            slider.addEventListener(type, (event) => event.stopPropagation());
+          }
           slider.addEventListener("input", (event) => {
             event.stopPropagation();
             const v = PlayerController?.video || null;
@@ -294,6 +297,11 @@ export function createPlayerScreenMethods28() {
         }
       }
       this.renderedControlSignature = controlRenderSignature;
+      const volumeSlider = wrap.querySelector(".player-volume-slider");
+      const video = PlayerController?.video;
+      if (volumeSlider && video && !this.volumeDragging) {
+        volumeSlider.value = String(video.muted ? 0 : Math.round(clamp(Number(video.volume ?? 1), 0, 1) * 100));
+      }
 
       const buttons = Array.from(wrap.querySelectorAll(".player-control-btn"));
       buttons.forEach((button, index) => {

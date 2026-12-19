@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Legendas na lateral e volume no player
+
+- O painel de legendas segue a referência com vidro escuro, busca, escolhas rápidas, grade de idiomas e tamanhos P, M e G.
+- Os ajustes detalhados e as faixas continuam disponíveis em “Idiomas e ajustes”.
+- O volume fica na barra de controles, com uma área própria para arrastar.
+
 ## Contornos e saída da faixa de episódios
 
 - Os contornos de foco do player usam a cor de foco do tema escolhido.

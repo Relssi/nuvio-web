@@ -1,0 +1,400 @@
+/* Subtitle settings, aligned to the right of the player. */
+#playerUiRoot .player-modal-backdrop.subtitle-panel-open {
+  background: transparent;
+  pointer-events: none;
+}
+
+#playerUiRoot #playerSubtitleDialog {
+  top: clamp(12px, 2.8vh, 32px);
+  right: clamp(12px, 1.6vw, 28px);
+  bottom: clamp(12px, 4.3vh, 48px);
+  left: auto;
+  width: min(30vw, 510px);
+  min-width: min(340px, calc(100% - 24px));
+  height: auto;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: clamp(18px, 1.7vw, 30px);
+  background: rgba(24, 25, 25, 0.86);
+  -webkit-backdrop-filter: blur(30px) saturate(1.35);
+  backdrop-filter: blur(30px) saturate(1.35);
+  color: #fff;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.24);
+}
+
+.subtitle-overview {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  font-size: clamp(13px, 1.05vw, 18px);
+}
+
+.subtitle-overview button,
+.subtitle-detail-actions button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.subtitle-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 25px;
+}
+
+.subtitle-overview-header h2 {
+  margin: 0 0 3px;
+  font-size: 1.5em;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.subtitle-overview .subtitle-overview-settings-link {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.92em;
+}
+
+.subtitle-overview-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.subtitle-overview-close svg,
+.subtitle-overview-search svg {
+  width: 100%;
+  height: 100%;
+}
+
+.subtitle-overview-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 20px 20px;
+  padding: 0 12px;
+  min-height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.19);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.subtitle-overview-search svg {
+  flex: 0 0 18px;
+  height: 18px;
+}
+
+.subtitle-overview-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  caret-color: var(--focus-color, #fff);
+}
+
+.subtitle-overview-search input::placeholder {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.subtitle-overview-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.subtitle-overview-body section + section {
+  margin-top: 20px;
+}
+
+.subtitle-overview-body h3 {
+  margin: 0 0 11px;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.86em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.subtitle-overview-quick,
+.subtitle-overview-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subtitle-quick-chip,
+.subtitle-language-tile,
+.subtitle-overview-sizes button {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  font-weight: 600 !important;
+}
+
+.subtitle-quick-chip {
+  min-height: 40px;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+
+.subtitle-quick-chip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.subtitle-quick-chip svg {
+  width: 16px;
+  height: 16px;
+}
+
+.subtitle-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 10px;
+}
+
+.subtitle-language-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  text-align: left;
+}
+
+.subtitle-language-tile[hidden],
+.subtitle-overview-empty[hidden] {
+  display: none;
+}
+
+.subtitle-language-tile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle-language-tile small {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.85em;
+}
+
+.subtitle-overview .subtitle-quick-chip.is-selected,
+.subtitle-overview-sizes button[aria-pressed="true"] {
+  background: #f5f5f5;
+  color: #141414;
+}
+
+.subtitle-language-tile.is-selected {
+  border-color: var(--focus-color, #fff);
+}
+
+.subtitle-overview .is-focused,
+.subtitle-detail-actions button:focus-visible {
+  outline: 2px solid var(--focus-color, #fff);
+  outline-offset: 2px;
+}
+
+.subtitle-overview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 18px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.subtitle-overview-sizes button {
+  min-width: 45px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: #fff;
+}
+
+.subtitle-overview-sizes button[aria-pressed="true"] {
+  color: #141414;
+}
+
+.subtitle-overview-sizes button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.subtitle-overview-empty,
+.subtitle-overview-notice {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+#playerUiRoot #playerSubtitleDialog .subtitle-detail-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 20px;
+  margin: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.subtitle-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.subtitle-detail-actions button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.subtitle-detail-actions button[aria-pressed="true"] {
+  background: #fff;
+  color: #141414;
+}
+
+#playerUiRoot #playerSubtitleDialog .player-subtitle-overlay-grid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 20px;
+}
+
+#playerUiRoot #playerSubtitleDialog .player-subtitle-rail-heading,
+#playerUiRoot #playerSubtitleDialog .player-subtitle-language-rail,
+#playerUiRoot #playerSubtitleDialog .subtitle-detail-tracks .player-subtitle-style-rail,
+#playerUiRoot #playerSubtitleDialog .subtitle-detail-style .player-subtitle-options-rail {
+  display: none;
+}
+
+#playerUiRoot #playerSubtitleDialog .player-subtitle-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 8px;
+}
+
+#playerUiRoot #playerSubtitleDialog .player-subtitle-rail.hidden,
+#playerUiRoot #playerSubtitleDialog .subtitle-detail-tracks .player-subtitle-style-rail,
+#playerUiRoot #playerSubtitleDialog .subtitle-detail-style .player-subtitle-options-rail,
+#playerUiRoot #playerSubtitleDialog .player-subtitle-language-rail {
+  display: none;
+}
+
+#playerUiRoot #playerSubtitleDialog .player-dialog-item {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+/* Keep volume in the controls row, with its own hit area. */
+#playerUiRoot #playerControlsOverlay.is-web .player-volume-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-volume-slider {
+  position: static;
+  width: clamp(48px, 5.5vw, 88px);
+  height: 20px;
+  margin: 0 4px 0 0;
+  padding: 0;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  accent-color: #fff;
+  cursor: pointer;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-volume-slider:focus-visible {
+  outline: 2px solid var(--focus-color, #fff);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  #playerUiRoot #playerSubtitleDialog {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 701px) {
+  #playerUiRoot.subtitle-panel-open #playerControlsOverlay.is-web {
+    right: calc(min(30vw, 510px) + clamp(12px, 1.6vw, 28px));
+  }
+}
+
+html[data-layout="mobile"] #playerUiRoot #playerSubtitleDialog {
+  top: calc(24px + 2 * env(safe-area-inset-top, 0px));
+  right: calc(24px + 2 * env(safe-area-inset-right, 0px));
+  bottom: calc(24px + 2 * env(safe-area-inset-bottom, 0px));
+  left: calc(24px + 2 * env(safe-area-inset-left, 0px));
+  width: auto;
+  padding: 0;
+}
+
+html[data-layout="mobile"] .subtitle-overview {
+  font-size: 28px;
+}
+
+html[data-layout="mobile"] .subtitle-overview-header,
+html[data-layout="mobile"] .subtitle-overview-body,
+html[data-layout="mobile"] .subtitle-overview-footer {
+  padding: 28px;
+}
+
+html[data-layout="mobile"] .subtitle-overview-search {
+  margin: 0 28px 28px;
+  min-height: 64px;
+}
+
+html[data-layout="mobile"] .subtitle-quick-chip,
+html[data-layout="mobile"] .subtitle-language-tile {
+  min-height: 64px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #playerUiRoot #playerSubtitleDialog {
+    background: #191a1a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

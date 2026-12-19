@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { bindSubtitleOverview, renderSubtitleOverview } from "./subtitlePanelOverview.js";
 
 export function createPlayerScreenMethods58() {
   const {
@@ -280,23 +281,62 @@ export function createPlayerScreenMethods58() {
         this.trackDiscoveryInProgress ||
         (this.embeddedSubtitleLoading && this.canDiscoverEmbeddedSubtitleTracks())
       );
-      const showOptionsRail = selectedLanguageKey !== SUBTITLE_LANGUAGE_OFF_KEY || subtitleLoadingVisible;
+      const showOptionsRail =
+        selectedLanguageKey !== SUBTITLE_LANGUAGE_OFF_KEY || subtitleLoadingVisible || this.subtitlePanelPage === "style";
       const supportNotice = this.getSubtitleDialogSupportNotice();
+      if (!this.subtitlePanelPage || this.subtitlePanelPage === "languages") {
+        const markup = renderSubtitleOverview(this, {
+          languages,
+          selectedKey: selectedLanguageKey,
+          supportNotice,
+          loading: subtitleLoadingVisible,
+          sizeDisabled: styleItems.find((item) => item.id === "fontSize")?.disabled === true,
+          escapeHtml,
+          escapeAttribute,
+          t,
+          locale: internals.I18n?.getLocale?.()
+        });
+        const active = dialog.contains(document.activeElement) ? document.activeElement : null;
+        const focusKey = active?.dataset?.subtitlePanelFocus || this.subtitlePanelFocus;
+        const selection = active?.matches?.("input") ? [active.selectionStart, active.selectionEnd] : null;
+        if (this.renderedSubtitleDialogMarkup !== markup || !dialog.querySelector(".subtitle-overview")) {
+          dialog.innerHTML = markup;
+          this.renderedSubtitleDialogMarkup = markup;
+          bindSubtitleOverview(this, dialog);
+          const targets = Array.from(dialog.querySelectorAll("[data-subtitle-panel-focus]")).filter((node) => !node.hidden);
+          const target =
+            targets.find((node) => node.dataset.subtitlePanelFocus === focusKey) ||
+            targets.find((node) => node.dataset.subtitlePanelFocus === `quick:${selectedLanguageKey}`) ||
+            targets.find((node) => node.dataset.subtitlePanelFocus === "quick:__off__");
+          if (active || !this.subtitlePanelFocus) target?.focus({ preventScroll: true });
+          if (selection && target?.matches("input")) {
+            try {
+              target.setSelectionRange(...selection);
+            } catch {}
+          }
+        }
+        return;
+      }
       const optionsMarkup = this.renderSubtitleOptionsMarkup(options, {
         subtitleLoadingVisible,
         languageKey: selectedLanguageKey
       });
+      const isPortuguese = String(internals.I18n?.getLocale?.() || "")
+        .toLowerCase()
+        .startsWith("pt");
 
       const nextMarkup = `
-          <div class="player-subtitle-modal-header">
+          <div class="player-subtitle-modal-header subtitle-detail-header" data-native-click>
             <div class="player-dialog-title">${escapeHtml(t("subtitle_dialog_title", {}, "Subtitles"))}</div>
-            <div class="player-subtitle-header-actions">
-              <button type="button" class="player-dialog-off-btn" data-subtitle-dialog-action="off">Desligar legendas</button>
-              <button type="button" class="player-dialog-close-btn" data-subtitle-dialog-action="close" aria-label="Fechar">&#10005;</button>
+            <div class="subtitle-detail-actions">
+              <button type="button" data-subtitle-detail-page="languages">${escapeHtml(t("player_go_back", {}, "Back"))}</button>
+              <button type="button" data-subtitle-detail-page="tracks" aria-pressed="${this.subtitlePanelPage === "tracks"}">${escapeHtml(t("subtitle_tracks_title", {}, isPortuguese ? "Faixas" : "Tracks"))}</button>
+              <button type="button" data-subtitle-detail-page="style" aria-pressed="${this.subtitlePanelPage === "style"}">${escapeHtml(t("subtitle_style_title", {}, "Style"))}</button>
+              <button type="button" data-subtitle-detail-page="close" aria-label="Close">&#10005;</button>
             </div>
           </div>
           ${supportNotice ? `<div class="player-dialog-support-message" role="status">${escapeHtml(supportNotice)}</div>` : ""}
-          <div class="player-subtitle-overlay-grid${showOptionsRail ? "" : " is-off-only"}">
+          <div class="player-subtitle-overlay-grid subtitle-detail-${this.subtitlePanelPage}">
             <div class="player-subtitle-rail-heading player-subtitle-language-heading">${escapeHtml(t("subtitle_tab_languages", {}, "Languages"))}</div>
             ${showOptionsRail ? `<div class="player-subtitle-rail-heading player-subtitle-options-heading">${escapeHtml(t("subtitle_dialog_title", {}, "Subtitles"))}</div>` : ""}
             ${showOptionsRail ? `<div class="player-subtitle-rail-heading player-subtitle-style-heading">${escapeHtml(t("subtitle_style_title", {}, "Subtitle Style"))}</div>` : ""}
@@ -325,6 +365,17 @@ export function createPlayerScreenMethods58() {
         dialog.innerHTML = nextMarkup;
         this.renderedSubtitleDialogMarkup = nextMarkup;
       }
+      const detailHeader = dialog.querySelector(".subtitle-detail-header");
+      if (detailHeader)
+        detailHeader.onclick = (event) => {
+          const button = event.target.closest("[data-subtitle-detail-page]");
+          if (!button) return;
+          const page = button.dataset.subtitleDetailPage;
+          if (page === "close") return this.closeSubtitleDialog();
+          this.subtitlePanelPage = page;
+          this.subtitleFocusedRail = page === "tracks" ? "options" : "style";
+          this.renderSubtitleDialog();
+        };
       this.applySubtitleOptionVirtualScrollPosition();
       this.syncSubtitleDialogFocusDom({ scroll: false });
       this.scrollSubtitleDialogIntoView();

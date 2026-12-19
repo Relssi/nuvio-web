@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B244 — Volume sobreposto à barra de progresso [auto + visual]
+
+- **Sintoma:** o ajuste de volume flutuava sobre o progresso e podia receber a interação incorretamente.
+- **Correção:** o volume ocupa espaço próprio na barra, recebe eventos diretamente e acompanha o estado de áudio. O painel de legendas também ganhou busca e navegação lateral.
+- **Verificar:** abrir legendas, percorrer idiomas com as setas e arrastar o volume durante a reprodução.
+
 ## B243 — A faixa de episódios prendia a navegação [auto + visual]
 
 - **Sintoma:** pressionar para baixo nos episódios mantinha a faixa aberta. Alguns contornos continuavam brancos ao mudar o tema.

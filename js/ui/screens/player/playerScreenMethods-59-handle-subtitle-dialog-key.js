@@ -13,6 +13,25 @@ export function createPlayerScreenMethods59() {
       const styleItems = this.getSubtitleStyleControls();
       const styleItem = styleItems[this.subtitleStyleRailIndex];
 
+      if (this.subtitlePanelPage === "tracks" || this.subtitlePanelPage === "style") {
+        if (keyCode === 37 || keyCode === 39) {
+          if (this.subtitlePanelPage === "tracks" && keyCode === 39) {
+            this.subtitlePanelPage = "style";
+            this.subtitleFocusedRail = "style";
+          } else if (this.subtitlePanelPage === "style" && keyCode === 37 && this.subtitleStyleControlSide !== "plus") {
+            this.subtitlePanelPage = selectedLanguageKey === SUBTITLE_LANGUAGE_OFF_KEY ? "languages" : "tracks";
+            this.subtitleFocusedRail = "options";
+          } else if (this.subtitlePanelPage === "style") {
+            this.subtitleStyleControlSide = keyCode === 39 ? "plus" : "minus";
+            this.syncSubtitleDialogFocusDom();
+            return true;
+          } else return true;
+          this.subtitleStyleControlSide = "minus";
+          this.renderSubtitleDialog();
+          return true;
+        }
+      }
+
       if (keyCode === 38) {
         if (this.subtitleFocusedRail === "language") {
           this.subtitleLanguageRailIndex = clamp(this.subtitleLanguageRailIndex - 1, 0, Math.max(0, languages.length - 1));
