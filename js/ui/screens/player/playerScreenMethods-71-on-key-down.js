@@ -14,6 +14,14 @@ export function createPlayerScreenMethods71() {
         return;
       }
       const keyCode = playerNavigationKeyCode(event);
+      if (this.episodePanelExitDownHeld && keyCode === 40) {
+        if (event?.repeat) {
+          event?.preventDefault?.();
+          event?.stopImmediatePropagation?.();
+          return;
+        }
+        this.episodePanelExitDownHeld = false;
+      }
       const isBackKey = isBackEvent(event);
       if (this.isStartupErrorVisible()) {
         event?.preventDefault?.();

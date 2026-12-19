@@ -240,6 +240,20 @@ export function createPlayerScreenMethods66() {
         await this.playEpisodeFromPanel(selectedStream);
       }
     },
+    exitEpisodePanelToControls() {
+      this.hideEpisodePanel();
+      const controls = this.getControlDefinitions?.() || [];
+      const index = controls.findIndex((control) => control.action === "episodes");
+      this.stickyProgressFocus = false;
+      this.autoHideControlsAfterSeek = false;
+      if (index >= 0) {
+        this.controlFocusZone = "buttons";
+        this.controlFocusIndex = index;
+        this.syncControlFocusDom?.();
+      } else {
+        this.focusFirstControl?.();
+      }
+    },
     handleEpisodePanelKey(event) {
       if (!this.episodePanelVisible) return false;
       const key = episodePanelKey(event);
@@ -263,6 +277,12 @@ export function createPlayerScreenMethods66() {
         if (key === "select" && !event?.repeat) {
           this.selectEpisodeSeason(this.episodeSeasonMenuIndex);
         } else if (key === "up" || key === "down") {
+          if (key === "down" && this.episodeSeasonMenuIndex >= seasons.length - 1) {
+            this.episodeSeasonMenuOpen = false;
+            this.episodePanelFocusZone = "episodes";
+            this.renderEpisodePanel();
+            return true;
+          }
           this.episodeSeasonMenuIndex = clamp(
             Number(this.episodeSeasonMenuIndex || 0) + (key === "up" ? -1 : 1),
             0,
@@ -287,6 +307,11 @@ export function createPlayerScreenMethods66() {
         "close"
       ];
       if (key === "up" || key === "down") {
+        if (key === "down" && zone === "episodes") {
+          this.episodePanelExitDownHeld = true;
+          this.exitEpisodePanelToControls();
+          return true;
+        }
         const next = key === "up" && zone === "episodes" ? headers[0] : key === "down" && zone !== "episodes" ? "episodes" : zone;
         if (next !== zone) {
           this.episodePanelFocusZone = next;

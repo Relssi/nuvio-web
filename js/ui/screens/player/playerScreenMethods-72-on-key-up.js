@@ -23,6 +23,7 @@ export function createPlayerScreenMethods72() {
   return {
     onKeyUp(event) {
       const keyCode = playerNavigationKeyCode(event);
+      if (keyCode === 40) this.episodePanelExitDownHeld = false;
       if (this.chaptersPanelVisible || this.episodeOptionsDialogVisible) {
         return;
       }

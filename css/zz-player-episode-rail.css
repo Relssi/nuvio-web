@@ -395,6 +395,11 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   background: rgba(255, 255, 255, 0.16);
 }
 
+#episodeSidePanel.is-episode-rail .player-episode-season-option.focused {
+  outline: 2px solid var(--focus-color, #fff);
+  outline-offset: -2px;
+}
+
 #episodeSidePanel.is-episode-rail.is-entering,
 #episodeSidePanel.is-episode-rail.is-exiting {
   transform: translateY(30px);
@@ -581,8 +586,26 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-item.focused .player-episode-thumb-wrap {
-  outline-color: rgba(255, 255, 255, 0.95);
+  outline-color: var(--focus-color, #fff);
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+
+#playerUiRoot .player-control-btn.focused,
+#playerUiRoot .player-control-btn:focus-visible,
+#playerUiRoot .player-top-btn.focused,
+#playerUiRoot .player-top-btn:focus-visible {
+  outline: 2px solid var(--focus-color, #fff);
+  outline-offset: 2px;
+}
+
+#playerUiRoot .player-controls-overlay:not(.is-web) .player-control-btn.focused {
+  background: var(--focus-bg, #242424);
+  color: var(--text-color, #fff);
+}
+
+#playerUiRoot .player-progress-shell.focused .player-progress-track {
+  outline: 2px solid var(--focus-color, #fff);
+  outline-offset: 2px;
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-code {

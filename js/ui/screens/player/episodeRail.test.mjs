@@ -96,6 +96,52 @@ test("remote can reach every episode header action and return to the rail", () =
   assert.equal(screen.episodePanelVisible, false);
 });
 
+test("down from the episode rail closes it and restores focus to the episode control", () => {
+  const calls = [];
+  const screen = {
+    ...createPlayerScreenMethods65(),
+    ...createPlayerScreenMethods66(),
+    episodePanelVisible: true,
+    episodePanelMode: "episodes",
+    episodePanelFocusZone: "episodes",
+    episodePanelSeason: 1,
+    episodePanelIndex: 0,
+    episodes: [
+      { season: 1, episode: 1 },
+      { season: 2, episode: 1 }
+    ],
+    hideEpisodePanel() {
+      this.episodePanelVisible = false;
+    },
+    getControlDefinitions: () => [{ action: "playPause" }, { action: "episodes" }],
+    syncControlFocusDom: () => calls.push("focus")
+  };
+  screen.handleEpisodePanelKey({ key: "ArrowDown" });
+  assert.equal(screen.episodePanelVisible, false);
+  assert.equal(screen.controlFocusZone, "buttons");
+  assert.equal(screen.controlFocusIndex, 1);
+  assert.equal(screen.episodePanelExitDownHeld, true);
+  assert.deepEqual(calls, ["focus"]);
+});
+
+test("down leaves the season menu at its end without changing the season", () => {
+  const screen = {
+    ...createPlayerScreenMethods65(),
+    ...createPlayerScreenMethods66(),
+    episodePanelVisible: true,
+    episodePanelMode: "episodes",
+    episodeSeasonMenuOpen: true,
+    episodeSeasonMenuIndex: 1,
+    episodePanelSeason: 1,
+    episodes: [{ season: 1 }, { season: 2 }],
+    renderEpisodePanel() {}
+  };
+  screen.handleEpisodePanelKey({ keyCode: 40 });
+  assert.equal(screen.episodeSeasonMenuOpen, false);
+  assert.equal(screen.episodePanelFocusZone, "episodes");
+  assert.equal(screen.episodePanelSeason, 1);
+});
+
 test("episode select activates on release and ignores repeated select", async () => {
   const { createPlayerScreenMethods72 } = await import("./playerScreenMethods-72-on-key-up.js");
   const calls = [];

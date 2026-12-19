@@ -2030,7 +2030,7 @@ html[data-layout="mobile"] .addon-avatar {
 
 @keyframes player-source-focus-in {
   from {
-    outline-color: rgba(255, 255, 255, 0.55);
+    outline-color: rgba(var(--focus-color-rgb-legacy, 255, 255, 255), 0.55);
   }
   to {
     outline-color: var(--focus-color, #ffffff);

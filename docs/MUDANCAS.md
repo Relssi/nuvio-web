@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Contornos e saída da faixa de episódios
+
+- Os contornos de foco do player usam a cor de foco do tema escolhido.
+- A seta para baixo nos episódios fecha a faixa e devolve o foco ao botão de episódios. No fim do menu de temporadas, a seta para baixo retorna aos episódios.
+
 ## Navegação de episódios por teclado e controle remoto
 
 - A temporada selecionada recebe uma marca visível no menu. Ao trocar, o nome e as miniaturas entram com uma transição curta.

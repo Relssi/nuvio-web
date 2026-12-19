@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B243 — A faixa de episódios prendia a navegação [auto + visual]
+
+- **Sintoma:** pressionar para baixo nos episódios mantinha a faixa aberta. Alguns contornos continuavam brancos ao mudar o tema.
+- **Correção:** a seta para baixo devolve o foco aos controles, e os contornos do player usam a cor de foco do tema.
+- **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; navegar com as setas em um tema colorido.
+
 ## B242 — Foco e troca de temporada pouco claros [auto + visual]
 
 - **Sintoma:** a opção de temporada não indicava claramente a seleção e a navegação por setas podia perder o foco entre os botões.
