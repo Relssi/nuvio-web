@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-b",
+    "date": "19 dez 2026",
+    "title": "Filme não volta mais mudo",
+    "items": [
+      "Depois de uma trava e recarga, o filme mantém o som em vez de voltar mudo."
+    ]
+  },
+  {
     "id": "2026-12-19-a",
     "date": "19 dez 2026",
     "title": "Vídeo não volta mais ao início",

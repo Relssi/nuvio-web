@@ -24,6 +24,16 @@ import { takePreparedDub } from "./dubPrepared.js";
 import { loadStreamingLibs } from "../../../runtime/loadStreamingLibs.js";
 import { COMMON_SPEED_RATIOS, estimateDubAlignment } from "./dubOffsetEstimator.js";
 
+// Movies this module silenced itself (B255): after a reload that mute must not
+// be mistaken for the person's own choice.
+export const mutedByDub = new WeakSet();
+
+function muteForDub(main) {
+  if (!main) return;
+  mutedByDub.add(main);
+  main.muted = true;
+}
+
 const TICK_MS = 250;
 const SAMPLE_MS = 50;
 const ESTIMATE_EVERY_MS = 5000;
@@ -553,7 +563,20 @@ export class DubAudioSync {
     }
     report({ percent: 100, etaSeconds: 0 });
 
-    this.mainWasMuted = main.muted && !this.systemMuted();
+    // The startup gate and the artwork cover also mute the picture (B255).
+    const controller = await import("../../../core/player/playerController.js")
+      .then((module) => module.PlayerController)
+      .catch(() => null);
+    assertCurrent();
+    const ownMute =
+      mutedByDub.has(main) ||
+      Boolean(
+        controller?.startupAudioGateActive ||
+        controller?.startupPresentationAudioMuted ||
+        controller?.dubCoverMuted
+      );
+    mutedByDub.delete(main);
+    this.mainWasMuted = main.muted && !ownMute && !this.systemMuted();
     await this.setupGraph();
     assertCurrent();
     // A browser that cannot copy the sound (Safari on a Mac) asks the server.
@@ -565,7 +588,7 @@ export class DubAudioSync {
     }
     if (!this.graph) {
       this.autoOffset = false;
-      main.muted = true;
+      muteForDub(main);
     }
     // A movie the person had muted stays muted. With the engine the dub starts
     // silent: it is heard once it is in sync.
@@ -726,7 +749,10 @@ export class DubAudioSync {
     const dubHeard = this.heard && !this.dubBlocked;
     const main = Boolean(this.userMuted || dubHeard);
     const dub = Boolean(this.userMuted || !dubHeard);
-    if (this.main.muted !== main) this.main.muted = main;
+    if (this.main.muted !== main) {
+      if (main && !this.userMuted) muteForDub(this.main);
+      else this.main.muted = main;
+    }
     if (this.dub.muted !== dub) this.dub.muted = dub;
   }
 
@@ -742,7 +768,7 @@ export class DubAudioSync {
         this.dubBlocked = false;
         if (!this.active || !this.main) return;
         if (this.graph) this.applyMutes();
-        else this.main.muted = true;
+        else muteForDub(this.main);
       },
       (error) => {
         if (error?.name !== "NotAllowedError" || this.dub !== dub || !this.active) return;
@@ -983,8 +1009,8 @@ export class DubAudioSync {
     const main = this.main;
     const dub = this.dub;
     if (!this.active || !main || !dub) return;
-    if (!this.graph && !this.dubBlocked && !main.muted) main.muted = true;
-    if (this.graph && this.heard && !this.dubBlocked && !main.muted) main.muted = true;
+    if (!this.graph && !this.dubBlocked && !main.muted) muteForDub(main);
+    if (this.graph && this.heard && !this.dubBlocked && !main.muted) muteForDub(main);
     // The dub plays but this browser decodes none of its sound (Dolby, DTS):
     // back to the original sound instead of silence (B206).
     if (this.heard && !dub.paused && dub.readyState >= 3 && hasNoSound(dub)) {
@@ -1184,6 +1210,7 @@ export class DubAudioSync {
     }
     this.dub = null;
     if (this.active && this.main) {
+      mutedByDub.delete(this.main);
       this.main.muted = muted;
       this.internalRateUntil = Date.now() + 300;
       this.main.playbackRate = this.userRate;

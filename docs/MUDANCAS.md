@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Filme não volta mais mudo (B255)
+
+- **O que mudou:** depois de uma trava e recarga o filme mantém o som.
+- **Como:** o app diferencia o mudo que ele mesmo põe (dublagem, abertura) do mudo do usuário.
+- **Precisa fazer:** nada.
+- **Não testado:** num filme real com trava.
+
 ## Vídeo não volta mais ao início (B254)
 
 - **O que mudou:** ao travar e recarregar a fonte, o filme continua do mesmo ponto.

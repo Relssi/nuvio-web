@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B255 — Filme volta mudo depois de recarregar [auto]
+
+- **Sintoma:** depois de uma trava e recarga o filme voltava sem som.
+- **Causa:** a dublagem silencia o áudio original do filme. Na recarga, o novo sincronizador lia esse mudo (ou o mudo temporário da abertura) como "o usuário silenciou" e mantinha o filme mudo.
+- **Correção:** o app lembra o que ele mesmo silenciou (`mutedByDub`) e o estado da abertura (portão de áudio, capa), e só trata como escolha do usuário o mudo que não veio dele.
+- **Verificar:** filme com dublagem, forçar recarga por trava: o som deve voltar. O teste `dubAudioRegressions.test.mjs` já falhava antes (stub sem `movieDubEnabledFor`), vem do Codex.
+
 ## B254 — Vídeo trava e volta ao início [auto]
 
 - **Sintoma:** durante o filme ele travava várias vezes e voltava ao início; numa dessas voltou sem som.
