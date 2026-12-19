@@ -82,6 +82,15 @@ import { installFeedback } from "./ui/motion/fx-feedback.js";
 import { installWhatsNew } from "./ui/components/whatsNewBell.js";
 import { installProblemLog } from "./core/diagnostics/problemLog.js";
 installProblemLog();
+import { wakeRemuxServer } from "./ui/screens/player/remuxDubClient.js";
+// The dub's sync server sleeps when unused: it is woken as soon as the site opens
+// and each time the person comes back to it, long before the dub is asked for (B284).
+if (!/Tizen|Web0S|WebOS|SMART-?TV/i.test(String(globalThis.navigator?.userAgent || ""))) {
+  setTimeout(() => wakeRemuxServer(), 2500);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") wakeRemuxServer();
+  });
+}
 import { CastManager } from "./core/cast/castManager.js";
 import { installCastOverlay } from "./ui/components/castOverlay.js";
 import { streamRepository } from "./data/repository/streamRepository.js";

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Servidor da dublagem acorda ao abrir o site (B284)
+
+- **O que mudou:** o servidor de sincronia da dublagem é acordado assim que o site abre (e quando você volta para a aba), para já estar pronto quando ligar a dublagem.
+- **Como foi feito:** `app.js` e `remuxDubClient.js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com o servidor realmente dormindo.
+
 ## 19/12/2026 — Aviso ao ligar a dublagem e espera pelo servidor (B283)
 
 - **O que mudou:** ao ligar a Dublagem automática a janela fecha e aparece "Ligando a dublagem… aguarde" no meio da tela. No iPhone o app confere se o servidor de sincronia está acordado; se estiver dormindo, mostra "Acordando o servidor… pode levar até 1 minuto" e espera.

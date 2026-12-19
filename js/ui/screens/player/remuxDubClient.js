@@ -5,7 +5,7 @@ let lastWakeAt = 0;
 
 export function wakeRemuxServer() {
   const now = Date.now();
-  if (now - lastWakeAt < 5 * 60 * 1000) return;
+  if (now - lastWakeAt < 4 * 60 * 1000) return;
   lastWakeAt = now;
   try {
     void globalThis
