@@ -294,11 +294,11 @@
 /* Playback prompts share the control bar's safe area and theme. */
 html.desktop-web #player #playerUiRoot,
 html[data-layout="mobile"] #player #playerUiRoot {
-  --player-action-controls-open-bottom: clamp(120px, 17vh, 180px);
+  --player-action-controls-open-bottom: calc(clamp(120px, 17vh, 180px) + 24px);
 }
 
 html[data-layout="mobile"] #player #playerUiRoot {
-  --player-action-controls-open-bottom: clamp(240px, 27vh, 340px);
+  --player-action-controls-open-bottom: calc(clamp(240px, 27vh, 340px) + 48px);
 }
 
 #player #playerUiRoot.controls-visible :is(.player-skip-intro, .player-next-episode-card),
@@ -307,9 +307,15 @@ html[data-layout="mobile"] #player #playerUiRoot {
 }
 
 #player #playerUiRoot :is(.player-skip-intro-btn, .player-next-episode-card-inner) {
-  background: var(--obsidian-surface) !important;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(var(--player-accent-rgb), 0.18), transparent 64%),
+    linear-gradient(155deg, rgba(29, 32, 39, 0.76), rgba(6, 9, 15, 0.82)) !important;
   border: 1px solid var(--obsidian-edge);
-  box-shadow: var(--obsidian-shadow);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 12px 32px rgba(0, 0, 0, 0.5);
   -webkit-backdrop-filter: var(--obsidian-blur);
   backdrop-filter: var(--obsidian-blur);
 }
@@ -322,6 +328,25 @@ html[data-layout="mobile"] #player #playerUiRoot {
 
 #player #playerUiRoot .player-skip-intro-progress-fill {
   background: var(--player-accent);
+}
+
+#player #playerUiRoot .player-next-episode-thumb-wrap {
+  border: 1px solid rgba(var(--player-accent-rgb), 0.24);
+}
+
+#player #playerUiRoot .player-next-episode-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(var(--player-accent-rgb), 0.26);
+  color: #f8fafc;
+}
+
+#player
+  #playerUiRoot
+  .player-next-episode-card-inner.is-selected
+  .player-next-episode-pill.is-playable {
+  background: var(--player-accent-soft);
+  border-color: rgba(var(--player-accent-rgb), 0.5);
+  color: #f8fafc;
 }
 
 #player.player-side-panel-open #playerUiRoot .player-next-episode-card {
