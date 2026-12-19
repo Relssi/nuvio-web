@@ -481,6 +481,42 @@ export function createPlayerScreenMethods35() {
       return true;
     },
     /**
+     * B307: a TorBox file the browser could not play (a 4K file on iPhone) is played
+     * again from TorBox's own HLS of the same file, from the same moment, before the
+     * error or another source. Once per file.
+     */
+    tryTorboxHlsAfterError() {
+      if (!Environment.isBrowser() || this.isLivePlayback?.() === true) return false;
+      const candidate = this.getCurrentStreamCandidate?.() || null;
+      const meta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;
+      const hlsUrl = typeof meta?.hlsUrl === "string" ? meta.hlsUrl.trim() : "";
+      const failedUrl = String(candidate ? streamDirectPlaybackUrl(candidate) : "").trim();
+      if (!/^https?:\/\//i.test(hlsUrl) || !failedUrl || failedUrl === hlsUrl) return false;
+      this.torboxHlsTried ||= new Set();
+      if (this.torboxHlsTried.has(failedUrl)) return false;
+      this.torboxHlsTried.add(failedUrl);
+      const hlsType = "application/vnd.apple.mpegurl";
+      const next = {
+        ...candidate,
+        url: hlsUrl,
+        externalUrl: null,
+        mimeType: hlsType,
+        sourceType: hlsType,
+        raw: { ...(candidate.raw || {}), url: hlsUrl, externalUrl: null, mimeType: hlsType, sourceType: hlsType }
+      };
+      this.streamCandidates = (this.streamCandidates || []).map((entry) => (entry === candidate ? next : entry));
+      if (this.autoSelectedSourceKey === sourceFallbackKey(candidate)) {
+        this.autoSelectedSourceKey = sourceFallbackKey(next);
+      }
+      console.info("TorBox file did not play, trying its HLS");
+      this.loadingVisible = true;
+      this.updateLoadingVisibility?.();
+      void Promise.resolve(this.playStreamCandidate(next, { preservePlaybackState: true, mountToken: this.playerMountToken })).catch(
+        (error) => console.warn("TorBox HLS after error failed", error)
+      );
+      return true;
+    },
+    /**
      * Android scheduleSourceStartupTimeout: an auto-selected source that shows no first
      * frame within the configured time counts as failed and falls back. The last source
      * allowed keeps loading, as it would without the fallback.

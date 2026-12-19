@@ -11,6 +11,18 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B307 — Tigre de Papel: dublagem parada em 0%; o 4K dá erro no iPhone
+
+- **Sintoma (registro de 20/12 03:30–03:36):** A Odisseia entrou em português (atraso −0,02 s, servidor 7 s, deriva −96 ms e −144 ms). No Tigre de Papel a dublagem ficou em 0% por 1,5 min e desistiu. Antes disso o filme em 4K não abriu: Torrentio e Meteor "sem resposta em 8s", FrostStream "sem imagem que o navegador toque", FenixFlix "erro de vídeo 4". Na segunda tentativa abriu outra versão.
+- **Causa (dublagem):** nenhuma das vozes dubladas deste filme combina com esta versão do filme. Uma tem 116:09 e só 2 de 5 trechos bateram (outra montagem); outra tem 107:21, com 1 de 5; uma é francês e inglês; o link de outra deu 403. O servidor funcionou. Mas o tempo foi gasto à toa: a mesma voz veio de dois add-ons e foi medida duas vezes, uma pelo arquivo e outra pelo HLS do TorBox, porque os quatro pedidos do mesmo link ao TorBox ao mesmo tempo deixaram um sem link. E uma voz de outra montagem era conferida até o último trecho, mesmo quando já não dava para chegar a 3 trechos bons.
+- **Causa (4K):** o TorBox diz que o arquivo toca direto no navegador, então o app não guardava a versão convertida (HLS). Quando o iPhone não abre o arquivo 4K, o app só podia tentar outra fonte ou dar erro.
+- **Correção:**
+  - Quando o TorBox manda tocar o arquivo direto, o app guarda também o HLS que ele fez. Se o arquivo não abre na corrida de fontes, a corrida usa o HLS do mesmo arquivo. Se der erro tocando, o player toca o HLS do mesmo arquivo do mesmo ponto (uma vez por arquivo), antes de dar erro ou trocar de fonte. No iPhone e no iPad um MKV vai sempre pelo HLS: eles nunca abrem MKV.
+  - Dublagem: a mesma voz (o mesmo arquivo no TorBox) é medida uma vez só, venha de quantos add-ons vier ("a mesma voz de outra fonte"). Uma voz que falhou com este filme não é medida de novo ("já descartada antes"). Com outra versão do filme ela pode ser medida de novo. O link de um arquivo é pedido ao TorBox uma vez, e enquanto o TorBox prepara a voz, não depois.
+  - Servidor: quando os trechos que faltam conferir já não dão 3 trechos bons, a conferência para. O resultado é o mesmo ("poucos trechos bateram"), mas sai antes e a próxima voz é medida mais cedo.
+- **Como verificar:** **[auto]** `check-regressions` B307; testes "B307" em `sourceRace.test.mjs` (o arquivo que não abre vence pelo HLS), `torboxWebStream.test.mjs` (o HLS guardado; MKV no iPhone; um pedido de link para quatro vozes), `playerDubAudio.test.mjs` (a mesma voz uma vez; a voz descartada) e `test_dubsync` (16: a conferência para quando 3 trechos bons ficam impossíveis). **[manual]** iPhone, Tigre de Papel em 4K: abre pelo HLS do TorBox em vez de dar erro.
+- **Ainda não testado:** no iPhone de verdade. O Tigre de Papel continua sem dublagem que combine com estas versões do filme.
+
 ## B306 — iPhone: a dublagem mede certo, entra, e fica em inglês; demora para entrar
 
 - **Sintoma (registro de 20/12 02:54–03:02, Tigre de Papel e A Odisseia):** a medida deu certo nos dois filmes (atraso 0,01 s e −0,03 s, "filme arquivo · voz arquivo") e a voz entrou com 95 ms de diferença. Mesmo assim o filme ficou em inglês, sem nenhuma linha de "voz atrasada" nem de "pediu um toque". No Tigre de Papel a boa voz só foi medida 2 min depois de começar: duas vozes ruins (uma de outra versão, uma lenta) ocupavam as duas vagas do servidor.

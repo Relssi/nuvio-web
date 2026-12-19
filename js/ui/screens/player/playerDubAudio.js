@@ -637,6 +637,7 @@ export async function toggleDubAudio(
   let lastError = "";
   // Up to four voices in flight, with their header and sound checks (B306).
   const prepared = [];
+  const seenVoices = new Set();
   const searchBegan = Date.now();
   for (let i = 0; i < sources.length; i += 1) {
     if (!stillLoading()) return;
@@ -652,7 +653,7 @@ export async function toggleDubAudio(
     if (alignedMode) {
       const to = Math.min(sources.length, i + PARALLEL_MEASURES);
       for (let j = i; j < to; j += 1) {
-        prepared[j] ??= prepareAlignedSource(screen, video, sources[j], stillLoading);
+        prepared[j] ??= prepareAlignedSource(screen, video, sources[j], stillLoading, seenVoices);
       }
       const ready = await firstMeasured(prepared, i, to);
       if (!stillLoading()) return;
@@ -778,6 +779,7 @@ async function tryDubSource(
         "Dublagem descartada na checagem",
         `${check.detail}${check.why ? ` · ${check.why}` : ""}${check.duration ? ` · dublagem ${check.duration}s, filme ${check.main || Math.round(video.duration || 0)}s` : ""} · voz ${preparedEntry?.dub?.kind || "?"}${trackText(preparedEntry?.dub)}${check.reads ? ` · leituras: ${check.reads}` : ""}`
       );
+      if (!preparedEntry?.repeated) forgetVoiceFile(screen, preparedEntry?.dub);
       onError?.(check.detail);
       return "failed";
     }
@@ -977,7 +979,23 @@ async function alignedMainSource(screen, video) {
   return { url, fileUrl: fileUrl || "", track };
 }
 
-async function prepareAlignedSource(screen, video, source, stillLoading) {
+// B307: the same voice comes from several add-ons (the same TorBox file). It is
+// measured once; one that failed with this movie is not measured again.
+export function sameVoice(screen, seen, dub) {
+  const key = String(dub?.key || dub?.url || "");
+  if (!key) return "";
+  if (screen?.dubFailedFiles?.has(`${dub.movie || ""}|${key}`)) return "já descartada antes";
+  if (seen?.has(key)) return "a mesma voz de outra fonte";
+  seen?.add(key);
+  return "";
+}
+
+export function forgetVoiceFile(screen, dub) {
+  const key = String(dub?.key || dub?.url || "");
+  if (screen && key) (screen.dubFailedFiles ||= new Set()).add(`${dub.movie || ""}|${key}`);
+}
+
+async function prepareAlignedSource(screen, video, source, stillLoading, seen = null) {
   const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
     season: screen?.params?.season ?? null,
     episode: screen?.params?.episode ?? null,
@@ -999,6 +1017,16 @@ async function prepareAlignedSource(screen, video, source, stillLoading) {
         kind: "arquivo"
       }
     : { url: resolved.url, track: 0, language: "", kind: linkKind(resolved.url) };
+  // The voice is its TorBox file, whichever link reads it (B307).
+  const voiceId = {
+    key: resolved.torrentId != null ? `torbox:${resolved.torrentId}:${resolved.fileId}` : dub.url,
+    movie: movie.url || ""
+  };
+  Object.assign(dub, voiceId);
+  const repeated = sameVoice(screen, seen, dub);
+  if (repeated) {
+    return { resolved, check: { ok: false, detail: repeated }, dub, repeated: true };
+  }
   const askCheck = () =>
     requestDubCheck({
       dubUrl: dub.url,
@@ -1011,7 +1039,7 @@ async function prepareAlignedSource(screen, video, source, stillLoading) {
   let check = await askCheck();
   if (resolved.fileUrl && check?.ok === false && check.detail === "unreadable" && stillLoading()) {
     // The file did not open on the server: TorBox's HLS of the dub, as before.
-    dub = { url: resolved.url, track: 0, language: "", kind: "HLS" };
+    dub = { url: resolved.url, track: 0, language: "", kind: "HLS", ...voiceId };
     check = await askCheck();
   }
   if (check?.ok && Number.isInteger(check.track)) dub.track = check.track;
@@ -1105,6 +1133,7 @@ async function alignedDubSource(
   if (!stillLoading()) return "cancelled";
   if (!measured) {
     // A delay of 0 would be out of step: try the next voice (B293).
+    forgetVoiceFile(screen, voice);
     logProblem("Dublagem pelo servidor: sem medida de atraso", "voz descartada");
     onError?.("sem medida de atraso");
     return "failed";

@@ -1234,6 +1234,10 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
             msg(tr("   ponto %d: não achei a dublagem perto de onde deveria estar") % (k + 1))
             falhas.append(tk)
         prog(0.35 + 0.65 * (k + 1) / max(1, len(pontos)))
+        # VipsClub (B307): com os pontos que faltam ja nao chega a 3 trechos bons:
+        # o resultado seria o mesmo "poucos trechos bateram"; nao le o resto.
+        if len(janelas) + (len(pontos) - k - 1) < 3:
+            break
 
     final = _interpretar_pontos(janelas, falhas, esc, tolerancia_ms / 1000.0)
     final.update(metodo="audio", modo="rapido", faixa_dub=0, escolhido=esc, tabela=tabela,

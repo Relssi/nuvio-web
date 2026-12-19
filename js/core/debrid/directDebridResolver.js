@@ -17,6 +17,7 @@ import {
 } from "./torboxAudioChoice.js";
 import { dubProbeKey, getDubProbe, setDubProbe } from "./torboxDubProbeStore.js";
 import { isStreamPtBrAvailable } from "../streams/streamOrdering.js";
+import { isAppleMobileAgent } from "../player/torboxStreamAccess.js";
 
 const HLS_MIME_TYPE = "application/vnd.apple.mpegurl";
 // Set once TorBox says this account cannot use web streaming (not Pro), so
@@ -55,7 +56,12 @@ export async function requestTorboxWebStream(
   apiKey,
   torrentId,
   fileId,
-  { enabled = Environment.isBrowser(), audioTargets = null, preferSecondaryForDual = false } = {}
+  {
+    enabled = Environment.isBrowser(),
+    audioTargets = null,
+    preferSecondaryForDual = false,
+    fileName = ""
+  } = {}
 ) {
   const useDualFallback = Boolean(preferSecondaryForDual || pendingPreferSecondaryForDual);
   pendingPreferSecondaryForDual = false;
@@ -113,23 +119,36 @@ export async function requestTorboxWebStream(
       return chosenUrl;
     }
   }
+  // TorBox says the original file already plays in browsers: keep it direct,
+  // unless its sound is one this browser cannot play (B59).
+  // iPhone and iPad never open an MKV file themselves (B307).
+  const appleCannotOpen =
+    isAppleMobileAgent() && /\.(mkv|avi|wmv)$/i.test(String(fileName || "").trim());
+  const direct =
+    !resolvedHlsUrl ||
+    (data.needs_transcoding === false && !hasUnplayableAudio(audios[0]) && !appleCannotOpen);
   torboxStreamMetaCache.set(`${torrentId}:${fileId}`, {
     torrentId,
     fileId,
     audios,
     selectedAudioIndex,
+    // B307: TorBox's own HLS of the file, for when the browser does not open the
+    // file itself (a 4K file on iPhone did not answer in 8 s, then "erro").
+    ...(direct && resolvedHlsUrl ? { hlsUrl: resolvedHlsUrl } : {}),
     ...extrasOf(data)
   });
-  // TorBox says the original file already plays in browsers: keep it direct,
-  // unless its sound is one this browser cannot play (B59).
-  if (!resolvedHlsUrl || (data.needs_transcoding === false && !hasUnplayableAudio(audios[0]))) {
-    return null;
-  }
+  if (direct) return null;
   return resolvedHlsUrl;
 }
 
 function browserLocale() {
   return String(globalThis.navigator?.language || "");
+}
+
+// What TorBox said about a file's stream (its tracks, and its HLS when the file
+// itself plays), for the player and the tests.
+export function torboxStreamMetaFor(torrentId, fileId) {
+  return torboxStreamMetaCache.get(`${torrentId}:${fileId}`) || null;
 }
 
 export function resetTorboxWebStreamAvailability() {
@@ -399,9 +418,9 @@ async function resolveTorbox(
   }
   if (!preferDirectDownload) {
     pendingPreferSecondaryForDual = Boolean(preferSecondaryForDual);
-    const webStreamUrl = await requestTorboxWebStream(apiKey, torrentId, file.id, {}).catch(
-      () => null
-    );
+    const webStreamUrl = await requestTorboxWebStream(apiKey, torrentId, file.id, {
+      fileName: getDebridFileDisplayName(file)
+    }).catch(() => null);
     const torboxStreamMeta = torboxStreamMetaCache.get(`${torrentId}:${file.id}`) || null;
     if (webStreamUrl) {
       return {
@@ -944,15 +963,22 @@ export const DirectDebridResolver = {
     const key = `${torrentId}:${fileId}`;
     const known = cache.get(key);
     if (known && Date.now() - known.at < 30 * 60 * 1000) return known.url;
-    const link = await DebridApi.torboxRequestDownloadLink(apiKey, torrentId, fileId).catch(
-      () => null
-    );
-    const url = typeof link?.data?.data === "string" ? link.data.data.trim() : "";
-    if (link?.ok && /^https?:\/\//i.test(url)) {
-      cache.set(key, { at: Date.now(), url });
-      return url;
-    }
-    return "";
+    // Four voices measured at once ask for the movie's file at once: one request (B307).
+    const asking = this._torboxFileAsks || (this._torboxFileAsks = new Map());
+    if (asking.has(key)) return asking.get(key);
+    const ask = DebridApi.torboxRequestDownloadLink(apiKey, torrentId, fileId)
+      .catch(() => null)
+      .then((link) => {
+        const url = typeof link?.data?.data === "string" ? link.data.data.trim() : "";
+        if (link?.ok && /^https?:\/\//i.test(url)) {
+          cache.set(key, { at: Date.now(), url });
+          return url;
+        }
+        return "";
+      })
+      .finally(() => asking.delete(key));
+    asking.set(key, ask);
+    return ask;
   },
 
   async resolveDubbedAudioSource(
@@ -976,66 +1002,80 @@ export const DirectDebridResolver = {
       }
       return cached.result;
     }
-    const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
-    const magnet = buildMagnetUri(resolve);
-    if (!apiKey || !magnet) return failure("missing_api_key");
-    const create = await DebridApi.torboxCreateTorrent(apiKey, magnet);
-    const torrentId = create.data?.data?.torrent_id ?? create.data?.data?.id;
-    if (!create.ok || !torrentId) return failure(create.status === 409 ? "not_cached" : "error");
-    let torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
-    // TorBox answers "not found" for a moment right after adding a torrent (B205).
-    for (let tries = 0; tries < 3 && torrent.status === 404; tries += 1) {
-      await new Promise((done) => setTimeout(done, 1500));
-      torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
-    }
-    const files = torrent.data?.data?.files || [];
-    const file = Array.isArray(files)
-      ? selectDebridFile(files, resolve, { season, episode, kind: "torbox" })
-      : null;
-    if (!torrent.ok || !file) return failure("stale");
-    const first = await DebridApi.torboxCreateStream(apiKey, {
-      id: torrentId,
-      fileId: file.id,
-      resolutionIndex: 0
-    });
-    const audios = first?.data?.data?.metadata?.audios;
-    if (!first?.ok) return failure("error");
-    const targets = preferredAudioTargets(
-      audioSettings(PlayerSettingsStore.get(), Environment.isBrowser()),
-      browserLocale()
-    );
-    const decision = decideTorboxAudio(Array.isArray(audios) ? audios : [], targets, {
-      preferSecondaryForDual: true
-    });
-    let url = typeof first?.data?.data?.hls_url === "string" ? first.data.data.hls_url.trim() : "";
-    if (decision.index > 0) {
-      const chosen = await DebridApi.torboxCreateStream(apiKey, {
+    // B307: two add-ons give the same torrent; TorBox is asked once for it.
+    const asking = this._dubbedAudioAsks || (this._dubbedAudioAsks = new Map());
+    const askKey = `${cacheKey}:${withFile ? 1 : 0}`;
+    if (asking.has(askKey)) return asking.get(askKey);
+    const fresh = async () => {
+      const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
+      const magnet = buildMagnetUri(resolve);
+      if (!apiKey || !magnet) return failure("missing_api_key");
+      const create = await DebridApi.torboxCreateTorrent(apiKey, magnet);
+      const torrentId = create.data?.data?.torrent_id ?? create.data?.data?.id;
+      if (!create.ok || !torrentId) return failure(create.status === 409 ? "not_cached" : "error");
+      let torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
+      // TorBox answers "not found" for a moment right after adding a torrent (B205).
+      for (let tries = 0; tries < 3 && torrent.status === 404; tries += 1) {
+        await new Promise((done) => setTimeout(done, 1500));
+        torrent = await DebridApi.torboxGetTorrent(apiKey, torrentId);
+      }
+      const files = torrent.data?.data?.files || [];
+      const file = Array.isArray(files)
+        ? selectDebridFile(files, resolve, { season, episode, kind: "torbox" })
+        : null;
+      if (!torrent.ok || !file) return failure("stale");
+      // The file's link is asked for while TorBox makes the stream (B307).
+      const fileLink = withFile
+        ? this.torboxFileLink({ torrentId, fileId: file.id })
+        : Promise.resolve("");
+      const first = await DebridApi.torboxCreateStream(apiKey, {
         id: torrentId,
         fileId: file.id,
-        audioIndex: decision.index,
         resolutionIndex: 0
       });
-      const chosenUrl =
-        typeof chosen?.data?.data?.hls_url === "string" ? chosen.data.data.hls_url.trim() : "";
-      if (chosen?.ok && chosenUrl) url = chosenUrl;
-    }
-    if (!url) return failure("error");
-    const list = Array.isArray(audios) ? audios : [];
-    const result = {
-      status: "success",
-      url,
-      mimeType: HLS_MIME_TYPE,
-      confident: decision.confident,
-      // For the sync server, which reads the file itself (B304): the dub's track
-      // and its language tag (the server checks the number against the file).
-      torrentId,
-      fileId: file.id,
-      track: decision.index,
-      language: String(list[decision.index]?.language || ""),
-      fileUrl: withFile ? await this.torboxFileLink({ torrentId, fileId: file.id }) : ""
+      const audios = first?.data?.data?.metadata?.audios;
+      if (!first?.ok) return failure("error");
+      const targets = preferredAudioTargets(
+        audioSettings(PlayerSettingsStore.get(), Environment.isBrowser()),
+        browserLocale()
+      );
+      const decision = decideTorboxAudio(Array.isArray(audios) ? audios : [], targets, {
+        preferSecondaryForDual: true
+      });
+      let url =
+        typeof first?.data?.data?.hls_url === "string" ? first.data.data.hls_url.trim() : "";
+      if (decision.index > 0) {
+        const chosen = await DebridApi.torboxCreateStream(apiKey, {
+          id: torrentId,
+          fileId: file.id,
+          audioIndex: decision.index,
+          resolutionIndex: 0
+        });
+        const chosenUrl =
+          typeof chosen?.data?.data?.hls_url === "string" ? chosen.data.data.hls_url.trim() : "";
+        if (chosen?.ok && chosenUrl) url = chosenUrl;
+      }
+      if (!url) return failure("error");
+      const list = Array.isArray(audios) ? audios : [];
+      const result = {
+        status: "success",
+        url,
+        mimeType: HLS_MIME_TYPE,
+        confident: decision.confident,
+        // For the sync server, which reads the file itself (B304): the dub's track
+        // and its language tag (the server checks the number against the file).
+        torrentId,
+        fileId: file.id,
+        track: decision.index,
+        language: String(list[decision.index]?.language || ""),
+        fileUrl: await fileLink
+      };
+      dubbedAudioCache.set(cacheKey, { at: Date.now(), result });
+      return result;
     };
-    dubbedAudioCache.set(cacheKey, { at: Date.now(), result });
-    return result;
+    const ask = fresh().finally(() => asking.delete(askKey));
+    asking.set(askKey, ask);
+    return ask;
   },
 
   async switchTorboxAudioTrack(torboxStreamMeta = null, audioIndex = 0) {

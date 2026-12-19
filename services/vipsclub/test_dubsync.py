@@ -189,6 +189,38 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(len(made), 1)
         self.assertEqual(sorted(again for _, again in answers), [False, True, True])
 
+    def test_a_dub_of_another_cut_stops_once_three_good_places_cannot_be_reached(self):
+        sr = sync.eternal.SR_AUDIO
+        rng = np.random.default_rng(23)
+
+        def noise(seconds):
+            sound = rng.integers(-12000, 12000, size=seconds * sr, dtype=np.int16)
+            sound.reshape(-1, sr // 10)[:] //= rng.integers(1, 20, (seconds * 10, 1), dtype=np.int16)
+            return sound
+
+        film = noise(1500)
+        # The same start, then another cut: nothing after 5 min is in the dub.
+        dub = np.concatenate([film[: 300 * sr], noise(1200)])
+        film_reads = []
+
+        def read_film(t0, d):
+            film_reads.append(t0)
+            return film[round(t0 * sr): round((t0 + d) * sr)]
+
+        def read_dub(t0, d):
+            return dub[round(t0 * sr): round((t0 + d) * sr)]
+
+        result, why = sync.eternal.detectar_rapido(
+            read_film, read_dub, 1500, 1500, max_offset=30, janela_filme=30, janela_ponto=20, n_pontos=4,
+            so_primeira=True,
+        )
+        self.assertIsNone(result)
+        self.assertIn("poucos trechos", why)
+        # The points are at 5:00, 10:50, 16:40 and 22:30, and all fail. After the
+        # third one fails, three good places cannot be reached: 22:30 is not read.
+        self.assertIn(1000.0, film_reads)
+        self.assertNotIn(1350.0, film_reads)
+
 
 if __name__ == "__main__":
     unittest.main()

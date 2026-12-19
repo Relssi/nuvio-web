@@ -8,8 +8,14 @@ globalThis.localStorage = {
 };
 
 const { DebridApi } = await import("../../data/remote/api/debridApi.js");
-const { hasUnplayableAudio, requestTorboxWebStream, resetTorboxWebStreamAvailability } =
-  await import("./directDebridResolver.js");
+const { DebridSettingsStore } = await import("../../data/local/debridSettingsStore.js");
+const {
+  DirectDebridResolver,
+  hasUnplayableAudio,
+  requestTorboxWebStream,
+  resetTorboxWebStreamAvailability,
+  torboxStreamMetaFor
+} = await import("./directDebridResolver.js");
 
 function fakeCreateStream(response) {
   const calls = [];
@@ -158,4 +164,77 @@ test("tries once more when TorBox fails to answer", async () => {
     "https://cdn.example/y"
   );
   assert.equal(calls, 2);
+});
+
+test("B307: a file kept direct still carries TorBox's HLS, for when the browser does not open it", async () => {
+  resetTorboxWebStreamAvailability();
+  fakeCreateStream({
+    ok: true,
+    status: 200,
+    data: { data: { hls_url: "https://cdn.example/4k", needs_transcoding: false } }
+  });
+  assert.equal(await requestTorboxWebStream("key", 21, 5, { enabled: true }), null);
+  assert.equal(torboxStreamMetaFor(21, 5).hlsUrl, "https://cdn.example/4k");
+  fakeCreateStream({
+    ok: true,
+    status: 200,
+    data: { data: { hls_url: "https://cdn.example/conv", needs_transcoding: true } }
+  });
+  assert.equal(
+    await requestTorboxWebStream("key", 22, 5, { enabled: true }),
+    "https://cdn.example/conv"
+  );
+  assert.equal(torboxStreamMetaFor(22, 5).hlsUrl, undefined);
+});
+
+test("B307: on iPhone an MKV file is always played from TorBox's HLS", async () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", {
+    value: {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
+      language: "pt-BR"
+    },
+    configurable: true
+  });
+  try {
+    resetTorboxWebStreamAvailability();
+    fakeCreateStream({
+      ok: true,
+      status: 200,
+      data: { data: { hls_url: "https://cdn.example/mkv", needs_transcoding: false } }
+    });
+    assert.equal(
+      await requestTorboxWebStream("key", 23, 1, { enabled: true, fileName: "Filme.2160p.mkv" }),
+      "https://cdn.example/mkv"
+    );
+    assert.equal(
+      await requestTorboxWebStream("key", 24, 1, { enabled: true, fileName: "Filme.2160p.mp4" }),
+      null
+    );
+  } finally {
+    if (real) Object.defineProperty(globalThis, "navigator", real);
+    else delete globalThis.navigator;
+  }
+});
+
+test("B307: the voices measured together ask TorBox once for the same file's link", async () => {
+  const realGet = DebridSettingsStore.get;
+  const realLink = DebridApi.torboxRequestDownloadLink;
+  let asked = 0;
+  DebridSettingsStore.get = () => ({ enabled: true, torboxApiKey: "key" });
+  DebridApi.torboxRequestDownloadLink = async () => {
+    asked += 1;
+    await new Promise((done) => setTimeout(done, 5));
+    return { ok: true, status: 200, data: { data: "https://file.example/movie.mkv" } };
+  };
+  try {
+    const links = await Promise.all(
+      [1, 2, 3, 4].map(() => DirectDebridResolver.torboxFileLink({ torrentId: 31, fileId: 2 }))
+    );
+    assert.deepEqual(links, Array(4).fill("https://file.example/movie.mkv"));
+    assert.equal(asked, 1);
+  } finally {
+    DebridSettingsStore.get = realGet;
+    DebridApi.torboxRequestDownloadLink = realLink;
+  }
 });

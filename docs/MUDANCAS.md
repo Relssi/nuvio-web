@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Filme em 4K abre no iPhone; dublagem não perde tempo com a mesma voz (B307)
+
+- **O que mudou para quem usa:** um filme cujo arquivo o iPhone não abre (como o Tigre de Papel em 4K) agora abre pela versão convertida do TorBox, em vez de dar erro. Na dublagem, a mesma voz que aparece em vários add-ons é testada uma vez só, e uma dublagem de outra versão do filme é largada mais cedo, então a próxima é testada antes.
+- **Como foi feito:** o app guarda a versão convertida do TorBox mesmo quando o TorBox manda tocar o arquivo direto, e usa ela quando o arquivo não abre. A voz é reconhecida pelo arquivo no TorBox, não pelo link. O servidor para de conferir uma voz quando já não dá para ela bater. Detalhes no B307.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** no iPhone de verdade. O Tigre de Papel não tem dublagem que combine com estas versões do filme: as que existem são de outra montagem (116 min e 107 min, contra 114 min do filme).
+
 ## 20/12/2026 — iPhone: dublagem em português de volta, e mais rápida (B306)
 
 - **O que mudou para quem usa:** no iPhone a dublagem era medida certinha, mas ficava em inglês. Agora ela fica tocando o tempo todo, como antes, com o filme mudo. A dublagem também entra mais rápido: quatro vozes são testadas ao mesmo tempo e a primeira pronta já entra, e cada medida ficou umas duas vezes mais rápida.

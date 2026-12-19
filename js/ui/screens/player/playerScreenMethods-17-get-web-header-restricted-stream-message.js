@@ -187,6 +187,7 @@ export function createPlayerScreenMethods17() {
         details
       };
       if (
+        this.tryTorboxHlsAfterError?.() ||
         this.tryRefreshExpiredLinkAfterError?.(message, errorOptions) ||
         this.tryFallbackToNextSourceAfterError?.(message, errorOptions)
       ) {

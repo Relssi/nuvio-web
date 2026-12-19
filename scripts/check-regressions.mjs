@@ -1403,6 +1403,40 @@ async function main() {
       }
     );
 
+    await check(
+      "B307",
+      "a TorBox file the browser does not open plays from TorBox's HLS; one voice is measured once",
+      async () => {
+        const player = (file) =>
+          readFile(path.join(rootDir, "js", "ui", "screens", "player", file), "utf8");
+        const race = await player("sourceRace.js");
+        if (!race.includes("torboxHlsOf(stream)"))
+          return "the race drops a TorBox file that does not open instead of using its HLS";
+        const errors = await player(
+          "playerScreenMethods-17-get-web-header-restricted-stream-message.js"
+        );
+        if (!errors.includes("this.tryTorboxHlsAfterError?.()"))
+          return "a playback error no longer tries TorBox's HLS of the same file";
+        const resolver = await readFile(
+          path.join(rootDir, "js", "core", "debrid", "directDebridResolver.js"),
+          "utf8"
+        );
+        if (!resolver.includes("hlsUrl: resolvedHlsUrl"))
+          return "TorBox's HLS of a file kept direct is not kept";
+        if (!resolver.includes("_torboxFileAsks"))
+          return "four voices ask for the same link four times";
+        const dub = await player("playerDubAudio.js");
+        if (!dub.includes("sameVoice(screen, seen, dub)"))
+          return "the same voice from two add-ons is measured twice";
+        const detect = await readFile(
+          path.join(rootDir, "services", "vipsclub", "eternaldub_detect.py"),
+          "utf8"
+        );
+        if (!detect.includes("if len(janelas) + (len(pontos) - k - 1) < 3:"))
+          return "a dub of another cut is checked to the end";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

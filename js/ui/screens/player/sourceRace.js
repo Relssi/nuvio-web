@@ -151,14 +151,40 @@ export function probeDirect(url, signal, itemType = "movie", doc = globalThis.do
   });
 }
 
+// B307: the file did not open here (a 4K file on iPhone): TorBox's own HLS of
+// the same file instead, when it made one. The stream plays that from now on.
+function torboxHlsOf(stream) {
+  const meta = stream?.torboxStreamMeta || stream?.raw?.torboxStreamMeta || null;
+  return typeof meta?.hlsUrl === "string" && /^https?:/i.test(meta.hlsUrl) ? meta.hlsUrl : "";
+}
+
+function useTorboxHls(stream, hlsUrl) {
+  const hints = {
+    mimeType: "application/vnd.apple.mpegurl",
+    sourceType: "application/vnd.apple.mpegurl"
+  };
+  Object.assign(stream, {
+    url: hlsUrl,
+    ...hints,
+    raw: { ...(stream.raw || {}), ...hints, url: hlsUrl }
+  });
+}
+
 async function ready(stream, context, signal, itemType) {
-  const url = await resolveLink(stream, context);
+  let url = await resolveLink(stream, context);
   if (
     !/\.m3u8(\?|$)/i.test(url) &&
     !/m3u8|hls/i.test(String(stream.mimeType || stream.sourceType || ""))
   ) {
-    await probeDirect(url, signal, itemType);
-    return;
+    try {
+      await probeDirect(url, signal, itemType);
+      return;
+    } catch (error) {
+      const hls = torboxHlsOf(stream);
+      if (!hls || signal?.aborted) throw error;
+      useTorboxHls(stream, hls);
+      url = hls;
+    }
   }
   const master = await readPlaylist(url, signal);
   const verdict = playlistVerdict(master);

@@ -71,3 +71,24 @@ test("B306: a voice whose track is tagged with another language is not a dub", a
   assert.equal(foreignTrack({ track: 0, languages: [] }), false);
   assert.equal(foreignTrack(null), false);
 });
+
+test("B307: the same TorBox voice from two add-ons is measured once, and one that failed with this movie is not measured again", async () => {
+  const { sameVoice, forgetVoiceFile } = await import("./playerDubAudio.js");
+  const screen = {};
+  const seen = new Set();
+  const voice = { key: "torbox:1:2", url: "https://file.example/a", movie: "https://movie/4k" };
+  const sameFileOtherLink = { ...voice, url: "https://hls.example/a" };
+  assert.equal(sameVoice(screen, seen, voice), "");
+  assert.equal(sameVoice(screen, seen, sameFileOtherLink), "a mesma voz de outra fonte");
+  assert.equal(sameVoice(screen, seen, { ...voice, key: "torbox:9:1" }), "");
+  forgetVoiceFile(screen, voice);
+  assert.equal(sameVoice(screen, new Set(), voice), "já descartada antes");
+  // Another version of the movie may match it.
+  assert.equal(sameVoice(screen, new Set(), { ...voice, movie: "https://movie/1080" }), "");
+  // Without a key the link is the voice.
+  assert.equal(sameVoice(screen, seen, { url: "https://x.example/v" }), "");
+  assert.equal(
+    sameVoice(screen, seen, { url: "https://x.example/v" }),
+    "a mesma voz de outra fonte"
+  );
+});

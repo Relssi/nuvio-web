@@ -15,7 +15,8 @@ const {
   playlistVerdict,
   isSourceRaceOn,
   setSourceRaceOn,
-  describeRace
+  describeRace,
+  raceSources
 } = await import("./sourceRace.js");
 
 test("B264: the race is on unless turned off", () => {
@@ -97,4 +98,37 @@ test("B264: a later round takes the next add-ons the choice would take", () => {
     later.map((stream) => stream.id),
     ["b"]
   );
+});
+
+test("B307: a TorBox file the browser does not open races on with TorBox's HLS of the same file", async () => {
+  const realDoc = globalThis.document;
+  const realFetch = globalThis.fetch;
+  globalThis.document = fakeDoc({ error: true });
+  globalThis.fetch = async (url) => ({
+    ok: true,
+    status: 200,
+    text: async () =>
+      String(url).includes("master")
+        ? "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nlevel.m3u8"
+        : "#EXTM3U\n#EXTINF:4,\na.ts"
+  });
+  try {
+    const stream = {
+      addonName: "Torrentio",
+      url: "https://torbox.example/file.mp4",
+      raw: { torboxStreamMeta: { hlsUrl: "https://torbox.example/master.m3u8" } }
+    };
+    const won = await raceSources([stream], {}, { timeoutMs: 2000 });
+    assert.equal(won.winner, stream);
+    assert.equal(stream.url, "https://torbox.example/master.m3u8");
+    assert.match(stream.mimeType, /mpegurl/);
+    // Without TorBox's HLS the file's failure stands, as before.
+    const plain = { addonName: "X", url: "https://x.example/file.mp4" };
+    const lost = await raceSources([plain], {}, { timeoutMs: 2000 });
+    assert.equal(lost.winner, null);
+    assert.match(lost.report[0].state, /erro de vídeo/);
+  } finally {
+    globalThis.document = realDoc;
+    globalThis.fetch = realFetch;
+  }
 });
