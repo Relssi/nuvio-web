@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { endRemuxDub, isAppleMobileDevice, remuxExperimentApplies } from "./remuxDubExperiment.js";
+import {
+  REMUX_DUB_EXPERIMENT,
+  endRemuxDub,
+  isAppleMobileDevice,
+  remuxExperimentApplies
+} from "./remuxDubExperiment.js";
 
 test("the joined-stream experiment is only for iPhone and iPad (B287)", () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
@@ -12,7 +17,7 @@ test("the joined-stream experiment is only for iPhone and iPad (B287)", () => {
   try {
     set("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
     assert.equal(isAppleMobileDevice(), true);
-    assert.equal(remuxExperimentApplies(), true);
+    assert.equal(remuxExperimentApplies(), REMUX_DUB_EXPERIMENT);
     set("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5);
     assert.equal(isAppleMobileDevice(), true);
     set("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131");

@@ -9,7 +9,8 @@ import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { requestDubOffset, requestRemuxStream, stopRemuxSession } from "./remuxDubClient.js";
 
-export const REMUX_DUB_EXPERIMENT = true;
+// Off: it froze on the phone (B288). The code stays for another try.
+export const REMUX_DUB_EXPERIMENT = false;
 const MAX_SOURCES = 3;
 const SEEK_WAIT_MS = 15000;
 
@@ -47,14 +48,14 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
   try {
     for (const source of sources.slice(0, MAX_SOURCES)) {
       if (!stillLoading()) return false;
-      notice("Buscando a voz em português…", percent);
+      notice("Configurando sua dublagem, aguarde…", percent);
       const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
         season: screen?.params?.season ?? null,
         episode: screen?.params?.episode ?? null
       }).catch(() => null);
       if (resolved?.status !== "success" || !resolved.url) continue;
       if (!stillLoading()) return false;
-      notice("Medindo o atraso da dublagem…", percent);
+      notice("Configurando sua dublagem, aguarde…", percent);
       const measured = await requestDubOffset(
         {
           mainUrl: videoUrl,
@@ -68,7 +69,7 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
         logProblem("Dublagem pelo servidor: sem medida de atraso", "usando atraso 0");
       }
       if (!stillLoading()) return false;
-      notice("Juntando vídeo e voz no servidor…", percent);
+      notice("Configurando sua dublagem, aguarde…", percent);
       const remux = await requestRemuxStream({
         videoUrl,
         audioUrl: resolved.url,
@@ -95,7 +96,7 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
         "Dublagem pelo servidor: ligada",
         `atraso ${Number(measured?.offset || 0).toFixed(2)}s · velocidade ${Number(measured?.ratio || 1).toFixed(4)} · começa em ${startAt}s`
       );
-      notice("Abrindo o vídeo com a dublagem…", 95);
+      notice("Configurando sua dublagem, aguarde…", 95);
       await screen.playStreamByUrl(remux.hlsUrl, {
         preservePlaybackState: false,
         sourceCandidate: current

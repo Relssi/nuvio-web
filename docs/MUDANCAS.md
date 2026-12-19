@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem volta ao método de antes no iPhone (B288)
+
+- **O que mudou:** o teste da dublagem juntada no servidor foi desligado porque travava e fazia o botão β sumir. O iPhone usa de novo o método normal. O aviso do meio da tela agora diz só "Configurando sua dublagem, aguarde…".
+- **Como foi feito:** `REMUX_DUB_EXPERIMENT = false` em `remuxDubExperiment.js` e textos em `movieAutoDub.js`.
+- **Ainda não testado:** em iPhone real.
+
 ## 19/12/2026 — Teste: dublagem pelo servidor no iPhone (B287)
 
 - **O que mudou:** no iPhone/iPad, ao ligar a Dublagem automática, o app tenta primeiro o método antigo: o servidor junta o vídeo e a voz em português em um só stream, já sincronizado. Se não der, usa o método de agora. Nos outros aparelhos nada mudou.

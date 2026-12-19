@@ -53,7 +53,7 @@ function startAutoDubNow(screen) {
   // The window closes and a message in the middle says the dub is starting.
   // Where the sync server is needed (iPhone) it waits for the server to wake (B283).
   screen.closeSourcesPanel?.();
-  const notice = showDubStartNotice("Ligando a dublagem… aguarde");
+  const notice = showDubStartNotice("Configurando sua dublagem, aguarde…");
   const run = {};
   screen.dubStartRun = run;
   const cancelled = () =>
@@ -65,19 +65,19 @@ function startAutoDubNow(screen) {
         const up = await waitForRemuxServer({
           cancelled,
           onWaiting: () =>
-            notice.update("Acordando o servidor da dublagem… pode levar até 1 minuto. Aguarde")
+            notice.update("Configurando sua dublagem, aguarde… pode levar até 1 minuto")
         });
         if (cancelled()) return;
         if (!up) {
           screen.showAspectToast?.(
-            "O servidor da dublagem não acordou. Tente de novo em instantes",
+            "Não deu para configurar a dublagem agora. Tente de novo em instantes",
             3500
           );
           setAutoDubOn(false);
           screen.renderSourcesPanel?.();
           return;
         }
-        notice.update("Ligando a dublagem… aguarde");
+        notice.update("Configurando sua dublagem, aguarde…");
       }
       await startMovieDub(screen, { manual: true });
       // Stays until the voice is on or the attempt is over.

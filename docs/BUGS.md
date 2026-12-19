@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B288 — Dublagem pelo servidor travava no iPhone: teste desligado e texto do aviso simplificado
+
+- **Pedido:** o teste do B287 travou no iPhone e o botão β da dublagem sumiu; voltar ao método de antes, sem mandar para o servidor, e deixar no aviso do meio só algo como "Configurando sua dublagem, aguarde…".
+- **Causa:** no teste, o vídeo era trocado por um stream juntado no servidor. Nesse modo não existe a segunda voz, e o botão β só aparece quando ela existe ou está carregando, por isso sumiu. O stream também travava.
+- **Correção:** a chave `REMUX_DUB_EXPERIMENT` em `remuxDubExperiment.js` foi para `false`, então o iPhone volta ao método normal (voz em segundo vídeo, com a sincronia pelo servidor de medida). O código do teste fica guardado para outra tentativa. O aviso do meio passou a dizer só "Configurando sua dublagem, aguarde…" (e "pode levar até 1 minuto" quando o servidor está acordando); nenhuma menção a servidor.
+- **Verificar:** [manual] iPhone: ligar a dublagem automática; o aviso aparece com o texto novo e o botão β fica embaixo, sem o girador.
+
 ## B287 — Experimento: dublagem pelo servidor (vídeo + voz juntos) no iPhone
 
 - **Pedido:** voltar, só como teste no iPhone, o método antigo em que o nosso servidor junta o vídeo e a dublagem em um único stream já sincronizado; o resto fica igual.
