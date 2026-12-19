@@ -418,6 +418,12 @@ def check_dub(dub_url, main_duration=0.0, dub_track=0, dub_language="", main_url
             if results and results[0][0] >= 4.0:
                 # The first piece was sound, only quiet: the measuring decides.
                 return {**passed, "seconds": round(time.time() - began, 1), "reads": trace.text()}
+            if str(exc) == "slow-source":
+                # The file opened (its length and tracks were read) and is only slow
+                # to read now, as a host is on its first touch (seen on the Space:
+                # 16 s for one 10 s piece, then about 5 s each): not a bad dub. The
+                # measuring has the time for it (B304).
+                return {**passed, "slow": True, "seconds": round(time.time() - began, 1), "reads": trace.text()}
             return {"ok": False, "detail": "unreadable", "why": str(exc), "reads": trace.text(), **extra}
         loud = float(np.sqrt(np.mean(data.astype(np.float64) ** 2))) if len(data) else 0.0
         results.append((len(data) / eternal.SR_AUDIO, loud))

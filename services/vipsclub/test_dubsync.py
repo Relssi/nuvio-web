@@ -89,6 +89,23 @@ class SyncTests(unittest.TestCase):
 
     @patch("dubsync.check_url")
     @patch("dubsync.subprocess.run")
+    def test_slow_file_is_left_to_the_measuring(self, run, check):
+        run.side_effect = [
+            response(b"Duration: 01:30:00.00, start: 0"),
+            sync.subprocess.TimeoutExpired("ffmpeg", 16),
+        ]
+        answer = sync.check_dub("dub", 5400)
+        self.assertTrue(answer["ok"])  # it opened, it is only slow (B304)
+        self.assertTrue(answer["slow"])
+        self.assertIn("slow-source", answer["reads"])
+        run.side_effect = [
+            response(b"Duration: 01:30:00.00, start: 0"),
+            response(b"Server returned 403 Forbidden"),
+        ]
+        self.assertFalse(sync.check_dub("dub", 5400)["ok"])  # a refused link still is
+
+    @patch("dubsync.check_url")
+    @patch("dubsync.subprocess.run")
     def test_failed_measure_says_which_read(self, run, check):
         run.return_value = response(b"Server returned 403 Forbidden")
         with self.assertRaises(sync.SyncError) as caught:
