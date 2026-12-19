@@ -140,7 +140,11 @@ export function createPlayerScreenMethods30() {
       }
       this.hasPresentedPlaybackFrame = true;
       this.loadingPresentationHasPlayed = true;
-      this.finishStartupTiming?.([this.getCurrentStreamCandidate?.()?.addonName, String(PlayerController.playbackEngine || "")]);
+      this.finishStartupTiming?.([
+        this.getCurrentStreamCandidate?.()?.addonName,
+        String(PlayerController.playbackEngine || ""),
+        this.describeHlsStartup?.(PlayerController.hlsStartupStats)
+      ]);
       // Android clears the dismissal on each stream's first frame.
       this.resetNextEpisodeCardDismissal();
       const currentStream = this.getCurrentStreamCandidate?.() || null;

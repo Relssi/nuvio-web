@@ -304,6 +304,28 @@ export function createPlayerControllerMethods13() {
       });
 
       const reportRedirect = createStreamRedirectReporter(this, url, playToken);
+      // B262: how long the server took for the playlist and the first piece, so a slow
+      // start can be told apart from a slow player (read by startupTiming.js).
+      const startupStats = (this.hlsStartupStats = {});
+      const loadMs = (stats) => {
+        const loading = stats?.loading || {};
+        const wait = Number(loading.first) - Number(loading.start);
+        const total = Number(loading.end) - Number(loading.start);
+        return Number.isFinite(total) && total >= 0
+          ? { wait: Number.isFinite(wait) ? Math.round(wait) : null, total: Math.round(total) }
+          : null;
+      };
+      hls.on(Hls.Events.MANIFEST_LOADED, (_, data = {}) => {
+        startupStats.manifest = loadMs(data.stats);
+      });
+      hls.on(Hls.Events.LEVEL_LOADED, (_, data = {}) => {
+        if (!startupStats.level) startupStats.level = loadMs(data.stats);
+      });
+      hls.on(Hls.Events.FRAG_LOADED, (_, data = {}) => {
+        if (startupStats.frag) return;
+        startupStats.frag = loadMs(data.frag?.stats || data.stats);
+        startupStats.fragBytes = Number(data.frag?.stats?.total || data.stats?.total || 0) || 0;
+      });
       hls.on(Hls.Events.MANIFEST_LOADED, (_, data = {}) => {
         reportRedirect(data.networkDetails?.responseURL || data.networkDetails?.url);
       });

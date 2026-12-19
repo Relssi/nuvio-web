@@ -32,6 +32,23 @@ export function describeStartupTiming(timing, extras = []) {
   return [...parts, ...extras.filter(Boolean)].join(" · ");
 }
 
+// "lista 0.4s (espera 0.2s)": the server's share of the wait, from hls.js.
+export function describeHlsStartup(stats) {
+  if (!stats) return "";
+  const piece = (label, entry) =>
+    entry
+      ? `${label} ${seconds(entry.total)}${entry.wait == null ? "" : ` (espera ${seconds(entry.wait)})`}`
+      : "";
+  const size = stats.fragBytes > 0 ? ` ${(stats.fragBytes / 1048576).toFixed(1)}MB` : "";
+  return [
+    piece("lista", stats.manifest),
+    piece("faixa", stats.level),
+    piece("1º pedaço", stats.frag) + (stats.frag ? size : "")
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function finishStartupTiming(screen, extras = []) {
   const timing = screen?.startupTiming;
   if (!timing || timing.logged) return;

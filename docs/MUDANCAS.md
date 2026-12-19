@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Medidor de início mais detalhado (B262)
+
+- **O que mudou:** a linha de tempo de início mostra também lista, faixa e primeiro pedaço do vídeo, com a espera do servidor.
+- **Como:** leitura dos tempos de carregamento do hls.js.
+- **Precisa fazer:** mandar a linha de alguns filmes.
+- **Não testado:** num filme real.
+
 ## Medidor de início do vídeo (B261)
 
 - **O que mudou:** cada vez que um vídeo começa, o log de problemas ganha uma linha com o tempo de cada etapa.

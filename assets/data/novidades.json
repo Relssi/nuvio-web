@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-f",
+    "date": "19 dez 2026",
+    "title": "Medidor de início mais detalhado",
+    "items": [
+      "O medidor de início agora separa o tempo do servidor (lista e primeiro pedaço do vídeo) do tempo do player, para achar o que atrasa."
+    ]
+  },
+  {
     "id": "2026-12-19-e",
     "date": "19 dez 2026",
     "title": "Medidor de início do vídeo",

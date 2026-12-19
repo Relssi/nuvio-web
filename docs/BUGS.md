@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B262 — Medidor de início separa servidor e player [auto]
+
+- **Pedido:** na primeira medida (5,3 s), 4,5 s foram entre "link pronto" e "duração lida", sem saber se era o servidor ou o player.
+- **Feito:** a linha "Tempo de início do vídeo" agora traz, para vídeos HLS, o tempo da lista, da faixa e do primeiro pedaço, cada um com o tempo de espera do servidor e o tamanho do pedaço. Só mede.
+- **Verificar:** `startupTiming.test.mjs`; abrir um filme HLS e ler a linha no sino, em "Problemas registrados".
+
 ## B261 — Cronômetro do início do vídeo no log de problemas [auto]
 
 - **Pedido:** o vídeo demora para começar depois do Play e não se sabia em qual etapa.
