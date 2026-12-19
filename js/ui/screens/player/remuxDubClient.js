@@ -86,7 +86,7 @@ export async function requestDubOffset(
       logProblem("O servidor não achou a sincronia", data?.detail || `http ${response.status}`);
       return null;
     }
-    return { offset, ratio };
+    return { offset, ratio, seconds: Number(data?.seconds) || null };
   } catch (error) {
     logProblem(
       "O servidor de sincronia não respondeu",

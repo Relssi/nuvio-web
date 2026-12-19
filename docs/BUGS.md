@@ -11,6 +11,11 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B299 — Registro: tipo de link e tempo da medida da dublagem
+
+- **Motivo:** a medida lê o filme 4K inteiro misturado (imagem+som) e leva 50 a 110 s. Para saber se medir pelo HLS (som separado em pedaços) seria mais leve, o sininho agora diz qual tipo de link foi enviado ("link HLS" ou "link arquivo") e quanto o servidor gastou ("servidor Ns").
+- **Verificar:** [manual] ligar a dublagem num filme sem atraso guardado e ler a linha "Dublagem pelo servidor: atraso medido".
+
 ## B298 — Dublagem iPhone/TV: demora para vir e fica ~0,1 s atrasada em relação à boca
 
 - **Achado no registro (Queda 2, iPhone):**

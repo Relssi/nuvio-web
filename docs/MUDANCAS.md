@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Sininho mostra o tipo de link usado na medida da dublagem (B299)
+
+- **O que mudou:** a linha "atraso medido" agora diz se o servidor leu um HLS ou um arquivo e quanto tempo ele gastou. Serve para decidir como deixar a medida mais rápida.
+
 ## 20/12/2026 — Dublagem mais perto da boca e medida em paralelo melhor (B298)
 
 - **O que mudou:** o app passa a ajustar a velocidade da imagem para a voz ficar a menos de 0,05 s da boca (antes aceitava até 0,12 s). A medida em paralelo agora vale para as 2 primeiras dublagens que passam na checagem.

@@ -876,6 +876,14 @@ const ALIGNED_AHEAD_LIMIT_S = 15;
 // in the second element. The element's sound is never off by the delay and the
 // phone only has to follow the clock, which DubAudioSync already does well.
 // Opens the voice and looks at it, without waiting for any other.
+// What kind of link the server reads to measure: an HLS list or a plain file (B299).
+function linkKind(url) {
+  const text = String(url || "");
+  if (/\.m3u8(\?|#|$)/i.test(text)) return "HLS";
+  if (/^blob:/i.test(text)) return "blob";
+  return "arquivo";
+}
+
 function alignedMainUrl(screen, video) {
   return screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl || video.currentSrc;
 }
@@ -997,7 +1005,7 @@ async function alignedDubSource(
   screen.alignedDub = info;
   logProblem(
     "Dublagem pelo servidor: atraso medido",
-    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s`}`
+    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s) · link ${linkKind(alignedMainUrl(screen, video))}`}`
   );
   info.timer = setInterval(() => watchAlignedDub(screen, video, info, onGiveUp), ALIGNED_WATCH_MS);
   screen.dubAudioLoading = null;
