@@ -39,7 +39,12 @@ git config user.email "relssi@users.noreply.huggingface.co"
 Passo "Preparando o envio"
 git add -A
 Confere "git add"
-git commit -m "Dublagem pelo servidor (experimento iPhone): junta video e voz em um stream, so para o site"
+if (-not (git status --porcelain)) {
+  Write-Host ""
+  Write-Host "O Space ja esta com a versao mais nova. Nada para enviar."
+  exit 0
+}
+git commit -m "Atualizacao do servidor de dublagem"
 Confere "git commit"
 
 Passo "Enviando"
