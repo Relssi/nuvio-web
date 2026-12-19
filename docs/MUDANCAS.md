@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — iPhone: dublagem em português de volta, e mais rápida (B306)
+
+- **O que mudou para quem usa:** no iPhone a dublagem era medida certinha, mas ficava em inglês. Agora ela fica tocando o tempo todo, como antes, com o filme mudo. A dublagem também entra mais rápido: quatro vozes são testadas ao mesmo tempo e a primeira pronta já entra, e cada medida ficou umas duas vezes mais rápida.
+- **Como foi feito:** o iPhone não carrega um vídeo pausado, e o B305 pausava a voz para devolver o som original e esperava ela carregar: ela nunca voltava. A voz não é mais pausada. O servidor também escolhe melhor a faixa em português e lê os trechos da medida ao mesmo tempo. Detalhes no B306.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** no iPhone de verdade. Se ainda vier em inglês, o sininho mostra a linha "Dublagem: como está tocando" com o motivo.
+
 ## 20/12/2026 — iPhone: a dublagem não volta mais para o inglês sozinha (B305)
 
 - **O que mudou para quem usa:** no iPhone a dublagem entrava e, 2 segundos depois, voltava para o inglês. Agora ela entra no tempo certo e fica; se travar, o som original aparece por um instante e a dublagem volta sozinha. A procura por dublagem para depois de 3 minutos em vez de ficar carregando sem fim, e vozes lentas são largadas bem mais cedo.

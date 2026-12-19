@@ -1,4 +1,5 @@
 import subprocess
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -135,6 +136,58 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(sync.pick_track(languages, 2, ""), 2)
         self.assertEqual(sync.pick_track(languages, 9, "por"), 1)
         self.assertEqual(sync.pick_track([], 4, "por"), 0)
+        # B306: English is never the dub when another track is not English.
+        self.assertEqual(sync.pick_track(["eng", ""], 0, "pt"), 1)
+        self.assertEqual(sync.pick_track(["eng", "und"], 0, "pt"), 1)
+        self.assertEqual(sync.pick_track(["eng", "eng"], 1, "pt"), 1)  # nothing better: as asked
+        self.assertEqual(sync.pick_track(["por", "eng"], 1, "pt"), 0)
+        self.assertEqual(sync.pick_track(["eng"], 0, "pt"), 0)
+        self.assertEqual(sync.pick_track(["eng", "spa"], 0, "pt"), 0)  # Spanish is no Portuguese either
+
+    def test_language_names_and_untagged(self):
+        # B306: TorBox and some files name the language instead of its code.
+        self.assertEqual(sync._lang("Portuguese"), "pt")
+        self.assertEqual(sync._lang("pt-BR"), "pt")
+        self.assertEqual(sync._lang("English"), "en")
+        self.assertEqual(sync._lang("und"), "")
+        self.assertEqual(sync.pick_track(["eng", "und"], 0, "Portuguese"), 1)
+
+    def test_a_read_inside_one_read_ahead_is_cut_from_it(self):
+        # B306: the checking places are read at once; a read inside one is not made again.
+        rate = sync.eternal.SR_AUDIO
+        calls = []
+
+        def reader(start, length):
+            calls.append((start, length))
+            return np.arange(int(start * rate), int((start + length) * rate), dtype=np.int64)
+
+        pieces = sync._Pieces(reader)
+        pieces.keep(10.0, 20.0, reader(10.0, 20.0))
+        part = pieces(12.0, 5.0)
+        self.assertEqual(len(part), 5 * rate)
+        self.assertEqual(int(part[0]), 12 * rate)
+        self.assertEqual(len(calls), 1)
+        pieces(40.0, 5.0)  # outside: read
+        self.assertEqual(calls[-1], (40.0, 5.0))
+
+    def test_the_same_piece_is_read_once_for_two_measurings(self):
+        # B306: measurings of one movie at the same time share its pieces.
+        made = []
+
+        def read():
+            made.append(1)
+            time.sleep(0.2)
+            return np.zeros(8, dtype="<i2")
+
+        key = ("http://movie", 0, 120.0, 30.0, time.time())
+        answers = []
+        threads = [threading.Thread(target=lambda: answers.append(sync._shared_read(key, read, 5))) for _ in range(3)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(len(made), 1)
+        self.assertEqual(sorted(again for _, again in answers), [False, True, True])
 
 
 if __name__ == "__main__":

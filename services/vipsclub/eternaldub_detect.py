@@ -1106,7 +1106,7 @@ def _interpretar_pontos(janelas, falhas, escolhido, tol_s):
 
 def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, tolerancia_ms=80.0,
                     msg=None, prog=None, janela_filme=60.0, janela_ponto=40.0, folga_ponto=12.0, n_pontos=4,
-                    so_primeira=False):
+                    so_primeira=False, antes_dos_pontos=None):
     """
     Mede o atraso lendo POUCO do filme:
       1) 1 minuto do filme (perto de 2:00) contra a regiao da dublagem onde ele pode estar
@@ -1194,6 +1194,20 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     pontos = [p for p in (fim_cob * f for f in np.linspace(0.2, 0.9, n_pontos))
               if abs(p - tf) > janela_filme + janela_ponto and p + janela_ponto + 15 < fim_cob
               and p + janela_ponto + 100 < dur_filme]
+    if antes_dos_pontos and pontos:
+        # VipsClub (B306): a primeira leitura de cada ponto (com o atraso achado e
+        # 3 s a mais de folga para a deriva) e pedida toda de uma vez. A
+        # verificacao abaixo e a mesma; so nao espera uma leitura por vez.
+        pedidos = []
+        for tk in pontos:
+            if tk + janela_ponto <= dur_filme:
+                pedidos.append(("filme", tk, janela_ponto))
+            td = (tk - esc["offset"]) / r
+            a = max(0.0, td - folga_ponto - 3.0)
+            b = min(dur_dub, td + janela_ponto / r + folga_ponto + 3.0)
+            if b - a >= 20:
+                pedidos.append(("dub", a, b - a))
+        antes_dos_pontos(pedidos)
     for k, tk in enumerate(pontos):
         msg(tr("Ponto de verificação %d de %d (%s do filme)...") % (k + 1, len(pontos), mmss(tk)))
         achou = False

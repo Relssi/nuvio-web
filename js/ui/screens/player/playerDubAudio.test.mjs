@@ -35,3 +35,39 @@ test("findDubSources lists every dubbed source and skips refused ones (B43)", as
     ["a"]
   );
 });
+
+test("B306: of the voices measured together, the first one ready is played", async () => {
+  const { firstMeasured } = await import("./playerDubAudio.js");
+  const later = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
+  const ok = { status: "success" };
+  // Voice 0 is still measuring (another cut), voice 1 was turned down, voice 2 is ready.
+  const prepared = [
+    Promise.resolve({ resolved: ok, check: { ok: true }, measure: later(200, null) }),
+    Promise.resolve({ resolved: ok, check: { ok: false } }),
+    Promise.resolve({ resolved: ok, check: { ok: true }, measure: later(20, { offset: 0 }) })
+  ];
+  assert.equal(await firstMeasured(prepared, 0, 3), 2);
+  // Measured before (remembered): ready at once.
+  const known = [
+    later(50, { resolved: ok, check: { ok: true }, measure: later(100, { offset: 1 }) }),
+    Promise.resolve({ resolved: ok, check: { ok: true }, measure: null, known: true })
+  ];
+  assert.equal(await firstMeasured(known, 0, 2), 1);
+  // All failed: in the list's order.
+  const failed = [
+    Promise.resolve({ resolved: ok, check: { ok: false } }),
+    Promise.resolve({ resolved: { status: "failed" } })
+  ];
+  assert.equal(await firstMeasured(failed, 0, 2), 0);
+});
+
+test("B306: a voice whose track is tagged with another language is not a dub", async () => {
+  const { foreignTrack } = await import("./playerDubAudio.js");
+  assert.equal(foreignTrack({ track: 0, languages: ["eng"] }), true);
+  assert.equal(foreignTrack({ track: 0, languages: ["spa"] }), true);
+  assert.equal(foreignTrack({ track: 1, languages: ["eng", "por"] }), false);
+  assert.equal(foreignTrack({ track: 0, languages: ["pt-BR"] }), false);
+  assert.equal(foreignTrack({ track: 1, languages: ["eng", "?"] }), false);
+  assert.equal(foreignTrack({ track: 0, languages: [] }), false);
+  assert.equal(foreignTrack(null), false);
+});

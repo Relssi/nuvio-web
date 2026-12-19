@@ -9,7 +9,7 @@ translates the answer to what the site expects:
     dub_time = movie_time * ratio + offset
 """
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 import ipaddress
 import re
 import os
@@ -39,10 +39,10 @@ NARROW_OFFSET = 30.0
 TOLERANCE_MS = 80.0
 BUDGET_SECONDS = 95
 
-_slots = threading.BoundedSemaphore(2)
+_slots = threading.BoundedSemaphore(4)
 # Reads of the debrid links at the same time: more than this gets "429 Too Many
 # Requests" from the CDN (B301).
-_reads = threading.BoundedSemaphore(4)
+_reads = threading.BoundedSemaphore(6)
 
 
 def _http_error(stderr):
@@ -104,11 +104,16 @@ def probe_duration(url, timeout=14, deadline=None):
 
 
 _LANGS = {"por": "pt", "pob": "pt", "ptb": "pt", "eng": "en", "spa": "es", "fre": "fr", "fra": "fr",
-          "ger": "de", "deu": "de", "ita": "it", "jpn": "ja"}
+          "ger": "de", "deu": "de", "ita": "it", "jpn": "ja",
+          # Names instead of codes (B306): TorBox and some files say "Portuguese".
+          "portuguese": "pt", "portugues": "pt", "português": "pt", "brazilian": "pt",
+          "english": "en", "inglês": "en", "ingles": "en", "spanish": "es", "español": "es",
+          "french": "fr", "german": "de", "italian": "it", "japanese": "ja",
+          "und": "", "unk": "", "?": ""}
 
 
 def _lang(value):
-    base = re.split(r"[-_]", str(value or "").strip().lower())[0]
+    base = re.split(r"[-_ (]", str(value or "").strip().lower())[0]
     return _LANGS.get(base, base[:2])
 
 
@@ -125,17 +130,25 @@ def audio_languages(header):
 def pick_track(languages, track, language):
     """The track to read: the one asked for, unless its tag says another language
     while another track has the one asked for (B304: TorBox's number of the track
-    is trusted only when the file agrees)."""
+    is trusted only when the file agrees). B306: a track tagged English is never
+    the dub when another track has no tag ("Dual" files often leave the
+    Portuguese one untagged)."""
     track = track_number(track)
+    if track >= max(1, len(languages)):
+        track = 0
     want = _lang(language) if language else ""
     if not want or not languages:
-        return track if track < max(1, len(languages)) else 0
-    if track < len(languages) and _lang(languages[track]) == want:
+        return track
+    if _lang(languages[track]) == want:
         return track
     same = [i for i, tag in enumerate(languages) if _lang(tag) == want]
     if same:
         return same[0]
-    return track if track < len(languages) else 0
+    if want != "en" and _lang(languages[track]) == "en":
+        untagged = [i for i, tag in enumerate(languages) if not _lang(tag)]
+        if untagged:
+            return untagged[0]
+    return track
 
 
 def probe_header(url, timeout=14, deadline=None):
@@ -209,6 +222,85 @@ def track_number(value):
 MIN_READ_PACE = 4.0
 
 
+# Reads of the last minutes (B306): the measurings of one movie made at the same
+# time read the same pieces of it; each piece is read once and given to all.
+_SHARED_FOR_S = 300
+_SHARED_MAX = 48
+_shared = {}
+_shared_lock = threading.Lock()
+
+
+def _shared_read(key, read, wait):
+    """(data, read_before): read() once per key while it is kept; another caller
+    waits for that read instead of making its own, up to `wait` seconds."""
+    with _shared_lock:
+        now = time.time()
+        for old in [k for k, (at, _) in _shared.items() if now - at > _SHARED_FOR_S]:
+            del _shared[old]
+        while len(_shared) >= _SHARED_MAX:
+            del _shared[min(_shared, key=lambda k: _shared[k][0])]
+        held = _shared.get(key)
+        if held is None:
+            future = Future()
+            _shared[key] = (now, future)
+    if held is not None:
+        try:
+            return held[1].result(timeout=wait), True
+        except TimeoutError:
+            raise SyncError("slow-source")
+        except Exception:
+            return read(), False  # the first one failed: this one reads itself
+    try:
+        data = read()
+    except BaseException as exc:
+        with _shared_lock:
+            if _shared.get(key, (0, None))[1] is future:
+                del _shared[key]
+        future.set_exception(exc)
+        raise
+    future.set_result(data)
+    return data, False
+
+
+class _Pieces:
+    """One measuring's reads (B306): pieces read ahead at the same time, and a
+    read that falls inside one of them is cut from it instead of read again."""
+
+    def __init__(self, reader):
+        self.reader = reader
+        self.pieces = []
+        self.lock = threading.Lock()
+
+    def _holding(self, start, length):
+        for at, size, future in self.pieces:
+            if at <= start + 1e-6 and start + length <= at + size + 1e-6:
+                return at, size, future
+        return None
+
+    def keep(self, start, length, data):
+        done = Future()
+        done.set_result(data)
+        with self.lock:
+            self.pieces.append((start, length, done))
+
+    def ahead(self, pool, start, length):
+        with self.lock:
+            if self._holding(start, length) is None:
+                self.pieces.append((start, length, pool.submit(self.reader, start, length)))
+
+    def __call__(self, start, length):
+        with self.lock:
+            hit = self._holding(start, length)
+        if hit is None:
+            return self.reader(start, length)
+        at, size, future = hit
+        data = future.result()
+        if abs(start - at) < 1e-6 and abs(length - size) < 1e-6:
+            return data
+        first = max(0, int(round((start - at) * eternal.SR_AUDIO)))
+        return data[first:first + int(round(length * eternal.SR_AUDIO))]
+
+
 def read_limit(length, timeout, pace):
     """Seconds one read may take: the reader's limit, or less when a pace is set."""
     if not pace:
@@ -216,7 +308,7 @@ def read_limit(length, timeout, pace):
     return min(timeout, max(20.0, float(length) / pace + 5.0))
 
 
-def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0, pace=None):
+def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0, pace=None, share=False):
     """ler(t0, duration) -> mono 8 kHz int16 samples, as EternalDub wants."""
     track = track_number(track)
 
@@ -224,14 +316,22 @@ def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", trac
         if time.time() - began > BUDGET_SECONDS:
             raise SyncError("slow-source")
         started = time.time()
+        again = False
         try:
-            data = _read(start, length)
+            if share:
+                data, again = _shared_read(
+                    (url, track, round(start, 3), round(length, 3)),
+                    lambda: _read(start, length),
+                    _remaining(deadline or began + BUDGET_SECONDS),
+                )
+            else:
+                data = _read(start, length)
         except SyncError as exc:
             if trace:
                 trace.add(role, start, length, started, f" {exc}")
             raise
         if trace:
-            trace.add(role, start, length, started, "" if len(data) else " vazio")
+            trace.add(role, start, length, started, (" já lido" if again else "") + ("" if len(data) else " vazio"))
         return data
 
     def _read(start, length):
@@ -307,18 +407,29 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
             main_url, dub_url, main_duration, dub_duration, margin, began, window, trace,
             main_track, dub_track,
         )
-        result, why = eternal.detectar_rapido(
-            main_read,
-            dub_read,
-            main_duration,
-            dub_duration,
-            max_offset=margin,
-            tolerancia_ms=TOLERANCE_MS,
-            janela_filme=window,
-            janela_ponto=point,
-            n_pontos=points,
-            so_primeira=only_first,
-        )
+        # B306: the checking places are read all at once, not one after another.
+        pool = ThreadPoolExecutor(max_workers=6)
+
+        def ahead(wanted):
+            for kind, start, length in wanted:
+                (main_read if kind == "filme" else dub_read).ahead(pool, start, length)
+
+        try:
+            result, why = eternal.detectar_rapido(
+                main_read,
+                dub_read,
+                main_duration,
+                dub_duration,
+                max_offset=margin,
+                tolerancia_ms=TOLERANCE_MS,
+                janela_filme=window,
+                janela_ponto=point,
+                n_pontos=points,
+                so_primeira=only_first,
+                antes_dos_pontos=ahead,
+            )
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
         if result is not None:
             break
     if result is None:
@@ -341,31 +452,25 @@ def _prefetched_readers(
     main_url, dub_url, main_duration, dub_duration, margin, began, window, trace=None, main_track=0, dub_track=0
 ):
     # Only the first pair is certain. Verification points depend on the match.
-    main = pcm_reader(
-        main_url, began, trace=trace, role=f"filme({_kind(main_url)})", track=main_track, pace=MIN_READ_PACE
-    )
-    dub = pcm_reader(
-        dub_url, began, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track, pace=MIN_READ_PACE
-    )
+    main = _Pieces(pcm_reader(
+        main_url, began, trace=trace, role=f"filme({_kind(main_url)})", track=main_track, pace=MIN_READ_PACE,
+        share=True,
+    ))
+    dub = _Pieces(pcm_reader(
+        dub_url, began, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track, pace=MIN_READ_PACE,
+        share=True,
+    ))
     if min(main_duration, dub_duration) < 4 * window:
         return main, dub
     first = min(120.0, 0.1 * main_duration)
     t0 = max(0.0, (first - margin) / eternal.R_MAX - 5)
     t1 = min(dub_duration, (first + window + margin) / eternal.R_MIN + 5)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        film = pool.submit(main, first, window)
-        voice = pool.submit(dub, t0, t1 - t0)
-        film_data = film.result()
-        voice_data = voice.result()
-
-    def cached(reader, key, data):
-        def read(start, length):
-            if (start, length) == key:
-                return data
-            return reader(start, length)
-        return read
-
-    return cached(main, (first, window), film_data), cached(dub, (t0, t1 - t0), voice_data)
+        film = pool.submit(main.reader, first, window)
+        voice = pool.submit(dub.reader, t0, t1 - t0)
+        main.keep(first, window, film.result())
+        dub.keep(t0, t1 - t0, voice.result())
+    return main, dub
 
 
 # Speeds a dub can have against the movie (25 fps vs 23.976 fps ...), as the site knows them.
@@ -392,7 +497,8 @@ def check_dub(dub_url, main_duration=0.0, dub_track=0, dub_language="", main_url
             daemon=True,
         )
         main_probe.start()
-    duration, why, header = probe_header(dub_url, deadline=deadline)
+    # A file that opens does so in a few seconds; 10 s is the wait (B306).
+    duration, why, header = probe_header(dub_url, timeout=10, deadline=deadline)
     if not duration > 0:
         return {"ok": False, "detail": "unreadable", "why": why}
     languages = audio_languages(header)
@@ -400,7 +506,13 @@ def check_dub(dub_url, main_duration=0.0, dub_track=0, dub_language="", main_url
     if main_probe:
         main_probe.join(timeout=max(0.0, deadline - time.time()))
     main_ok = None if not main_url else bool(main_answer.get("duration", 0) > 0)
-    extra = {"track": dub_track, "tracks": len(languages), "main_ok": main_ok}
+    extra = {
+        "track": dub_track,
+        "tracks": len(languages),
+        # Every track's tag, for the site's log (B306): "eng, por".
+        "languages": [tag or "?" for tag in languages][:8],
+        "main_ok": main_ok,
+    }
     if main_url and not main_ok:
         extra["main_why"] = main_answer.get("why", "slow-source")
     if main_duration > 0:

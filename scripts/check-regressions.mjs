@@ -1370,6 +1370,39 @@ async function main() {
       }
     );
 
+    await check(
+      "B306",
+      "on iPhone the server's dub keeps playing; voices are measured four at once",
+      async () => {
+        const dubSync = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "dubAudioSync.js"),
+          "utf8"
+        );
+        const hold = dubSync.slice(
+          dubSync.indexOf("  holdOriginal(on"),
+          dubSync.indexOf("  releaseOriginal(")
+        );
+        if (hold.includes("dub.pause()"))
+          return "the original sound pauses the dub again (iPhone does not load it while paused)";
+        if (dubSync.includes("cueDub(")) return "the dub waits paused for the picture again";
+        const dub = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "playerDubAudio.js"),
+          "utf8"
+        );
+        if (!/const PARALLEL_MEASURES = [4-9];/.test(dub)) return "fewer than four voices at once";
+        if (!dub.includes("await firstMeasured(prepared, i, to)"))
+          return "a ready voice waits again behind a slow one";
+        const sync = await readFile(
+          path.join(rootDir, "services", "vipsclub", "dubsync.py"),
+          "utf8"
+        );
+        if (!sync.includes("antes_dos_pontos=ahead"))
+          return "the checking places are read one after another again";
+        if (!/_slots = threading\.BoundedSemaphore\([4-9]\)/.test(sync))
+          return "the server takes fewer than four measurings";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

@@ -635,11 +635,10 @@ export async function toggleDubAudio(
   let mismatches = 0;
   let lastMismatch = null;
   let lastError = "";
-  // Keep at most two voices in flight, including their header and sound checks.
+  // Up to four voices in flight, with their header and sound checks (B306).
   const prepared = [];
   const searchBegan = Date.now();
   for (let i = 0; i < sources.length; i += 1) {
-    const source = sources[i];
     if (!stillLoading()) return;
     if (alignedMode && i > 0 && Date.now() - searchBegan > ALIGNED_SEARCH_LIMIT_MS) {
       // B305: no loading without end; the person gets the original sound.
@@ -651,10 +650,18 @@ export async function toggleDubAudio(
       break;
     }
     if (alignedMode) {
-      for (let j = i; j < Math.min(sources.length, i + PARALLEL_MEASURES); j += 1) {
+      const to = Math.min(sources.length, i + PARALLEL_MEASURES);
+      for (let j = i; j < to; j += 1) {
         prepared[j] ??= prepareAlignedSource(screen, video, sources[j], stillLoading);
       }
+      const ready = await firstMeasured(prepared, i, to);
+      if (!stillLoading()) return;
+      if (ready !== i) {
+        [sources[i], sources[ready]] = [sources[ready], sources[i]];
+        [prepared[i], prepared[ready]] = [prepared[ready], prepared[i]];
+      }
     }
+    const source = sources[i];
     const outcome = await tryDubSource(screen, video, source, {
       stillLoading,
       progress,
@@ -769,7 +776,7 @@ async function tryDubSource(
     if (check && check.ok === false) {
       logProblem(
         "Dublagem descartada na checagem",
-        `${check.detail}${check.why ? ` · ${check.why}` : ""}${check.duration ? ` · dublagem ${check.duration}s, filme ${check.main || Math.round(video.duration || 0)}s` : ""} · voz ${preparedEntry?.dub?.kind || "?"}${check.reads ? ` · leituras: ${check.reads}` : ""}`
+        `${check.detail}${check.why ? ` · ${check.why}` : ""}${check.duration ? ` · dublagem ${check.duration}s, filme ${check.main || Math.round(video.duration || 0)}s` : ""} · voz ${preparedEntry?.dub?.kind || "?"}${trackText(preparedEntry?.dub)}${check.reads ? ` · leituras: ${check.reads}` : ""}`
       );
       onError?.(check.detail);
       return "failed";
@@ -904,8 +911,56 @@ function alignedMainUrl(screen, video) {
   return screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl || video.currentSrc;
 }
 
-// How many voices are measured at the same time (the server takes two).
-const PARALLEL_MEASURES = 2;
+// How many voices are measured at the same time (the server takes four, B306).
+const PARALLEL_MEASURES = 4;
+
+// The voice's track as the server read it (B306): "faixa 2 de 2 (eng, por)".
+function trackText(voice) {
+  const languages = Array.isArray(voice?.languages) ? voice.languages : null;
+  if (!languages?.length) return "";
+  return ` · faixa ${Number(voice.track || 0) + 1} de ${languages.length} (${languages.join(", ")})`;
+}
+
+// A track tagged with another language is no dub (B306): it is the one taken
+// only when the file says nothing of Portuguese (TorBox's guess). Untagged is kept.
+export function foreignTrack(check) {
+  const tag = Array.isArray(check?.languages) ? check.languages[Number(check.track) || 0] : "";
+  const base = String(tag || "")
+    .trim()
+    .toLowerCase()
+    .split(/[-_ (]/)[0];
+  if (["", "?", "und", "unk"].includes(base)) return false;
+  return !["pt", "por", "pob", "ptb", "portuguese", "portugues", "português", "brazilian"].includes(
+    base
+  );
+}
+
+// B306: of the voices measured at the same time, the first that is ready is
+// played, not the first of the list (a voice of another cut took 1.5 min to be
+// turned down while a good one waited behind it). All failed: in order.
+export function firstMeasured(prepared, from, to) {
+  return new Promise((resolve) => {
+    let left = to - from;
+    if (left <= 0) {
+      resolve(from);
+      return;
+    }
+    for (let j = from; j < to; j += 1) {
+      Promise.resolve(prepared[j])
+        .then(async (entry) => {
+          if (entry?.resolved?.status !== "success" || entry.check?.ok === false) return false;
+          if (entry.known) return true;
+          return Boolean(entry.measure && (await entry.measure));
+        })
+        .catch(() => false)
+        .then((ok) => {
+          if (ok) resolve(j);
+          left -= 1;
+          if (!left) resolve(from);
+        });
+    }
+  });
+}
 
 // What the server reads of the movie (B304): the file itself when TorBox gives
 // it (read at the server's speed), else the link that plays. The track is the
@@ -939,7 +994,8 @@ async function prepareAlignedSource(screen, video, source, stillLoading) {
     ? {
         url: resolved.fileUrl,
         track: Number(resolved.track) || 0,
-        language: resolved.language || "",
+        // Without TorBox's tag the server looks for the file's Portuguese track (B306).
+        language: resolved.language || "pt",
         kind: "arquivo"
       }
     : { url: resolved.url, track: 0, language: "", kind: linkKind(resolved.url) };
@@ -959,6 +1015,10 @@ async function prepareAlignedSource(screen, video, source, stillLoading) {
     check = await askCheck();
   }
   if (check?.ok && Number.isInteger(check.track)) dub.track = check.track;
+  if (Array.isArray(check?.languages)) dub.languages = check.languages;
+  if (check?.ok && foreignTrack(check) && !resolved.confident) {
+    check = { ...check, ok: false, detail: "voz em outra língua", why: "" };
+  }
   const main =
     movie.fileUrl && check?.main_ok !== false
       ? { url: movie.fileUrl, track: movie.track, kind: "arquivo" }
@@ -985,7 +1045,7 @@ async function prepareAlignedSource(screen, video, source, stillLoading) {
       { timeoutMs: 110000 }
     ).catch(() => null);
   }
-  return { resolved, check, measure, dub, main };
+  return { resolved, check, measure, dub, main, known: Boolean(known?.server) };
 }
 
 async function alignedDubSource(
@@ -1082,7 +1142,7 @@ async function alignedDubSource(
   screen.alignedDub = info;
   logProblem(
     "Dublagem pelo servidor: atraso medido",
-    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s)`} · filme ${movie.kind} · voz ${voice.kind}${measured.reads ? ` · leituras: ${measured.reads}` : ""}`
+    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s)`} · filme ${movie.kind} · voz ${voice.kind}${trackText(voice)}${measured.reads ? ` · leituras: ${measured.reads}` : ""}`
   );
   info.timer = setInterval(() => watchAlignedDub(screen, video, info, onGiveUp), ALIGNED_WATCH_MS);
   screen.dubAudioLoading = null;
