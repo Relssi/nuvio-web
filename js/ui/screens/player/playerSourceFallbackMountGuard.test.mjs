@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import {
+  isMovieStartupFallbackEligible,
+  movieStartupFallbackSettings,
+  nextPreferredSourceFallbackCandidate,
+  sourceFallbackAddonKey
+} from "../../../core/player/sourceFallback.js";
 
 const stripModule = (source) =>
   source
@@ -40,6 +46,14 @@ function createHarness({ nextCandidate = () => null, playStreamCandidate = async
     },
     findSourceRefreshCandidate: () => null,
     hasLikelyExpiringPlaybackCredentials: () => false,
+    playSettings: (settings) => settings,
+    movieStartupFallbackSettings,
+    sourceFallbackAddonKey,
+    nextPreferredSourceFallbackCandidate,
+    Environment: { isBrowser: () => false },
+    hideBrokenStreams: (streams) => streams,
+    orderStreamsForAutoPlay: (streams) => streams,
+    t: (_key, _args, fallback) => fallback,
     isSourceFallbackActive: () => true,
     nextSourceFallbackCandidate: () => {
       state.candidateScans += 1;
@@ -113,6 +127,50 @@ test("playerScreenMethods-35 checks isActiveMountToken after getInstalledAddons"
     "stale fallback session must not overwrite sourceFallbackInFlight"
   );
   assert.equal(screen.sourceFallbackExhausted, false);
+  assert.equal(state.startupErrors, 0);
+});
+
+test("movie startup recovery excludes previews and stops after playback begins", () => {
+  assert.equal(isMovieStartupFallbackEligible({ itemType: "movie" }), true);
+  assert.equal(isMovieStartupFallbackEligible({ itemType: "movie", playerPreview: true }), false);
+  assert.equal(isMovieStartupFallbackEligible({ itemType: "series" }), false);
+  const { screen } = createHarness();
+  screen.movieStartupFallback = true;
+  screen.hasPresentedPlaybackFrame = true;
+  screen.loadingPresentationHasPlayed = true;
+  assert.equal(screen.tryFallbackToNextSourceAfterError("later error"), false);
+});
+
+test("the final movie source times out instead of loading forever", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const { screen, state } = createHarness();
+  screen.movieStartupFallback = true;
+  screen.loadingPresentationHasPlayed = false;
+  screen.activePlaybackUrl = "https://fail.example/v.mkv";
+  screen.sourceFallbackAttempts = 3;
+  screen.scheduleSourceStartupTimeout();
+  context.mock.timers.tick(15000);
+  assert.equal(screen.sourceFallbackExhausted, true);
+  assert.equal(state.startupErrors, 1);
+});
+
+test("a manually selected movie advances to a different addon after startup failure", async () => {
+  const played = [];
+  const { screen, state } = createHarness({
+    playStreamCandidate: async (stream) => played.push(stream)
+  });
+  screen.movieStartupFallback = true;
+  screen.loadingPresentationHasPlayed = false;
+  screen.streamCandidates.push(
+    { url: "https://a.example/second", addonName: "A" },
+    { url: "https://b.example/video", addonName: "B" }
+  );
+  assert.equal(screen.tryFallbackToNextSourceAfterError("startup failed"), true);
+  state.resolveAddons([]);
+  await flush();
+  assert.equal(played[0]?.addonName, "B");
+  assert.equal(screen.currentStreamIndex, 2);
+  assert.equal(screen.sourceFallbackAttempts, 1);
   assert.equal(state.startupErrors, 0);
 });
 

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Recuperação automática ao abrir filmes
+
+- Se a fonte escolhida falhar antes de começar o filme, o player tenta outro fornecedor disponível.
+- A busca prioriza fornecedores ainda não tentados e respeita um limite de tentativas.
+- Se nenhuma fonte iniciar, o player mostra o erro para permitir uma nova escolha. A reprodução já iniciada não troca de fonte por essa regra.
+- Testes automatizados cobrem a troca, o limite e o cancelamento de tentativas antigas.
+
 ## Carregamento do player mais estável
 
 - A abertura permanece estável durante o início da reprodução.

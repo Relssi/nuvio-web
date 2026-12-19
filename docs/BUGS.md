@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B248 — Filme não inicia após falha da fonte [auto]
+
+- **Sintoma:** uma fonte escolhida manualmente podia falhar sem tentar outro fornecedor.
+- **Correção:** a abertura de filmes tenta fontes alternativas, priorizando outros fornecedores e encerrando após o limite configurado.
+- **Verificar:** abrir um filme com a primeira fonte indisponível e confirmar que a próxima inicia sem sair do player.
+
 ## B244 — Volume sobreposto à barra de progresso [auto + visual]
 
 - **Sintoma:** o ajuste de volume flutuava sobre o progresso e podia receber a interação incorretamente.

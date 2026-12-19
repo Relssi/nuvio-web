@@ -2,7 +2,7 @@ import { setBrokenStreamScope } from "../../../core/streams/brokenStreamStore.js
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { loadPlayerShuffleWatched } from "./playerEpisodeShuffle.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
-import { sourceFallbackKey } from "../../../core/player/sourceFallback.js";
+import { isMovieStartupFallbackEligible, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
 import { PluginRuntime } from "../../../core/player/pluginRuntime.js";
 import { suspendIdleArtworkWorkers, suspendIdleHomeArtworkWorkers } from "../../images/tvPosterRescaler.js";
 /* global __NUVIO_APP_VERSION__ */
@@ -140,10 +140,11 @@ export function createPlayerScreenMethods01() {
       const initialStreamCandidate = preferredStreamCandidate || this.selectBestStreamCandidate(this.streamCandidates);
       const initialStreamLocator = params.streamUrl || initialStreamCandidate?.url || initialStreamCandidate?.externalUrl || null;
       const initialStreamUrl = directPlaybackUrl(params.streamUrl) || streamDirectPlaybackUrl(initialStreamCandidate);
-      // Android source fallback: only a source auto selection picked falls back.
-      this.autoSelectedSourceKey = params?.autoPlayNav && initialStreamCandidate ? sourceFallbackKey(initialStreamCandidate) : null;
+      this.movieStartupFallback = isMovieStartupFallbackEligible(params);
+      this.autoSelectedSourceKey = null;
       this.sourceFallbackAttempts = 0;
       this.sourceFallbackTriedKeys = new Set();
+      this.sourceFallbackTriedAddonKeys = new Set();
       this.sourceFallbackInFlight = false;
       this.sourceFallbackExhausted = false;
       this.portugueseSearch = {};
@@ -170,6 +171,10 @@ export function createPlayerScreenMethods01() {
         this.currentStreamIndex = 0;
       }
       this.initialFilenameStreamCandidate = this.streamCandidates[this.currentStreamIndex] || null;
+      const fallbackInitial = this.initialFilenameStreamCandidate;
+      if ((params.autoPlayNav || this.movieStartupFallback) && fallbackInitial) {
+        this.autoSelectedSourceKey = sourceFallbackKey(fallbackInitial);
+      }
       // Remember the stream that actually plays so the stream list can focus it on
       // the next visit. Only persist when the caller provided a real candidate list
       // (this skips trailers and synthetic single-url playback).

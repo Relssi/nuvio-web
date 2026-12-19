@@ -50,6 +50,45 @@ export function sourceFallbackKey(stream = {}) {
   return `meta:${addonName}:${String(stream?.name || "")}:${String(stream?.description || "")}`;
 }
 
+export function sourceFallbackAddonKey(stream = {}) {
+  return String(stream?.addonBaseUrl || stream?.addonId || stream?.addonName || "")
+    .trim()
+    .toLowerCase();
+}
+
+export function isMovieStartupFallbackEligible(params = {}) {
+  return (
+    params.itemType === "movie" &&
+    !params.playerPreview &&
+    !params.externalFrameUrl &&
+    !params.partyShared
+  );
+}
+
+export function movieStartupFallbackSettings(settings = {}) {
+  return {
+    ...settings,
+    streamAutoPlayMode: "FIRST_STREAM",
+    streamAutoPlaySource: "ALL_SOURCES",
+    streamAutoPlayFallbackOnFailure: true,
+    streamAutoPlayFallbackMaxSources: Math.min(
+      10,
+      Math.max(1, Number(settings.streamAutoPlayFallbackMaxSources) || 3)
+    )
+  };
+}
+
+export function nextPreferredSourceFallbackCandidate(options, triedAddonKeys = new Set()) {
+  const newAddons = (options.streams || []).filter((stream) => {
+    const key = sourceFallbackAddonKey(stream);
+    return key && !triedAddonKeys.has(key);
+  });
+  return (
+    nextSourceFallbackCandidate({ ...options, streams: newAddons }) ||
+    nextSourceFallbackCandidate(options)
+  );
+}
+
 /**
  * Android nextSourceFallbackCandidate: the stream auto source selection would pick,
  * leaving out the sources already tried and other copies of the torrent that failed.

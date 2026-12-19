@@ -11,7 +11,14 @@ import { WatchProgressStore } from "../../../data/local/watchProgressStore.js";
 import { MediaServerRepository, canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { StreamLinkCacheStore } from "../../../data/local/streamLinkCacheStore.js";
 import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from "../../../core/player/playbackUrlCredentials.js";
-import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
+import {
+  isSourceFallbackActive,
+  movieStartupFallbackSettings,
+  nextPreferredSourceFallbackCandidate,
+  nextSourceFallbackCandidate,
+  sourceFallbackAddonKey,
+  sourceFallbackKey
+} from "../../../core/player/sourceFallback.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { stopDubAudio } from "./playerDubAudio.js";
@@ -61,6 +68,7 @@ export function createPlayerScreenMethods35() {
       return true;
     },
     async playStreamCandidate(streamCandidate, options = {}) {
+      const originalSourceKey = streamCandidate ? sourceFallbackKey(streamCandidate) : null;
       // Sem token, vale o player aberto agora: a resposta nao pode cair no proximo filme.
       const mountToken = options?.mountToken ?? Number(this.playerMountToken || 0);
       // Token por troca: uma fonte lenta nao pode atropelar a escolhida depois (B183).
@@ -319,6 +327,9 @@ export function createPlayerScreenMethods35() {
           entry.id === streamCandidate.id ? { ...entry, ...streamCandidate } : entry
         );
       }
+      if (this.autoSelectedSourceKey === originalSourceKey) {
+        this.autoSelectedSourceKey = sourceFallbackKey(streamCandidate);
+      }
       this.rememberSelectedStreamPreference(streamCandidate);
       await this.playStreamByUrl(targetUrl, {
         ...options,
@@ -448,6 +459,7 @@ export function createPlayerScreenMethods35() {
       this.autoSelectedSourceKey = sourceFallbackKey(stream);
       this.sourceFallbackAttempts = 0;
       this.sourceFallbackTriedKeys = new Set();
+      this.sourceFallbackTriedAddonKeys = new Set();
       this.sourceFallbackExhausted = false;
     },
     rejectFakeVideo(duration) {
@@ -464,10 +476,14 @@ export function createPlayerScreenMethods35() {
       this.showStartupError("fake-video", { streamCandidate: candidate, playbackUrl: url, reason: "fake-video" });
       return true;
     },
+    getStartupSourceFallbackSettings() {
+      const settings = playSettings(PlayerSettingsStore.get());
+      return this.movieStartupFallback && !this.loadingPresentationHasPlayed ? movieStartupFallbackSettings(settings) : settings;
+    },
     scheduleSourceStartupTimeout() {
       clearTimeout(this.sourceStartupTimeoutTimer);
       this.sourceStartupTimeoutTimer = null;
-      const settings = playSettings(PlayerSettingsStore.get());
+      const settings = this.getStartupSourceFallbackSettings();
       if (!isSourceFallbackActive(settings) || !this.autoSelectedSourceKey) {
         return;
       }
@@ -486,6 +502,12 @@ export function createPlayerScreenMethods35() {
           return;
         }
         if (this.sourceFallbackAttempts >= Number(settings.streamAutoPlayFallbackMaxSources || 0)) {
+          if (this.movieStartupFallback && !this.loadingPresentationHasPlayed) {
+            this.sourceFallbackExhausted = true;
+            this.showStartupError(
+              t("player_error_source_startup_timeout", [seconds], `The source did not start within ${seconds} seconds.`)
+            );
+          }
           return;
         }
         const message = t("player_error_source_startup_timeout", [seconds], `The source did not start within ${seconds} seconds.`);
@@ -504,7 +526,7 @@ export function createPlayerScreenMethods35() {
       if (this.sourceFallbackInFlight) {
         return true;
       }
-      const settings = playSettings(PlayerSettingsStore.get());
+      const settings = this.getStartupSourceFallbackSettings();
       if (
         this.sourceFallbackExhausted ||
         !isSourceFallbackActive(settings) ||
@@ -528,6 +550,9 @@ export function createPlayerScreenMethods35() {
       const failedAddonName = String(candidate.addonName || "");
       const failedInfoHash = String(candidate.infoHash || candidate.raw?.infoHash || "");
       const triedKeys = this.sourceFallbackTriedKeys || (this.sourceFallbackTriedKeys = new Set());
+      const preferNewAddons = this.movieStartupFallback && !this.loadingPresentationHasPlayed;
+      const triedAddonKeys = this.sourceFallbackTriedAddonKeys || (this.sourceFallbackTriedAddonKeys = new Set());
+      if (preferNewAddons) triedAddonKeys.add(sourceFallbackAddonKey(candidate));
       triedKeys.add(sourceFallbackKey(candidate));
       if (failedUrl) {
         triedKeys.add(`url:${failedUrl}`);
@@ -569,7 +594,7 @@ export function createPlayerScreenMethods35() {
             return;
           }
           while (this.sourceFallbackAttempts < maxSources) {
-            const next = nextSourceFallbackCandidate({
+            const selection = {
               streams: Environment.isBrowser()
                 ? orderForSeries(hideBrokenStreams(this.streamCandidates), loadSeriesChoice(this.params?.itemId))
                 : orderStreamsForAutoPlay(hideBrokenStreams(this.streamCandidates)),
@@ -578,11 +603,15 @@ export function createPlayerScreenMethods35() {
               triedKeys,
               failedAddonName,
               failedInfoHash
-            });
+            };
+            const next = preferNewAddons
+              ? nextPreferredSourceFallbackCandidate(selection, triedAddonKeys)
+              : nextSourceFallbackCandidate(selection);
             if (!next) {
               break;
             }
             triedKeys.add(sourceFallbackKey(next));
+            if (preferNewAddons) triedAddonKeys.add(sourceFallbackAddonKey(next));
             this.sourceFallbackAttempts += 1;
             // The website keeps the plain loading screen while it moves on (B71).
             this.loadingTorrentStatus = Environment.isBrowser()
@@ -595,7 +624,14 @@ export function createPlayerScreenMethods35() {
               if (!DirectDebridResolver.canResolveStream(playable, resolveContext)) {
                 continue;
               }
-              const resolved = await DirectDebridResolver.resolve(playable, resolveContext);
+              let resolved;
+              try {
+                resolved = await DirectDebridResolver.resolve(playable, resolveContext);
+              } catch (error) {
+                if (!isCurrent()) return;
+                console.warn("Could not resolve fallback source", error);
+                continue;
+              }
               if (!isCurrent()) {
                 return;
               }
@@ -614,6 +650,8 @@ export function createPlayerScreenMethods35() {
             if (!this.streamCandidates.some((entry) => entry?.url === url)) {
               this.streamCandidates = [...this.streamCandidates, playable];
             }
+            const nextIndex = this.streamCandidates.findIndex((entry) => entry?.url === url);
+            if (nextIndex >= 0) this.currentStreamIndex = nextIndex;
             this.sourceFallbackInFlight = false;
             this.autoSelectedSourceKey = sourceFallbackKey(playable);
             triedKeys.add(`url:${url}`);
