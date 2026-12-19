@@ -11,6 +11,18 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B301 — Dublagens descartadas por "429 Too Many Requests", "403" e "other-cut"
+
+- **Achado no registro (Tigre de Papel, Tudo Pode Ser Visto):**
+  - "Server returned 429 Too Many Requests" e "403 Forbidden": as checagens e medidas em paralelo (B295, B296, B300) abriam dezenas de conexões ao mesmo tempo no link do TorBox e a CDN recusava.
+  - "At least one output file must be specified" (2x): era só o fim da mensagem do ffmpeg; o motivo real é a dublagem sem duração no cabeçalho ("Duration: N/A").
+  - "other-cut": a checagem recusava dublagens com duração mais de 25% diferente do filme, o que dispensava cortes de TV e versões longas que o EternalDub trata.
+  - "no-match ... (tentei em 2:00, 34:19, 62:55)": pode ter sido consequência das leituras recusadas (trechos vazios).
+- **Correção (servidor):** no máximo 4 leituras ao mesmo tempo nos links; quando a CDN responde 429 ou 503 o servidor espera e tenta de novo (até 3 vezes). A checagem só recusa uma dublagem com menos de 40% ou mais de 250% da duração do filme. "Duration: N/A" aparece como "duration-unknown" e a linha enganosa foi removida. Testado com um servidor de teste que responde 429 nas duas primeiras vezes: a checagem e a medida passam (mais lentas, ~5 s).
+- **Correção (app):** o sininho mostra as duas durações quando descarta uma dublagem por corte.
+- **Para valer:** reenviar o servidor ao Space.
+- **Verificar:** [manual] Tigre de Papel e Tudo Pode Ser Visto: as dublagens devem passar na checagem; o sininho diz o motivo de qualquer descarte.
+
 ## B300 — Medida da dublagem lê um terço do filme (pedaços de 30 s e 20 s)
 
 - **Achado:** teste no meu computador com um filme de 20 Mbps: o ffmpeg baixa ~180 MB para ler 60 s só do áudio, em .mkv e em .mp4, com ou sem `multiple_requests`/`short_seek_size`/`-c:a copy`. Ele lê o arquivo em sequência, junto com a imagem. A ideia de "puxar só os blocos de áudio" não funciona com o ffmpeg comum.

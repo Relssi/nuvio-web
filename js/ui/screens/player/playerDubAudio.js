@@ -756,7 +756,7 @@ async function tryDubSource(
     if (check && check.ok === false) {
       logProblem(
         "Dublagem descartada na checagem",
-        `${check.detail}${check.why ? ` · ${check.why}` : ""}`
+        `${check.detail}${check.why ? ` · ${check.why}` : ""}${check.duration ? ` · dublagem ${check.duration}s, filme ${check.main || Math.round(video.duration || 0)}s` : ""}`
       );
       onError?.(check.detail);
       return "failed";

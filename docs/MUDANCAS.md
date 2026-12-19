@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Menos dublagens recusadas pelo servidor (B301)
+
+- **O que mudou:** o servidor não abre mais tantas conexões ao mesmo tempo no link do TorBox (que respondia "muitas requisições") e tenta de novo quando isso acontece. A checagem deixou de recusar dublagens só por terem corte diferente do filme.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space.
+- **Ainda não testado:** com filme real no servidor real.
+
 ## 20/12/2026 — Medida da dublagem lê um terço do filme (B300)
 
 - **O que mudou:** o servidor mede primeiro com pedaços curtos e só usa os longos se precisar. É o mesmo cálculo, com cerca de um terço do dado lido do filme.

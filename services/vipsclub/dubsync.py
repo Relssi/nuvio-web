@@ -38,6 +38,15 @@ TOLERANCE_MS = 80.0
 BUDGET_SECONDS = 95
 
 _slots = threading.BoundedSemaphore(2)
+# Reads of the debrid links at the same time: more than this gets "429 Too Many
+# Requests" from the CDN (B301).
+_reads = threading.BoundedSemaphore(4)
+
+
+def _busy(stderr_text):
+    text = (stderr_text or "").lower()
+    return "429" in text or "too many requests" in text or "503" in text or "502" in text
+
 
 
 class SyncError(Exception):
@@ -59,16 +68,22 @@ def check_url(url):
 
 def probe_duration(url, timeout=14):
     """(seconds, why): the length ffmpeg reads from the header, or 0 and a short reason."""
-    try:
-        out = subprocess.run(
-            [FFMPEG, "-nostdin", "-hide_banner", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
-             "-user_agent", UA, "-rw_timeout", "10000000", "-i", url],
-            capture_output=True, text=True, timeout=timeout,
-        ).stderr
-    except subprocess.TimeoutExpired:
-        return 0.0, "timeout"
-    except Exception:
-        return 0.0, "error"
+    out = ""
+    for attempt in range(3):
+        try:
+            with _reads:
+                out = subprocess.run(
+                    [FFMPEG, "-nostdin", "-hide_banner", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
+                     "-user_agent", UA, "-rw_timeout", "10000000", "-i", url],
+                    capture_output=True, text=True, timeout=timeout,
+                ).stderr
+        except subprocess.TimeoutExpired:
+            return 0.0, "timeout"
+        except Exception:
+            return 0.0, "error"
+        if "Duration:" in out or not _busy(out):
+            break
+        time.sleep(1.5 * (attempt + 1))
     for line in out.splitlines():
         if "Duration:" in line:
             try:
@@ -76,7 +91,9 @@ def probe_duration(url, timeout=14):
                 return int(h) * 3600 + int(m) * 60 + float(sec), ""
             except ValueError:
                 break
-    lines = [l.strip() for l in out.splitlines() if l.strip() and "Input #" not in l]
+    if "Duration: N/A" in out:
+        return 0.0, "duration-unknown"
+    lines = [l.strip() for l in out.splitlines() if l.strip() and "Input #" not in l and "At least one output" not in l]
     reason = lines[-1][:90] if lines else "no-header"
     return 0.0, reason
 
@@ -97,10 +114,16 @@ def pcm_reader(url, began, timeout=75):
             "-af", "aresample=async=1:first_pts=0",
             "-ac", "1", "-ar", str(eternal.SR_AUDIO), "-c:a", "pcm_s16le", "-f", "s16le", "-",
         ]
-        try:
-            out = subprocess.run(cmd, capture_output=True, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            raise SyncError("slow-source")
+        out = None
+        for attempt in range(3):
+            try:
+                with _reads:
+                    out = subprocess.run(cmd, capture_output=True, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                raise SyncError("slow-source")
+            if out.stdout or not _busy(out.stderr.decode("utf-8", "ignore")):
+                break
+            time.sleep(1.5 * (attempt + 1))  # the CDN asked to slow down
         data = out.stdout
         return np.frombuffer(data[: len(data) // 2 * 2], dtype="<i2").copy()
 
@@ -241,9 +264,15 @@ def check_dub(dub_url, main_duration=0.0):
     if not duration > 0:
         return {"ok": False, "detail": "unreadable", "why": why}
     if main_duration > 0:
-        tolerance = max(30.0, main_duration * 0.25)
-        if not any(abs(duration / r - main_duration) <= tolerance for r in COMMON_RATIOS):
-            return {"ok": False, "detail": "other-cut", "duration": round(duration, 1)}
+        # A TV cut or a longer cut is fine (EternalDub follows cuts); only a file that
+        # is nowhere near the movie's length is dropped.
+        if not (0.4 * main_duration <= duration <= 2.5 * main_duration):
+            return {
+                "ok": False,
+                "detail": "other-cut",
+                "duration": round(duration, 1),
+                "main": round(main_duration, 1),
+            }
     began = time.time()
     read = pcm_reader(dub_url, began, timeout=16)
     results = [None, None, None]
