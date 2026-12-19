@@ -1,0 +1,227 @@
+/* Liquid Obsidian surfaces. The profile theme supplies the accent and its
+   comma-separated channels, including for custom palettes. */
+#player #playerUiRoot {
+  --player-accent: var(--secondary-color, #f5f5f5);
+  --player-accent-rgb: var(--secondary-color-rgb-legacy, 245, 245, 245);
+  --player-accent-soft: rgba(var(--player-accent-rgb), 0.16);
+  --obsidian-surface: rgba(6, 9, 15, 0.65);
+  --obsidian-edge: rgba(var(--player-accent-rgb), 0.22);
+  --obsidian-blur: blur(14px) contrast(110%) saturate(135%);
+  --obsidian-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 12px 32px rgba(0, 0, 0, 0.5);
+  --obsidian-active-shadow:
+    0 0 12px rgba(var(--player-accent-rgb), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+#player #playerUiRoot :is(#playerSubtitleDialog, #playerSourcesPanel, .player-top-actions),
+#player #playerUiRoot #playerControlsOverlay .player-controls-bottom {
+  background: var(--obsidian-surface);
+  border: 1px solid var(--obsidian-edge);
+  box-shadow: var(--obsidian-shadow);
+  -webkit-backdrop-filter: var(--obsidian-blur);
+  backdrop-filter: var(--obsidian-blur);
+}
+
+#player #playerUiRoot .player-top-actions {
+  padding: 4px;
+  border-radius: 999px;
+}
+
+/* Keep the blur on the three surfaces, never on nested buttons or cards. */
+#player
+  #playerUiRoot
+  :is(
+    .player-top-btn,
+    .player-control-btn,
+    .player-controls-bar,
+    .player-source-card,
+    .player-sources-filter,
+    .addon-chip,
+    .player-audio-row,
+    .player-level-btn,
+    .player-volume-slider,
+    .subtitle-language-tile,
+    .subtitle-quick-chip
+  ) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#player
+  #playerUiRoot
+  :is(
+    .player-top-btn,
+    .player-control-btn,
+    .player-sources-filter,
+    .addon-chip,
+    .player-level-btn,
+    .player-audio-row,
+    .subtitle-language-tile,
+    .subtitle-quick-chip
+  ) {
+  color: #b8c4d4;
+  background-color: rgba(255, 255, 255, 0.04);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+
+#player
+  #playerUiRoot
+  :is(
+    .player-sources-filter.selected,
+    .addon-chip.selected,
+    .player-level-btn.selected,
+    .player-audio-row.selected,
+    .player-auto-dub-btn.is-active,
+    .subtitle-language-tile.is-selected,
+    .subtitle-quick-chip.is-selected,
+    .subtitle-overview-sizes button[aria-pressed="true"]
+  ) {
+  background: var(--player-accent-soft);
+  border: 1px solid rgba(var(--player-accent-rgb), 0.5);
+  box-shadow: var(--obsidian-active-shadow);
+  color: #f8fafc;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source,
+#player #playerUiRoot #playerSourcesPanel .player-source-card {
+  background: rgba(10, 16, 26, 0.58);
+  border: 1px solid rgba(var(--player-accent-rgb), 0.14);
+  border-radius: 12px;
+  box-shadow: none;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+#player
+  #playerUiRoot
+  #playerSourcesPanel
+  :is(.player-sound-source.selected, .player-source-card.selected) {
+  border-color: rgba(var(--player-accent-rgb), 0.5);
+  box-shadow: inset 3px 0 0 rgba(var(--player-accent-rgb), 0.7);
+}
+
+@media (hover: hover) {
+  #player
+    #playerUiRoot
+    :is(
+      .player-top-btn,
+      .player-control-btn,
+      .player-sources-filter,
+      .addon-chip,
+      .player-level-btn,
+      .player-audio-row,
+      .subtitle-language-tile,
+      .subtitle-quick-chip
+    ):hover,
+  #player #playerUiRoot #playerSourcesPanel :is(.player-sound-source, .player-source-card):hover {
+    border-color: rgba(var(--player-accent-rgb), 0.55);
+  }
+}
+
+#player #playerUiRoot #playerControlsOverlay .player-progress-track {
+  background: rgba(255, 255, 255, 0.12);
+  overflow: visible;
+}
+
+#player #playerUiRoot #playerControlsOverlay .player-progress-fill {
+  background: linear-gradient(90deg, rgba(var(--player-accent-rgb), 0.85), var(--player-accent));
+}
+
+#player #playerUiRoot #playerControlsOverlay .player-progress-fill::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--player-accent);
+  box-shadow: 0 0 8px rgba(var(--player-accent-rgb), 0.45);
+  transform: translate(50%, -50%);
+  pointer-events: none;
+}
+
+#player
+  #playerUiRoot
+  :is(.kb-focus, .player-control-btn:focus-visible, .player-top-btn:focus-visible) {
+  outline-color: var(--player-accent);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  #player #playerUiRoot {
+    --obsidian-surface: #0b1019;
+    --obsidian-blur: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #player #playerUiRoot {
+    --obsidian-surface: #0b1019;
+    --obsidian-blur: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #player
+    #playerUiRoot
+    :is(
+      .player-top-btn,
+      .player-control-btn,
+      .player-sources-filter,
+      .addon-chip,
+      .player-level-btn,
+      .player-audio-row,
+      .player-source-card
+    ) {
+    transition: none;
+  }
+}
+
+#player #playerUiRoot :is(.player-auto-dub-switch, .player-auto-dub-btn) {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b8c4d4;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#player #playerUiRoot .player-auto-dub-switch.is-on {
+  background: var(--player-accent-soft);
+  border-color: rgba(var(--player-accent-rgb), 0.5);
+  box-shadow: var(--obsidian-active-shadow);
+  color: #f8fafc;
+}
+
+#player #playerUiRoot #playerControlsOverlay .player-volume-slider {
+  accent-color: var(--player-accent);
+}
+
+#player
+  #playerUiRoot
+  :is(.subtitle-language-tile.is-focused, .subtitle-quick-chip.is-focused)::after {
+  background: conic-gradient(
+    from var(--glass-angle, 0deg),
+    transparent 0deg,
+    var(--player-accent) 45deg,
+    transparent 90deg,
+    transparent 360deg
+  );
+}
+
+/* Other dialogs share the dark surface without adding another blur layer. */
+#player #playerUiRoot .player-modal:not(#playerSubtitleDialog) {
+  background: var(--obsidian-surface);
+  border-color: var(--obsidian-edge);
+  box-shadow: var(--obsidian-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
