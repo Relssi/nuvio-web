@@ -383,7 +383,7 @@ export function createPlayerScreenMethods62() {
       this.speedDialogVisible = false;
       this.moreActionsVisible = false;
 
-      this.soundAddon = "";
+      this.soundAddon = String(this.getCurrentStreamCandidate()?.addonName || this.activePlaybackSourceContext?.addonName || "").trim();
       this.sourceVisibleLimit = 4;
       this.sourceFilter = "all";
       const filters = this.getSourceFilters();

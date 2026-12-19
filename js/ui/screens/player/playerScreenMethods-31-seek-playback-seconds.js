@@ -8,8 +8,9 @@ export function createPlayerScreenMethods31() {
   const { PlayerController, PlayerSettingsStore, t, escapeHtml, formatNextEpisodeAirDate, TrackingScrobbleService } = internals;
 
   return {
-    seekPlaybackSeconds(seconds, { preserveSkipIntroSuppression = false } = {}) {
+    seekPlaybackSeconds(seconds, { preserveSkipIntroSuppression = false, isRestore = false } = {}) {
       if (this.isLivePlayback()) return false;
+      if (!isRestore) this.userSoughtDuringStartup = true;
       const currentSeconds = Number(this.getPlaybackCurrentSeconds());
       const targetSeconds = Number(seconds);
       if (Number.isFinite(currentSeconds) && Number.isFinite(targetSeconds) && targetSeconds < currentSeconds - 0.5) {
@@ -177,7 +178,7 @@ export function createPlayerScreenMethods31() {
       restore.attempts = Number(restore.attempts || 0) + 1;
       if (restore.attempts === 1) this.armPendingPlaybackRestoreDeadline?.(restore);
 
-      const didSeek = this.seekPlaybackSeconds(targetSeconds);
+      const didSeek = this.seekPlaybackSeconds(targetSeconds, { isRestore: true });
       if (!didSeek) {
         if (restore.attempts >= 8) {
           this.finalizePendingPlaybackRestore(restore);

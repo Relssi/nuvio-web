@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Navegação e abertura de vídeos mais rápidas
+
+- A câmera da Home começa a acompanhar a seleção no próximo quadro e mantém a animação durante movimentos rápidos.
+- O player usa o progresso local imediatamente. A consulta remota ocorre em segundo plano e só retoma automaticamente enquanto a reprodução está no início.
+- Legendas ficam sobre o vídeo, sem busca, com navegação por setas e barra de rolagem integrada ao tema.
+- A engrenagem destaca o addon em uso. O volume abre com movimento ao clicar ou focar o ícone, e as setas verticais ajustam o nível.
+- A abertura e o fechamento dos episódios deixam o fundo transparente. Cliques e setas das legendas foram verificados em uma instância isolada do Edge.
+
 ## Recuperação automática ao abrir filmes
 
 - Se a fonte escolhida falhar antes de começar o filme, o player tenta outro fornecedor disponível.

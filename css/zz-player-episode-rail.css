@@ -1,5 +1,6 @@
 /* Episode picker: the floating horizontal rail sits just above the player controls. */
-#playerUiRoot.episode-rail-open .player-modal-backdrop.episodes-open {
+#playerUiRoot .player-modal-backdrop.episodes-open,
+#playerUiRoot .player-modal-backdrop.hidden {
   background: transparent;
   pointer-events: none;
 }

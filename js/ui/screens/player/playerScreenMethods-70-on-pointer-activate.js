@@ -90,6 +90,10 @@ export function createPlayerScreenMethods70() {
 
       const controlButton = target.closest?.(".player-control-btn[data-action]");
       if (controlButton) {
+        if (controlButton.dataset.action !== "muteToggle") {
+          this.volumePopupOpen = false;
+          this.syncVolumePopup?.();
+        }
         this.performControlAction(controlButton.dataset.action || "");
         this.resetControlsAutoHide();
         return true;

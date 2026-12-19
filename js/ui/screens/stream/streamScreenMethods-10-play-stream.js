@@ -2,6 +2,7 @@ import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStor
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
+import { startPlaybackResumeLookup } from "../../../core/player/playbackResumeLookup.js";
 
 export function createStreamScreenMethods10() {
   const {
@@ -46,6 +47,7 @@ export function createStreamScreenMethods10() {
       let resumePositionMs = hasRouteResume ? routeResumeProgress.positionMs : 0;
       let resumeProgressPercent = hasRouteResume ? routeResumeProgress.progressPercent : null;
       let resumeDurationMs = hasRouteResume ? routeResumeProgress.durationMs : 0;
+      let resumeLookupId = null;
       if (!startFromBeginning && resumePositionMs <= 0 && !(Number(resumeProgressPercent) > 0)) {
         const resumeTarget =
           itemType === "series" || itemType === "tv"
@@ -55,10 +57,9 @@ export function createStreamScreenMethods10() {
                 episode: this.params?.episode
               }
             : {};
-        const resumeProgress = await watchProgressRepository.getResumeByContentId(this.params?.itemId, resumeTarget).catch((error) => {
-          console.warn("Stream resume lookup failed", error);
-          return null;
-        });
+        const lookup = startPlaybackResumeLookup(watchProgressRepository, this.params?.itemId, resumeTarget);
+        const resumeProgress = lookup.progress;
+        resumeLookupId = lookup.id;
         resumePositionMs = Number(resumeProgress?.positionMs || 0) || 0;
         resumeProgressPercent = resumeProgress?.progressPercent ?? resumeProgressPercent;
         resumeDurationMs = Number(resumeProgress?.durationMs || 0) || resumeDurationMs;
@@ -84,6 +85,7 @@ export function createStreamScreenMethods10() {
           resumePositionMs,
           resumeProgressPercent,
           resumeDurationMs,
+          resumeLookupId,
           startFromBeginning,
           episodeLabel: this.params?.season && this.params?.episode ? `S${this.params.season}E${this.params.episode}` : null,
           playerTitle: this.params?.itemTitle || this.params?.playerTitle || "Untitled",

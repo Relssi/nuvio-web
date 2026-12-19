@@ -5,6 +5,8 @@
 }
 
 #playerUiRoot #playerSubtitleDialog {
+  z-index: 40;
+  pointer-events: auto;
   top: clamp(12px, 2.8vh, 32px);
   right: clamp(12px, 1.6vw, 28px);
   bottom: clamp(12px, 4.3vh, 48px);
@@ -22,6 +24,10 @@
   backdrop-filter: blur(30px) saturate(1.35);
   color: #fff;
   box-shadow: 0 12px 38px rgba(0, 0, 0, 0.24);
+}
+
+#playerUiRoot #playerSubtitleDialog.hidden {
+  pointer-events: none;
 }
 
 .subtitle-overview {
@@ -321,25 +327,54 @@
   border-radius: 10px;
 }
 
-/* Keep volume in the controls row, with its own hit area. */
+/* The volume control opens above the toolbar without moving the other buttons. */
 #playerUiRoot #playerControlsOverlay.is-web .player-volume-control {
   display: inline-flex;
+  position: relative;
   align-items: center;
-  gap: 6px;
+  gap: 0;
   padding: 0;
 }
 
 #playerUiRoot #playerControlsOverlay.is-web .player-volume-slider {
-  position: static;
-  width: clamp(48px, 5.5vw, 88px);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: 96px;
   height: 20px;
-  margin: 0 4px 0 0;
-  padding: 0;
-  transform: none;
-  opacity: 1;
-  pointer-events: auto;
-  accent-color: #fff;
+  margin: 0;
+  padding: 8px 12px;
+  box-sizing: content-box;
+  border: 1px solid var(--player-glass-edge, rgba(255, 255, 255, 0.19));
+  border-radius: 18px;
+  background: #222425;
+  transform: translate(-50%, 6px) scale(0.94);
+  transform-origin: center bottom;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    transform 200ms cubic-bezier(0.22, 0.82, 0.24, 1),
+    visibility 160ms;
+  accent-color: var(--focus-color, #fff);
   cursor: pointer;
+}
+
+#playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-volume-control.is-volume-open
+  .player-volume-slider {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #playerUiRoot #playerControlsOverlay.is-web .player-volume-slider {
+    transition: none;
+  }
 }
 
 #playerUiRoot #playerControlsOverlay.is-web .player-volume-slider:focus-visible {
@@ -356,10 +391,22 @@
   }
 }
 
-@media (min-width: 701px) {
-  #playerUiRoot.subtitle-panel-open #playerControlsOverlay.is-web {
-    right: calc(min(30vw, 510px) + clamp(12px, 1.6vw, 28px));
-  }
+#playerUiRoot .subtitle-overview-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--focus-color, rgba(255, 255, 255, 0.45)) transparent;
+}
+
+#playerUiRoot .subtitle-overview-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+#playerUiRoot .subtitle-overview-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#playerUiRoot .subtitle-overview-body::-webkit-scrollbar-thumb {
+  background: var(--focus-color, rgba(255, 255, 255, 0.45));
+  border-radius: 999px;
 }
 
 html[data-layout="mobile"] #playerUiRoot #playerSubtitleDialog {

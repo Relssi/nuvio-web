@@ -310,6 +310,8 @@ export function createPlayerScreenMethods29() {
       if (this.controlsVisible) {
         this.controlsHideUntil = 0;
       } else if (wasControlsVisible) {
+        this.volumePopupOpen = false;
+        this.syncVolumePopup?.();
         // Keep subtitle clearance until the 200ms fade finishes.
         this.controlsHideUntil = Date.now() + CONTROLS_HIDE_TRANSITION_MS;
       }

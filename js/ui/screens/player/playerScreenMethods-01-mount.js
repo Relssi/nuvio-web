@@ -3,6 +3,7 @@ import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServ
 import { loadPlayerShuffleWatched } from "./playerEpisodeShuffle.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { isMovieStartupFallbackEligible, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
+import { canApplyLatePlaybackResume, takePlaybackResumeLookup } from "../../../core/player/playbackResumeLookup.js";
 import { PluginRuntime } from "../../../core/player/pluginRuntime.js";
 import { suspendIdleArtworkWorkers, suspendIdleHomeArtworkWorkers } from "../../images/tvPosterRescaler.js";
 /* global __NUVIO_APP_VERSION__ */
@@ -190,6 +191,30 @@ export function createPlayerScreenMethods01() {
       this.engineFsCleanupInFlight = new Set();
 
       initializePlayerMountState.call(this, params, initialStreamUrl);
+      this.userSoughtDuringStartup = false;
+      const resumeLookup = takePlaybackResumeLookup(params.resumeLookupId);
+      if (resumeLookup && !params.startFromBeginning) {
+        void resumeLookup.then((progress) => {
+          if (
+            !progress ||
+            !canApplyLatePlaybackResume({
+              active: this.isActiveMountToken(mountToken),
+              userSought: this.userSoughtDuringStartup,
+              currentSeconds: this.hasPresentedPlaybackFrame ? Number(this.getPlaybackCurrentSeconds()) : 0,
+              hasRestore: Boolean(this.pendingPlaybackRestore)
+            })
+          )
+            return;
+          const restore = internals.buildPendingPlaybackRestore({
+            resumePositionMs: progress.positionMs,
+            resumeProgressPercent: progress.progressPercent,
+            resumeDurationMs: progress.durationMs
+          });
+          if (!restore) return;
+          this.pendingPlaybackRestore = restore;
+          if (this.hasPresentedPlaybackFrame) this.attemptPendingPlaybackRestore?.({ force: true });
+        });
+      }
       const playerSettings = PlayerSettingsStore.get();
       this.subtitleRenderMode = normalizeSubtitleRenderMode(playerSettings.subtitleRenderMode);
       this.subtitleDelayMs = SubtitleDelayPreferencesStore.get(this.subtitleDelayPreferenceVideoId);

@@ -3,6 +3,7 @@ import { isStreamInfoKey } from "./streamInfoOverlay.js";
 import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackPolicy.js";
 import { playerNavigationKeyCode } from "./episodePanelKeys.js";
 import { handleSubtitleOverviewKey } from "./subtitlePanelOverview.js";
+import { adjustPlayerVolume } from "./playerVolumeNavigation.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -26,7 +27,6 @@ export function createPlayerScreenMethods71() {
       const isBackKey = isBackEvent(event);
       if (this.subtitleDialogVisible && this.subtitlePanelPage === "languages" && !isBackKey) {
         if (handleSubtitleOverviewKey(this, event, keyCode)) return;
-        if (event?.target?.matches?.(".subtitle-overview-search input")) return;
       }
       if (this.isStartupErrorVisible()) {
         event?.preventDefault?.();
@@ -468,6 +468,20 @@ export function createPlayerScreenMethods71() {
           this.renderControlButtons();
           return;
         }
+      }
+
+      if (
+        (keyCode === 38 || keyCode === 40) &&
+        this.controlFocusZone === "buttons" &&
+        this.getControlDefinitions()[this.controlFocusIndex]?.action === "muteToggle"
+      ) {
+        event?.preventDefault?.();
+        event?.stopImmediatePropagation?.();
+        this.volumePopupOpen = true;
+        adjustPlayerVolume(internals.PlayerController?.video, keyCode === 38 ? 1 : -1);
+        this.renderControlButtons();
+        this.resetControlsAutoHide();
+        return;
       }
 
       if (keyCode === 37) {

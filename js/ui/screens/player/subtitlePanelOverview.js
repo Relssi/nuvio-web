@@ -75,9 +75,6 @@ export function renderSubtitleOverview(
       </div>
       <button type="button" class="subtitle-overview-close" data-subtitle-panel-focus="close" data-subtitle-panel-action="close" aria-label="${escapeAttribute(t("episodes_panel_close", {}, "Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </header>
-    <label class="subtitle-overview-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <input type="search" data-subtitle-panel-focus="search" placeholder="${escapeAttribute(label("subtitle_search_language", "Search language...", "Buscar idioma..."))}" value="${escapeAttribute(screen.subtitlePanelSearch || "")}" aria-label="${escapeAttribute(label("subtitle_search_language", "Search language...", "Buscar idioma..."))}" autocomplete="off">
-    </label>
     <div class="subtitle-overview-body">
       <section><h3>${escapeHtml(label("subtitle_quick", "Quick", "Rápido"))}</h3><div class="subtitle-overview-quick">${quick.map((item) => button(item, true)).join("")}</div></section>
       <section><h3>${escapeHtml(label("subtitle_all_languages", "All languages", "Todos os idiomas"))}</h3>
@@ -110,11 +107,6 @@ export function filterSubtitleOverview(dialog, query) {
 export function bindSubtitleOverview(screen, dialog) {
   const root = dialog.querySelector(".subtitle-overview");
   if (!root) return;
-  const input = root.querySelector("input");
-  input.oninput = () => {
-    screen.subtitlePanelSearch = input.value;
-    filterSubtitleOverview(dialog, input.value);
-  };
   root.onfocusin = (event) => {
     const node = event.target.closest("[data-subtitle-panel-focus]");
     if (!node) return;
@@ -161,7 +153,6 @@ export function bindSubtitleOverview(screen, dialog) {
     }
     screen.renderSubtitleDialog();
   };
-  filterSubtitleOverview(dialog, screen.subtitlePanelSearch);
 }
 
 export function handleSubtitleOverviewKey(screen, event, code) {
@@ -169,12 +160,13 @@ export function handleSubtitleOverviewKey(screen, event, code) {
   const root = dialog?.querySelector(".subtitle-overview");
   if (!root) return false;
   const nodes = Array.from(root.querySelectorAll("[data-subtitle-panel-focus]")).filter(
-    (node) => !node.hidden && !node.disabled
+    (node) => !node.hidden && !node.disabled && !node.closest?.("[hidden]")
   );
   const current =
-    nodes.find((node) => node.dataset.subtitlePanelFocus === screen.subtitlePanelFocus) || nodes[0];
+    nodes.find((node) => node === globalThis.document?.activeElement) ||
+    nodes.find((node) => node.dataset.subtitlePanelFocus === screen.subtitlePanelFocus) ||
+    nodes[0];
   if (!current) return false;
-  if (current.matches("input") && code !== 40 && code !== 13 && code !== 23) return false;
   if (![37, 38, 39, 40, 13, 23, 32].includes(code)) return false;
   event.preventDefault?.();
   event.stopImmediatePropagation?.();
@@ -206,6 +198,16 @@ export function handleSubtitleOverviewKey(screen, event, code) {
       score = distance;
     }
   });
-  best?.focus();
+  if (best) {
+    screen.subtitlePanelFocus = best.dataset.subtitlePanelFocus;
+    best.focus({ preventScroll: true });
+    const body = root.querySelector(".subtitle-overview-body");
+    if (body?.contains(best)) {
+      const box = best.getBoundingClientRect();
+      const viewport = body.getBoundingClientRect();
+      if (box.top < viewport.top) body.scrollTop += box.top - viewport.top - 4;
+      else if (box.bottom > viewport.bottom) body.scrollTop += box.bottom - viewport.bottom + 4;
+    }
+  }
   return true;
 }

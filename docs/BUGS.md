@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B249 — Resposta da Home e controles do player [auto + visual]
+
+- **Sintoma:** a câmera da Home atrasava a seleção, a consulta de progresso podia atrasar o vídeo e os painéis deslocavam controles ou exibiam fundo escuro na transição.
+- **Correção:** a câmera acompanha a entrada mais cedo, a retomada remota deixa de bloquear a abertura e os painéis permanecem sobre o vídeo. Legendas e volume recebem controles de foco atualizados.
+- **Verificar:** navegar rapidamente na Home, iniciar um vídeo com progresso remoto, abrir legendas e engrenagem e alternar o painel de episódios.
+
 ## B248 — Filme não inicia após falha da fonte [auto]
 
 - **Sintoma:** uma fonte escolhida manualmente podia falhar sem tentar outro fornecedor.

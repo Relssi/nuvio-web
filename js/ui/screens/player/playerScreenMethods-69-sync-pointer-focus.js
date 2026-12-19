@@ -179,6 +179,7 @@ export function createPlayerScreenMethods69() {
     },
     /** Salto pedido pela pessoa (barra, capitulo, celular): vale a regra da watch party. */
     userSeekTo(seconds) {
+      this.userSoughtDuringStartup = true;
       const requestedMs = Math.round(Number(seconds) * 1000);
       const targetMs = this.partyUserSeekTarget ? this.partyUserSeekTarget(requestedMs) : requestedMs;
       if (targetMs == null) return false;

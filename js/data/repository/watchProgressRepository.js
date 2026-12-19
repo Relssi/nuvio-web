@@ -1001,6 +1001,12 @@ class WatchProgressRepository {
     return this.getResumeByContentIds([contentId], target);
   }
 
+  getLocalResumeByContentId(contentId, target = {}) {
+    const candidates = normalizeContentIdList([contentId]);
+    const items = WatchProgressStore.listForProfile(activeProfileId());
+    return normalizeResumeProgress(selectBestResumeProgress(items, candidates, target));
+  }
+
   async removeProgress(contentId, videoId = null) {
     const pid = activeProfileId();
     if (selectedContinueWatchingSource() === WatchProgressSource.MDBLIST)

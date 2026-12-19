@@ -300,9 +300,12 @@ export function createPlayerScreenMethods58() {
         const focusKey = active?.dataset?.subtitlePanelFocus || this.subtitlePanelFocus;
         const selection = active?.matches?.("input") ? [active.selectionStart, active.selectionEnd] : null;
         if (this.renderedSubtitleDialogMarkup !== markup || !dialog.querySelector(".subtitle-overview")) {
+          const scrollTop = dialog.querySelector(".subtitle-overview-body")?.scrollTop || 0;
           dialog.innerHTML = markup;
           this.renderedSubtitleDialogMarkup = markup;
           bindSubtitleOverview(this, dialog);
+          const body = dialog.querySelector(".subtitle-overview-body");
+          if (body) body.scrollTop = scrollTop;
           const targets = Array.from(dialog.querySelectorAll("[data-subtitle-panel-focus]")).filter((node) => !node.hidden);
           const target =
             targets.find((node) => node.dataset.subtitlePanelFocus === focusKey) ||

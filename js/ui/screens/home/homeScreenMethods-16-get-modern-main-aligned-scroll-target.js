@@ -137,7 +137,8 @@ export function createHomeScreenMethods16() {
       if (!this.shouldUseDelayedModernCameraFollow(target, direction)) {
         return false;
       }
-      this.cancelModernCameraFollow({ stopAnimations: true });
+      // Keep the current spring alive so rapid input retargets it without a pause.
+      this.cancelModernCameraFollow({ stopAnimations: false });
       const isVerticalMove = direction === "up" || direction === "down";
       const shouldFollowVerticalHoldImmediately = isVerticalMove && Boolean(inputMeta?.repeat);
       const horizontalAdjustment = Number(layoutAdjustment?.horizontal || 0);

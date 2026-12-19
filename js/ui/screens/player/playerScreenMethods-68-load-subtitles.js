@@ -167,7 +167,9 @@ export function createPlayerScreenMethods68() {
       const nextIndex = clamp(this.controlFocusIndex + delta, 0, controls.length - 1);
       this.controlFocusZone = "buttons";
       this.controlFocusIndex = nextIndex;
+      this.volumePopupOpen = controls[nextIndex]?.action === "muteToggle";
       this.syncControlFocusDom();
+      this.syncVolumePopup?.();
       this.resetControlsAutoHide();
     },
     performFocusedControl() {
@@ -296,24 +298,8 @@ export function createPlayerScreenMethods68() {
       }
 
       if (action === "muteToggle") {
-        // While the dubbed sound plays (B37), mute acts on it.
-        if (this.dubAudio?.active) {
-          this.dubAudio.toggleMute();
-          this.renderControlButtons();
-          return;
-        }
-        const video = PlayerController?.video || null;
-        if (video) {
-          if (video.muted || Number(video.volume ?? 1) === 0) {
-            video.muted = false;
-            if (Number(video.volume || 0) === 0) {
-              video.volume = 0.8;
-            }
-          } else {
-            video.muted = true;
-          }
-          this.renderControlButtons();
-        }
+        this.volumePopupOpen = !this.volumePopupOpen;
+        this.syncVolumePopup?.();
         return;
       }
 

@@ -18,7 +18,7 @@ export const MODERN_HOME_CONSTANTS = {
   // and appending the next page, or every row crossed on the way pays for it.
   trackPaginationPrefetchDwellConstrainedMs: 400,
   trackPaginationLoadAheadItems: 4,
-  cameraFollowDelayMs: 140,
+  cameraFollowDelayMs: 16,
   cameraFollowDurationXMs: 440,
   cameraFollowDurationYMs: 440,
   cameraSafetyDurationMs: 180,
