@@ -252,6 +252,34 @@ export function toggleDubPanel(screen) {
     ?.setAttribute("aria-expanded", String(panel.__open));
   if (panel.__open) screen?.resetControlsAutoHide?.();
   panel.__sync?.();
+  if (panel.__open) panel.__focusFirst?.();
+  else screen?.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]')?.focus?.();
+}
+
+export function isDubPanelOpen() {
+  return Boolean(globalThis.document?.getElementById?.(PANEL_ID)?.__open);
+}
+
+export function handleDubPanelKey(screen, event, keyCode, isBack, isSelect) {
+  const panel = globalThis.document?.getElementById?.(PANEL_ID);
+  if (!panel?.__open) return false;
+  if (![37, 38, 39, 40].includes(keyCode) && !isBack && !isSelect) return false;
+  event?.preventDefault?.();
+  event?.stopImmediatePropagation?.();
+  if (isBack) {
+    toggleDubPanel(screen);
+    return true;
+  }
+  const buttons = panel.__buttons?.() || [];
+  if (!buttons.length) return true;
+  if (isSelect) {
+    (buttons.includes(document.activeElement) ? document.activeElement : buttons[0]).click();
+    return true;
+  }
+  const index = buttons.indexOf(document.activeElement);
+  const delta = keyCode === 37 || keyCode === 38 ? -1 : 1;
+  buttons[Math.max(0, Math.min(buttons.length - 1, index + delta))].focus();
+  return true;
 }
 
 function formatOffset(value) {
@@ -275,7 +303,7 @@ function showPanel(screen) {
     "align-items:center",
     "gap:6px",
     "flex-wrap:wrap",
-    "max-width:min(520px, calc(100vw - 32px))",
+    "max-width:min(760px, calc(100vw - 32px))",
     "padding:8px 10px",
     "border-radius:12px",
     "background:rgba(10,10,13,0.85)",
@@ -283,12 +311,13 @@ function showPanel(screen) {
     "font:600 13px/1.2 system-ui,sans-serif",
     "box-shadow:0 8px 24px rgba(0,0,0,0.5)"
   ].join(";");
+  const heading = document.createElement("div");
+  heading.className = "nuvio-dub-panel-heading";
+  heading.textContent = "Sincronização de áudio";
   const status = document.createElement("span");
-  // Fixed width so the buttons never move under the finger when the text
-  // changes ("sincronizando…" -> "manual"), B47.
-  status.style.cssText = "color:#b9b9c4;font-weight:500;width:9.5em;line-height:1.25";
+  status.className = "nuvio-dub-panel-status";
   const offset = document.createElement("span");
-  offset.style.cssText = "min-width:48px;text-align:center;color:#ff6b72";
+  offset.className = "nuvio-dub-panel-offset";
   offset.textContent = formatOffset(screen.dubAudio?.offset ?? 0);
   const makeButton = (text, onClick, title) => {
     const button = document.createElement("button");
@@ -322,6 +351,7 @@ function showPanel(screen) {
     },
     "Voltar ao ajuste automático do atraso"
   );
+  autoButton.style.display = "none";
   const nudge = (seconds) => {
     screen.dubAudio?.nudgeOffset(seconds);
   };
@@ -362,15 +392,14 @@ function showPanel(screen) {
     hearButton.style.display = state === "tap" ? "" : "none";
     status.textContent = STATUS_TEXT[state] || "";
     offset.textContent = formatOffset(Number(value) || 0);
-    autoButton.style.visibility =
-      state === "manual" || state === "manual-only" ? "visible" : "hidden";
+    autoButton.style.display = state === "manual" || state === "manual-only" ? "" : "none";
     panel.__sync?.();
   };
   // Loading progress (B41): "carregando 45% · ~6s".
   panel.__progress = (percent, etaSeconds) => {
     setLoading(true);
     panel.__tapNeeded = false;
-    autoButton.style.visibility = "hidden";
+    autoButton.style.display = "none";
     const eta = Number.isFinite(etaSeconds) && etaSeconds > 0 ? ` · ~${etaSeconds}s` : "";
     status.textContent = `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
     const button = screen.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]');
@@ -380,15 +409,15 @@ function showPanel(screen) {
     const progress = button?.querySelector(".player-dub-progress-value");
     if (progress) progress.textContent = `${value}%`;
   };
-  const controls = document.createElement("div");
-  controls.className = "nuvio-dub-panel-controls";
-  controls.append(
-    status,
-    hearButton,
-    minus,
-    offset,
-    plus,
-    autoButton,
+  const intro = document.createElement("div");
+  intro.className = "nuvio-dub-panel-intro";
+  intro.append(heading, status, hearButton);
+  const adjustment = document.createElement("div");
+  adjustment.className = "nuvio-dub-panel-adjustment";
+  adjustment.append(minus, offset, plus, autoButton);
+  const actions = document.createElement("div");
+  actions.className = "nuvio-dub-panel-actions";
+  actions.append(
     makeButton(
       "Desligar",
       () => stopDubAudio(screen, { notify: true }),
@@ -396,7 +425,7 @@ function showPanel(screen) {
     ),
     makeButton("Fechar", () => toggleDubPanel(screen), "Fechar ajustes da dublagem")
   );
-  panel.append(controls);
+  panel.append(intro, adjustment, actions);
   panel.__progress(0, null);
   for (const type of ["click", "pointerdown", "mousedown", "pointermove", "mousemove"]) {
     panel.addEventListener(type, (event) => {
@@ -408,9 +437,16 @@ function showPanel(screen) {
   }
   document.body.appendChild(panel);
   const sync = () => {
+    panel.classList.toggle("is-open", Boolean(panel.__open));
     panel.style.display = panel.__open ? "flex" : "none";
   };
   panel.__sync = sync;
+  panel.__buttons = () =>
+    Array.from(panel.querySelectorAll("button")).filter(
+      (button) => button.style.display !== "none" && button.style.visibility !== "hidden"
+    );
+  panel.__focusFirst = () =>
+    (panel.__buttons().find((button) => button === minus) || panel.__buttons().at(-1))?.focus();
   sync();
 }
 

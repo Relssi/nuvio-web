@@ -4,6 +4,7 @@ import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackP
 import { playerNavigationKeyCode } from "./episodePanelKeys.js";
 import { handleSubtitleOverviewKey } from "./subtitlePanelOverview.js";
 import { adjustPlayerVolume } from "./playerVolumeNavigation.js";
+import { handleDubPanelKey } from "./playerDubAudio.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -25,6 +26,7 @@ export function createPlayerScreenMethods71() {
         this.episodePanelExitDownHeld = false;
       }
       const isBackKey = isBackEvent(event);
+      if (handleDubPanelKey(this, event, keyCode, isBackKey, isSelectKeyCode(keyCode))) return;
       if (this.subtitleDialogVisible && (!this.subtitlePanelPage || this.subtitlePanelPage === "languages") && !isBackKey) {
         if (handleSubtitleOverviewKey(this, event, keyCode)) return;
       }

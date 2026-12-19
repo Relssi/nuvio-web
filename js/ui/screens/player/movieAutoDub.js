@@ -132,11 +132,12 @@ export async function startMovieDub(screen, { manual = false } = {}) {
     !PlayerController.startupPresentationAudioMuted &&
     !PlayerController.dubCoverMuted;
   let requestedSources = false;
-  // Let native track discovery and the progressive add-on list finish first.
+  // A manual switch starts loading as soon as the picture has metadata. The
+  // voice can buffer while the picture is paused; playback sync follows later.
   for (let step = 0; step < WAIT_STEPS; step += 1) {
-    await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
+    if (step > 0) await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
     if (!current() || screen.dubAudio || screen.dubAudioLoading) return;
-    if (!playReady()) continue;
+    if (manual ? picture.readyState < 1 : !playReady()) continue;
     const playing = screen.getCurrentStreamCandidate?.();
     if (!playing) continue;
     const native = nativePortuguese(screen);
@@ -177,6 +178,6 @@ export async function startMovieDub(screen, { manual = false } = {}) {
       void screen.reloadSources?.({ forceRefresh: false });
     }
   }
-  // A paused/buffering start can try again when the picture resumes.
-  if (current() && !playReady()) screen.movieDubRun = null;
+  // A start without metadata can try again when the picture becomes ready.
+  if (current() && (manual ? picture.readyState < 1 : !playReady())) screen.movieDubRun = null;
 }

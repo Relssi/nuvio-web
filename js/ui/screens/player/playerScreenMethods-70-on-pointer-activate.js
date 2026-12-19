@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { isDubPanelOpen, toggleDubPanel } from "./playerDubAudio.js";
 
 export function createPlayerScreenMethods70() {
   const { PlayerController, Router, t } = internals;
@@ -312,6 +313,10 @@ export function createPlayerScreenMethods70() {
     },
     consumeBackRequest() {
       // Back is routed here by the focus engine, never to onKeyDown.
+      if (isDubPanelOpen()) {
+        toggleDubPanel(this);
+        return true;
+      }
       if (this.streamInfoVisible) {
         this.closeStreamInfo();
         return true;
