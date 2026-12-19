@@ -16,6 +16,46 @@ export function wakeRemuxServer() {
   }
 }
 
+// Is the sync server up right now? A sleeping server answers without the
+// headers the browser needs, so the request fails (B283).
+export async function isRemuxServerUp(timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await globalThis.fetch(`${REMUX_BASE_URL}/gradio_api/remux/health`, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal
+    });
+    const data = await response.json();
+    return Boolean(data?.ok);
+  } catch (_) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Asks the sleeping server to wake and waits for it. Returns true once it
+// answers, false when it did not in time or the caller gave up.
+export async function waitForRemuxServer({
+  maxMs = 75000,
+  stepMs = 3000,
+  onWaiting = null,
+  cancelled = () => false
+} = {}) {
+  if (await isRemuxServerUp()) return true;
+  onWaiting?.();
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline) {
+    if (cancelled()) return false;
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
+    if (cancelled()) return false;
+    if (await isRemuxServerUp()) return true;
+  }
+  return false;
+}
+
 // Where the browser cannot listen to the sound (iPhone), the server compares
 // the two soundtracks and answers with the delay (B204). Null: no answer.
 export async function requestDubOffset(

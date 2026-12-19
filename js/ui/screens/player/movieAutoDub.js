@@ -14,7 +14,8 @@ import { Router } from "../../navigation/routerState.js";
 import { dubRank, prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { findMovieDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
 import { getDubAudioContext } from "./dubAudioSync.js";
-import { wakeRemuxServer } from "./remuxDubClient.js";
+import { waitForRemuxServer, wakeRemuxServer } from "./remuxDubClient.js";
+import { showDubStartNotice } from "./dubStartNotice.js";
 
 const WAIT_STEP_MS = 500;
 const WAIT_STEPS = 40;
@@ -49,7 +50,44 @@ function startAutoDubNow(screen) {
   if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
   screen.movieDubRun = null;
   wakeRemuxServer();
-  void startMovieDub(screen, { manual: true });
+  // The window closes and a message in the middle says the dub is starting.
+  // Where the sync server is needed (iPhone) it waits for the server to wake (B283).
+  screen.closeSourcesPanel?.();
+  const notice = showDubStartNotice("Ligando a dublagem… aguarde");
+  const run = {};
+  screen.dubStartRun = run;
+  const cancelled = () =>
+    screen.dubStartRun !== run || !isAutoDubOn() || Router.getCurrent() !== "player";
+  void (async () => {
+    try {
+      const picture = PlayerController.video;
+      if (picture && !canSyncMovieDub(picture)) {
+        const up = await waitForRemuxServer({
+          cancelled,
+          onWaiting: () =>
+            notice.update("Acordando o servidor da dublagem… pode levar até 1 minuto. Aguarde")
+        });
+        if (cancelled()) return;
+        if (!up) {
+          screen.showAspectToast?.(
+            "O servidor da dublagem não acordou. Tente de novo em instantes",
+            3500
+          );
+          setAutoDubOn(false);
+          screen.renderSourcesPanel?.();
+          return;
+        }
+        notice.update("Ligando a dublagem… aguarde");
+      }
+      await startMovieDub(screen, { manual: true });
+      // Stays until the voice is on or the attempt is over.
+      const until = Date.now() + 120000;
+      while (!cancelled() && screen.dubAudioLoading && Date.now() < until)
+        await new Promise((resolve) => setTimeout(resolve, 500));
+    } finally {
+      notice.close();
+    }
+  })();
 }
 
 export function toggleAutoDub(screen) {

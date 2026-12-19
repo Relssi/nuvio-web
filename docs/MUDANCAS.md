@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Aviso ao ligar a dublagem e espera pelo servidor (B283)
+
+- **O que mudou:** ao ligar a Dublagem automática a janela fecha e aparece "Ligando a dublagem… aguarde" no meio da tela. No iPhone o app confere se o servidor de sincronia está acordado; se estiver dormindo, mostra "Acordando o servidor… pode levar até 1 minuto" e espera.
+- **Como foi feito:** `remuxDubClient.js`, `movieAutoDub.js`, `dubStartNotice.js`.
+- **O que alguém precisa fazer:** testar no iPhone.
+- **Ainda não testado:** o servidor dormindo de verdade; só o aviso no navegador e testes automáticos da espera.
+
 ## 19/12/2026 — Dublagem sem som tenta a próxima (B282)
 
 - **O que mudou:** se o servidor de sincronia não responder (nem na segunda tentativa), a dublagem automática desiste dessa fonte, devolve o som original e tenta a próxima.

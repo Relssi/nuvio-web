@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B283 — Ligar a dublagem: aviso no meio da tela e espera pelo servidor
+
+- **Pedido:** saber se o servidor de sincronia está ligando e pedir para aguardar; ao ligar a dublagem, fechar a janela e mostrar "ligando, aguarde" no meio da tela.
+- **Correção:** `remuxDubClient.js` ganhou `isRemuxServerUp` e `waitForRemuxServer` (pergunta a cada 3s por até 75s; servidor dormindo falha sem cabeçalhos CORS, então "falhou" = ainda dormindo). `movieAutoDub.js` (`startAutoDubNow`) fecha a janela, mostra o aviso (`dubStartNotice.js` + CSS em `player-quality-menu.css`) e, onde o servidor é necessário (iPhone), troca o texto para "Acordando o servidor… pode levar até 1 minuto" e só liga a dublagem quando ele responde; se não acordar, avisa e desliga o botão.
+- **Verificar:** [manual] iPhone com o servidor dormindo: aparece "Acordando o servidor…", depois "Ligando…", e a dublagem liga.
+
 ## B282 — Dublagem sem som no iPhone: tenta a próxima fonte
 
 - **Sintoma:** log "O servidor de sincronia não respondeu · Load failed" e filme mudo (áudio original silenciado, dublagem sem sair).
