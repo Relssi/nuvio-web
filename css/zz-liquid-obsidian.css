@@ -353,3 +353,115 @@ html[data-layout="mobile"] #player #playerUiRoot {
   right: calc(var(--side-panel-space) + var(--side-panel-gap));
   max-width: calc(100% - var(--side-panel-space) - 2 * var(--side-panel-gap));
 }
+
+/* Dense source rows keep the provider, audio and technical details in view. */
+#player #playerUiRoot #playerSourcesPanel .player-sound-sources {
+  gap: calc(5px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source {
+  padding: calc(7px * var(--qs, 1)) calc(9px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(8px * var(--qs, 1));
+  row-gap: calc(2px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+  gap: calc(5px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-secondary {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: calc(5px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-quality {
+  flex: 0 0 auto;
+  font-size: calc(12px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-audio,
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-meta,
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-availability,
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-chips,
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-details summary {
+  font-size: calc(10px * var(--qs, 1));
+  line-height: 1.25;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-audio {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-addon {
+  margin-left: auto;
+  padding: 1px calc(5px * var(--qs, 1));
+  font-size: calc(9px * var(--qs, 1));
+  white-space: nowrap;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .addon-avatar {
+  width: calc(13px * var(--qs, 1));
+  height: calc(13px * var(--qs, 1));
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-meta {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-chips {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: calc(3px * var(--qs, 1));
+  white-space: nowrap;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-chips b {
+  padding: 1px calc(5px * var(--qs, 1));
+  font-size: calc(9px * var(--qs, 1));
+}
+
+#player
+  #playerUiRoot
+  #playerSourcesPanel
+  .player-sound-source
+  .friendly-source-availability.is-direct {
+  display: none;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-details {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sound-source .friendly-source-details[open] {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+#player
+  #playerUiRoot
+  #playerSourcesPanel
+  .player-sound-source
+  .friendly-source-secondary:has(details[open]) {
+  flex-wrap: wrap;
+}

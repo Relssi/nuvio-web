@@ -181,17 +181,19 @@ export function friendlySoundCardMarkup(stream, { showSize = true, logoUrl = "" 
     : "";
   const notReady = info.ready
     ? ""
-    : `<div class="friendly-source-availability">${escape(info.availability)}</div>`;
+    : `<div class="friendly-source-availability${info.availability === "Reprodução direta" ? " is-direct" : ""}">${escape(info.availability)}</div>`;
   return `<div class="friendly-source-info">
     <div class="friendly-source-head">
       <span class="friendly-source-quality">${escape(info.quality)}</span>
       <span class="friendly-source-audio${info.portuguese ? " is-portuguese" : ""}">${escape(info.audio)}</span>
       <span class="friendly-source-addon">${addonAvatarMarkup(stream, logoUrl)}${escape(stream.addonName || "")}</span>
     </div>
-    <div class="friendly-source-meta">${info.summary.map(escape).join(" · ")}</div>
-    ${notReady}
-    ${chips}
-    ${info.raw ? `<details class="friendly-source-details" data-native-click><summary>Detalhes técnicos</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
+    <div class="friendly-source-secondary">
+      <div class="friendly-source-meta">${info.summary.map(escape).join(" · ")}</div>
+      ${notReady}
+      ${chips}
+      ${info.raw ? `<details class="friendly-source-details" data-native-click><summary aria-label="Detalhes técnicos">info</summary><div dir="auto">${[...info.technical, info.raw].map(escape).join("\n")}</div></details>` : ""}
+    </div>
   </div>`;
 }
 
