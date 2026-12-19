@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-19-k",
+    "date": "19 dez 2026",
+    "title": "Corrida antes do primeiro erro",
+    "items": [
+      "Fontes com link direto agora também passam pela corrida antes de começar, sem falhar primeiro.",
+      "As travadas no log dizem o que a Home estava fazendo."
+    ]
+  },
+  {
     "id": "2026-12-19-j",
     "date": "19 dez 2026",
     "title": "Medidor de travadas",

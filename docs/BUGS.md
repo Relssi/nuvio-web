@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B267 — Fontes com link direto pulavam a corrida; travadas dizem o que a Home fazia [auto]
+
+- **Sintoma (log):** "Format error" aparecia 7 a 13 s antes da linha "Corrida de fontes"; "Futuro Futuro" levou 24 s (FrostStream, arquivo direto) sem corrida.
+- **Causa:** fonte com link direto começava no `mount` do player direto no vídeo e só caía na corrida depois de falhar, pelo caminho de fallback.
+- **Correção:** a corrida roda antes do primeiro início também para fontes diretas (só Play automático, sem link reaproveitado). Se outra fonte vence, ela toca pelo mesmo caminho das resolvidas.
+- **Medidor:** a linha "Travada"/"Toque lento" agora diz o que a Home fazia (montando linhas, carregando capas, fila de capas). Dados do log: travadas de 366 a 457 ms na Home.
+- **Verificar:** `jankLog.test.mjs`, `sourceRace.test.mjs`; ler "Corrida de fontes" sem "Format error" antes.
+
 ## B266 — Medidor de travadas e toques lentos no log [diagnóstico]
 
 - **Sintoma:** "travadinhas na Home e ter que apertar botões duas vezes", sem dado de qual tela/botão.

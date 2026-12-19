@@ -263,7 +263,41 @@ export function createPlayerScreenMethods01() {
         this.updateUiTick();
       }
 
-      if (initialStreamUrl && !this.isExternalFrameMode()) {
+      // B267: a source that already has a direct link used to start here and skip the race,
+      // so a bad file failed first and the race only ran afterwards. Race before the start.
+      let raceSwitchTo = null;
+      if (
+        initialStreamUrl &&
+        !this.isExternalFrameMode() &&
+        this.startWithSourceRace &&
+        !this.sourceRaceDone &&
+        params.autoPlayNav &&
+        !params.fromLinkCache
+      ) {
+        const racePrimary = this.getStreamCandidateByUrl(initialStreamUrl) || this.getCurrentStreamCandidate();
+        if (racePrimary) {
+          this.sourceRaceDone = true;
+          const raceWinner = await this.startWithSourceRace(racePrimary, {
+            context: {
+              season: params.season == null ? null : Number(params.season),
+              episode: params.episode == null ? null : Number(params.episode)
+            },
+            isCurrent: () => this.isActiveMountToken(mountToken)
+          });
+          if (!this.isActiveMountToken(mountToken)) {
+            return;
+          }
+          if (raceWinner && raceWinner !== racePrimary) raceSwitchTo = raceWinner;
+        }
+      }
+      if (raceSwitchTo) {
+        this.autoSelectedSourceKey = sourceFallbackKey(raceSwitchTo);
+        void this.playStreamCandidate(raceSwitchTo, {
+          preservePendingRestore: true,
+          mountToken,
+          raceDone: true
+        });
+      } else if (initialStreamUrl && !this.isExternalFrameMode()) {
         const sourceCandidate = this.getStreamCandidateByUrl(initialStreamUrl) || this.getCurrentStreamCandidate();
         this.activePlaybackUrl = initialStreamUrl;
         const awaitingStreamStartToken = Number(this.hdrAwaitingStreamStartToken || 0) + 1;

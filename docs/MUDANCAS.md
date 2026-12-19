@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Corrida antes do primeiro erro e pista das travadas (B267)
+
+- **O que mudou:** fontes com link direto também correm antes de começar; travadas do log dizem o que a Home fazia.
+- **Não testado:** ao vivo.
+
 ## Medidor de travadas e toques lentos (B266)
 
 - **O que mudou:** o log passa a registrar toques lentos e travadas da página, com tela e botão.

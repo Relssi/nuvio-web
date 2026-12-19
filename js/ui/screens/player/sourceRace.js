@@ -253,7 +253,7 @@ export function pickLaterRunners(streams = [], tried = new Set()) {
 // a whole round fails to open, the next sources the choice would take race in
 // a new round, so a file this browser cannot play is never started (B264).
 export async function startWithRace(screen, primary, { context, isCurrent }) {
-  if (!isSourceRaceOn()) return primary;
+  if (!isSourceRaceOn() || typeof document === "undefined") return primary;
   const streams = screen.streamCandidates || [];
   let runners = pickRunners(primary, streams, {
     skip: (stream) => screen.isSourceKnownFailed?.(stream) === true

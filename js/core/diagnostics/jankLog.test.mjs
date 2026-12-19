@@ -65,3 +65,13 @@ test("B266: only slow taps and long freezes are logged, once per pause", () => {
 test("B266: no observer support means nothing installed", () => {
   assert.equal(installJankLog({ observer: null }), false);
 });
+
+test("B267: a freeze names the Home work that overlapped it", async () => {
+  const { describeHomeWork } = await import("./jankLog.js");
+  assert.equal(describeHomeWork(null), "");
+  assert.equal(describeHomeWork({}), " · Home: nada em andamento");
+  assert.equal(
+    describeHomeWork({ render: true, hydration: true, artworkQueued: 6, artworkActive: 2 }),
+    " · Home: montando linhas, carregando capas, capas fila 6/ativas 2"
+  );
+});
