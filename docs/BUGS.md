@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B296 — Dublagem iPhone/TV: as 2 primeiras vozes são medidas ao mesmo tempo
+
+- **Causa:** a medida do atraso era uma voz de cada vez; uma que estourava os 100 s atrasava todas as seguintes (Queda 2: quase 2 minutos).
+- **Correção:** as 2 primeiras vozes que passam na checagem começam a ser medidas juntas (o servidor aceita 2). Quando a primeira falha, a segunda já está medida ou quase. A ordem de preferência não muda; a medida é a mesma. Pares já medidos antes não são medidos de novo.
+- **Verificar:** [manual] iPhone com servidor reenviado: filme com dublagens ruins deve chegar a uma boa em bem menos tempo.
+
 ## B295 — Dublagem no iPhone/TV: carregamento mais rápido e dublagem ruim descartada antes (checagem prévia)
 
 - **Achado no registro:** muitas dublagens chegavam a 35% ou 90% e o filme voltava ao início: o servidor não conseguia abrir o arquivo ("no-duration" depois de esperar 30 s) ou a medida passava de 100 s, e o app só descobria depois de esperar tudo, uma dublagem por vez.

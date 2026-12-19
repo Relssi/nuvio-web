@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem iPhone/TV: mede 2 vozes ao mesmo tempo (B296)
+
+- **O que mudou:** as duas primeiras dublagens boas são medidas juntas; se a primeira falhar, a segunda já está pronta, em vez de esperar até 100 s por voz.
+- **Ainda não testado:** em iPhone e TV reais.
+
 ## 19/12/2026 — Dublagem no iPhone e TV carrega mais rápido (B295)
 
 - **O que mudou:** o servidor confere cada dublagem em poucos segundos antes de medir e descarta as que não funcionam (não abrem, outro corte, sem som), checando várias ao mesmo tempo. A medida do atraso começa procurando perto e só amplia se precisar, e o atraso medido fica guardado: da segunda vez no mesmo filme a dublagem liga quase na hora.
