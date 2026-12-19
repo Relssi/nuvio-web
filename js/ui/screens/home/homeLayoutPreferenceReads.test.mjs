@@ -67,6 +67,8 @@ async function loadCardSources() {
 test("a classic row render reads layout preferences once, not once per card", async () => {
   let reads = 0;
   const context = vm.createContext({
+    Platform: { isTizen: () => false, isWebOS: () => false },
+    renderRtPosterBadge: () => "",
     isPhoneHome: () => false,
     syncPhoneHero: () => {},
     ...cardStubs(() => reads++),
@@ -153,6 +155,8 @@ test("a modern pagination chunk reads layout preferences once per append", async
     removeEventListener() {}
   };
   const context = vm.createContext({
+    Platform: { isTizen: () => false, isWebOS: () => false },
+    renderRtPosterBadge: () => "",
     isPhoneHome: () => false,
     syncPhoneHero: () => {},
     ...stubs,
@@ -238,6 +242,8 @@ test("a modern pagination chunk reads layout preferences once per append", async
 test("a continue watching section reads layout preferences once for all cards", async () => {
   let reads = 0;
   const context = vm.createContext({
+    Platform: { isTizen: () => false, isWebOS: () => false },
+    renderRtPosterBadge: () => "",
     isPhoneHome: () => false,
     syncPhoneHero: () => {},
     ...cardStubs(() => reads++),

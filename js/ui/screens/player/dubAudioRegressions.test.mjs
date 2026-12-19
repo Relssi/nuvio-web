@@ -7,7 +7,9 @@ import { registerHooks } from "node:module";
 const root = new URL("../../../", import.meta.url).href;
 const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
 const stubs = {
-  "autoDubEnabled.js": `export const AUTO_DUB_ENABLED = true;`,
+  "autoDubEnabled.js": `export const AUTO_DUB_ENABLED = true;
+    export const MOVIE_DUB_ENABLED = true;
+    export function movieDubEnabledFor() { return true; }`,
   "loadStreamingLibs.js": `export const loadStreamingLibs = async () => {};`,
   "dubOffsetEstimator.js": `export const COMMON_SPEED_RATIOS = [25/23.976, 23.976/25];
     export const estimateDubAlignment = () => globalThis.__estimate;`,
@@ -96,7 +98,7 @@ const toasts = [];
 function element() {
   return {
     style: {},
-    classList: { contains: () => false },
+    classList: { contains: () => false, add() {}, remove() {}, toggle() {} },
     children: [],
     setAttribute() {},
     addEventListener() {},
@@ -796,8 +798,19 @@ test("TV: as setas percorrem as linhas de áudio e OK escolhe a linha", async ()
     const classes = new Set();
     return {
       style: {},
+      dataset: { audioRow: String(id) },
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({
+        left: 0,
+        width: 100,
+        top: id * 40,
+        bottom: id * 40 + 30,
+        height: 30
+      }),
+      closest: () => null,
       classList: {
         contains: (name) => classes.has(name),
+        add: (name) => classes.add(name),
         remove: (name) => classes.delete(name),
         toggle: (name, on) => (on ? classes.add(name) : classes.delete(name))
       },
@@ -809,11 +822,16 @@ test("TV: as setas percorrem as linhas de áudio e OK escolhe a linha", async ()
     sourcesFocus: { zone: "list", index: 7 },
     uiRefs: {
       sourcesPanel: {
-        querySelectorAll: (selector) => (selector === "[data-audio-row]" ? rows : [])
+        querySelectorAll: (selector) =>
+          selector.includes("[data-audio-row]")
+            ? rows
+            : selector.includes(".kb-focus")
+              ? rows.filter((row) => row.classList.contains("kb-focus"))
+              : []
       }
     },
     activateSourcesFocus: () => assert.fail("tocou uma fonte escondida")
   };
-  for (const keyCode of [13, 40, 40, 13]) await screen.handleSourcesPanelKey({ keyCode });
+  for (const keyCode of [40, 40, 40, 13]) await screen.handleSourcesPanelKey({ keyCode });
   assert.deepEqual(clicked, [2]);
 });

@@ -11,7 +11,12 @@ const stripModule = (source) =>
 
 async function load(file, factory, internals, globals) {
   const source = stripModule(await readFile(new URL(file, import.meta.url), "utf8"));
-  const context = vm.createContext({ internals, ...globals });
+  const context = vm.createContext({
+    internals,
+    installHomeHeroActions: () => () => {},
+    installHomeHoverCard: () => () => {},
+    ...globals
+  });
   context.globalThis = context;
   vm.runInContext(`${source}\nglobalThis.api = ${factory}();`, context);
   return context.api;
@@ -51,8 +56,9 @@ test("pointer press held past CW_HOLD_DELAY_MS opens the hold menu and swallows 
   const card = {
     dataset: { itemId: "tt1", videoId: "v1", season: "1", episode: "2" },
     matches: (sel) => sel === ".home-continue-card.focusable",
-    closest() {
-      return card;
+    // Only the focusable card answers; the remove button and the sidebar do not exist here.
+    closest(selector) {
+      return /removeContinueWatching|sidebar/.test(String(selector)) ? null : card;
     }
   };
   let focusedCard = card;
@@ -93,7 +99,10 @@ test("pointer press held past CW_HOLD_DELAY_MS opens the hold menu and swallows 
     click({
       ...card,
       dataset: { action: "resumeProgress" },
-      closest: () => ({ ...card, dataset: { action: "resumeProgress" } })
+      closest: (selector) =>
+        /removeContinueWatching|sidebar/.test(String(selector))
+          ? null
+          : { ...card, dataset: { action: "resumeProgress" } }
     });
     assert.equal(opened.length, 0);
     assert.equal(selected.length, 1);
@@ -107,7 +116,10 @@ test("pointer press held past CW_HOLD_DELAY_MS opens the hold menu and swallows 
     click({
       ...card,
       dataset: { action: "resumeProgress" },
-      closest: () => ({ ...card, dataset: { action: "resumeProgress" } })
+      closest: (selector) =>
+        /removeContinueWatching|sidebar/.test(String(selector))
+          ? null
+          : { ...card, dataset: { action: "resumeProgress" } }
     });
     assert.equal(opened.length, 1);
     assert.equal(selected.length, 1);
@@ -119,7 +131,10 @@ test("pointer press held past CW_HOLD_DELAY_MS opens the hold menu and swallows 
     click({
       ...card,
       dataset: { action: "resumeProgress" },
-      closest: () => ({ ...card, dataset: { action: "resumeProgress" } })
+      closest: (selector) =>
+        /removeContinueWatching|sidebar/.test(String(selector))
+          ? null
+          : { ...card, dataset: { action: "resumeProgress" } }
     });
     assert.equal(selected.length, 2);
 
@@ -133,7 +148,10 @@ test("pointer press held past CW_HOLD_DELAY_MS opens the hold menu and swallows 
     click({
       ...card,
       dataset: { action: "resumeProgress" },
-      closest: () => ({ ...card, dataset: { action: "resumeProgress" } })
+      closest: (selector) =>
+        /removeContinueWatching|sidebar/.test(String(selector))
+          ? null
+          : { ...card, dataset: { action: "resumeProgress" } }
     });
     assert.equal(selected.length, 3);
     assert.equal(opened.length, 1);

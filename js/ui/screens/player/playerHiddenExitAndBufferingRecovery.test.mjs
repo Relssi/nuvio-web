@@ -67,6 +67,20 @@ function loadFactory(source, factoryName, internals, globals = {}) {
     Promise,
     setTimeout,
     clearTimeout,
+    // Helpers the source gained after this test was written (imports are stripped here).
+    stopDubAudio() {},
+    stopSilentAudioWatch() {},
+    CastManager: {
+      rememberStreamRoute() {},
+      isControllerActive: () => false,
+      getState: () => ({})
+    },
+    showCastSending() {},
+    closePlayerCoach() {},
+    exitBrowserFullscreen() {},
+    hideCastSending() {},
+    isDubPanelOpen: () => false,
+    bindPlayerGlassEffects() {},
     ...globals
   };
   sandbox.globalThis = sandbox;
@@ -497,6 +511,20 @@ test("4. setupTizenPlaybackLifecycle marks hidden exit pending and retries/clear
     }
   };
   const context = vm.createContext({
+    // Helpers the source gained after this test was written (imports are stripped here).
+    stopDubAudio() {},
+    stopSilentAudioWatch() {},
+    CastManager: {
+      rememberStreamRoute() {},
+      isControllerActive: () => false,
+      getState: () => ({})
+    },
+    showCastSending() {},
+    closePlayerCoach() {},
+    exitBrowserFullscreen() {},
+    hideCastSending() {},
+    isDubPanelOpen: () => false,
+    bindPlayerGlassEffects() {},
     Platform: { isTizen: () => true },
     Router: {
       getCurrent: () => currentRoute,

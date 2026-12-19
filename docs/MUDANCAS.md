@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Player no tablet e no celular + testes do Codex (B271)
+
+- **Corrigido:** os painéis de Legendas e de Qualidade/idioma estavam espremidos no tablet (nomes cortados, botões quebrados e fora do centro). Agora têm largura certa; no celular abrem como folha sobre o vídeo.
+- **Nota:** os testes e a verificação B47 que o Codex deixou falhando foram consertados.
+
 ## Travadas: medidor mais preciso (B270)
 
 - **O que mudou:** o log de travadas passa a usar Long Animation Frames (arquivo, função, layout forçado e pintura).

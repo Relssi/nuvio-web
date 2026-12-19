@@ -11,6 +11,20 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B271 — Painéis do player quebrados no tablet e no celular; falhas de teste deixadas pelo Codex
+
+- **Sintoma:** no tablet (em pé) o painel de Legendas virava uma coluna de ~160 px: nomes de idioma cortados ("Chi…", "Esl…"), título quebrado e "Tamanho P M G" em duas linhas. A engrenagem (Qualidade e idioma) tinha o mesmo problema. No celular o painel ocupava 43% da tela.
+- **Causa:** `--side-panel-width` (components-70.css) vale 320 px para telas normais, mas no layout mobile a interface do player é desenhada em tamanho dobrado e exibida com zoom 0,5. Os 320 px viravam 160 px na tela. As regras de painel para mobile (`zz-responsive-player.css`) perdiam para a regra com 3 ids de components-70.
+- **Correção:** `zz-responsive-player.css` redefine `--side-panel-gap/-width/-space` no layout mobile em unidades do zoom (painel de 400 px na tela). Até 600 px de largura (celular) o painel vira uma folha sobre o vídeo e os controles não encolhem. O rodapé "Tamanho P M G" fica alinhado à esquerda no celular.
+- **Conferido:** tablet em pé e deitado, celular, painéis de Legendas e de Qualidade/idioma, com player local.
+- **NOTA (Codex): tudo o que o Codex deixou quebrado foi resolvido neste commit.**
+  - B47 (`check-regressions`): o botão Auto do painel de dublagem agora é o último da fila (`adjustment.append(minus, offset, plus, autoButton)`), então esconder/mostrar não desloca os botões; a verificação aceita esse layout.
+  - `seriesPreference.test`: o Smart Play liga por padrão desde `4864f140`; o teste da ordem clássica desliga o Smart Play.
+  - `dubAudioRegressions.test`: o stub de `autoDubEnabled.js` não exportava `movieDubEnabledFor`; faltava `classList.toggle`/`add` nos elementos falsos; o teste das setas da janela de áudio usa agora elementos visíveis.
+  - Testes de player antigos (`playerHdrPresentation`, `playerHiddenExit…`, `playerPartyModalLifecycle`, `playerScreenLifecycleGuards`, `…41-avplay-track-number`, `…41-manifest-audio-metadata`): stubs dos ajudantes novos, nomes de idioma em português, `rejectFakeVideo`, apresentação do carregamento síncrona nos casos de HDR, e saída limpa do processo.
+  - Nenhuma mudança de comportamento do app foi necessária para esses testes.
+- **TV:** o CSS novo só vale para `data-layout="mobile"`; a TV (layout desktop) não é afetada.
+
 ## B270 — Investigação das travadas da Home (medido localmente, sem correção ainda)
 
 - **Como medi:** app local com o painel do navegador VISÍVEL (com o painel oculto o Chrome limita a 1 quadro por segundo e as medidas ficam falsas), API Long Animation Frames, build sem minificar (`NUVIO_DEBUG_BUNDLE=1 npm run build`).

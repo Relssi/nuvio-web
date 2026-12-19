@@ -171,6 +171,7 @@ function createPlayerHarness({
     createPlayerScreenMethods73(),
     createPlayerScreenMethods27(),
     {
+      rejectFakeVideo: () => false,
       playerMountToken: 1,
       activePlaybackUrl: streamUrl,
       currentStreamIndex: 0,
@@ -350,6 +351,22 @@ function withMockedNow(initialNow, fn) {
     Date.now = originalNow;
   }
 }
+
+// The HDR curtain arms a real 25 s timer in several checks. Long timers must not keep
+// the test process alive after the checks are done.
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn, delay, ...args) => {
+  const timer = realSetTimeout(fn, delay, ...args);
+  if (Number(delay) >= 20000) timer?.unref?.();
+  return timer;
+};
+
+const immediateLoadingPresentation = () => ({
+  // The web build holds the loading artwork for a minimum time through timers; these
+  // checks describe the synchronous hide, so the overlay follows the request directly.
+  update: ({ startupRequested }) => ({ startup: Boolean(startupRequested), switching: false }),
+  reset() {}
+});
 
 test("(a) early waiting before avplayReady === true does not block HDR detection on loadedmetadata/canplay/playing/avplaytrackschanged", () => {
   for (const recoveryEvent of ["loadedmetadata", "canplay", "playing", "avplaytrackschanged"]) {
@@ -2488,6 +2505,7 @@ test("(u) resume flow engages .player-hdr-dim + 25000ms one-shot curtain on avpl
     assert.equal(playCalls, 1);
 
     // 4. First frame presentation clears the blackout curtain and hides loading overlay cleanly.
+    harness.screen.loadingPresentation = immediateLoadingPresentation();
     harness.screen.hasPresentedPlaybackFrame = true;
     harness.screen.presentStartedPlayback();
     assert.equal(loadingOverlay.classList.contains("hidden"), true);
@@ -2834,6 +2852,7 @@ test("(z) avplaybufferingstart arms .player-hdr-dim + blackout for HDR streams w
     // Clearing loadingVisible after hasPresentedPlaybackFrame via updateLoadingVisibility clears blackout cleanly.
     PlayerController.avplaySeekInFlight = false;
     PlayerController.avplayReady = true;
+    hdrHarness.screen.loadingPresentation = immediateLoadingPresentation();
     hdrHarness.screen.hasPresentedPlaybackFrame = true;
     hdrHarness.screen.loadingVisible = false;
     hdrHarness.screen.updateLoadingVisibility();
@@ -2862,4 +2881,10 @@ test("(z) avplaybufferingstart arms .player-hdr-dim + blackout for HDR streams w
   } finally {
     sdrHarness.restore();
   }
+});
+
+// The player code under test re-arms recovery timers that no check waits for. After
+// every check has reported, end the process instead of waiting on them.
+test.after(() => {
+  realSetTimeout(() => process.exit(0), 200);
 });

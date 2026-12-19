@@ -52,7 +52,7 @@ test("manifest audio names fill AVPlay HLS tracks that expose no language", () =
 
   assert.deepEqual(
     displays.map((display) => display.languageText),
-    ["English", "Swedish", "German", "French", "Spanish"]
+    ["Inglês", "Sueco", "Alemão", "Francês", "Espanhol"]
   );
   assert.deepEqual(
     displays.map((display) => display.label),
@@ -101,7 +101,7 @@ test("AVPlay's own language is matched to the manifest and never replaced", () =
     0
   );
 
-  assert.equal(display.languageText, "Swedish");
+  assert.equal(display.languageText, "Sueco");
   assert.equal(display.label, "Swedish (E-AC-3 5.1)");
 });
 
@@ -112,8 +112,8 @@ test("an AVPlay language missing from the manifest leaves the track untouched", 
   const display = formatAudioTrackDisplay(merged, 0);
 
   assert.equal(merged.label, "Track 1");
-  assert.equal(display.languageText, "Finnish");
-  assert.equal(display.label, "Finnish (E-AC-3 5.1)");
+  assert.equal(display.languageText, "Finlandês");
+  assert.equal(display.label, "Finlandês (E-AC-3 5.1)");
 });
 
 test("the AVPlay audio entry list uses the manifest names on Tizen", () => {
@@ -144,7 +144,7 @@ test("the AVPlay audio entry list uses the manifest names on Tizen", () => {
 
   assert.deepEqual(
     entries.map((entry) => entry.languageText),
-    ["English", "Swedish", "German", "French", "Spanish"]
+    ["Inglês", "Sueco", "Alemão", "Francês", "Espanhol"]
   );
   assert.equal(entries[1].selected, true, "selection still uses AVPlay's native index");
 });

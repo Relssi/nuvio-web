@@ -27,6 +27,14 @@ test("playerParty destroys active confirm dialogs on dismiss/cleanup and discard
   let inviteDeferred = null;
 
   const ctx = vm.createContext({
+    // Helpers the source gained after this test was written (imports are stripped here).
+    stopDubAudio() {},
+    stopSilentAudioWatch() {},
+    closePlayerCoach() {},
+    exitBrowserFullscreen() {},
+    hideCastSending() {},
+    isDubPanelOpen: () => false,
+    bindPlayerGlassEffects() {},
     internals: {
       PlayerController: { stopAndRelease() {}, setPlaybackRate() {} },
       streamRepository: { setLocalPluginSearchPaused() {} },

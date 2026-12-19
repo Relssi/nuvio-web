@@ -932,7 +932,12 @@ async function main() {
     const panel = await source("js/ui/screens/player/playerDubAudio.js");
     if (!panel.includes('setAttribute("data-native-click"'))
       return "Dub β panel no longer opts out of FocusEngine clicks";
-    if (!panel.includes("autoButton.style.visibility"))
+    // Either the Auto button keeps its space (visibility) or it is the last one in the
+    // row, so showing and hiding it cannot move the - / + buttons (Codex layout, B271).
+    if (
+      !panel.includes("autoButton.style.visibility") &&
+      !panel.includes("adjustment.append(minus, offset, plus, autoButton)")
+    )
       return "Auto button shifts the other buttons under the finger again";
     if (!panel.includes("__pinnedUntil"))
       return "panel hides in the middle of a series of taps again";

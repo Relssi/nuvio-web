@@ -33,6 +33,7 @@ test("streamScreen updates every [data-card-action] button on addon filter and c
       cancelledRafs.push(id);
       scheduledRafs.delete(id);
     },
+    PT_BR_FILTER_ID: "__pt_br__",
     focusWithoutScroll() {},
     startStreamBadgeMarquee() {},
     stopStreamBadgeMarquee() {},

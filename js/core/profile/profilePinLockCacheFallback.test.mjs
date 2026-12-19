@@ -160,7 +160,9 @@ const documentListeners = new Map();
 const windowListeners = new Map();
 
 globalThis.localStorage = fakeLocalStorage;
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
 globalThis.document = {
+  documentElement: new FakeElement("html"),
   body: fakeBody,
   activeElement: null,
   getElementById(id) {

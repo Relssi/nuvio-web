@@ -296,3 +296,28 @@ html[data-layout="mobile"]
   .player-episode-panel-title {
   font-size: calc(18 * var(--episode-unit));
 }
+
+/* B271: the side panels (captions, quality/gear) take their size from --side-panel-*
+   in components-70, written for full-size screens. On tablets and phones the player
+   UI is drawn at 2x and shown at 0.5 zoom, so 320px came out as 160px and the panel
+   squeezed its buttons and cut the language names. Size them in the zoomed units. */
+html[data-layout="mobile"] #player {
+  --panel-u: calc(1px / var(--mobile-ui-zoom, 0.5));
+  --side-panel-gap: calc(12 * var(--panel-u));
+  --side-panel-width: calc(400 * var(--panel-u));
+  --side-panel-space: calc(var(--side-panel-width) + var(--side-panel-gap));
+}
+
+/* A phone has no room for a column beside the picture: the panel is a sheet over it. */
+@media (max-width: 600px) {
+  html[data-layout="mobile"] #player {
+    --side-panel-width: calc(100% - 24 * var(--panel-u));
+    --side-panel-space: 0px;
+  }
+}
+
+/* In the stacked footer (phones) the P / M / G buttons sat at the far edges. */
+html[data-layout="mobile"] #playerUiRoot .subtitle-overview-footer .subtitle-overview-sizes {
+  justify-content: flex-start;
+  gap: calc(12 * var(--panel-u, 2px));
+}

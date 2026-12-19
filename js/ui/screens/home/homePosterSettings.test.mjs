@@ -8,6 +8,7 @@ test("poster settings are read once per layout, stay fresh, and preserve card ma
   let pattern = "https://posters.example/a/{imdb_id}";
   let locale = "it";
   const context = vm.createContext({
+    renderRtPosterBadge: () => "",
     LayoutPreferences: {
       get() {
         reads++;
@@ -131,6 +132,7 @@ test("poster settings are read once per layout, stay fresh, and preserve card ma
 
 test("landscape artwork keeps its own branding while backdrop fallbacks retain overlays", async () => {
   const context = vm.createContext({
+    renderRtPosterBadge: () => "",
     Router: { getCurrent: () => "home" },
     getTvRuntimePerformanceProfile: () => ({ isTvRuntime: false }),
     isCollectionFolderItem: () => false,

@@ -59,6 +59,7 @@ function createFolderDetailHarness() {
       CollectionsStore: { get: () => [collection] },
       LayoutPreferences: { get: () => ({ homeLayout: "modern" }) },
       HomeScreen: { ensureDelegatedEventsBound() {} },
+      I18n: { t: (_key, _params, options) => options?.fallback ?? "" },
       escapeHtml: (value) => String(value ?? ""),
       normalizeCollectionFolderItem: (folder) => ({
         id: `folder:${folder.collectionId}:${folder.id}`,

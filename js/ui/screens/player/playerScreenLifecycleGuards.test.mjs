@@ -63,6 +63,12 @@ test("PlayerScreen guards loading logo/backdrop escaping, stale subtitle object 
   const loadingLogoFill = new FakeElement();
 
   const ctx = vm.createContext({
+    // Helpers the source gained after this test was written (imports are stripped here).
+    closePlayerCoach() {},
+    exitBrowserFullscreen() {},
+    hideCastSending() {},
+    isDubPanelOpen: () => false,
+    bindPlayerGlassEffects() {},
     HTMLElement: FakeElement,
     document: {
       createElement: () => ({

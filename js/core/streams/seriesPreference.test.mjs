@@ -8,6 +8,10 @@ globalThis.localStorage = {
   removeItem: (key) => store.delete(key)
 };
 
+// Smart Play is on by default since 4864f140 and picks the best picture first. These
+// tests describe the classic order (dubbed first), so they turn Smart Play off.
+store.set("nuvioSmartPlay", "0");
+
 const { loadSeriesChoice, orderForSeries, saveSeriesChoice } =
   await import("./seriesPreference.js");
 

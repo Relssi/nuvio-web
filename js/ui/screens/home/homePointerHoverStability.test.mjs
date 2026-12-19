@@ -11,7 +11,12 @@ const strip = (source) =>
 
 const load = async (file, factory, globals = {}) => {
   const source = strip(await readFile(new URL(file, import.meta.url), "utf8"));
-  const context = vm.createContext({ internals: {}, ...globals });
+  const context = vm.createContext({
+    internals: {},
+    installHomeHeroActions: () => () => {},
+    installHomeHoverCard: () => () => {},
+    ...globals
+  });
   context.globalThis = context;
   vm.runInContext(`${source}\nglobalThis.api = ${factory}();`, context);
   return context.api;

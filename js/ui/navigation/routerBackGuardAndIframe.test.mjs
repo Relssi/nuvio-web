@@ -37,6 +37,14 @@ function loadFactory(source, factoryName, internals, globals = {}) {
     Promise,
     setTimeout,
     clearTimeout,
+    // Helpers the router source gained after this test was written (imports are stripped here).
+    CastManager: {
+      rememberStreamRoute() {},
+      isControllerActive: () => false,
+      getState: () => ({})
+    },
+    showCastSending() {},
+    hideCastSending() {},
     ...globals
   };
   sandbox.globalThis = sandbox;

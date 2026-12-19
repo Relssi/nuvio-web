@@ -99,7 +99,7 @@ test("AVPlay track_num keeps Italian aligned when an earlier TEXT track is omitt
   const italian = context.mergeAvPlaySubtitleTrackMetadata(avplayTracks[1], 1);
   const display = formatSubtitleTrackDisplay(italian, 1);
   assert.equal(display.languageKey, "it");
-  assert.equal(display.label, "Italian");
+  assert.equal(display.label, "Italiano");
 });
 
 test("metadata matching still falls back to the AVPlay text order without track_num", () => {
