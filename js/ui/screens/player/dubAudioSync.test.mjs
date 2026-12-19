@@ -132,7 +132,7 @@ test("waitForDubMetadata resolves immediately on ready video, accepts canplay, a
   await assert.rejects(failPromise, /dub video error \(4: MEDIA_ELEMENT_ERROR: Format error\)/);
 });
 
-test("DubAudioSync uses native HLS instead of Hls.js on iPhone Safari", async () => {
+test("DubAudioSync preloads native HLS on iPhone while the picture is paused", async () => {
   const { DubAudioSync } = await import("./dubAudioSync.js");
   const prevDoc = globalThis.document;
   const prevHls = globalThis.Hls;
@@ -196,20 +196,29 @@ test("DubAudioSync uses native HLS instead of Hls.js on iPhone Safari", async ()
   };
   const main = {
     duration: 7200,
+    readyState: 4,
     currentTime: 10,
     playbackRate: 1,
     volume: 1,
     muted: false,
-    paused: false,
+    paused: true,
     addEventListener() {},
     removeEventListener() {}
   };
   const sync = new DubAudioSync(main);
   try {
-    const result = await sync.start("https://cdn.example/master.m3u8", {
+    const progress = [];
+    const starting = sync.start("https://cdn.example/master.m3u8", {
       allowManualFallback: true,
-      mediaElement: dub
+      mediaElement: dub,
+      waitForMainPlayback: true,
+      onProgress: (state) => progress.push(state)
     });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.ok(progress.some((state) => state.waitingForPlay));
+    assert.equal(sync.active, false);
+    main.paused = false;
+    const result = await starting;
     assert.equal(hlsConstructed, false);
     assert.equal(dub.src, "https://cdn.example/master.m3u8");
     assert.equal(result.auto, false);

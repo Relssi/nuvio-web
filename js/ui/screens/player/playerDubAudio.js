@@ -28,7 +28,7 @@ import {
   getDubAudioContext
 } from "./dubAudioSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
-import { wakeRemuxServer } from "./remuxDubClient.js";
+import { requestDubOffset, wakeRemuxServer } from "./remuxDubClient.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -240,7 +240,9 @@ export function withMirrors(sources = [], candidates = []) {
 }
 
 function removePanel() {
-  globalThis.document?.getElementById?.(PANEL_ID)?.remove();
+  const panel = globalThis.document?.getElementById?.(PANEL_ID);
+  panel?.__cleanup?.();
+  panel?.remove();
 }
 
 export function toggleDubPanel(screen) {
@@ -251,6 +253,7 @@ export function toggleDubPanel(screen) {
     ?.querySelector('[data-action="dubSettings"]')
     ?.setAttribute("aria-expanded", String(panel.__open));
   if (panel.__open) screen?.resetControlsAutoHide?.();
+  if (panel.__open) panel.__position?.();
   panel.__sync?.();
   if (panel.__open) panel.__focusFirst?.();
   else screen?.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]')?.focus?.();
@@ -396,12 +399,14 @@ function showPanel(screen) {
     panel.__sync?.();
   };
   // Loading progress (B41): "carregando 45% · ~6s".
-  panel.__progress = (percent, etaSeconds) => {
+  panel.__progress = (percent, etaSeconds, waitingForPlay = false) => {
     setLoading(true);
     panel.__tapNeeded = false;
     autoButton.style.display = "none";
     const eta = Number.isFinite(etaSeconds) && etaSeconds > 0 ? ` · ~${etaSeconds}s` : "";
-    status.textContent = `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
+    status.textContent = waitingForPlay
+      ? "áudio pronto; aguardando o vídeo tocar"
+      : `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
     const button = screen.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]');
     const value = Math.max(0, Math.min(100, Math.round(percent)));
     screen.dubLoadingPercent = value;
@@ -441,6 +446,13 @@ function showPanel(screen) {
     panel.style.display = panel.__open ? "flex" : "none";
   };
   panel.__sync = sync;
+  panel.__position = () => {
+    const top = screen?.uiRefs?.controlsBottom?.getBoundingClientRect?.().top;
+    if (Number.isFinite(top) && Number.isFinite(globalThis.innerHeight))
+      panel.style.bottom = `${Math.max(16, Math.ceil(globalThis.innerHeight - top + 12))}px`;
+  };
+  globalThis.addEventListener?.("resize", panel.__position);
+  panel.__cleanup = () => globalThis.removeEventListener?.("resize", panel.__position);
   panel.__buttons = () =>
     Array.from(panel.querySelectorAll("button")).filter(
       (button) => button.style.display !== "none" && button.style.visibility !== "hidden"
@@ -562,7 +574,7 @@ export async function toggleDubAudio(
   }
   const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);
   // The free server sleeps when unused: it wakes while the dub loads.
-  if (allowManualFallback) wakeRemuxServer();
+  if (allowManualFallback || movieMode) wakeRemuxServer();
   const primedElement = mediaElement || primeDubMediaElement();
   // The tap on "Dub β" is what lets the browser start the audio engine.
   void getDubAudioContext()?.resume?.();
@@ -571,7 +583,8 @@ export async function toggleDubAudio(
   screen.dubAudioLoading = token;
   const stillLoading = () => screen.dubAudioLoading === token;
   showPanel(screen);
-  const progress = (percent, eta) => document.getElementById(PANEL_ID)?.__progress?.(percent, eta);
+  const progress = (percent, eta, waitingForPlay) =>
+    document.getElementById(PANEL_ID)?.__progress?.(percent, eta, waitingForPlay);
   screen.renderControlButtons?.();
   let mismatches = 0;
   let lastMismatch = null;
@@ -685,10 +698,13 @@ async function tryDubSource(
     season: screen?.params?.season,
     episode: screen?.params?.episode
   });
+  const remembered = recallDubOffset(pairKey);
   try {
     const info = await sync.start(resolved.url, {
-      remembered: testedMovieMode ? null : recallDubOffset(pairKey),
-      ...(testedMovieMode ? { findOffset: null } : {}),
+      remembered:
+        testedMovieMode && remembered?.server ? { ...remembered, manual: false } : remembered,
+      ...(movieAuto ? { findOffset: (args) => requestDubOffset(args, { timeoutMs: 45000 }) } : {}),
+      waitForMainPlayback: testedMovieMode,
       allowManualFallback,
       mediaElement,
       mainUrl: () => PlayerController.currentPlaybackUrl || video.currentSrc,
@@ -705,19 +721,19 @@ async function tryDubSource(
           setTimeout(() => giveUpDub(screen, sync, source, onGiveUp), 0);
           return;
         }
-        if (!testedMovieMode && (state === "synced" || state === "manual" || state === "found")) {
+        if (state === "synced" || state === "manual" || state === "found") {
           // The server's answer is kept as it is, like a delay set by hand.
           const manual = state !== "synced";
           rememberDubOffset(pairKey, {
             offset: sync.offset,
             ratio: sync.ratio,
             manual,
-            server: state === "found"
+            server: state === "found" || Boolean(remembered?.server)
           });
         }
       },
-      onProgress: ({ percent, etaSeconds }) => {
-        if (stillLoading()) progress(percent, etaSeconds);
+      onProgress: ({ percent, etaSeconds, waitingForPlay }) => {
+        if (stillLoading()) progress(percent, etaSeconds, waitingForPlay);
       }
     });
     if (!stillLoading()) {

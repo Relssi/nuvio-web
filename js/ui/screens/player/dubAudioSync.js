@@ -390,6 +390,7 @@ export class DubAudioSync {
       onProgress = null,
       remembered = null,
       allowManualFallback = false,
+      waitForMainPlayback = false,
       mediaElement = null,
       mainUrl = null,
       findOffset = requestDubOffset,
@@ -535,7 +536,9 @@ export class DubAudioSync {
         ? 0.5
         : remembered
           ? KNOWN_PRELOAD_AHEAD_S
-          : PRELOAD_AHEAD_S;
+          : waitForMainPlayback
+            ? KNOWN_PRELOAD_AHEAD_S
+            : PRELOAD_AHEAD_S;
     const deadline = Date.now() + PRELOAD_TIMEOUT_MS;
     dub.currentTime = Math.max(0, Number(main.currentTime || 0) * this.ratio + this.offset);
     let lastAhead = 0;
@@ -560,6 +563,16 @@ export class DubAudioSync {
       lastAhead = ahead;
       lastAt = now;
       report(preloadProgress({ ahead, speed, msLeft: deadline - now }));
+    }
+    // A manual switch may be turned on before Play. The donor is already
+    // resolved and buffered; the picture must run before captureStream can
+    // provide sound to the synchronizer.
+    if (waitForMainPlayback) {
+      while (main.paused || main.readyState < 3) {
+        report({ percent: 95, etaSeconds: null, waitingForPlay: true });
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        assertCurrent();
+      }
     }
     report({ percent: 100, etaSeconds: 0 });
 

@@ -14,6 +14,7 @@ import { Router } from "../../navigation/routerState.js";
 import { dubRank, prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { findMovieDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
 import { getDubAudioContext } from "./dubAudioSync.js";
+import { wakeRemuxServer } from "./remuxDubClient.js";
 
 const WAIT_STEP_MS = 500;
 const WAIT_STEPS = 40;
@@ -47,6 +48,7 @@ function startAutoDubNow(screen) {
   // The track picked by hand stays; "original" would keep the voice away.
   if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
   screen.movieDubRun = null;
+  wakeRemuxServer();
   void startMovieDub(screen, { manual: true });
 }
 
