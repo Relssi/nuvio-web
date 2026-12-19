@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Sem 3D, sem avisos como fonte, dublagem consertada (B268)
+
+- **O que mudou:** arquivos 3D lado a lado e avisos de addon saem da lista; erro movieAuto da dublagem corrigido.
+- **Não testado:** ao vivo.
+
 ## Corrida antes do primeiro erro e pista das travadas (B267)
 
 - **O que mudou:** fontes com link direto também correm antes de começar; travadas do log dizem o que a Home fazia.

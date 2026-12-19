@@ -597,6 +597,7 @@ export async function toggleDubAudio(
       progress,
       onGiveUp,
       testedMovieMode,
+      movieAuto,
       allowManualFallback,
       // iPhone only lets the element touched by the tap play with sound, so
       // the next source reuses it (B202). Elsewhere each try gets a new one:
@@ -660,6 +661,7 @@ async function tryDubSource(
     progress,
     onGiveUp = null,
     testedMovieMode = false,
+    movieAuto = false,
     allowManualFallback = false,
     mediaElement = null,
     onError = null,

@@ -24,3 +24,28 @@ test("B259: a group loses only its ad clips", () => {
   assert.equal(withoutAdClips(group, "movie").streams.length, 1);
   assert.equal(withoutAdClips({ streams: [] }, "movie").streams.length, 0);
 });
+
+test("B268: add-on notices and 3D side-by-side files are not offered", async () => {
+  const { withoutAdClips, isNoticeStream, is3dStream } = await import("./adClipFilter.js");
+  assert.equal(isNoticeStream({ title: "⚠️ Ratings Addon not configured" }), true);
+  assert.equal(isNoticeStream({ title: "Dia Ruim 1080p" }), false);
+  assert.equal(
+    is3dStream({ title: "O Expresso Polar (2004) 5.1 CH Dublado 1080p [3D HSBS] (By-X).m3u8" }),
+    true
+  );
+  assert.equal(is3dStream({ title: "Hou Hsiao-hsien retrospective 1080p" }), false);
+  assert.equal(is3dStream({ title: "Filme 2160p HDR x265" }), false);
+  const mixed = {
+    streams: [
+      { title: "Polar [3D HSBS]" },
+      { title: "Polar 1080p" },
+      { title: "⚠️ not configured" }
+    ]
+  };
+  assert.deepEqual(
+    withoutAdClips(mixed).streams.map((s) => s.title),
+    ["Polar 1080p"]
+  );
+  const only3d = { streams: [{ title: "Polar [3D HSBS]" }] };
+  assert.equal(withoutAdClips(only3d).streams.length, 1);
+});

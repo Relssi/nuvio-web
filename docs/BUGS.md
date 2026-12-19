@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B268 — Filme 3D lado a lado, "fonte" de aviso e dublagem quebrada [auto]
+
+- **3D (print do usuário):** "O Expresso Polar [3D HSBS]" ganhou a corrida e tocou com a imagem duplicada (um quadro por olho). Agora arquivos 3D (3D, HSBS, SBS, H-OU...) não são oferecidos se o mesmo addon tem outro arquivo; se só houver 3D, ele continua na lista.
+- **Aviso virou fonte:** "Ratings Addon not configured" aparecia como fonte e entrou no fallback (Dia Ruim: 64 s). Avisos ("not configured", "⚠️") são sempre removidos.
+- **Dublagem 22x "movieAuto is not defined":** o commit cc66de62 (Codex) usava `movieAuto` dentro de `tryDubSource` sem receber o valor. Agora é passado como parâmetro.
+- **Verificar:** `adClipFilter.test.mjs` (B268).
+- **Falhas que já existiam:** `seriesPreference.test.mjs` e `dubAudioRegressions.test.mjs`.
+
 ## B267 — Fontes com link direto pulavam a corrida; travadas dizem o que a Home fazia [auto]
 
 - **Sintoma (log):** "Format error" aparecia 7 a 13 s antes da linha "Corrida de fontes"; "Futuro Futuro" levou 24 s (FrostStream, arquivo direto) sem corrida.

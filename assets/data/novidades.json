@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-19-l",
+    "date": "19 dez 2026",
+    "title": "Sem 3D nem avisos como fonte",
+    "items": [
+      "Filmes 3D lado a lado não são mais escolhidos sozinhos (imagem duplicada).",
+      "Avisos de addon não aparecem mais como fonte.",
+      "Dublagem automática voltou a funcionar (erro movieAuto)."
+    ]
+  },
+  {
     "id": "2026-12-19-k",
     "date": "19 dez 2026",
     "title": "Corrida antes do primeiro erro",
