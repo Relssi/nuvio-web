@@ -89,7 +89,8 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
         sessionId: remux.sessionId,
         originalUrl: videoUrl,
         originalCandidate: current,
-        startAt
+        // Movie time of the stream's first picture.
+        startAt: Number(remux.videoStart) || 0
       };
       screen.borrowedAudioKey = brokenStreamKey(source);
       logProblem(
@@ -103,11 +104,30 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
           ? { ...current, url: remux.hlsUrl, mimeType: "application/vnd.apple.mpegurl" }
           : null
       });
+      await seekJoinedStream(startAt - (Number(remux.videoStart) || 0));
       return true;
     }
     return false;
   } finally {
     clearInterval(creep);
+  }
+}
+
+// The stream begins on a key frame a little before where the person was.
+async function seekJoinedStream(seconds) {
+  if (!(seconds > 0.5)) return;
+  const deadline = Date.now() + SEEK_WAIT_MS;
+  while (Date.now() < deadline) {
+    const picture = PlayerController.video;
+    if (picture && picture.readyState >= 1) {
+      try {
+        picture.currentTime = seconds;
+      } catch (_) {
+        // The person can seek by hand.
+      }
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
 }
 

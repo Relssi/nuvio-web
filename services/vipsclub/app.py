@@ -80,7 +80,7 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     client,
                 )
                 return _start_json(
-                    {"ok": True, "session_id": result["session_id"],
+                    {"ok": True, "session_id": result["session_id"], "video_start": result["video_start"],
                      "hls_url": f"/gradio_api/remux/hls/{result['playlist']}"},
                     origin,
                 )
@@ -94,9 +94,12 @@ class ApiMiddleware(BaseHTTPMiddleware):
             if not path:
                 return _json({"detail": "Not found"}, 404)
             playlist = path.name.endswith(".m3u8")
+            kind = "application/vnd.apple.mpegurl" if playlist else (
+                "video/mp4" if path.name == "init.mp4" else "video/iso.segment"
+            )
             return FileResponse(
                 path,
-                media_type="application/vnd.apple.mpegurl" if playlist else "video/MP2T",
+                media_type=kind,
                 headers={**CORS_HEADERS, "Cache-Control": "no-store" if playlist else "public, max-age=3600"},
             )
         if sub.startswith("/stop/") and request.method == "DELETE":

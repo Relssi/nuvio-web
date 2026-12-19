@@ -118,6 +118,60 @@ def _input(url, seek=0.0, delay=0.0):
     return args + ["-i", url]
 
 
+def probe_video(url):
+    """(codec, start_time): "hevc"/"h264"/"" and the container's start time (s)."""
+    codec, begin = "", 0.0
+    try:
+        out = subprocess.run(
+            [FFMPEG, "-hide_banner", "-user_agent", UA, "-i", url],
+            capture_output=True, text=True, timeout=25,
+        ).stderr
+    except Exception:
+        return codec, begin
+    for line in out.splitlines():
+        if "Duration:" in line and "start:" in line:
+            try:
+                begin = float(line.split("start:")[1].split(",")[0])
+            except ValueError:
+                begin = 0.0
+        if "Video:" in line and not codec:
+            low = line.lower()
+            codec = "hevc" if ("hevc" in low or "h265" in low) else "h264" if "h264" in low else ""
+    return codec, begin
+
+
+def first_picture_time(url, seek, begin):
+    """Movie time (s) of the first picture a copy starting at `seek` really has.
+
+    Copying the picture can only start on a key frame at or before `seek`; the
+    sound has to start at that same moment or it ends up seconds off (B291)."""
+    if seek <= 0:
+        return 0.0
+    try:
+        out = subprocess.run(
+            [FFMPEG, "-hide_banner", "-loglevel", "error", "-user_agent", UA, "-ss", f"{seek:.3f}",
+             "-i", url, "-map", "0:v:0", "-c", "copy", "-frames:v", "1", "-copyts", "-f", "framecrc", "-"],
+            capture_output=True, text=True, timeout=40,
+        ).stdout
+    except Exception:
+        return seek
+    base = None
+    for line in out.splitlines():
+        if line.startswith("#tb") and base is None:
+            try:
+                num, den = line.split(":")[1].strip().split("/")
+                base = float(num) / float(den)
+            except ValueError:
+                base = None
+        elif line and not line.startswith("#") and base:
+            fields = [f.strip() for f in line.split(",")]
+            try:
+                return max(0.0, float(fields[2]) * base - begin)
+            except (ValueError, IndexError):
+                break
+    return seek
+
+
 def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?"):
     """Returns {"session_id", "playlist"} (the playlist path is relative to /hls/)."""
     dubsync.check_url(video_url)
@@ -129,8 +183,11 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
     if not 0.5 <= ratio <= 2.0:
         ratio = 1.0
     start_at = max(0.0, float(start_at or 0.0))
+    codec, begin = probe_video(video_url)
+    # The copy starts on a key frame, not exactly at start_at (B291).
+    picture_at = first_picture_time(video_url, start_at, begin)
     # Where the dub is at the moment the picture starts: dub = movie * ratio + offset.
-    audio_at = start_at * ratio + offset
+    audio_at = picture_at * ratio + offset
     delay = 0.0
     if audio_at < 0:
         delay = -audio_at / ratio
@@ -149,25 +206,30 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
     directory.mkdir(parents=True, exist_ok=True)
     playlist = directory / "index.m3u8"
     command = [FFMPEG, "-hide_banner", "-loglevel", "warning", "-y"]
-    command += _input(video_url, seek=start_at)
+    command += _input(video_url, seek=picture_at if picture_at <= start_at else start_at)
     command += _input(audio_url, seek=audio_at, delay=delay)
     command += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2"]
+    # iPhone only plays HEVC in fragmented MP4 pieces tagged hvc1 (B291).
+    if codec == "hevc":
+        command += ["-tag:v", "hvc1"]
     if abs(ratio - 1.0) > 0.0005:
         command += ["-filter:a", f"atempo={ratio:.5f}"]
     command += [
         "-f", "hls", "-hls_time", "4", "-hls_list_size", "0",
         "-hls_playlist_type", "event", "-hls_flags", "independent_segments",
-        "-hls_segment_filename", str(directory / "seg_%05d.ts"), str(playlist),
+        "-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4",
+        "-hls_segment_filename", "seg_%05d.m4s", "index.m3u8",
     ]
-    proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    # Run inside the session folder so the playlist holds plain relative names.
+    proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=str(directory))
     now = time.time()
     with _lock:
         _sessions[sid] = {"proc": proc, "last_access": now, "born": now}
 
     deadline = time.time() + WAIT_FOR_SEGMENTS_SECONDS
     while time.time() < deadline:
-        if playlist.exists() and any(directory.glob("seg_*.ts")):
-            return {"session_id": sid, "playlist": f"{sid}/index.m3u8"}
+        if playlist.exists() and any(directory.glob("seg_*.m4s")):
+            return {"session_id": sid, "playlist": f"{sid}/index.m3u8", "video_start": round(picture_at, 3)}
         if proc.poll() is not None:
             try:
                 message = (proc.stderr.read() or b"").decode("utf-8", errors="ignore")[-300:]

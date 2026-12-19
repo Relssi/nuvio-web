@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B291 — Servidor da dublagem junta vídeo e voz no formato do iPhone e começa no ponto certo
+
+- **Pedido:** a dublagem do iPhone continuava atrasada; achar uma solução que encaixe sempre, testando de verdade.
+- **O que foi achado e corrigido no servidor (`remux.py`):** (1) o stream era TS; o iPhone só toca HEVC (H.265) em pedaços fMP4 marcados `hvc1`, o que explica o travamento do teste B287. Agora o servidor gera fMP4 e marca `hvc1` quando o filme é HEVC. (2) Ao começar no meio do filme, a cópia do vídeo só pode começar num quadro-chave anterior, e a voz começava no ponto exato, ficando segundos fora. Agora o servidor descobre o ponto real do primeiro quadro e começa a voz ali; devolve `video_start` e o app posiciona o filme no ponto onde a pessoa estava.
+- **Como foi medido (sem ouvir):** `services/vipsclub/lab/medir_sincronia.py` cria um filme HEVC de teste com clarões de tela e uma dublagem com bipes em tempos conhecidos, passa pelo servidor e mede o tempo de cada clarão e de cada bipe na saída. Resultado: diferença entre 0 e 43 ms em início do zero, início no meio, quadros-chave de 10 s, atraso negativo e velocidade 0,96. Antes da correção, começar no meio dava 7 a 10 s de erro.
+- **Não verificado:** a reprodução do HLS no iPhone real e o desempenho do Space com filme de verdade. A chave `REMUX_DUB_EXPERIMENT` continua desligada.
+- **Para valer:** reenviar o servidor ao Space (`services/vipsclub/enviar-para-o-space.ps1`).
+
 ## B290 — Registro dos recursos do aparelho na dublagem (TV e iPhone)
 
 - **Pedido:** saber se as TVs conseguem escutar o som para sincronizar a dublagem, e achar o motivo de a dublagem do iPhone continuar atrasada.

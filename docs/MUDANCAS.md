@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Servidor da dublagem corrigido para o iPhone (B291)
+
+- **O que mudou:** o servidor que junta vídeo e voz agora usa o formato que o iPhone toca (inclusive filmes H.265) e começa a voz no ponto exato do vídeo, mesmo no meio do filme. Medido com clarões e bipes de teste: diferença de 0 a 43 ms. O app ainda não usa isso (chave desligada).
+- **O que alguém precisa fazer:** reenviar o servidor ao Space e, se quiser testar no iPhone, pedir para ligar a chave.
+
 ## 19/12/2026 — Registro dos recursos do aparelho na dublagem (B290)
 
 - **O que mudou:** o sininho passa a mostrar, ao ligar a dublagem, se o aparelho consegue escutar o som e qual caminho foi usado. Só diagnóstico; nada muda para quem assiste.

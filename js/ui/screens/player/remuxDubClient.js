@@ -128,6 +128,8 @@ export async function requestRemuxStream({
   return {
     ok: true,
     sessionId: data.session_id || "",
+    // Movie time of the stream's first picture (it starts on a key frame, B291).
+    videoStart: Number(data.video_start) || 0,
     hlsUrl: data.hls_url.startsWith("http") ? data.hls_url : `${REMUX_BASE_URL}${data.hls_url}`
   };
 }
