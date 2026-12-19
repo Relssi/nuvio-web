@@ -160,16 +160,35 @@ export function handleSubtitleOverviewKey(screen, event, code) {
   const root = dialog?.querySelector(".subtitle-overview");
   if (!root) return false;
   const nodes = Array.from(root.querySelectorAll("[data-subtitle-panel-focus]")).filter(
-    (node) => !node.hidden && !node.disabled && !node.closest?.("[hidden]")
+    (node) =>
+      !node.hidden && !node.disabled && !node.closest?.("[hidden]") && node.getClientRects().length
   );
+  const active = nodes.find((node) => node === globalThis.document?.activeElement);
   const current =
-    nodes.find((node) => node === globalThis.document?.activeElement) ||
+    active ||
     nodes.find((node) => node.dataset.subtitlePanelFocus === screen.subtitlePanelFocus) ||
     nodes[0];
   if (!current) return false;
   if (![37, 38, 39, 40, 13, 23, 32].includes(code)) return false;
   event.preventDefault?.();
   event.stopImmediatePropagation?.();
+  const focus = (node) => {
+    screen.subtitlePanelFocus = node.dataset.subtitlePanelFocus;
+    node.focus({ preventScroll: true });
+    const body = root.querySelector(".subtitle-overview-body");
+    if (!body?.contains(node)) return;
+    const box = node.getBoundingClientRect();
+    const viewport = body.getBoundingClientRect();
+    const scale = viewport.height ? body.clientHeight / viewport.height : 1;
+    if (box.top < viewport.top + 4) body.scrollTop += (box.top - viewport.top - 4) * scale;
+    else if (box.bottom > viewport.bottom - 4)
+      body.scrollTop += (box.bottom - viewport.bottom + 4) * scale;
+  };
+  // A rerender can remove the active element. Restore focus before moving or activating.
+  if (!active) {
+    focus(current);
+    return true;
+  }
   if (code === 13 || code === 23 || code === 32) {
     if (current.matches("input")) {
       const first = nodes.find((node) => node.classList.contains("subtitle-language-tile"));
@@ -182,32 +201,32 @@ export function handleSubtitleOverviewKey(screen, event, code) {
   const cy = rect.top + rect.height / 2;
   const horizontal = code === 37 || code === 39;
   const sign = code === 37 || code === 38 ? -1 : 1;
-  let best = null;
-  let score = Infinity;
-  nodes.forEach((node) => {
-    if (node === current) return;
-    const box = node.getBoundingClientRect();
-    const dx = box.left + box.width / 2 - cx;
-    const dy = box.top + box.height / 2 - cy;
-    const primary = (horizontal ? dx : dy) * sign;
-    const cross = Math.abs(horizontal ? dy : dx);
-    if (primary <= 2) return;
-    const distance = primary + cross * 3;
-    if (distance < score) {
-      best = node;
-      score = distance;
-    }
-  });
-  if (best) {
-    screen.subtitlePanelFocus = best.dataset.subtitlePanelFocus;
-    best.focus({ preventScroll: true });
-    const body = root.querySelector(".subtitle-overview-body");
-    if (body?.contains(best)) {
-      const box = best.getBoundingClientRect();
-      const viewport = body.getBoundingClientRect();
-      if (box.top < viewport.top) body.scrollTop += box.top - viewport.top - 4;
-      else if (box.bottom > viewport.bottom) body.scrollTop += box.bottom - viewport.bottom + 4;
-    }
+  const candidates = nodes
+    .filter((node) => node !== current)
+    .map((node) => {
+      const box = node.getBoundingClientRect();
+      const dx = box.left + box.width / 2 - cx;
+      const dy = box.top + box.height / 2 - cy;
+      const sameRow =
+        Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top) >
+        Math.min(rect.height, box.height) / 2;
+      return {
+        node,
+        primary: (horizontal ? dx : dy) * sign,
+        cross: Math.abs(horizontal ? dy : dx),
+        sameRow
+      };
+    })
+    .filter((item) => item.primary > 2 && (horizontal ? item.sameRow : !item.sameRow));
+  if (candidates.length) {
+    const nearest = Math.min(...candidates.map((item) => item.primary));
+    // Choose the nearest row first, then the closest column within that row.
+    const best = horizontal
+      ? candidates.sort((a, b) => a.primary - b.primary)[0]
+      : candidates
+          .filter((item) => item.primary <= nearest + Math.min(rect.height / 2, 12))
+          .sort((a, b) => a.cross - b.cross)[0];
+    focus(best.node);
   }
   return true;
 }

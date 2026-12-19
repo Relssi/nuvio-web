@@ -25,7 +25,7 @@ export function createPlayerScreenMethods71() {
         this.episodePanelExitDownHeld = false;
       }
       const isBackKey = isBackEvent(event);
-      if (this.subtitleDialogVisible && this.subtitlePanelPage === "languages" && !isBackKey) {
+      if (this.subtitleDialogVisible && (!this.subtitlePanelPage || this.subtitlePanelPage === "languages") && !isBackKey) {
         if (handleSubtitleOverviewKey(this, event, keyCode)) return;
       }
       if (this.isStartupErrorVisible()) {

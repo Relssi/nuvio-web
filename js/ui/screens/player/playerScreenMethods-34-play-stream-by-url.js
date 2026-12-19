@@ -335,11 +335,14 @@ export function createPlayerScreenMethods34() {
             return;
           }
         }
-        this.loadSubtitles();
-        this.startTrackDiscoveryWindow({
-          durationMs: prioritizeWebOsRemoteMkvPlayback ? WEBOS_REMOTE_MKV_AUDIO_GATE_MAX_WAIT_MS : 7000
-        });
-        if (this.currentEngineFsStream || prioritizeWebOsRemoteMkvPlayback) {
+        const deferBrowserTrackBootstrap = Environment.isBrowser?.() === true && !Environment.isTizen?.() && !Environment.isWebOS?.();
+        if (!deferBrowserTrackBootstrap) {
+          this.loadSubtitles();
+          this.startTrackDiscoveryWindow({
+            durationMs: prioritizeWebOsRemoteMkvPlayback ? WEBOS_REMOTE_MKV_AUDIO_GATE_MAX_WAIT_MS : 7000
+          });
+        }
+        if (this.currentEngineFsStream || prioritizeWebOsRemoteMkvPlayback || deferBrowserTrackBootstrap) {
           this.initialEmbeddedTrackBootstrapPromise = null;
         } else {
           const embeddedSubtitleWarmupPromise = this.loadEmbeddedSubtitleTracks();
@@ -374,6 +377,18 @@ export function createPlayerScreenMethods34() {
           });
           void playbackPromise.then(
             () => {
+              if (
+                deferBrowserTrackBootstrap &&
+                this.isActiveMountToken(mountToken) &&
+                playToken === this.playStreamByUrlToken &&
+                this.activePlaybackUrl === playbackUrl
+              ) {
+                // The browser owns track discovery. Start media first so an
+                // independent metadata probe cannot delay or compete with it.
+                this.loadSubtitles();
+                void this.loadEmbeddedSubtitleTracks();
+                this.startTrackDiscoveryWindow({ durationMs: 7000 });
+              }
               // The startup watchdog was armed before the route was known; a
               // direct AVPlay start that can still fall back gets the short one.
               if (this.activePlaybackUrl === playbackUrl && this.loadingVisible && this.canRetryTizenAvPlayThroughLocalProxy?.()) {

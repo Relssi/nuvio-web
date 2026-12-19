@@ -17,7 +17,7 @@ test("size presets match the nearest saved subtitle size", () => {
   assert.equal(subtitleSizePreset(150), "large");
 });
 
-test("overview includes quick choices, all languages, search and size controls", () => {
+test("overview includes quick choices, all languages and size controls without search", () => {
   const markup = renderSubtitleOverview(
     { subtitleStyleSettings: { fontSize: 120 } },
     {
@@ -33,7 +33,7 @@ test("overview includes quick choices, all languages, search and size controls",
       t: (_key, _params, fallback) => fallback
     }
   );
-  assert.match(markup, /Buscar idioma/);
+  assert.doesNotMatch(markup, /type="search"|Buscar idioma/);
   assert.match(markup, /Todos os idiomas/);
   assert.match(markup, /data-subtitle-panel-focus="language:en"/);
   assert.match(markup, /data-subtitle-panel-action="size:medium" aria-pressed="true"/);

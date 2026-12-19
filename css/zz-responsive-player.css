@@ -23,9 +23,76 @@ html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web {
   grid-template-rows: auto auto;
   align-items: center;
   gap: calc(2 * var(--control-unit)) calc(10 * var(--control-unit));
-  max-width: calc(1380 * var(--control-unit));
+  width: 100%;
+  max-width: none;
   padding: calc(6 * var(--control-unit)) calc(12 * var(--control-unit));
   border-radius: calc(20 * var(--control-unit));
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-volume-slider {
+  accent-color: #fff;
+  color-scheme: dark;
+}
+
+#playerUiRoot .subtitle-overview button:focus-visible,
+#playerUiRoot .subtitle-overview button.is-focused {
+  outline: 2px solid var(--focus-color, #fff) !important;
+  outline-offset: 2px;
+}
+
+/* Keep the quality panel beside the video, aligned with the subtitle panel. */
+#playerUiRoot #playerSourcesPanel.player-sources-panel {
+  --panel-unit: 1px;
+  top: clamp(12px, 2.8vh, 32px);
+  right: clamp(12px, 1.6vw, 28px);
+  bottom: clamp(12px, 4.3vh, 48px);
+  left: auto;
+  width: min(560px, 38vw);
+  min-width: min(340px, calc(100% - 24px));
+  height: auto;
+  max-height: none;
+  border-radius: clamp(18px, 1.7vw, 30px);
+  transform: none;
+}
+
+#playerUiRoot .subtitle-overview-body,
+#playerUiRoot #playerSourcesPanel .player-sound-sources {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  #playerUiRoot .subtitle-overview-body {
+    scrollbar-width: auto;
+  }
+  #playerUiRoot .subtitle-overview-body::-webkit-scrollbar {
+    width: 5px;
+  }
+  #playerUiRoot .subtitle-overview-body::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #playerUiRoot .subtitle-overview-body::-webkit-scrollbar-thumb,
+  #playerUiRoot #playerSourcesPanel .player-source-scroll-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.4);
+  }
+}
+
+html[data-layout="mobile"] #playerUiRoot #playerSourcesPanel.player-sources-panel {
+  --panel-unit: calc(1px / var(--mobile-ui-zoom, 0.5));
+  top: calc(12 * var(--panel-unit) + env(safe-area-inset-top, 0px));
+  right: calc(12 * var(--panel-unit) + env(safe-area-inset-right, 0px));
+  bottom: calc(12 * var(--panel-unit) + env(safe-area-inset-bottom, 0px));
+  width: min(calc(440 * var(--panel-unit)), calc(100% - 24 * var(--panel-unit)));
+  min-width: 0;
+  border-radius: calc(20 * var(--panel-unit));
+}
+
+@media (max-width: 600px) {
+  html[data-layout="mobile"] #playerUiRoot #playerSourcesPanel.player-sources-panel {
+    left: calc(12 * var(--panel-unit) + env(safe-area-inset-left, 0px));
+    width: auto;
+  }
 }
 
 #playerUiRoot #playerControlsOverlay.is-web .player-controls-bar,

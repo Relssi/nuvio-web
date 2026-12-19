@@ -311,7 +311,10 @@ export function createPlayerScreenMethods58() {
             targets.find((node) => node.dataset.subtitlePanelFocus === focusKey) ||
             targets.find((node) => node.dataset.subtitlePanelFocus === `quick:${selectedLanguageKey}`) ||
             targets.find((node) => node.dataset.subtitlePanelFocus === "quick:__off__");
-          if (active || !this.subtitlePanelFocus) target?.focus({ preventScroll: true });
+          if (target && (active || !dialog.contains(document.activeElement))) {
+            this.subtitlePanelFocus = target.dataset.subtitlePanelFocus;
+            target.focus({ preventScroll: true });
+          }
           if (selection && target?.matches("input")) {
             try {
               target.setSelectionRange(...selection);

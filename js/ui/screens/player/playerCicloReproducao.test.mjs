@@ -31,6 +31,57 @@ const tick = async (n = 6) => {
 const browser = { isBrowser: () => true, isWebOS: () => false, isTizen: () => false };
 const P = "js/ui/screens/player/";
 
+test("browser inicia a mídia sem aguardar a descoberta de faixas", async () => {
+  const events = [];
+  const make = await load(
+    P + "playerScreenMethods-34-play-stream-by-url.js",
+    "createPlayerScreenMethods34",
+    {
+      LastPlaybackStore: { remember() {} },
+      startSilentAudioWatch() {},
+      internals: {
+        PlayerController: { video: {} },
+        shouldAllowNativePlaybackDuringStartupAudioGate: () => false,
+        isExpiredStreamUrl: () => false,
+        Environment: browser,
+        claimEngineFsPlayback: () => ""
+      }
+    }
+  );
+  const source = { id: "a", url: "https://example.test/video.mp4" };
+  const screen = loose(
+    Object.assign(make(), {
+      params: {},
+      streamCandidates: [source],
+      silentAudioFallbackAttempts: new Set(),
+      isActiveMountToken: () => true,
+      isExternalFrameMode: () => false,
+      getCurrentStreamCandidate: () => source,
+      getStreamCandidateByUrl: () => source,
+      shouldPreserveWebOsTrackSelections: () => false,
+      getEngineFsStateForStream: () => null,
+      isSameEngineFsState: () => true,
+      buildPlaybackContext: () => ({}),
+      fetchSkipIntervals: () => Promise.resolve(),
+      loadEmbeddedSubtitleTracks: () => {
+        events.push("tracks");
+        return new Promise(() => {});
+      },
+      waitForInitialEmbeddedTrackBootstrap: () => {
+        events.push("wait");
+        return new Promise(() => {});
+      },
+      startPlayerControllerPlayback: () => {
+        events.push("play");
+        return Promise.resolve();
+      }
+    })
+  );
+  await screen.playStreamByUrl(source.url, { sourceCandidate: source });
+  await tick();
+  assert.deepEqual(events, ["play", "tracks"]);
+});
+
 test("1. fallback em andamento passa por cima da fonte escolhida pela pessoa", async () => {
   let releaseAddons;
   const started = [];
@@ -291,7 +342,7 @@ test("5. duas trocas em menos de 900ms: a antiga inicia a URL nova com headers/f
         PlayerController: { video: {} },
         shouldAllowNativePlaybackDuringStartupAudioGate: () => false,
         isExpiredStreamUrl: () => false,
-        Environment: browser,
+        Environment: { ...browser, isBrowser: () => false, isTizen: () => true },
         claimEngineFsPlayback: () => ""
       }
     }

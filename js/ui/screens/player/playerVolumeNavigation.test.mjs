@@ -32,8 +32,11 @@ test("subtitle overview has no search and arrows move between visible tiles", ()
   );
   assert.doesNotMatch(markup, /type="search"/);
   let focused;
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null };
   const node = (key, x, y) => ({
     dataset: { subtitlePanelFocus: key },
+    getClientRects: () => [1],
     getBoundingClientRect: () => ({ left: x, top: y, width: 20, height: 20, bottom: y + 20 }),
     focus: () => {
       focused = key;
@@ -41,6 +44,7 @@ test("subtitle overview has no search and arrows move between visible tiles", ()
     closest: () => null
   });
   const nodes = [node("quick:__off__", 0, 0), node("language:en", 0, 40)];
+  globalThis.document.activeElement = nodes[0];
   const root = { querySelectorAll: () => nodes, querySelector: () => null };
   const screen = {
     uiRefs: { subtitleDialog: { querySelector: () => root } },
@@ -52,4 +56,5 @@ test("subtitle overview has no search and arrows move between visible tiles", ()
   );
   assert.equal(focused, "language:en");
   assert.equal(screen.subtitlePanelFocus, "language:en");
+  globalThis.document = previousDocument;
 });
