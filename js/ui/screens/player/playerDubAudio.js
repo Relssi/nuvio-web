@@ -41,6 +41,8 @@ import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
 const MAX_DUB_TRIES = 4;
+// B305: the server's dub stops looking for a voice after this long.
+const ALIGNED_SEARCH_LIMIT_MS = 180000;
 
 // Sources already found to be another film or cut (B43), per stream key.
 function streamKey(stream = {}) {
@@ -635,9 +637,19 @@ export async function toggleDubAudio(
   let lastError = "";
   // Keep at most two voices in flight, including their header and sound checks.
   const prepared = [];
+  const searchBegan = Date.now();
   for (let i = 0; i < sources.length; i += 1) {
     const source = sources[i];
     if (!stillLoading()) return;
+    if (alignedMode && i > 0 && Date.now() - searchBegan > ALIGNED_SEARCH_LIMIT_MS) {
+      // B305: no loading without end; the person gets the original sound.
+      lastError = "demorou demais";
+      logProblem(
+        "Dublagem: parei de procurar",
+        `${Math.round((Date.now() - searchBegan) / 1000)}s e ${i} de ${sources.length} vozes tentadas`
+      );
+      break;
+    }
     if (alignedMode) {
       for (let j = i; j < Math.min(sources.length, i + PARALLEL_MEASURES); j += 1) {
         prepared[j] ??= prepareAlignedSource(screen, video, sources[j], stillLoading);

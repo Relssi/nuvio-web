@@ -115,6 +115,12 @@ class SyncTests(unittest.TestCase):
         self.assertNotIn("dub ", caught.exception.reads)  # roles only, never the link
 
 
+    def test_slow_voice_is_given_up_on_its_first_slow_read(self):
+        self.assertEqual(sync.read_limit(111, 75, sync.MIN_READ_PACE), 32.75)  # 42 s was seen: given up
+        self.assertEqual(sync.read_limit(30, 75, sync.MIN_READ_PACE), 20.0)  # a slow first touch still fits
+        self.assertEqual(sync.read_limit(380, 75, sync.MIN_READ_PACE), 75)
+        self.assertEqual(sync.read_limit(111, 16, None), 16)  # the check keeps its own
+
     def test_track_follows_the_language_the_file_says(self):
         header = (
             "  Stream #0:0(eng): Video: h264\n"

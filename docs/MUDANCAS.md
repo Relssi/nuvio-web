@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — iPhone: a dublagem não volta mais para o inglês sozinha (B305)
+
+- **O que mudou para quem usa:** no iPhone a dublagem entrava e, 2 segundos depois, voltava para o inglês. Agora ela entra no tempo certo e fica; se travar, o som original aparece por um instante e a dublagem volta sozinha. A procura por dublagem para depois de 3 minutos em vez de ficar carregando sem fim, e vozes lentas são largadas bem mais cedo.
+- **Como foi feito:** o iPhone pausa um vídeo que perde o mudo enquanto toca; agora a voz é pausada (nunca silenciada) e começa parada um pouco à frente da imagem. Detalhes no B305.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** no iPhone de verdade.
+
 ## 20/12/2026 — Dublagem do servidor lê o arquivo, e o iPhone não fica mais sem som (B304)
 
 - **O que mudou para quem usa:** a dublagem automática deve carregar bem mais rápido, porque o servidor agora lê o arquivo do filme e da dublagem direto, e não mais a conversão do TorBox (que sai devagar, no ritmo do filme). No iPhone, se a dublagem atrasar, o som original volta na hora em vez de ficar mudo, e o filme não volta mais para trás sozinho.

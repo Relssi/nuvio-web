@@ -13,6 +13,22 @@ test("a missing offset never becomes a measured zero", async (t) => {
   );
 });
 
+test("B305: a server restarting (a page, not its reply) is asked once more", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    return calls === 1
+      ? { status: 503, json: async () => JSON.parse("<html>") }
+      : { status: 200, json: async () => ({ ok: true, offset: 0.25, ratio: 1 }) };
+  });
+  const answer = await requestDubOffset(
+    { mainUrl: "https://example.com/a", dubUrl: "https://example.com/b" },
+    { retryMs: 1 }
+  );
+  assert.equal(calls, 2);
+  assert.equal(answer.offset, 0.25);
+});
+
 test("the remux start distinguishes a real zero from an omitted time", async (t) => {
   let start = 0;
   t.mock.method(globalThis, "fetch", async () => ({

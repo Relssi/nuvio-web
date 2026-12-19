@@ -56,11 +56,13 @@ export async function waitForRemuxServer({
   return false;
 }
 
+const RESTART_RETRY_MS = 6000;
+
 // Where the browser cannot listen to the sound (iPhone), the server compares
 // the two soundtracks and answers with the delay (B204). Null: no answer.
 export async function requestDubOffset(
   { mainUrl, dubUrl, mainDuration = 0, dubDuration = 0, mainTrack = 0, dubTrack = 0 } = {},
-  { timeoutMs = 180000 } = {}
+  { timeoutMs = 180000, retryMs = RESTART_RETRY_MS } = {}
 ) {
   const main = String(mainUrl || "").trim();
   const dub = String(dubUrl || "").trim();
@@ -68,21 +70,31 @@ export async function requestDubOffset(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await globalThis.fetch(`${REMUX_BASE_URL}/gradio_api/remux/sync`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        main_url: main,
-        dub_url: dub,
-        main_duration: Number(mainDuration) || 0,
-        dub_duration: Number(dubDuration) || 0,
-        // Which audio track of each file (B304: the files themselves, not TorBox's HLS).
-        main_track: Number(mainTrack) || 0,
-        dub_track: Number(dubTrack) || 0
-      }),
-      signal: controller.signal
-    });
-    const data = await response.json();
+    let response = null;
+    let data;
+    for (let attempt = 0; ; attempt += 1) {
+      response = await globalThis.fetch(`${REMUX_BASE_URL}/gradio_api/remux/sync`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          main_url: main,
+          dub_url: dub,
+          main_duration: Number(mainDuration) || 0,
+          dub_duration: Number(dubDuration) || 0,
+          // Which audio track of each file (B304: the files themselves, not TorBox's HLS).
+          main_track: Number(mainTrack) || 0,
+          dub_track: Number(dubTrack) || 0
+        }),
+        signal: controller.signal
+      });
+      data = await response.json().catch(() => undefined);
+      // B305: the free server restarting answers with a page instead of its
+      // reply ("The string did not match the expected pattern" on iPhone).
+      if (data !== undefined || attempt >= 1 || controller.signal.aborted) break;
+      await new Promise((resolve) => setTimeout(resolve, retryMs));
+    }
+    if (data === undefined)
+      throw new Error(`resposta que não é do servidor (http ${response.status})`);
     const offset = data?.offset == null ? NaN : Number(data.offset);
     const ratio = Number(data?.ratio);
     if (!data?.ok || !Number.isFinite(offset) || !(ratio > 0.9 && ratio < 1.1)) {

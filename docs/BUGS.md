@@ -11,6 +11,18 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B305 — iPhone: a dublagem entra certinha e 2 s depois volta para o inglês; loading sem fim
+
+- **Sintoma (registro de 20/12 02:23–02:32):** Tigre de Papel medido perfeito (atraso 0,01 s, servidor 19 s, "filme arquivo · voz arquivo", servidor fazendo a voz a 75×). Às 02:24:51 a voz entrou ("deriva -48ms"), às 02:24:53 "a voz ficou para trás" e o filme ficou em inglês. Em Obsessão o loading não acabava.
+- **Causa (iPhone):** no B304, para devolver o som original eu **silenciava a voz enquanto ela tocava**, e para trazê-la de volta tirava o mudo com ela tocando. O iPhone pausa um vídeo que perde o mudo sem um toque da pessoa. Por isso a voz parava no instante em que entrava, ficava para trás e o som voltava para o inglês, num ciclo. Antes do B304 a voz sempre perdia o mudo **parada** e só depois tocava, e isso funcionava. Achado pela hora das linhas: a "amostra de sincronia" só é registrada no primeiro instante em que a voz é ouvida.
+- **Causa (loading):** vozes de addons (links diretos, não TorBox) lentas no servidor. Uma levou 42 s para ler 111 s de som, e a medida ia até o fim do prazo (~2 min por voz). Os "http-403" também são links de addon que só abrem no aparelho; esses são descartados em 1–2 s.
+- **Correção:**
+  - iPhone: o som original volta **pausando** a voz, nunca silenciando. A voz espera parada e carregada um pouco à frente da imagem (1 s; mais, se o iPhone demorou para carregar) e começa no instante em que a imagem chega lá. O app aprende quanto o iPhone demora para começar a tocar e começa esse tanto antes. O mudo da voz só muda com ela parada (ou num toque da pessoa). Se o iPhone recusar tocar, o som original fica e o botão "toque" aparece. Antes ele era apagado a cada 0,25 s no iPhone e nunca aparecia. O toque libera a voz.
+  - Servidor: cada leitura da medida tem que ir pelo menos 4× mais rápido que o filme (mínimo de 20 s por leitura); a voz lenta é largada na primeira leitura lenta, em ~35 s, e não em 2 min.
+  - App: depois de 3 min procurando, para e fica no som original ("Dublagem: parei de procurar"). Se o servidor responder com uma página em vez da resposta (reiniciando), pergunta de novo uma vez depois de 6 s.
+- **Como verificar:** **[auto]** `check-regressions` B305; testes "B305" em `dubAudioSync.test.mjs` (a voz nunca perde o mudo tocando; espera à frente; recusa do iPhone e toque) e `remuxDubClient.test.mjs`; `test_dubsync` (12). **[manual]** iPhone, Tigre de Papel: a voz entra e fica; se travar, volta o original por um instante e a voz volta sozinha.
+- **Ainda não testado:** no iPhone de verdade (não tenho um aqui).
+
 ## B304 — Dublagem do servidor: lenta, "slow-source", e sem som no iPhone
 
 - **Sintoma (registro de 20/12, Tigre de Papel e Tudo Pode Ser Visto 720p 1,6 GB):** a medida demorava muito e dava "slow-source" ou "no-match"; o Tigre de Papel carregou mas ficou **sem som** ("deriva -14905ms" 15 s depois de começar); algumas vozes caíam em "unreadable · http-403".

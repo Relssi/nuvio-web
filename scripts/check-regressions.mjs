@@ -1345,6 +1345,31 @@ async function main() {
       }
     );
 
+    await check(
+      "B305",
+      "on iPhone the server's dub is paused, never unmuted while it plays",
+      async () => {
+        const dubSync = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "dubAudioSync.js"),
+          "utf8"
+        );
+        const hold = dubSync.slice(
+          dubSync.indexOf("  holdOriginal(on"),
+          dubSync.indexOf("  releaseOriginal(")
+        );
+        if (!hold) return "holdOriginal / releaseOriginal not found";
+        if (hold.includes("dub.muted = true"))
+          return "the original sound mutes the dub again (iPhone pauses it when unmuted)";
+        if (!dubSync.includes("this.tickAligned(target, now)"))
+          return "the server's dub on iPhone no longer waits ahead of the picture";
+        const sync = await readFile(
+          path.join(rootDir, "services", "vipsclub", "dubsync.py"),
+          "utf8"
+        );
+        if (!sync.includes("pace=MIN_READ_PACE")) return "a slow voice is read to the end again";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

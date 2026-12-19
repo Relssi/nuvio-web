@@ -69,6 +69,12 @@ const STARVED_QUIET_MS = 4000;
 const STARVED_GIVE_UP_MS = 30000;
 // The server's aligned dub stopped loading this long: the original sound back (B304).
 const ALIGNED_HOLD_AFTER_MS = 1500;
+// B305: how far ahead of the picture the paused dub waits (grows when the
+// phone was slower to load it than that), and the look after a start.
+const ALIGNED_FIRST_LEAD_S = 1;
+const ALIGNED_MAX_LEAD_S = 6;
+const ALIGNED_SETTLE_MS = 700;
+const ALIGNED_FIRST_LATENCY_S = 0.15;
 // After a stall the late dub is moved to the picture this many times before
 // falling back to moving the picture.
 const MAX_DUB_CATCH_UPS = 3;
@@ -431,6 +437,11 @@ export class DubAudioSync {
     this.aligned = Number.isFinite(alignedStart);
     this.serverStatus = serverStatus;
     this.originalHeld = false;
+    this.cueAt = null;
+    this.cueLead = null;
+    this.playLatency = null;
+    this.learnLatency = false;
+    this.blockedLogged = false;
     this.behindSince = null;
     this.serverSearch = null;
     this.earlyAnswer = null;
@@ -668,6 +679,12 @@ export class DubAudioSync {
       )
         return;
       // The viewer moved the movie: move the dub to the same moment.
+      if (this.aligned && !this.graph) {
+        // B305: the original sound while the dub is put at the new moment.
+        this.holdOriginal(true);
+        this.cueAt = null;
+        return;
+      }
       this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
     });
     on("ratechange", () => {
@@ -681,6 +698,12 @@ export class DubAudioSync {
     on("play", () => this.tick());
     const onDocTap = () => {
       if (!this.active || !this.dub || !this.main || this.main.paused) return;
+      if (this.aligned && !this.graph) {
+        // B305: the dub starts on its own when the picture reaches it; a tap
+        // only gives iPhone the permission it asked for.
+        if (this.dubBlocked) this.unlockDub();
+        return;
+      }
       if (this.dub.paused) this.playDub();
     };
     const doc = globalThis.document;
@@ -811,6 +834,16 @@ export class DubAudioSync {
         if (this.main) {
           this.dubBlocked = true;
           this.main.muted = this.graph ? this.userMuted : this.mainWasMuted;
+        }
+        if (this.aligned && !this.graph) {
+          // B305: the movie's sound is what plays until a tap allows the dub.
+          this.originalHeld = true;
+          this.heard = false;
+          this.cueAt = null;
+          if (!this.blockedLogged) {
+            this.blockedLogged = true;
+            logProblem("Dublagem: o iPhone pediu um toque para tocar a voz");
+          }
         }
         if (this.autoStatus !== "tap") {
           this.statusBeforeTap = this.autoStatus;
@@ -1113,7 +1146,9 @@ export class DubAudioSync {
       }
       return;
     }
-    if (this.autoStatus === "tap") {
+    // The engine is running again. Without it the dub's own start clears the
+    // "tap" (below): clearing it here every tick hid the tap button (B305).
+    if (context && this.autoStatus === "tap") {
       this.setStatus(this.statusBeforeTap || (this.autoOffset ? "listening" : "manual"));
     }
     const target = Number(main.currentTime || 0) * this.ratio + this.offset;
@@ -1121,6 +1156,10 @@ export class DubAudioSync {
     if (main.paused || main.seeking || main.readyState < 3 || target < 0) {
       if (!dub.paused) dub.pause();
       this.starvedSince = null;
+      return;
+    }
+    if (this.aligned && !this.graph) {
+      this.tickAligned(target, now);
       return;
     }
     // The dubbed file can be shorter than the movie. play() on an ended
@@ -1147,8 +1186,7 @@ export class DubAudioSync {
       this.starvedSince ??= now;
       const waited = now - this.starvedSince;
       if (this.aligned && waited > ALIGNED_HOLD_AFTER_MS && !this.holdingOriginal()) {
-        this.holdOriginal(true);
-        this.reportBehind("a voz parou de carregar");
+        this.holdOriginal(true, "a voz parou de carregar");
       }
       if (waited > STARVED_QUIET_MS && this.heard) this.setHeard(false);
       if (waited > STARVED_GIVE_UP_MS && this.autoStatus !== "unsure") this.setStatus("unsure");
@@ -1194,8 +1232,10 @@ export class DubAudioSync {
       // The server's dub (B304): only the dub moves, and only inside what the
       // server has made; meanwhile the original sound plays.
       if (!this.holdingOriginal()) {
-        this.holdOriginal(true);
-        this.reportBehind(this.smoothDrift < 0 ? "a voz ficou para trás" : "a voz passou à frente");
+        this.holdOriginal(
+          true,
+          this.smoothDrift < 0 ? "a voz ficou para trás" : "a voz passou à frente"
+        );
       }
       if (target < availableEnd(dub) - 1) {
         this.behindSince = null;
@@ -1262,37 +1302,200 @@ export class DubAudioSync {
     return Boolean(this.dub?.muted);
   }
 
-  // Without the audio engine (iPhone) only one element has sound. On: the
-  // movie's own (the dub keeps loading, silent); off: the dub (B304).
-  holdOriginal(on) {
+  // The server's dub: on, the movie's own sound plays; off, the dub's (B304).
+  // Without the audio engine (iPhone) only one element has sound, and the dub
+  // is never unmuted while it plays: iPhone pauses a video unmuted without a
+  // tap, which left the movie silent and then in English (B305). So the dub is
+  // paused for the original sound, and only started again (tickAligned).
+  holdOriginal(on, why = "") {
     if (!this.main || !this.dub || !this.aligned) return;
     const hold = Boolean(on);
     // With the engine the dub's "heard" already picks the sound.
     if (this.graph) {
       if (this.heard === hold) this.setHeard(!hold);
+      if (hold && why) this.reportBehind(why);
       return;
     }
-    if (this.originalHeld === hold) return;
-    // iPhone refused to play the dub: its sound cannot take over (B203).
-    if (!hold && (this.dubBlocked || this.dub.paused)) return;
-    if (hold) {
-      // The mute the dub had is the person's choice; the movie takes it.
-      const personMuted = Boolean(this.dub.muted);
-      this.originalHeld = true;
-      this.mainWasMuted = personMuted;
-      this.dub.muted = true;
-      if (!this.systemMuted()) {
-        mutedByDub.delete(this.main);
-        this.main.muted = personMuted;
-      }
-    } else {
-      this.originalHeld = false;
-      muteForDub(this.main);
-      this.dub.muted = this.mainWasMuted;
-      if (!this.mainWasMuted) this.dub.removeAttribute?.("muted");
+    if (!hold) {
+      this.releaseOriginal(false);
+      return;
     }
-    // Which sound plays, for the log and the panel (no engine to switch here).
-    this.heard = !hold;
+    if (this.originalHeld) return;
+    this.originalHeld = true;
+    this.heard = false;
+    this.cueAt = null;
+    if (this.cueTimer) clearTimeout(this.cueTimer);
+    this.cueTimer = null;
+    // While the dub has the sound the person's mute is the dub's own.
+    this.mainWasMuted = Boolean(this.dub.muted);
+    if (!this.dub.paused) this.dub.pause();
+    if (!this.systemMuted()) {
+      mutedByDub.delete(this.main);
+      this.main.muted = this.mainWasMuted;
+    }
+    if (why) this.reportBehind(why);
+  }
+
+  // The dub takes the sound back: its mute is set while it is paused (that is
+  // allowed), then it plays, and the movie goes quiet once it really does.
+  releaseOriginal(learn) {
+    if (!this.dub || !this.originalHeld || this.dubBlocked) return;
+    this.originalHeld = false;
+    this.heard = true;
+    this.cueAt = null;
+    const personMuted = Boolean(this.mainWasMuted);
+    if (this.dub.muted !== personMuted) this.dub.muted = personMuted;
+    if (!personMuted) this.dub.removeAttribute?.("muted");
+    this.learnLatency = Boolean(learn);
+    this.smoothDrift = null;
+    this.settleUntil = Date.now() + ALIGNED_SETTLE_MS;
+    this.playDub();
+  }
+
+  // B305, server's dub without the engine: one step of following the picture.
+  tickAligned(target, now) {
+    const dub = this.dub;
+    const dubRate = this.userRate * this.ratio;
+    if (Math.abs(Number(dub.playbackRate || 1) - dubRate) > 0.0001) dub.playbackRate = dubRate;
+    if (this.originalHeld) {
+      this.heard = false;
+      this.cueDub(target, now);
+      return;
+    }
+    if (dub.paused || dub.ended) {
+      // Paused with the picture: on again where it stands, when that is still
+      // the right place. Otherwise the original sound, and the dub is placed again.
+      const off = Number(dub.currentTime || 0) - target;
+      if (!dub.ended && !dub.seeking && dub.readyState >= 3 && Math.abs(off) < 0.3) {
+        this.smoothDrift = null;
+        this.settleUntil = now + ALIGNED_SETTLE_MS;
+        this.playDub();
+        return;
+      }
+      this.holdOriginal(true, dub.ended ? "a voz chegou ao fim do que o servidor fez" : "");
+      return;
+    }
+    if (dub.seeking || dub.readyState < 3) {
+      this.starvedSince ??= now;
+      if (now - this.starvedSince > ALIGNED_HOLD_AFTER_MS) {
+        this.holdOriginal(true, "a voz parou de carregar");
+      }
+      return;
+    }
+    this.starvedSince = null;
+    if (now < this.settleUntil) {
+      this.smoothDrift = null;
+      return;
+    }
+    const drift = Number(dub.currentTime || 0) - target;
+    if (this.learnLatency) {
+      // First look after a start from the waiting point: how late the phone
+      // really started the dub. The next start is that much earlier.
+      this.learnLatency = false;
+      if (Math.abs(drift) < 0.5) {
+        this.playLatency = Math.max(0, Math.min(0.8, (this.playLatency ?? 0) - 0.8 * drift));
+      }
+    }
+    this.smoothDrift =
+      this.smoothDrift == null
+        ? drift
+        : this.smoothDrift * (1 - DRIFT_SMOOTHING) + drift * DRIFT_SMOOTHING;
+    this.logDriftSample(this.smoothDrift);
+    const plan = planDubCorrection({
+      drift: this.smoothDrift,
+      currentFactor: this.pictureFactor ?? 1,
+      msSinceRateChange: now - this.lastRateChangeAt,
+      nudging: this.nudging
+    });
+    if (plan.action === "jump") {
+      // Never the picture (B304): the original sound while the dub is placed again.
+      this.setPictureFactor(1);
+      this.holdOriginal(
+        true,
+        this.smoothDrift < 0 ? "a voz ficou para trás" : "a voz passou à frente"
+      );
+      return;
+    }
+    if (plan.action === "rate") {
+      this.setPictureFactor(plan.factor);
+      this.nudging = plan.nudging;
+      this.lastRateChangeAt = now;
+      this.rateChanges += 1;
+    }
+  }
+
+  // While the original sound plays: the dub waits, paused and loaded, a little
+  // ahead of the picture, and starts the moment the picture gets there.
+  cueDub(target, now) {
+    const dub = this.dub;
+    if (this.dubBlocked || this.cueTimer) return;
+    if (!dub.paused) dub.pause();
+    this.cueLead ??= ALIGNED_FIRST_LEAD_S;
+    this.playLatency ??= ALIGNED_FIRST_LATENCY_S;
+    let missed = false;
+    if (this.cueAt != null) {
+      const lead = this.cueAt - target;
+      const ready =
+        !dub.seeking &&
+        dub.readyState >= 3 &&
+        Math.abs(Number(dub.currentTime || 0) - this.cueAt) < 0.3;
+      if (ready && lead >= -0.1 && lead <= this.playLatency + TICK_MS / 1000) {
+        this.startFromCue(lead);
+        return;
+      }
+      if (lead > this.playLatency && lead <= ALIGNED_MAX_LEAD_S + 1) return; // loading, or waiting
+      // The picture got there before the dub was loaded: further ahead this time.
+      missed = lead < this.playLatency;
+    }
+    if (missed) this.cueLead = Math.min(ALIGNED_MAX_LEAD_S, this.cueLead * 1.5 + 0.5);
+    const at = target + this.cueLead;
+    if (at > availableEnd(dub) - 1) {
+      // The server has not made that far yet: wait for it.
+      this.cueAt = null;
+      this.behindSince ??= now;
+      if (now - this.behindSince > STARVED_GIVE_UP_MS && this.autoStatus !== "unsure") {
+        this.reportBehind("o servidor não alcançou o filme", true);
+        this.setStatus("unsure");
+      }
+      return;
+    }
+    this.behindSince = null;
+    this.cueAt = at;
+    dub.currentTime = at;
+  }
+
+  startFromCue(lead) {
+    const speed = Math.max(0.1, Number(this.main?.playbackRate || 1) * this.ratio);
+    const wait = Math.max(0, (lead - (this.playLatency ?? 0)) / speed) * 1000;
+    this.cueTimer = setTimeout(() => {
+      this.cueTimer = null;
+      if (!this.active || !this.originalHeld || !this.main || this.main.paused) return;
+      this.releaseOriginal(true);
+    }, wait);
+  }
+
+  // iPhone asked for a tap (B203): a muted start inside the tap is the
+  // permission; the dub goes back to waiting for the picture right after.
+  unlockDub() {
+    const dub = this.dub;
+    if (!dub || this.unlocking) return;
+    this.unlocking = true;
+    const personMuted = Boolean(this.mainWasMuted);
+    dub.muted = true;
+    void Promise.resolve(dub.play?.())
+      .then(
+        () => {
+          if (this.dub !== dub) return;
+          this.dubBlocked = false;
+          if (this.originalHeld) dub.pause();
+          if (this.autoStatus === "tap") this.setStatus(this.statusBeforeTap || "found");
+        },
+        () => {}
+      )
+      .finally(() => {
+        this.unlocking = false;
+        if (this.dub === dub && dub.paused) dub.muted = personMuted;
+      });
   }
 
   holdingOriginal() {
@@ -1353,6 +1556,9 @@ export class DubAudioSync {
     this.starvedSince = null;
     this.originalHeld = false;
     this.behindSince = null;
+    if (this.cueTimer) clearTimeout(this.cueTimer);
+    this.cueTimer = null;
+    this.cueAt = null;
     this.dubStalled = false;
     this.dubCatchUps = 0;
     if (this.timer) clearInterval(this.timer);

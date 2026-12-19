@@ -202,7 +202,21 @@ def track_number(value):
     return number if 0 <= number <= 31 else 0
 
 
-def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0):
+# B305: a read for the measuring must go at least this many times faster than
+# the movie plays. A voice slower than that (seen: 42 s for 111 s of sound)
+# cannot be measured within the budget, and holding it to the end cost about
+# two minutes of loading before the next voice was tried.
+MIN_READ_PACE = 4.0
+
+
+def read_limit(length, timeout, pace):
+    """Seconds one read may take: the reader's limit, or less when a pace is set."""
+    if not pace:
+        return timeout
+    return min(timeout, max(20.0, float(length) / pace + 5.0))
+
+
+def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0, pace=None):
     """ler(t0, duration) -> mono 8 kHz int16 samples, as EternalDub wants."""
     track = track_number(track)
 
@@ -231,7 +245,7 @@ def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", trac
             "-af", "aresample=async=1:first_pts=0",
             "-ac", "1", "-ar", str(eternal.SR_AUDIO), "-c:a", "pcm_s16le", "-f", "s16le", "-",
         ]
-        out, stderr = _run(cmd, timeout, deadline or began + BUDGET_SECONDS)
+        out, stderr = _run(cmd, read_limit(length, timeout, pace), deadline or began + BUDGET_SECONDS)
         if not out.stdout and out.returncode:
             raise SyncError("no-track" if "matches no streams" in stderr else "unreadable-audio")
         data = out.stdout
@@ -327,8 +341,12 @@ def _prefetched_readers(
     main_url, dub_url, main_duration, dub_duration, margin, began, window, trace=None, main_track=0, dub_track=0
 ):
     # Only the first pair is certain. Verification points depend on the match.
-    main = pcm_reader(main_url, began, trace=trace, role=f"filme({_kind(main_url)})", track=main_track)
-    dub = pcm_reader(dub_url, began, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track)
+    main = pcm_reader(
+        main_url, began, trace=trace, role=f"filme({_kind(main_url)})", track=main_track, pace=MIN_READ_PACE
+    )
+    dub = pcm_reader(
+        dub_url, began, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track, pace=MIN_READ_PACE
+    )
     if min(main_duration, dub_duration) < 4 * window:
         return main, dub
     first = min(120.0, 0.1 * main_duration)

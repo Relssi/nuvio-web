@@ -230,7 +230,7 @@ test("DubAudioSync preloads native HLS on iPhone while the picture is paused", a
   }
 });
 
-test("B304: the server's dub on iPhone never leaves silence and never moves the picture", async () => {
+test("B305: the server's dub on iPhone waits ahead of the picture and is never unmuted while it plays", async () => {
   const { DubAudioSync } = await import("./dubAudioSync.js");
   const ranges = (end) => ({ length: 1, start: () => 0, end: () => end });
   const main = {
@@ -238,19 +238,28 @@ test("B304: the server's dub on iPhone never leaves silence and never moves the 
     readyState: 4,
     paused: false,
     seeking: false,
-    muted: false,
+    muted: true,
     playbackRate: 1
   };
+  let unmutedWhilePlaying = 0;
+  let muted = false;
   const dub = {
-    currentTime: 8.02,
+    currentTime: 8,
     readyState: 4,
-    paused: false,
+    paused: true,
     seeking: false,
     ended: false,
-    muted: false,
     playbackRate: 1,
     duration: Infinity,
     seekable: ranges(20),
+    get muted() {
+      return muted;
+    },
+    set muted(value) {
+      // What iPhone answers by pausing the video (B305).
+      if (muted && !value && !this.paused) unmutedWhilePlaying += 1;
+      muted = Boolean(value);
+    },
     removeAttribute(name) {
       if (name === "muted") this.muted = false;
     },
@@ -260,7 +269,8 @@ test("B304: the server's dub on iPhone never leaves silence and never moves the 
     },
     pause() {
       this.paused = true;
-    }
+    },
+    remove() {}
   };
   const sync = new DubAudioSync(main);
   Object.assign(sync, {
@@ -276,30 +286,108 @@ test("B304: the server's dub on iPhone never leaves silence and never moves the 
     autoStatus: "found",
     systemMuted: () => false
   });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
   // [movie heard, dub heard]
-  const heard = () => [Number(!main.muted), Number(!dub.muted)];
+  const heard = () => [Number(!main.muted), Number(!dub.paused && !dub.muted)];
   sync.holdOriginal(true); // as start() does
   assert.deepEqual(heard(), [1, 0]); // the original until the dub is in step
   sync.tick();
-  assert.deepEqual(heard(), [0, 1]); // 20 ms off: the dub takes over
-  // The server's dub stops at 20 s while the movie goes on to 2:00 (target 28 s).
+  assert.equal(dub.currentTime, 9); // waits 1 s ahead of the picture (8 s)
+  assert.equal(dub.paused, true);
+  main.currentTime = 100.85; // the picture is 0.15 s from it
+  sync.tick();
+  await settle();
+  assert.deepEqual(heard(), [0, 1]); // the dub takes over, on time
+  // The server's dub stops at 20 s while the movie goes on to 2:00 (28 s).
   main.currentTime = 120;
-  sync.smoothDrift = null;
+  sync.settleUntil = 0;
   sync.tick();
   assert.deepEqual(heard(), [1, 0]); // the original comes back, never silence
   assert.equal(main.currentTime, 120); // the picture is not pulled back to the dub
-  assert.equal(dub.currentTime, 8.02); // no jump past what the server made
-  // The person mutes while the original plays: the choice stays with the dub.
+  sync.tick();
+  assert.equal(dub.paused, true); // waits for the server, no jump past what it made
+  // The person mutes while the original plays: the choice goes to the dub.
   sync.toggleMute();
   assert.equal(main.muted, true);
-  // The server made more: the dub jumps there, then takes over again.
+  // The server made more: the dub waits at 29 s, then starts when the picture gets there.
   dub.seekable = ranges(60);
   sync.tick();
-  assert.equal(dub.currentTime, 28);
-  sync.settleUntil = 0;
+  assert.equal(dub.currentTime, 29);
+  main.currentTime = 120.9;
   sync.tick();
+  await settle();
+  assert.equal(dub.paused, false);
   assert.deepEqual(heard(), [0, 0]); // in step, and still muted as the person chose
   assert.equal(sync.isMuted(), true);
+  sync.toggleMute(); // a tap: allowed while playing
+  assert.equal(unmutedWhilePlaying, 1);
+  sync.stop();
+});
+
+test("B305: when iPhone refuses the dub, the original plays and a tap allows it", async () => {
+  const { DubAudioSync } = await import("./dubAudioSync.js");
+  const main = {
+    currentTime: 100,
+    readyState: 4,
+    paused: false,
+    seeking: false,
+    muted: false,
+    playbackRate: 1
+  };
+  let refuse = true;
+  const dub = {
+    currentTime: 9,
+    readyState: 4,
+    paused: true,
+    seeking: false,
+    ended: false,
+    muted: false,
+    playbackRate: 1,
+    seekable: { length: 1, start: () => 0, end: () => 60 },
+    removeAttribute() {},
+    play() {
+      if (refuse && !this.muted)
+        return Promise.reject(Object.assign(new Error("x"), { name: "NotAllowedError" }));
+      this.paused = false;
+      return Promise.resolve();
+    },
+    pause() {
+      this.paused = true;
+    },
+    remove() {}
+  };
+  const sync = new DubAudioSync(main);
+  Object.assign(sync, {
+    dub,
+    graph: null,
+    active: true,
+    aligned: true,
+    offset: -92,
+    ratio: 1,
+    userRate: 1,
+    mainWasMuted: false,
+    settleUntil: 0,
+    autoStatus: "found",
+    systemMuted: () => false
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
+  sync.originalHeld = true;
+  sync.cueAt = 9;
+  main.currentTime = 100.9;
+  sync.tick();
+  await settle();
+  assert.equal(sync.dubBlocked, true);
+  assert.equal(main.muted, false); // the original, not silence
+  assert.equal(sync.autoStatus, "tap");
+  sync.tick();
+  assert.equal(sync.autoStatus, "tap"); // the tap button stays up
+  refuse = false;
+  sync.unlockDub();
+  await settle();
+  assert.equal(sync.dubBlocked, false);
+  assert.equal(dub.paused, true); // back to waiting for the picture
+  assert.equal(dub.muted, false);
+  sync.stop();
 });
 
 test("B289: on a phone that cannot listen, the dub is not heard until the server measured the delay", async () => {
