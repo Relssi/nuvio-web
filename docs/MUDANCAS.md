@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Menos botões e textos (B276)
+
+- **O que mudou:** saiu o botão de janela flutuante do player. No celular também saíram volume e tela cheia. Sumiram os textos "Procurando…" / "Sem português confirmado…" sob as qualidades do filme e as linhas "Procurando áudio em português…" no painel de qualidade.
+- **Como foi feito:** `playerScreenMethods-28`, `playerScreenMethods-63` e `smartPlayDetail.js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** em iPhone/Android de verdade.
+
 ## 19/12/2026 — iPhone: barra e painéis do player não saem mais do lugar (B275)
 
 - **O que mudou:** a barra do player e os painéis não ficam mais empurrados para a esquerda e cortados no iPhone.

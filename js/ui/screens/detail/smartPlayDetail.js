@@ -133,20 +133,10 @@ function prepare(id) {
     });
 }
 
-function searchingNote() {
-  const count = state.streams.length;
-  const text = count ? `Procurando mais fontes… ${count} já encontradas` : "Procurando fontes…";
-  return `<span class="smart-play-spin" aria-hidden="true"></span>${text}`;
-}
-
-function message(summary, target) {
-  if (state.status === "searching" && !state.streams.length) return searchingNote();
-  if (state.status === "empty") return "";
-  const here = summary.find((entry) => entry.value === target);
-  if (!here?.count) return state.status === "searching" ? searchingNote() : "";
-  if (here.tier === 0) return "Dublado em português";
-  if (here.tier === 1) return "Dublado, segundo o nome do arquivo";
-  return "Sem português confirmado nessa qualidade";
+// No hint line under the quality chips: neither "searching" nor the Portuguese
+// status is shown to the viewer (B276).
+function message() {
+  return "";
 }
 
 function inner() {

@@ -250,7 +250,7 @@ export function createPlayerScreenMethods63() {
       // No Portuguese audio in this resolution: offer the borrowed voice (B69).
       const autoDub = autoDubTargetFor(this, filtered);
       // The names say nothing: ask TorBox for the real tracks first (B76).
-      const searching = AUTO_DUB_ENABLED && lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0]));
+      void (AUTO_DUB_ENABLED && lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0])));
       // Website: picture on the left, every usable sound on the right (B80).
       const soundMenu = isAudioMenuOn();
       const segIndex = Math.max(
@@ -382,8 +382,6 @@ export function createPlayerScreenMethods63() {
                       })
                       .join("") + more
             }
-            ${AUTO_DUB_ENABLED && !soundMenu && lacksPortuguese(filtered) ? `<div class="player-no-ptbr">${searching ? "Procurando áudio em português…" : "Áudio PT-BR não disponível"}</div>` : ""}
-            ${soundMenu && searching ? `<div class="player-no-ptbr">Procurando áudio em português…</div>` : ""}
             ${
               this.sourcesLoading && filtered.length
                 ? `<div class="player-sources-empty player-sources-loading-more">${escapeHtml(t("stream_finding_source", {}, "Finding stream source"))}</div>`

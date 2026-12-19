@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B276 — Botões e textos a menos no player e no detalhe
+
+- **Pedido:** tirar o botão "Janela flutuante" (PiP) do player; no celular tirar também volume e tela cheia; tirar do detalhe do filme o texto sob as qualidades ("Procurando…", "Sem português confirmado…") e do painel de qualidade as linhas "Procurando áudio em português…".
+- **Correção:** `playerScreenMethods-28-…js` (sem PiP; sem volume/tela cheia quando `data-layout="mobile"`), `smartPlayDetail.js` (`message()` vazio), `playerScreenMethods-63-…js` (linhas removidas; a busca de português continua rodando em segundo plano).
+- **Verificar:** [auto] medido em emulação: celular só tem Play, Download e Qualidade; computador mantém volume e tela cheia. [manual] ver o detalhe do filme sem a linha de texto.
+
 ## B275 — iPhone: HUD do player deslocado para a esquerda e cortado
 
 - **Sintoma:** no iPhone (deitado e em pé) a barra de controles e os painéis (Qualidade e idioma, Legendas) apareciam empurrados para a esquerda, cortados na borda, com o vídeo no lugar certo.
