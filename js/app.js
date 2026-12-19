@@ -1397,6 +1397,24 @@ if (document.readyState === "loading") {
   });
 }
 
+// Older iPhones: if the player box is ever scrolled sideways by a focus or
+// scrollIntoView, put it back at once so the HUD stays in place (B275).
+document.addEventListener(
+  "scroll",
+  (event) => {
+    const node = event.target;
+    if (
+      node &&
+      (node.id === "player" || node.id === "playerUiRoot") &&
+      (node.scrollLeft || node.scrollTop)
+    ) {
+      node.scrollLeft = 0;
+      node.scrollTop = 0;
+    }
+  },
+  true
+);
+
 window.addEventListener("error", (event) => {
   if (!event?.error) {
     return;

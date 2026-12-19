@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — iPhone: barra e painéis do player não saem mais do lugar (B275)
+
+- **O que mudou:** a barra do player e os painéis não ficam mais empurrados para a esquerda e cortados no iPhone.
+- **Como foi feito:** `overflow: clip` no player e um reset de rolagem em `js/app.js`.
+- **O que alguém precisa fazer:** abrir no iPhone e avisar se ainda acontece.
+- **Ainda não testado:** em iPhone de verdade. A causa é a explicação mais provável pelos prints, não foi reproduzida.
+
 ## 19/12/2026 — Trocar de fonte avisa na hora (B274)
 
 - **O que mudou:** ao tocar numa fonte em "Qualidade e idioma", o cartão mostra "Trocando…" imediatamente, e tocar de novo no mesmo cartão não faz nada enquanto carrega. Acabou a dúvida se pegou.

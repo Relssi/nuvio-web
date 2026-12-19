@@ -464,3 +464,12 @@ html[data-layout="mobile"]
     flex-basis: calc(32 * var(--ctl-u, 2px));
   }
 }
+
+/* iPhone: a focused control inside the player must never scroll the player
+   sideways (that pushed the whole HUD off the left edge, B275). `clip` cannot
+   be scrolled, not even by scrollIntoView or focus. */
+@supports (overflow: clip) {
+  #player {
+    overflow: clip;
+  }
+}

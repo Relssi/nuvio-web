@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B275 — iPhone: HUD do player deslocado para a esquerda e cortado
+
+- **Sintoma:** no iPhone (deitado e em pé) a barra de controles e os painéis (Qualidade e idioma, Legendas) apareciam empurrados para a esquerda, cortados na borda, com o vídeo no lugar certo.
+- **Causa (provável):** `#player` tem `overflow: hidden`, que ainda pode ser rolado por código. Um foco/`scrollIntoView` em algo dentro dos painéis (que ficam fora da tela quando fechados) rolava a caixa para o lado. Não reproduzi no iPhone; só confirmei que `overflow: clip` bloqueia essa rolagem.
+- **Correção:** `#player { overflow: clip }` (css/zz-responsive-player.css) e, para iOS antigo, um ouvinte em `js/app.js` que devolve `scrollLeft/scrollTop` a 0.
+- **Verificar:** [manual] no iPhone, abrir Qualidade e idioma e Legendas, fechar, e ver a barra e os painéis no lugar.
+
 ## B274 — Trocar de fonte no player demorava sem avisar
 
 - **Sintoma:** ao tocar numa fonte (addon) em "Qualidade e idioma", nada mudava na tela por vários segundos; a pessoa não sabia se tinha pegado e tocava de novo.
