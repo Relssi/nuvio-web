@@ -201,6 +201,14 @@ export function createPlayerControllerMethods12() {
         return;
       }
       try {
+        // Stop the loading first: a request answering after destroy() made
+        // hls.js throw "n.hls.trigger" (B297).
+        this.hlsInstance.stopLoad?.();
+        this.hlsInstance.detachMedia?.();
+      } catch (_) {
+        // Already stopped.
+      }
+      try {
         this.hlsInstance.destroy();
       } catch (_) {
         // Ignore HLS cleanup failures.

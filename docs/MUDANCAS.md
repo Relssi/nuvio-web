@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Erro interno ao trocar de fonte de vídeo (B297)
+
+- **O que mudou:** antes de fechar um stream, o app para as cargas pendentes, para o hls.js não dar mais o erro "n.hls.trigger".
+- **Ainda em investigação:** o carregamento que só solta com pause/play e o filme voltando ao início com a dublagem ligada.
+
 ## 19/12/2026 — Dublagem iPhone/TV: mede 2 vozes ao mesmo tempo (B296)
 
 - **O que mudou:** as duas primeiras dublagens boas são medidas juntas; se a primeira falhar, a segunda já está pronta, em vez de esperar até 100 s por voz.

@@ -13,6 +13,8 @@ let held = null;
 function discard(entry) {
   if (!entry) return;
   try {
+    entry.hls?.stopLoad?.();
+    entry.hls?.detachMedia?.();
     entry.hls?.destroy?.();
     entry.element.pause();
     entry.element.removeAttribute("src");

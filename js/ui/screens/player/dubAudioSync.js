@@ -1258,6 +1258,8 @@ export class DubAudioSync {
     }
     this.graph = null;
     try {
+      this.hls?.stopLoad?.();
+      this.hls?.detachMedia?.();
       this.hls?.destroy?.();
     } catch (_) {
       // Already torn down.

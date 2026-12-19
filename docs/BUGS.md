@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B297 — Erro "n.hls.trigger" ao trocar/fechar um stream HLS
+
+- **Achado no registro (Queda 2):** "Erro no app · TypeError: null is not an object (evaluating 'n.hls.trigger')" onze segundos depois do primeiro quadro. É o hls.js respondendo a uma carga depois de ter sido destruído.
+- **Correção:** antes de destruir qualquer hls.js (player principal, dublagem preparada e dublagem tocando) o app para as cargas e solta o vídeo (`stopLoad`, `detachMedia`). Não achei prova de que isso seja a causa do carregamento que só solta com pause e play nem do filme voltando ao início: esses dois seguem em investigação.
+- **Verificar:** [manual] iPhone: o erro não deve mais aparecer no sininho ao trocar de fonte.
+
 ## B296 — Dublagem iPhone/TV: as 2 primeiras vozes são medidas ao mesmo tempo
 
 - **Causa:** a medida do atraso era uma voz de cada vez; uma que estourava os 100 s atrasava todas as seguintes (Queda 2: quase 2 minutos).
