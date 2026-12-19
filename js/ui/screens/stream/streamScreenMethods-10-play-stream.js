@@ -69,6 +69,7 @@ export function createStreamScreenMethods10() {
       Router.navigate(
         "player",
         {
+          playClickedAt: Date.now(),
           streamUrl: selected.url || selected.externalUrl || null,
           itemId: this.params?.itemId || null,
           itemType: itemType || "movie",

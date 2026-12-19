@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B261 — Cronômetro do início do vídeo no log de problemas [auto]
+
+- **Pedido:** o vídeo demora para começar depois do Play e não se sabia em qual etapa.
+- **Feito:** o app mede do clique no Play até o primeiro quadro e grava uma linha "Tempo de início do vídeo" no log de problemas: total, abrir o player, link pronto, duração lida, 1º quadro, addon e motor. Não muda o comportamento; só mede.
+- **Verificar:** `startupTiming.test.mjs`; abrir um filme e ver a linha no log (engrenagem, problemas).
+
 ## B260 — Dublagem automática manual por filme, com "Sempre" e chave ON/OFF [auto + visual]
 
 - **Pedido:** a dublagem automática deve ficar desligada e só carregar quando a pessoa ativa na engrenagem; opção de deixar ligada em todos os filmes; chave no estilo ON/OFF.

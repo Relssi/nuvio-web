@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Medidor de início do vídeo (B261)
+
+- **O que mudou:** cada vez que um vídeo começa, o log de problemas ganha uma linha com o tempo de cada etapa.
+- **Como:** marcas de tempo no clique do Play, no link pronto, na leitura da duração e no primeiro quadro.
+- **Precisa fazer:** abrir um filme e mandar a linha "Tempo de início do vídeo" do log.
+- **Não testado:** num filme real.
+
 ## Dublagem automática manual, com Sempre e chave ON/OFF (B260)
 
 - **O que mudou:** a dublagem vem desligada a cada filme; "Sempre" liga em todos; chave em pílula ON/OFF.

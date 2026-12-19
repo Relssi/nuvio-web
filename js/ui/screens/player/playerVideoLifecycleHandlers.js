@@ -346,6 +346,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (this.isStartupErrorVisible()) {
       return;
     }
+    this.markStartupStage?.("metadata");
     // A short clip in place of the title: drop it and move on (B72).
     if (this.rejectFakeVideo(video?.duration)) {
       return;

@@ -32,6 +32,7 @@ export function createPlayerScreenMethods34() {
       if (!this.isActiveMountToken(mountToken)) {
         return;
       }
+      this.markStartupStage?.("url");
       const webOsAddonSubtitleRestoreRequestId = Number(this.webOsAddonSubtitleRestoreRequestId || 0) + 1;
       this.webOsAddonSubtitleRestoreRequestId = webOsAddonSubtitleRestoreRequestId;
       this.pendingWebOsAddonSubtitleRestore = null;

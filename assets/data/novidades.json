@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-e",
+    "date": "19 dez 2026",
+    "title": "Medidor de início do vídeo",
+    "items": [
+      "O app agora mede quanto tempo leva do Play até a imagem aparecer e anota no log de problemas, etapa por etapa. Serve para achar o que atrasa."
+    ]
+  },
+  {
     "id": "2026-12-19-d",
     "date": "19 dez 2026",
     "title": "Dublagem automática manual",

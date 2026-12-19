@@ -1,3 +1,4 @@
+import { beginStartupTiming, finishStartupTiming, markStartupStage } from "./startupTiming.js";
 import { resetAutoDubForFilm } from "./autoDubSwitch.js";
 import { LivePlaybackWatchClock } from "./livePlaybackUi.js";
 /* eslint-disable no-unused-vars */
@@ -362,6 +363,9 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.lastPlaybackProgressAt = Date.now();
   this.lastGoodPlaybackSeconds = 0;
   resetAutoDubForFilm();
+  beginStartupTiming(this, params);
+  this.markStartupStage = (stage) => markStartupStage(this, stage);
+  this.finishStartupTiming = (extras) => finishStartupTiming(this, extras);
   this.loadingPresentation?.reset();
   this.loadingPresentation = null;
   this.loadingPresentationHasPlayed = false;
