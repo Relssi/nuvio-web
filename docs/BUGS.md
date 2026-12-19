@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B285 — Porcentagem da dublagem no aviso do meio da tela, não no botão β
+
+- **Pedido:** spinner com a porcentagem ao lado do aviso "Ligando a dublagem"; tirar o spinner e a porcentagem do botão do player.
+- **Correção:** `dubStartNotice.js` ganhou a linha spinner + porcentagem (`__percent`), alimentada por `progress` em `playerDubAudio.js`; o botão β (`playerScreenMethods-28-…js`) voltou a ser só a letra β.
+- **Verificar:** [manual] ligar a dublagem: a porcentagem sobe no aviso do meio e o botão β não gira.
+
 ## B284 — Servidor de sincronia acordado ao abrir o site
 
 - **Pedido:** acordar o servidor assim que a pessoa entra no app, antes de ligar a dublagem.

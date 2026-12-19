@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Porcentagem da dublagem no aviso do meio (B285)
+
+- **O que mudou:** o aviso "Ligando a dublagem… aguarde" mostra um spinner com a porcentagem ao lado. O botão β da barra não mostra mais spinner nem porcentagem.
+- **Como foi feito:** `dubStartNotice.js`, `playerDubAudio.js`, `playerScreenMethods-28-…js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com uma dublagem real carregando; o visual foi conferido com valor simulado.
+
 ## 19/12/2026 — Servidor da dublagem acorda ao abrir o site (B284)
 
 - **O que mudou:** o servidor de sincronia da dublagem é acordado assim que o site abre (e quando você volta para a aba), para já estar pronto quando ligar a dublagem.

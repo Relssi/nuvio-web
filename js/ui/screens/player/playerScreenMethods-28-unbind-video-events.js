@@ -79,7 +79,7 @@ export function createPlayerScreenMethods28() {
           base.push({
             action: "dubSettings",
             label: "β",
-            className: `player-dub-settings-btn${this.dubAudioLoading ? " is-loading" : ""}`,
+            className: "player-dub-settings-btn",
             title: "Ajustar dublagem automática"
           });
         }
@@ -262,7 +262,7 @@ export function createPlayerScreenMethods28() {
           const webSvg = isWeb ? webControlIcon(control) : "";
           const inner =
             control.action === "dubSettings"
-              ? `<span class="player-dub-control-label">β</span><span class="player-dub-control-spinner" aria-hidden="true"></span><span class="player-dub-progress-value">${Math.max(0, Math.min(100, Number(this.dubLoadingPercent) || 0))}%</span>`
+              ? '<span class="player-dub-control-label">β</span>'
               : webSvg
                 ? webSvg
                 : control.svg

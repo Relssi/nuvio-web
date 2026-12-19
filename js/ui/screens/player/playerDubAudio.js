@@ -424,9 +424,8 @@ function showPanel(screen) {
     const button = screen.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]');
     const value = Math.max(0, Math.min(100, Math.round(percent)));
     screen.dubLoadingPercent = value;
-    button?.style.setProperty("--dub-progress", `${value}%`);
-    const progress = button?.querySelector(".player-dub-progress-value");
-    if (progress) progress.textContent = `${value}%`;
+    // The percentage lives in the message in the middle of the screen (B285).
+    document.getElementById("nuvio-dub-start-notice")?.__percent?.(value);
   };
   const intro = document.createElement("div");
   intro.className = "nuvio-dub-panel-intro";

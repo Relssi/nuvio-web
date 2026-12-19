@@ -11,8 +11,13 @@ export function showDubStartNotice(text) {
   node.className = "nv-dub-start-notice";
   node.setAttribute("role", "status");
   node.setAttribute("aria-live", "polite");
-  node.innerHTML = '<span class="nv-dub-start-spinner" aria-hidden="true"></span><p></p>';
+  node.innerHTML =
+    '<div class="nv-dub-start-row"><span class="nv-dub-start-spinner" aria-hidden="true"></span><b class="nv-dub-start-percent">0%</b></div><p></p>';
   const label = node.querySelector("p");
+  const percent = node.querySelector(".nv-dub-start-percent");
+  node.__percent = (value) => {
+    percent.textContent = `${Math.max(0, Math.min(100, Math.round(Number(value) || 0)))}%`;
+  };
   label.textContent = text;
   (doc.getElementById("player") || doc.body).appendChild(node);
   return {
