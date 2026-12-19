@@ -1,4 +1,4 @@
-// Some add-ons list ads or teasers as if they were the movie (B256). They are
+// Some add-ons list ads or teasers as if they were the movie (B259). They are
 // tiny next to a real file, so a known size is enough to tell them apart.
 // Streams with no size are kept: only what is clearly too small is dropped.
 import { getStreamSizeBytes } from "./streamOrdering.js";

@@ -171,7 +171,7 @@ export function createPlayerScreenMethods34() {
         this.cancelSeekPreview({ commit: false });
         if (preservePlaybackState) {
           let restoreTimeSeconds = this.getPlaybackCurrentSeconds();
-          // B254: a stalled element can read 0; keep the last real position instead of restarting the movie.
+          // B257: a stalled element can read 0; keep the last real position instead of restarting the movie.
           if (!(restoreTimeSeconds > 1) && Number(this.lastGoodPlaybackSeconds) > 5) {
             restoreTimeSeconds = Number(this.lastGoodPlaybackSeconds);
           }

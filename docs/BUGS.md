@@ -11,21 +11,21 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
-## B256 — Propagandas curtas apareciam como se fossem o filme [auto]
+## B259 — Propagandas curtas apareciam como se fossem o filme [auto]
 
 - **Sintoma:** alguns addons listam propaganda ou teaser como fonte do filme, e dava para tocar.
 - **Causa:** nenhuma checagem do tamanho; o clipe aparecia ao lado das fontes reais.
 - **Correção:** filtro oculto na entrada das fontes (`adClipFilter.js`, em `streamRepository.js`): se o tamanho é conhecido e menor que 120 MB (filme) ou 20 MB (episódio), a fonte some da lista e da escolha automática. Fonte sem tamanho conhecido fica.
 - **Verificar:** `adClipFilter.test.mjs`; no site, abrir um filme e conferir que nenhuma fonte de poucos MB aparece.
 
-## B255 — Filme volta mudo depois de recarregar [auto]
+## B258 — Filme volta mudo depois de recarregar [auto]
 
 - **Sintoma:** depois de uma trava e recarga o filme voltava sem som.
 - **Causa:** a dublagem silencia o áudio original do filme. Na recarga, o novo sincronizador lia esse mudo (ou o mudo temporário da abertura) como "o usuário silenciou" e mantinha o filme mudo.
 - **Correção:** o app lembra o que ele mesmo silenciou (`mutedByDub`) e o estado da abertura (portão de áudio, capa), e só trata como escolha do usuário o mudo que não veio dele.
 - **Verificar:** filme com dublagem, forçar recarga por trava: o som deve voltar. O teste `dubAudioRegressions.test.mjs` já falhava antes (stub sem `movieDubEnabledFor`), vem do Codex.
 
-## B254 — Vídeo trava e volta ao início [auto]
+## B257 — Vídeo trava e volta ao início [auto]
 
 - **Sintoma:** durante o filme ele travava várias vezes e voltava ao início; numa dessas voltou sem som.
 - **Causa provável (sem o log do usuário ainda):** quando uma trava recarrega a fonte, a posição a retomar era lida do vídeo naquele instante; se o vídeo travado devolvia 0, o filme reabria no começo.

@@ -24,7 +24,7 @@ import { takePreparedDub } from "./dubPrepared.js";
 import { loadStreamingLibs } from "../../../runtime/loadStreamingLibs.js";
 import { COMMON_SPEED_RATIOS, estimateDubAlignment } from "./dubOffsetEstimator.js";
 
-// Movies this module silenced itself (B255): after a reload that mute must not
+// Movies this module silenced itself (B258): after a reload that mute must not
 // be mistaken for the person's own choice.
 export const mutedByDub = new WeakSet();
 
@@ -563,7 +563,7 @@ export class DubAudioSync {
     }
     report({ percent: 100, etaSeconds: 0 });
 
-    // The startup gate and the artwork cover also mute the picture (B255).
+    // The startup gate and the artwork cover also mute the picture (B258).
     const controller = await import("../../../core/player/playerController.js")
       .then((module) => module.PlayerController)
       .catch(() => null);

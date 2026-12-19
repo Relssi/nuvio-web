@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 
-test("B254: reload keeps the last real position when the element reads 0", () => {
+test("B257: reload keeps the last real position when the element reads 0", () => {
   assert.match(
     read("./playerScreenMethods-36-reset-playback-engine-validation.js"),
     /lastGoodPlaybackSeconds = currentSeconds/

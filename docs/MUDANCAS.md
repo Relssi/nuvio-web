@@ -8,21 +8,21 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
-## Propagandas curtas escondidas (B256)
+## Propagandas curtas escondidas (B259)
 
 - **O que mudou:** fontes de poucos MB somem da lista e não tocam.
 - **Como:** filtro por tamanho conhecido (filme abaixo de 120 MB, episódio abaixo de 20 MB).
 - **Precisa fazer:** avisar se algum filme legítimo muito pequeno sumir.
 - **Não testado:** com addons reais.
 
-## Filme não volta mais mudo (B255)
+## Filme não volta mais mudo (B258)
 
 - **O que mudou:** depois de uma trava e recarga o filme mantém o som.
 - **Como:** o app diferencia o mudo que ele mesmo põe (dublagem, abertura) do mudo do usuário.
 - **Precisa fazer:** nada.
 - **Não testado:** num filme real com trava.
 
-## Vídeo não volta mais ao início (B254)
+## Vídeo não volta mais ao início (B257)
 
 - **O que mudou:** ao travar e recarregar a fonte, o filme continua do mesmo ponto.
 - **Como:** o player guarda a última posição tocada e a usa se a leitura vier 0.
