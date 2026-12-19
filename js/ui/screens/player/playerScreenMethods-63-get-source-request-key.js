@@ -214,9 +214,7 @@ export function createPlayerScreenMethods63() {
 
       panel.classList.toggle("hidden", !this.sourcesPanelVisible);
       if (!this.sourcesPanelVisible) {
-        if (this.renderedSourcesMarkup !== null || panel.childNodes.length) {
-          panel.innerHTML = "";
-        }
+        // The next opening replaces the markup after the exit animation.
         this.renderedSourcesMarkup = null;
         return;
       }

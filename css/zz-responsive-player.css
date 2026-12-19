@@ -55,8 +55,7 @@ html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web {
   transform: none;
 }
 
-#playerUiRoot .subtitle-overview-body,
-#playerUiRoot #playerSourcesPanel .player-sound-sources {
+#playerUiRoot .subtitle-overview-body {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
 }

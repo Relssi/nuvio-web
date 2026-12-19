@@ -251,9 +251,21 @@ export function createPlayerScreenMethods26() {
       const sidePanelOpen = Boolean(
         this.sourcesPanelVisible || (this.subtitleDialogVisible && !this.subtitleDelayOverlayVisible && !this.subtitleTimingDialogVisible)
       );
-      this.container?.classList?.toggle("player-side-panel-open", sidePanelOpen);
+      // Let the panel finish leaving before the video and controls expand.
+      // Reopening during the exit cancels the pending expansion.
+      if (sidePanelOpen) {
+        clearTimeout(this.sidePanelLayoutCloseTimer);
+        this.sidePanelLayoutCloseTimer = null;
+        this.container?.classList?.add("player-side-panel-open");
+        this.syncNativeSidePanelRect?.(true);
+      } else if (!this.sidePanelLayoutCloseTimer && this.container?.classList?.contains("player-side-panel-open")) {
+        this.sidePanelLayoutCloseTimer = setTimeout(() => {
+          this.sidePanelLayoutCloseTimer = null;
+          this.container?.classList?.remove("player-side-panel-open");
+          this.syncNativeSidePanelRect?.(false);
+        }, 240);
+      }
       modalBackdrop.classList.toggle("side-panel-open", sidePanelOpen);
-      this.syncNativeSidePanelRect?.(sidePanelOpen);
       modalBackdrop.classList.toggle("episodes-open", Boolean(this.episodePanelVisible));
       modalBackdrop.classList.toggle(
         "subtitle-panel-open",

@@ -2042,3 +2042,19 @@ html[data-layout="mobile"] .addon-avatar {
     animation: none;
   }
 }
+
+/* The custom rail owns the scrollbar. Higher specificity also overrides
+   the player-wide scrollbar styling in components-69. */
+#playerUiRoot #playerSourcesPanel .player-sound-sources,
+#playerUiRoot #playerSourcesPanel .player-sources-list.is-sound {
+  scrollbar-width: none;
+  scrollbar-color: auto;
+  -ms-overflow-style: none;
+}
+
+#playerUiRoot #playerSourcesPanel .player-sound-sources::-webkit-scrollbar,
+#playerUiRoot #playerSourcesPanel .player-sources-list.is-sound::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

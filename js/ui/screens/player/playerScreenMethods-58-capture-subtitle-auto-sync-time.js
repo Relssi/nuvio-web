@@ -262,7 +262,7 @@ export function createPlayerScreenMethods58() {
       dialog.classList.toggle("hidden", !this.subtitleDialogVisible);
       this.renderSubtitleAutoSyncStatus();
       if (!this.subtitleDialogVisible) {
-        dialog.innerHTML = "";
+        // Keep the last frame intact while the panel slides out.
         this.renderedSubtitleDialogMarkup = "";
         return;
       }

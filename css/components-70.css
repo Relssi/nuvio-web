@@ -211,7 +211,7 @@
   width: 100%;
   right: auto;
   transition:
-    width 360ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    width 300ms cubic-bezier(0.22, 0.8, 0.24, 1),
     opacity 200ms ease;
 }
 
@@ -222,19 +222,19 @@
   transform: translate3d(0, 0, 0);
   visibility: visible;
   transition:
-    transform 360ms cubic-bezier(0.22, 0.8, 0.24, 1),
-    opacity 260ms ease,
+    transform 260ms cubic-bezier(0.22, 0.8, 0.24, 1) 120ms,
+    opacity 200ms ease 120ms,
     visibility 0s;
 }
 
 #player #playerUiRoot #playerSubtitleDialog.hidden,
 #player #playerUiRoot #playerSourcesPanel.hidden {
   opacity: 0;
-  transform: translate3d(28px, 0, 0);
+  transform: translate3d(calc(100% + var(--side-panel-gap)), 0, 0);
   visibility: hidden;
   transition:
     transform 220ms ease-in,
-    opacity 180ms ease-in,
+    opacity 140ms ease-in,
     visibility 0s 220ms;
 }
 
@@ -243,14 +243,15 @@
   right: auto;
   width: calc(100% - var(--side-panel-space));
   box-sizing: border-box;
+  transition-delay: 0s;
 }
 
 #player.player-side-panel-open #videoPlayer {
   object-fit: contain;
 }
 
-#player.player-side-panel-open #playerSubtitleDialog,
-#player.player-side-panel-open #playerSourcesPanel.player-sources-panel {
+#player #playerUiRoot #playerSubtitleDialog,
+#player #playerUiRoot #playerSourcesPanel.player-sources-panel {
   top: var(--side-panel-gap);
   right: var(--side-panel-gap);
   bottom: var(--side-panel-gap);
@@ -262,9 +263,22 @@
   box-sizing: border-box;
 }
 
-#player #playerUiRoot .player-modal-backdrop.side-panel-open {
+.tizen-tv #player #playerUiRoot #playerSubtitleDialog.hidden,
+.tizen-tv #player #playerUiRoot #playerSourcesPanel.hidden {
+  transition: none;
+}
+
+#player #playerUiRoot .player-modal-backdrop.side-panel-open,
+#player.player-side-panel-open #playerUiRoot .player-modal-backdrop.hidden {
   background: transparent;
   pointer-events: none;
+}
+
+/* A gradient ending at the resized controls' edge leaves a visible seam
+   across the picture. Keep the picture clear while either side panel is up. */
+#player.player-side-panel-open #playerControlsOverlay .player-controls-gradient {
+  background: none;
+  opacity: 0;
 }
 
 @media (max-width: 700px) {

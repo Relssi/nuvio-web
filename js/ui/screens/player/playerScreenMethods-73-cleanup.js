@@ -242,6 +242,8 @@ export function createPlayerScreenMethods73() {
           PlayerController.stop();
         } catch (_) {}
         this.clearHdrTransitionBlackout?.();
+        clearTimeout(this.sidePanelLayoutCloseTimer);
+        this.sidePanelLayoutCloseTimer = null;
         try {
           if (this.container) {
             this.container.classList.remove("player-side-panel-open");
