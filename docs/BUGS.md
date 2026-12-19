@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B278 — Botão de legendas sumia quando o vídeo não trazia faixas
+
+- **Sintoma:** em alguns aparelhos/vídeos não havia botão de legendas na barra do player.
+- **Causa:** o botão só era criado se o vídeo já tivesse faixas (`hasSubtitleTracksAvailable()`); legendas de addon não contavam. Não foi removido por mim; era condição antiga.
+- **Correção:** `playerScreenMethods-28-…js` mostra o botão sempre, em todos os aparelhos. A janela abre vazia (só "Desativar" e tamanho) se não houver legendas.
+- **Verificar:** [manual] vídeo sem faixas: o botão aparece e abre a janela de Legendas.
+
 ## B277 — Player: "?" fora, botões de TV, pular abertura no tema, girar o celular, slide de dublagem
 
 - **Pedido:** tirar o "?" do topo; na TV tirar volume, tela cheia e download; botão "Pular abertura" no tema do app; corrigir o player quebrar ao girar o celular com a engrenagem aberta; tour com slide da dublagem automática; checar o ícone β de dublagem no celular.

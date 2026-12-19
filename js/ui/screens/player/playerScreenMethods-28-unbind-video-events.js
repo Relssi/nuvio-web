@@ -93,12 +93,15 @@ export function createPlayerScreenMethods28() {
           });
       }
 
-      if (this.hasSubtitleTracksAvailable())
+      // The captions button is always there, on every device, even before the
+      // video reports tracks: the window also lists the add-on subtitles (B278).
+      {
         base.push({
           action: "subtitleDialog",
           icon: "assets/icons/ic_player_subtitles.svg",
           title: t("subtitle_dialog_title", {}, "Subtitles")
         });
+      }
 
       if (!Environment.isBrowser() && this.hasAudioTracksAvailable())
         base.push({

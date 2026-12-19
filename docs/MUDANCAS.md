@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Botão de legendas sempre presente (B278)
+
+- **O que mudou:** o botão de legendas aparece sempre no player, em todos os aparelhos, mesmo quando o vídeo ainda não trouxe faixas.
+- **Como foi feito:** `playerScreenMethods-28-unbind-video-events.js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** em TV e iPhone reais.
+
 ## 19/12/2026 — Player mais limpo na TV e no celular (B277)
 
 - **O que mudou:** saiu o "?" do topo; na TV saíram volume, tela cheia e download; "Pular abertura" agora usa o visual de vidro do app; ao girar o celular os painéis abertos fecham em vez de quebrar; o tutorial do player ganhou um slide sobre a Dublagem automática e não cita mais o "?".
