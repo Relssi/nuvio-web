@@ -1,3 +1,4 @@
+import { resetAutoDubForFilm } from "./autoDubSwitch.js";
 import { LivePlaybackWatchClock } from "./livePlaybackUi.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -360,6 +361,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.playerExitCleanupHandler = null;
   this.lastPlaybackProgressAt = Date.now();
   this.lastGoodPlaybackSeconds = 0;
+  resetAutoDubForFilm();
   this.loadingPresentation?.reset();
   this.loadingPresentation = null;
   this.loadingPresentationHasPlayed = false;

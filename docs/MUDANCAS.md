@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Dublagem automática manual, com Sempre e chave ON/OFF (B260)
+
+- **O que mudou:** a dublagem vem desligada a cada filme; "Sempre" liga em todos; chave em pílula ON/OFF.
+- **Como:** a chave vale só para o filme aberto; "Sempre" fica salvo no navegador.
+- **Precisa fazer:** quem tinha a dublagem ligada precisa ligar de novo.
+- **Não testado:** num filme real; o visual foi conferido numa página de teste.
+
 ## Propagandas curtas escondidas (B259)
 
 - **O que mudou:** fontes de poucos MB somem da lista e não tocam.

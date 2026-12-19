@@ -6,7 +6,7 @@ import { morphChildren } from "./domMorph.js";
 import { bindSourceScrollRail } from "./sourceScrollRail.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
-import { autoDubSwitchFor, movieDubButtonMarkup, startMovieDub, toggleAutoDub } from "./movieAutoDub.js";
+import { autoDubSwitchFor, movieDubButtonMarkup, startMovieDub, toggleAutoDub, toggleAutoDubAlways } from "./movieAutoDub.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
@@ -469,6 +469,12 @@ export function createPlayerScreenMethods63() {
         autoDubSwitch.onclick = (event) => {
           event.stopPropagation();
           toggleAutoDub(this);
+        };
+      const autoDubAlways = panel.querySelector("[data-auto-dub-always]");
+      if (autoDubAlways)
+        autoDubAlways.onclick = (event) => {
+          event.stopPropagation();
+          toggleAutoDubAlways(this);
         };
 
       const movieDubButton = panel.querySelector("[data-movie-dub]");

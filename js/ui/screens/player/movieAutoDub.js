@@ -2,7 +2,9 @@ import { movieDubEnabledFor } from "./autoDubEnabled.js";
 import {
   autoDubSeriesNoteMarkup,
   autoDubSwitchMarkup,
+  isAutoDubAlways,
   isAutoDubOn,
+  setAutoDubAlways,
   setAutoDubOn
 } from "./autoDubSwitch.js";
 import { canSyncMovieDub, choosePortugueseTrack } from "./movieDubSync.js";
@@ -41,19 +43,35 @@ export function autoDubSwitchFor(screen) {
     : "";
 }
 
+function startAutoDubNow(screen) {
+  // The track picked by hand stays; "original" would keep the voice away.
+  if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
+  screen.movieDubRun = null;
+  void startMovieDub(screen);
+}
+
 export function toggleAutoDub(screen) {
   const on = !isAutoDubOn();
   setAutoDubOn(on);
-  if (on) {
-    // The track picked by hand stays; "original" would keep the voice away.
-    if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
-    screen.movieDubRun = null;
-    void startMovieDub(screen);
-  } else if (screen.dubAudio || screen.dubAudioLoading) {
+  if (on) startAutoDubNow(screen);
+  else if (screen.dubAudio || screen.dubAudioLoading) {
     stopDubAudio(screen, { notify: true });
   }
   screen.renderSourcesPanel?.();
   return on;
+}
+
+// "Sempre" (B260): keeps the dub on for every movie. Checking it also turns it on now.
+export function toggleAutoDubAlways(screen) {
+  const next = !isAutoDubAlways();
+  const wasOn = isAutoDubOn();
+  setAutoDubAlways(next);
+  if (next) {
+    setAutoDubOn(true);
+    if (!wasOn) startAutoDubNow(screen);
+  }
+  screen.renderSourcesPanel?.();
+  return next;
 }
 
 export function movieDubButtonMarkup(screen) {

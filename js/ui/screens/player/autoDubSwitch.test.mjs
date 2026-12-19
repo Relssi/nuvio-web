@@ -8,7 +8,14 @@ globalThis.localStorage = {
   removeItem: (key) => memory.delete(key)
 };
 
-const { autoDubSwitchMarkup, isAutoDubOn, setAutoDubOn } = await import("./autoDubSwitch.js");
+const {
+  autoDubSwitchMarkup,
+  isAutoDubOn,
+  setAutoDubOn,
+  isAutoDubAlways,
+  setAutoDubAlways,
+  resetAutoDubForFilm
+} = await import("./autoDubSwitch.js");
 
 test("the automatic dub is off until the person turns it on (B214)", () => {
   assert.equal(isAutoDubOn(), false);
@@ -46,4 +53,28 @@ test("iPhone and iPad open the movie dub too, with the delay from the server (B2
   );
   const movie = await readFile(new URL("./movieAutoDub.js", import.meta.url), "utf8");
   assert.doesNotMatch(movie, /if \(!canSyncMovieDub\(picture\)\) return;/);
+});
+
+test("B260: the dub is manual per film; the Sempre box keeps it for every movie", () => {
+  setAutoDubOn(false);
+  assert.equal(isAutoDubOn(), false);
+  setAutoDubOn(true);
+  assert.equal(isAutoDubOn(), true);
+  resetAutoDubForFilm();
+  assert.equal(isAutoDubOn(), false);
+  setAutoDubAlways(true);
+  resetAutoDubForFilm();
+  assert.equal(isAutoDubOn(), true);
+  assert.equal(isAutoDubAlways(), true);
+  setAutoDubOn(false);
+  assert.equal(isAutoDubAlways(), false);
+  assert.equal(isAutoDubOn(), false);
+});
+
+test("B260: the switch is an ON/OFF pill with a Sempre checkbox", () => {
+  const html = autoDubSwitchMarkup(false, true);
+  assert.match(html, /auto-dub-pill/);
+  assert.match(html, />OFF</);
+  assert.match(html, /data-auto-dub-always[^>]*checked/);
+  assert.match(autoDubSwitchMarkup(true, false), />ON</);
 });

@@ -974,14 +974,21 @@ html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
   overflow-wrap: anywhere;
 }
 
-/* The gear's "Dublagem automática" switch, off by default (B214). */
+/* The gear's "Dublagem automática" switch, off by default (B214): an ON/OFF
+   pill in the theme colour (B260), with a "Sempre" box beside it. */
+.player-auto-dub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
 .player-auto-dub-switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
+  flex: 1 1 auto;
   min-height: 46px;
-  margin: 0 0 6px;
   padding: 0 14px;
   border: 0;
   border-radius: 12px;
@@ -993,9 +1000,82 @@ html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
   cursor: pointer;
 }
 
-.player-auto-dub-switch.is-on {
+.auto-dub-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 78px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #8a8a8e;
+  font-style: normal;
+  transition: background-color 0.2s ease;
+}
+
+.auto-dub-pill em {
+  flex: 1;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: right;
+  color: #ffffff;
+}
+
+.auto-dub-pill u {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   background: #ffffff;
-  color: #101218;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease;
+  text-decoration: none;
+}
+
+.player-auto-dub-switch.is-on .auto-dub-pill {
+  background: var(--focus-color, #22c55e);
+}
+
+.player-auto-dub-switch.is-on .auto-dub-pill em {
+  text-align: left;
+}
+
+.player-auto-dub-switch.is-on .auto-dub-pill u {
+  transform: translateX(46px);
+}
+
+.auto-dub-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.player-auto-dub-always {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.player-auto-dub-always input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--focus-color, #ffffff);
+  cursor: pointer;
 }
 
 .player-auto-dub-switch.is-off-series {

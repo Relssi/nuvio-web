@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B260 — Dublagem automática manual por filme, com "Sempre" e chave ON/OFF [auto + visual]
+
+- **Pedido:** a dublagem automática deve ficar desligada e só carregar quando a pessoa ativa na engrenagem; opção de deixar ligada em todos os filmes; chave no estilo ON/OFF.
+- **Antes:** a escolha ficava salva no navegador (`nuvioAutoDubMovies`), então ligar uma vez deixava ligada em todo filme.
+- **Feito:** a chave vale só para o filme aberto e volta a "desligada" a cada filme novo. A caixinha "Sempre" ao lado guarda a escolha para todos os filmes (`nuvioAutoDubAlways`); desligar a chave também desmarca "Sempre". A chave virou uma pílula ON/OFF na cor do tema. A escolha antiga salva é ignorada.
+- **Verificar:** `autoDubSwitch.test.mjs`; na engrenagem de um filme, ligar, sair e abrir outro: deve vir desligada, e com "Sempre" marcada vir ligada.
+
 ## B259 — Propagandas curtas apareciam como se fossem o filme [auto]
 
 - **Sintoma:** alguns addons listam propaganda ou teaser como fonte do filme, e dava para tocar.
