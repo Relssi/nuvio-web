@@ -69,6 +69,14 @@ export function createPlayerScreenMethods28() {
       if (Environment.isBrowser()) {
         const video = PlayerController?.video || null;
         const isMuted = Boolean(video?.muted) || Number(video?.volume ?? 1) === 0;
+        if (this.dubAudio?.active || this.dubAudioLoading) {
+          base.push({
+            action: "dubSettings",
+            label: "β",
+            className: `player-dub-settings-btn${this.dubAudioLoading ? " is-loading" : ""}`,
+            title: "Ajustar dublagem automática"
+          });
+        }
         base.push({
           action: "muteToggle",
           svg: isMuted
@@ -76,14 +84,6 @@ export function createPlayerScreenMethods28() {
             : '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
           title: isMuted ? "Volume silenciado" : "Volume"
         });
-        if (this.dubAudio?.active || this.dubAudioLoading) {
-          base.push({
-            action: "dubSettings",
-            label: "β",
-            className: "player-dub-settings-btn",
-            title: "Ajustar dublagem automática"
-          });
-        }
       }
 
       if (this.hasSubtitleTracksAvailable())
@@ -253,18 +253,22 @@ export function createPlayerScreenMethods28() {
         const volumePercent = video?.muted ? 0 : Math.round(clamp(Number(video?.volume ?? 1), 0, 1) * 100);
         const buttonMarkup = controls.map((control) => {
           const webSvg = isWeb ? webControlIcon(control) : "";
-          const inner = webSvg
-            ? webSvg
-            : control.svg
-              ? control.svg
-              : control.icon
-                ? control.primary || control.useMask
-                  ? `<span class="player-control-icon player-control-icon-mask" style="-webkit-mask-image:url('${escapeHtml(control.icon)}');mask-image:url('${escapeHtml(control.icon)}');" aria-hidden="true"></span>`
-                  : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
-                : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`;
+          const inner =
+            control.action === "dubSettings"
+              ? `<span class="player-dub-control-label">β</span><span class="player-dub-control-spinner" aria-hidden="true"></span><span class="player-dub-progress-value">${Math.max(0, Math.min(100, Number(this.dubLoadingPercent) || 0))}%</span>`
+              : webSvg
+                ? webSvg
+                : control.svg
+                  ? control.svg
+                  : control.icon
+                    ? control.primary || control.useMask
+                      ? `<span class="player-control-icon player-control-icon-mask" style="-webkit-mask-image:url('${escapeHtml(control.icon)}');mask-image:url('${escapeHtml(control.icon)}');" aria-hidden="true"></span>`
+                      : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
+                    : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`;
           const buttonHtml = `
             <button class="player-control-btn focusable${control.primary ? " is-primary" : ""}${control.className ? ` ${escapeHtml(control.className)}` : ""}"
                     data-action="${control.action}"
+                    ${control.action === "dubSettings" ? 'aria-expanded="false"' : ""}
                     ${control.action === "muteToggle" ? "aria-label" : "title"}="${escapeHtml(control.title || "")}">
               ${inner}
             </button>

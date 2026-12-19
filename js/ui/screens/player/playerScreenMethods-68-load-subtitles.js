@@ -298,7 +298,7 @@ export function createPlayerScreenMethods68() {
       }
 
       if (action === "dubSettings") {
-        toggleDubPanel();
+        toggleDubPanel(this);
         return;
       }
 

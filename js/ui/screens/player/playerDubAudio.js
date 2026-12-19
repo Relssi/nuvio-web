@@ -243,12 +243,14 @@ function removePanel() {
   globalThis.document?.getElementById?.(PANEL_ID)?.remove();
 }
 
-export function toggleDubPanel() {
+export function toggleDubPanel(screen) {
   const panel = globalThis.document?.getElementById?.(PANEL_ID);
   if (!panel) return;
-  const compact = panel.classList.toggle("is-compact");
-  panel.querySelector(".nuvio-dub-panel-toggle")?.setAttribute("aria-expanded", String(!compact));
-  panel.__pinnedUntil = compact ? 0 : Date.now() + 8000;
+  panel.__open = !panel.__open;
+  screen?.uiRefs?.controlButtons
+    ?.querySelector('[data-action="dubSettings"]')
+    ?.setAttribute("aria-expanded", String(panel.__open));
+  if (panel.__open) screen?.resetControlsAutoHide?.();
   panel.__sync?.();
 }
 
@@ -257,24 +259,23 @@ function formatOffset(value) {
   return `${sign}${value.toFixed(1).replace(".", ",")}s`;
 }
 
-function showPanel(screen, sourceLabel) {
+function showPanel(screen) {
   removePanel();
   const panel = document.createElement("div");
   panel.id = PANEL_ID;
-  panel.className = "nuvio-dub-panel is-compact";
+  panel.className = "nuvio-dub-panel";
   // Its buttons handle their own clicks (FocusEngine leaves them alone, B47).
   panel.setAttribute("data-native-click", "");
   panel.style.cssText = [
     "position:fixed",
-    // Below the player's "Voltar / Início" and clock row (B47).
-    "top:calc(64px + env(safe-area-inset-top, 0px))",
-    "right:12px",
+    "bottom:calc(100px + env(safe-area-inset-bottom, 0px))",
+    "right:16px",
     "z-index:2147483000",
-    "display:flex",
+    "display:none",
     "align-items:center",
     "gap:6px",
     "flex-wrap:wrap",
-    "max-width:calc(100vw - 24px)",
+    "max-width:min(520px, calc(100vw - 32px))",
     "padding:8px 10px",
     "border-radius:12px",
     "background:rgba(10,10,13,0.85)",
@@ -372,11 +373,13 @@ function showPanel(screen, sourceLabel) {
     autoButton.style.visibility = "hidden";
     const eta = Number.isFinite(etaSeconds) && etaSeconds > 0 ? ` · ~${etaSeconds}s` : "";
     status.textContent = `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
+    const button = screen.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]');
+    const value = Math.max(0, Math.min(100, Math.round(percent)));
+    screen.dubLoadingPercent = value;
+    button?.style.setProperty("--dub-progress", `${value}%`);
+    const progress = button?.querySelector(".player-dub-progress-value");
+    if (progress) progress.textContent = `${value}%`;
   };
-  const toggle = makeButton("Dublado β", toggleDubPanel, "Abrir ajustes da dublagem");
-  toggle.className = "nuvio-dub-panel-toggle";
-  toggle.title = sourceLabel || "Abrir ajustes da dublagem";
-  toggle.setAttribute("aria-expanded", "false");
   const controls = document.createElement("div");
   controls.className = "nuvio-dub-panel-controls";
   controls.append(
@@ -386,9 +389,14 @@ function showPanel(screen, sourceLabel) {
     offset,
     plus,
     autoButton,
-    makeButton("Desligar", () => stopDubAudio(screen, { notify: true }), "Voltar ao áudio original")
+    makeButton(
+      "Desligar",
+      () => stopDubAudio(screen, { notify: true }),
+      "Voltar ao áudio original"
+    ),
+    makeButton("Fechar", () => toggleDubPanel(screen), "Fechar ajustes da dublagem")
   );
-  panel.append(toggle, controls);
+  panel.append(controls);
   panel.__progress(0, null);
   for (const type of ["click", "pointerdown", "mousedown", "pointermove", "mousemove"]) {
     panel.addEventListener(type, (event) => {
@@ -399,25 +407,11 @@ function showPanel(screen, sourceLabel) {
     });
   }
   document.body.appendChild(panel);
-  // Show the panel together with the player controls (always while loading).
-  const root = document.getElementById("playerUiRoot");
   const sync = () => {
-    panel.style.display =
-      panel.__loading ||
-      panel.__tapNeeded ||
-      !root ||
-      root.classList.contains("controls-visible") ||
-      Date.now() < (panel.__pinnedUntil || 0)
-        ? "flex"
-        : "none";
+    panel.style.display = panel.__open ? "flex" : "none";
   };
   panel.__sync = sync;
   sync();
-  if (root && typeof MutationObserver === "function") {
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-    panel.__observer = observer;
-  }
 }
 
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
@@ -439,6 +433,7 @@ export function stopDubAudio(screen, { notify = false, byPerson = notify } = {})
   if (screen?.dubAudioLoading) {
     // "Desligar" while loading cancels it (B41).
     screen.dubAudioLoading = null;
+    screen.renderControlButtons?.();
     if (notify) screen.showAspectToast?.("Dublagem cancelada", 1800);
   }
   if (screen?.dubAudio) {
@@ -539,7 +534,7 @@ export async function toggleDubAudio(
   const token = {};
   screen.dubAudioLoading = token;
   const stillLoading = () => screen.dubAudioLoading === token;
-  showPanel(screen, String(sources[0].title || sources[0].name || ""));
+  showPanel(screen);
   const progress = (percent, eta) => document.getElementById(PANEL_ID)?.__progress?.(percent, eta);
   screen.renderControlButtons?.();
   let mismatches = 0;
