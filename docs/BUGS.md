@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B266 — Medidor de travadas e toques lentos no log [diagnóstico]
+
+- **Sintoma:** "travadinhas na Home e ter que apertar botões duas vezes", sem dado de qual tela/botão.
+- **Feito:** o app grava no log (sino > Problemas registrados) "Toque lento" (clique/tecla acima de 200 ms, com o elemento tocado, quanto esperou/rodou/pintou e a tela) e "Travada" (página parada mais de 300 ms). No máximo 1 linha a cada 1,5 s.
+- **Verificar:** `jankLog.test.mjs`; usar a Home/botões e ler as linhas no log.
+- **Ainda não corrige nada:** só mede, para achar a causa real.
+
 ## B265 — Corrida de fontes dava vitória sem provar o arquivo [auto]
 
 - **Sintoma (log do usuário):** "Corrida de fontes · venceu FrostStream · FrostStream: pronta 0.0s | FenixFlix: pronta 0.0s" seguido de "Format error". Arquivos diretos eram dados como prontos sem teste; o filme "começava" e falhava (O Grinch 34,9 s).

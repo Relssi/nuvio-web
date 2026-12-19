@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-j",
+    "date": "19 dez 2026",
+    "title": "Medidor de travadas",
+    "items": [
+      "Toques lentos e travadas agora aparecem em Problemas registrados, com a tela e o botão envolvidos."
+    ]
+  },
+  {
     "id": "2026-12-19-i",
     "date": "19 dez 2026",
     "title": "Corrida de fontes mais esperta",

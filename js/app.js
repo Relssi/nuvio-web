@@ -10,6 +10,7 @@ import { installWebOsImgurImageFallback } from "./core/media/imageProxy.js";
 import { startTvArtworkLazyLoader } from "./ui/images/tvArtworkLazyLoader.js";
 import { getHomeArtworkJobStats } from "./ui/images/tvPosterRescaler.js";
 import { installFrameBudgetSampler } from "./core/diagnostics/frameBudget.js";
+import { installJankLog } from "./core/diagnostics/jankLog.js";
 import { AmbientMode } from "./ui/ambient/ambientMode.js";
 import { isAmbientTrailerPlaying } from "./ui/ambient/ambientPlaybackPolicy.js";
 /* global __NUVIO_APP_VERSION__ */
@@ -1219,6 +1220,7 @@ async function bootstrapApp() {
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
+  installJankLog();
   markBootStage("Restoring local settings");
   await LocalStoreBackup.hydrateMissingFromBackup();
   // Capturing pre-existing keys is only needed once per install; keep the

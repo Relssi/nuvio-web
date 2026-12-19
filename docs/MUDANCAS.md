@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Medidor de travadas e toques lentos (B266)
+
+- **O que mudou:** o log passa a registrar toques lentos e travadas da página, com tela e botão.
+- **Por quê:** achar a causa das travadinhas da Home e dos botões que pedem dois toques.
+- **Não corrige ainda:** só mede.
+
 ## Corrida de fontes prova o arquivo antes (B265)
 
 - **O que mudou:** arquivos diretos são testados num vídeo escondido antes de vencerem; rodadas extras se todos falharem.
