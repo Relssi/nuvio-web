@@ -182,9 +182,6 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
             )
             if result is not None or time.time() - began > BUDGET_SECONDS * 0.6:
                 break
-            # Not found anywhere in +-3 min: longer pieces will not find it either.
-            if margin == MAX_OFFSET and "encontrei" in str(why):
-                break
         if result is None:
             raise SyncError(f"no-match: {why}")
         answer = to_site(result)

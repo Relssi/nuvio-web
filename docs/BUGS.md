@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B302 — Medida da dublagem: pedaços longos voltam a ser tentados quando os curtos não acham
+
+- **Achado no registro (Tigre de Papel, Tudo Pode Ser Visto):** sem mais "429"; mas apareceu "no-match ... (tentei em 2:00, 34:19, 62:55)" e medidas que passaram de 90 s. A regra que eu pus no B300 ("se não achou em ±3 min com pedaços curtos, os longos também não acham") foi validada só com ruído sintético. Com vozes de verdade (dublagem contra o áudio original) o trecho de 30 s tem menos informação que o de 60 s, então a regra pode ter recusado dublagens que o método antigo achava.
+- **Correção (servidor):** removida essa regra. Se os pedaços curtos não acham, os longos (60 s e 4×40 s) são tentados, desde que ainda haja tempo no orçamento.
+- **Não resolvido:** o 403 ("access denied") numa dublagem do Tigre de Papel. Pode ser um link do TorBox que o servidor não consegue abrir; sem prova.
+- **Para valer:** reenviar o servidor ao Space.
+
 ## B301 — Dublagens descartadas por "429 Too Many Requests", "403" e "other-cut"
 
 - **Achado no registro (Tigre de Papel, Tudo Pode Ser Visto):**

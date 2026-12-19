@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Medida da dublagem tenta os pedaços longos quando os curtos falham (B302)
+
+- **O que mudou:** corrigi uma regra minha que desistia cedo demais e podia recusar dublagens boas. O servidor precisa ser reenviado ao Space.
+
 ## 20/12/2026 — Menos dublagens recusadas pelo servidor (B301)
 
 - **O que mudou:** o servidor não abre mais tantas conexões ao mesmo tempo no link do TorBox (que respondia "muitas requisições") e tenta de novo quando isso acontece. A checagem deixou de recusar dublagens só por terem corte diferente do filme.
