@@ -47,15 +47,19 @@ function startAutoDubNow(screen) {
   // The track picked by hand stays; "original" would keep the voice away.
   if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
   screen.movieDubRun = null;
-  void startMovieDub(screen);
+  void startMovieDub(screen, { manual: true });
 }
 
 export function toggleAutoDub(screen) {
   const on = !isAutoDubOn();
   setAutoDubOn(on);
   if (on) startAutoDubNow(screen);
-  else if (screen.dubAudio || screen.dubAudioLoading) {
-    stopDubAudio(screen, { notify: true });
+  else {
+    screen.movieDubRun = null;
+    stopDubAudio(screen, {
+      notify: Boolean(screen.dubAudio || screen.dubAudioLoading),
+      byPerson: true
+    });
   }
   screen.renderSourcesPanel?.();
   return on;
@@ -72,20 +76,6 @@ export function toggleAutoDubAlways(screen) {
   }
   screen.renderSourcesPanel?.();
   return next;
-}
-
-export function movieDubButtonMarkup(screen) {
-  if (!movieDubEnabledFor(screen) || !Environment.isBrowser()) return "";
-  const active = Boolean(screen.dubAudio || screen.dubAudioLoading);
-  const native = nativePortuguese(screen);
-  if (
-    !active &&
-    (!PlayerController.video ||
-      native.index >= 0 ||
-      (!native.explicit && dubRank(screen.getCurrentStreamCandidate?.() || {}) <= 1))
-  )
-    return "";
-  return `<button type="button" class="player-auto-dub-btn" data-movie-dub data-native-click>${active ? "Desligar dublagem automática" : "Dublar em português"}</button>`;
 }
 
 // The picture is already playing at its selected resolution. Donor discovery

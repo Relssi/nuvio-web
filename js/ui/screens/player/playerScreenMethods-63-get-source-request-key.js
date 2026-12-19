@@ -6,7 +6,7 @@ import { morphChildren } from "./domMorph.js";
 import { bindSourceScrollRail } from "./sourceScrollRail.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
-import { autoDubSwitchFor, movieDubButtonMarkup, startMovieDub, toggleAutoDub, toggleAutoDubAlways } from "./movieAutoDub.js";
+import { autoDubSwitchFor, startMovieDub, toggleAutoDub, toggleAutoDubAlways } from "./movieAutoDub.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
@@ -327,8 +327,7 @@ export function createPlayerScreenMethods63() {
                   `</div><div class="player-source-scroll-rail" aria-hidden="true"><span class="player-source-scroll-thumb"></span></div></div></div><div class="player-sound-label">Áudio</div>` +
                   autoDubSwitchFor(this) +
                   soundLevelMarkup(this) +
-                  audioColumnMarkup(sounds) +
-                  movieDubButtonMarkup(this)
+                  audioColumnMarkup(sounds)
                 : ""
             }
             ${
@@ -475,13 +474,6 @@ export function createPlayerScreenMethods63() {
         autoDubAlways.onclick = (event) => {
           event.stopPropagation();
           toggleAutoDubAlways(this);
-        };
-
-      const movieDubButton = panel.querySelector("[data-movie-dub]");
-      if (movieDubButton)
-        movieDubButton.onclick = (event) => {
-          event.stopPropagation();
-          void startMovieDub(this, { manual: true });
         };
 
       panel.querySelectorAll("[data-sound-level]").forEach((button) => {

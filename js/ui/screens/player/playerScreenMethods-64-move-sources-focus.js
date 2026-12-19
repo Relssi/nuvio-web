@@ -191,7 +191,7 @@ export function createPlayerScreenMethods64() {
     soundNavItems() {
       const panel = this.uiRefs?.sourcesPanel;
       const selector =
-        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-auto-dub-always], [data-audio-row], [data-movie-dub], [data-source-more]";
+        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-auto-dub-always], [data-audio-row], [data-source-more]";
       return Array.from(panel?.querySelectorAll?.(selector) || []).filter((node) => node.getClientRects?.().length > 0);
     },
     soundNavKeyOf(node) {
