@@ -139,6 +139,7 @@ export function createPlayerScreenMethods30() {
         return false;
       }
       this.hasPresentedPlaybackFrame = true;
+      this.loadingPresentationHasPlayed = true;
       // Android clears the dismissal on each stream's first frame.
       this.resetNextEpisodeCardDismissal();
       const currentStream = this.getCurrentStreamCandidate?.() || null;

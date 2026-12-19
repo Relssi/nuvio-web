@@ -1674,3 +1674,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Sintoma:** uma seleção pendente podia reativar legendas ou deixar o motor anterior ativo.
 - **Correção:** Desativar cancela a seleção pendente e desliga as faixas e sobreposições dos motores ativos. O webOS ignora seleções atrasadas.
 - **Verificar:** `node --test js/ui/screens/player/playerMobileControls.test.mjs`; testar faixas nativas e de addons em dispositivos reais.
+
+## B247 — Tela de carregamento reaparecia durante a reprodução [auto + visual]
+
+- **Sintoma:** a abertura podia piscar ao trocar fonte, áudio ou durante a partida.
+- **Correção:** a apresentação aguarda a estabilização inicial e reserva a arte para a abertura. Esperas posteriores mostram um indicador discreto após um intervalo.
+- **Verificar:** `node --test js/ui/screens/player/loadingPresentation.test.mjs`; alternar fontes e faixas durante a reprodução.

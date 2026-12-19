@@ -1,3 +1,4 @@
+import { createLoadingPresentation } from "./loadingPresentation.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -209,6 +210,9 @@ export function createPlayerScreenMethods31() {
         return;
       }
       if (this.isStartupErrorVisible()) {
+        this.loadingPresentation?.reset();
+        this.loadingPresentation = null;
+        globalThis.document?.documentElement?.classList.remove("nv-art-wait");
         this.clearHdrTransitionBlackout?.();
         overlay.classList.add("hidden");
         bufferingSpinner?.classList.add("hidden");
@@ -216,8 +220,24 @@ export function createPlayerScreenMethods31() {
         this.renderSkipIntroButton();
         return;
       }
-      const showStartupOverlay = this.isStartupLoadingVisible() && PlayerSettingsStore.get().loadingOverlayEnabled !== false;
-      const showBufferingSpinner = this.isBufferingSpinnerVisible();
+      const startupLoading = this.isStartupLoadingVisible();
+      const startupArtworkEnabled = PlayerSettingsStore.get().loadingOverlayEnabled !== false;
+      const dubCover = Boolean(this.dubCover);
+      const wantsStartupOverlay = startupLoading && startupArtworkEnabled;
+
+      this.loadingPresentationHasPlayed ||= Boolean(this.hasPresentedPlaybackFrame && this.startupPlaybackHasAdvanced);
+      this.loadingPresentation ||= createLoadingPresentation({
+        onChange: () => {
+          if (this.playerRouteActive !== false) this.updateLoadingVisibility();
+        }
+      });
+      const presentation = this.loadingPresentation.update({
+        startupRequested: wantsStartupOverlay || dubCover,
+        loadingRequested: startupLoading || dubCover,
+        hasPlayed: this.loadingPresentationHasPlayed
+      });
+      const showStartupOverlay = presentation.startup;
+      const showBufferingSpinner = this.isBufferingSpinnerVisible() || presentation.switching;
       const preserveProgressFocus = Boolean(
         showStartupOverlay &&
         this.controlsVisible &&
@@ -232,30 +252,20 @@ export function createPlayerScreenMethods31() {
       if (clearingBlackoutOnOverlayHide) {
         overlay.classList.add("playback-ready");
       }
-      // In the browser any wait is shown over the artwork, never as a spinner
-      // on black (B211). A short stall shows nothing at all.
+      // Artwork is reserved for initial startup. Later stalls keep the video
+      // surface visible and use the smaller buffering indicator.
       const artwork =
         Boolean(globalThis.document?.documentElement) &&
         internals.Environment.isBrowser() &&
         PlayerSettingsStore.get().loadingOverlayEnabled !== false;
-      if (artwork && showBufferingSpinner) {
-        if (!this.bufferCoverSince) {
-          this.bufferCoverSince = Date.now();
-          setTimeout(() => this.bufferCoverSince && this.updateLoadingVisibility(), 750);
-        }
-      } else {
-        this.bufferCoverSince = 0;
-      }
-      const stalled = this.bufferCoverSince > 0 && Date.now() - this.bufferCoverSince >= 700;
-      const dubCover = Boolean(this.dubCover);
-      overlay.classList.toggle("hidden", !(showStartupOverlay || dubCover || stalled));
-      globalThis.document?.documentElement?.classList.toggle("nv-art-wait", artwork && (showStartupOverlay || dubCover));
+      overlay.classList.toggle("hidden", !showStartupOverlay);
+      globalThis.document?.documentElement?.classList.toggle("nv-art-wait", artwork && showStartupOverlay);
       if (clearingBlackoutOnOverlayHide) {
         this.clearHdrTransitionBlackout?.();
         setTimeout(() => overlay.classList.remove("playback-ready"), 250);
       }
       overlay.classList.remove("seek-only", "logo-only");
-      bufferingSpinner?.classList.toggle("hidden", !showBufferingSpinner || artwork);
+      bufferingSpinner?.classList.toggle("hidden", !showBufferingSpinner || showStartupOverlay);
       if (!showStartupOverlay && this.loadingProgress != null) {
         this.loadingProgress = 1;
         this.setLoadingLogoFillTarget(1);
@@ -267,7 +277,7 @@ export function createPlayerScreenMethods31() {
       if (!this.loadingVisible && !this.seekLoading && !this.bufferingActive) {
         this.clearBufferingSpinnerTimer();
       }
-      if (showStartupOverlay) {
+      if (wantsStartupOverlay) {
         this.dismissPauseOverlay();
         if (!preserveProgressFocus && !preserveHiddenSeekOverlay && (this.seekOverlayVisible || this.seekPreviewSeconds != null)) {
           this.cancelSeekPreview({ commit: false });

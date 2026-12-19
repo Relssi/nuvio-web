@@ -17,6 +17,8 @@ export function createPlayerScreenMethods73() {
       }
     },
     cleanup() {
+      this.loadingPresentation?.reset();
+      this.loadingPresentation = null;
       PlayerController.previewMuted = false;
       // Proximo episodio e player -> player e continua em tela cheia; a rota
       // nova so e conhecida depois do cleanup.

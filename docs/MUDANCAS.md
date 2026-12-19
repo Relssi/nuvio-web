@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Carregamento do player mais estável
+
+- A abertura permanece estável durante o início da reprodução.
+- Trocas de fonte e áudio evitam trazer a arte de volta. Esperas prolongadas usam o indicador de carregamento.
+- Testes cobrem interrupções rápidas, trocas e limpeza dos temporizadores.
+
 ## Player móvel e ajustes de navegação
 
 - Em celulares e tablets compatíveis, o player oferece uma janela flutuante para continuar assistindo ao usar outros aplicativos.
