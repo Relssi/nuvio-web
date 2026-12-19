@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-m",
+    "date": "19 dez 2026",
+    "title": "Travadas com a tela certa",
+    "items": [
+      "O log de travadas agora diz se foi na Home ou no player e o que estava acontecendo."
+    ]
+  },
+  {
     "id": "2026-12-19-l",
     "date": "19 dez 2026",
     "title": "Sem 3D nem avisos como fonte",

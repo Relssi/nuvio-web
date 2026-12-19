@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B269 — Travadas diziam "tela home" mesmo no player [diagnóstico]
+
+- **Achado no log:** as linhas "Travada" vinham sempre com "tela home" e sem pista do que a Home fazia. A tela era lida do endereço da página, que o app não usa, e a pista da Home só existia em TV. Várias travadas (331, 655, 749, 1135 ms) caíram cerca de 10 s depois do "Tempo de início do vídeo", ou seja, provavelmente no player.
+- **Correção:** a tela vem do Router; na Home, a pista do que ela fazia (linhas, capas, fila) agora vale também no desktop; no player, a linha diz o estado da dublagem e o segundo do filme.
+- **Ainda não corrige as travadas:** só diz onde estão.
+- **Verificar:** `jankLog.test.mjs`.
+
 ## B268 — Filme 3D lado a lado, "fonte" de aviso e dublagem quebrada [auto]
 
 - **3D (print do usuário):** "O Expresso Polar [3D HSBS]" ganhou a corrida e tocou com a imagem duplicada (um quadro por olho). Agora arquivos 3D (3D, HSBS, SBS, H-OU...) não são oferecidos se o mesmo addon tem outro arquivo; se só houver 3D, ele continua na lista.

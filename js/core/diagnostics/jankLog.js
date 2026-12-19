@@ -3,7 +3,6 @@
 // moved on Home" show up as numbers instead of a feeling. Only reads the browser's
 // own timings; it never changes what the page does, and it writes after a pause
 // so the log itself cannot add a freeze.
-import { readHomeActivitySnapshot } from "./framePaceDiagnostics.js";
 import { logProblem } from "./problemLog.js";
 
 const SLOW_TAP_MS = 200;
@@ -29,8 +28,12 @@ export function describeTarget(node) {
   ].join("");
 }
 
-// What Home was doing when the page froze: the clue to what freezes it.
-export function describeHomeWork(snapshot = readHomeActivitySnapshot()) {
+// What the app was doing when the page froze: the clue to what freezes it. The
+// providers come from the app (route, Home work, player state) so this file stays
+// free of screen imports.
+let providers = { route: () => "", home: () => null, player: () => "" };
+
+export function describeHomeWork(snapshot) {
   if (!snapshot) return "";
   const on = [
     snapshot.initialLoad && "carga inicial",
@@ -46,9 +49,33 @@ export function describeHomeWork(snapshot = readHomeActivitySnapshot()) {
   return text ? ` · Home: ${text}` : " · Home: nada em andamento";
 }
 
-export function describeScreen(loc = globalThis.location) {
-  const hash = String(loc?.hash || "").replace(/^#\/?/, "");
-  return hash.split(/[?&]/)[0] || "home";
+export function describePlayerWork(screen) {
+  if (!screen) return "";
+  const dub = screen.dubAudio?.active
+    ? "dublagem tocando"
+    : screen.dubAudioLoading
+      ? "dublagem carregando"
+      : "sem dublagem";
+  const video = globalThis.document?.querySelector?.("video");
+  const at = Number.isFinite(video?.currentTime)
+    ? ` · ${Math.round(video.currentTime)}s de filme`
+    : "";
+  return ` · Player: ${dub}${at}`;
+}
+
+export function describeScreen(route = providers.route()) {
+  return String(route || "") || "?";
+}
+
+function describeWork() {
+  try {
+    const route = describeScreen();
+    if (route === "player") return describePlayerWork(providers.player());
+    if (route === "home") return describeHomeWork(providers.home());
+  } catch (_) {
+    // A clue that cannot be read is simply left out.
+  }
+  return "";
 }
 
 export function describeTap(entry) {
@@ -59,16 +86,24 @@ export function describeTap(entry) {
     0,
     (entry.startTime || 0) + (entry.duration || 0) - (entry.processingEnd || 0)
   );
-  return `${entry.name} em ${describeTarget(entry.target)} · ${ms(entry.duration)} (esperou ${ms(wait)}, rodou ${ms(work)}, pintou ${ms(paint)}) · tela ${describeScreen()}${describeHomeWork()}`;
+  return `${entry.name} em ${describeTarget(entry.target)} · ${ms(entry.duration)} (esperou ${ms(wait)}, rodou ${ms(work)}, pintou ${ms(paint)}) · tela ${describeScreen()}${describeWork()}`;
 }
 
 export function installJankLog({
   observer = globalThis.PerformanceObserver,
   log = logProblem,
   setTimer = globalThis.setTimeout,
-  now = () => Date.now()
+  now = () => Date.now(),
+  route,
+  home,
+  player
 } = {}) {
   if (typeof observer !== "function") return false;
+  providers = {
+    route: route || providers.route,
+    home: home || providers.home,
+    player: player || providers.player
+  };
   let last = 0;
   const later = (what, detail) => {
     const at = now();
@@ -96,7 +131,7 @@ export function installJankLog({
     if (entry.duration >= FREEZE_MS)
       later(
         "Travada",
-        `${Math.round(entry.duration)}ms parado · tela ${describeScreen()}${describeHomeWork()}`
+        `${Math.round(entry.duration)}ms parado · tela ${describeScreen()}${describeWork()}`
       );
   });
   return tap || freeze;

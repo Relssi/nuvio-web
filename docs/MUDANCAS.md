@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Travadas com a tela certa (B269)
+
+- **O que mudou:** o log de travadas diz a tela real e o que ela fazia (Home: linhas e capas; player: dublagem e segundo do filme).
+- **Só mede**, não corrige ainda.
+
 ## Sem 3D, sem avisos como fonte, dublagem consertada (B268)
 
 - **O que mudou:** arquivos 3D lado a lado e avisos de addon saem da lista; erro movieAuto da dublagem corrigido.

@@ -14,9 +14,9 @@ test("B266: a tapped element is named by tag, class, data attribute and text", (
   assert.equal(describeTarget(null), "?");
 });
 
-test("B266: the screen is the route name, home when empty", () => {
-  assert.equal(describeScreen({ hash: "#/player?x=1" }), "player");
-  assert.equal(describeScreen({ hash: "" }), "home");
+test("B266: the screen is the route name", () => {
+  assert.equal(describeScreen("player"), "player");
+  assert.equal(describeScreen(""), "?");
 });
 
 test("B266: a slow tap says where the time went", () => {
@@ -74,4 +74,12 @@ test("B267: a freeze names the Home work that overlapped it", async () => {
     describeHomeWork({ render: true, hydration: true, artworkQueued: 6, artworkActive: 2 }),
     " · Home: montando linhas, carregando capas, capas fila 6/ativas 2"
   );
+});
+
+test("B269: a freeze in the player names the dub state and the film position", async () => {
+  const { describePlayerWork } = await import("./jankLog.js");
+  assert.equal(describePlayerWork(null), "");
+  assert.match(describePlayerWork({ dubAudioLoading: true }), /Player: dublagem carregando/);
+  assert.match(describePlayerWork({ dubAudio: { active: true } }), /dublagem tocando/);
+  assert.match(describePlayerWork({}), /sem dublagem/);
 });

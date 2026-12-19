@@ -1220,7 +1220,11 @@ async function bootstrapApp() {
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
-  installJankLog();
+  installJankLog({
+    route: () => Router.getCurrent?.(),
+    home: () => buildHomeActivitySnapshot(HomeScreen, getHomeArtworkJobStats()),
+    player: () => Router.getCurrentScreen?.()
+  });
   markBootStage("Restoring local settings");
   await LocalStoreBackup.hydrateMissingFromBackup();
   // Capturing pre-existing keys is only needed once per install; keep the
