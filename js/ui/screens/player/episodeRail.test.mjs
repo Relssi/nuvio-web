@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sameEpisodeProvider, loadEpisodeProviderStreams } from "./episodeProvider.js";
+import { episodePanelKey, playerNavigationKeyCode } from "./episodePanelKeys.js";
+import { animateEpisodeSeasonChange } from "./episodeSeasonMotion.js";
 
 const storage = new Map();
 Object.defineProperty(globalThis, "localStorage", {
@@ -25,6 +27,122 @@ const { createPlayerScreenMethods65 } =
 const { createPlayerScreenMethods68 } = await import("./playerScreenMethods-68-load-subtitles.js");
 const { PlayerController, Router } = await import("./playerScreenContext.js");
 
+test("keyboard and TV remote keys share navigation actions", () => {
+  for (const [event, expected] of [
+    [{ key: "ArrowLeft" }, "left"],
+    [{ key: "Down" }, "down"],
+    [{ keyName: "Return" }, "select"],
+    [{ keyCode: 21 }, "left"],
+    [{ keyCode: 20 }, "down"],
+    [{ keyCode: 23 }, "select"],
+    [{ which: 66 }, "select"],
+    [{ key: "constructor" }, null]
+  ])
+    assert.equal(episodePanelKey(event), expected);
+  assert.equal(playerNavigationKeyCode({ key: "ArrowRight", keyCode: 0 }), 39);
+  assert.equal(playerNavigationKeyCode({ keyName: "Return" }), 13);
+  assert.equal(playerNavigationKeyCode({ keyCode: 415 }), 415);
+});
+
+test("remote can reach every episode header action and return to the rail", () => {
+  const screen = {
+    ...createPlayerScreenMethods65(),
+    ...createPlayerScreenMethods66(),
+    episodePanelVisible: true,
+    episodePanelMode: "episodes",
+    episodePanelFocusZone: "episodes",
+    episodePanelSeason: 1,
+    episodePanelIndex: 1,
+    episodes: [
+      { season: 1, episode: 1 },
+      { season: 1, episode: 2 },
+      { season: 1, episode: 3 },
+      { season: 2, episode: 1 }
+    ],
+    params: { season: 1, episode: 2 },
+    renderEpisodePanel() {},
+    hideEpisodePanel() {
+      this.episodePanelVisible = false;
+    }
+  };
+  const key = (event) => screen.handleEpisodePanelKey(event);
+  key({ key: "ArrowUp" });
+  assert.equal(screen.episodePanelFocusZone, "seasons");
+  key({ keyCode: 22 });
+  assert.equal(screen.episodePanelFocusZone, "previous");
+  key({ keyCode: 22 });
+  assert.equal(screen.episodePanelFocusZone, "next");
+  key({ keyCode: 22 });
+  assert.equal(screen.episodePanelFocusZone, "close");
+  key({ keyCode: 20 });
+  assert.equal(screen.episodePanelFocusZone, "episodes");
+  key({ keyCode: 21 });
+  assert.equal(screen.episodePanelIndex, 0);
+  key({ keyCode: 19 });
+  key({ keyName: "Return" });
+  assert.equal(screen.episodeSeasonMenuOpen, true);
+  key({ keyCode: 20 });
+  assert.equal(screen.episodePanelSeason, 1);
+  key({ keyCode: 23 });
+  assert.equal(screen.episodePanelSeason, 2);
+  assert.equal(screen.episodePanelIndex, 3);
+  assert.equal(screen.episodePanelFocusZone, "seasons");
+  assert.equal(screen.params.season, 1);
+  key({ keyCode: 20 });
+  key({ keyCode: 19 });
+  key({ keyCode: 22 });
+  assert.equal(screen.episodePanelFocusZone, "close");
+  key({ keyCode: 23 });
+  assert.equal(screen.episodePanelVisible, false);
+});
+
+test("episode select activates on release and ignores repeated select", async () => {
+  const { createPlayerScreenMethods72 } = await import("./playerScreenMethods-72-on-key-up.js");
+  const calls = [];
+  const screen = {
+    ...createPlayerScreenMethods66(),
+    ...createPlayerScreenMethods72(),
+    episodePanelVisible: true,
+    episodePanelMode: "episodes",
+    episodePanelFocusZone: "episodes",
+    getEpisodePanelEntries: () => [{ index: 0 }],
+    getEpisodePanelSeasons: () => [],
+    scheduleEpisodePanelLongPress: () => calls.push("timer"),
+    clearEpisodePanelLongPressTimer: () => calls.push("clear"),
+    playEpisodeFromPanel: () => calls.push("play")
+  };
+  screen.handleEpisodePanelKey({ key: "Enter" });
+  screen.handleEpisodePanelKey({ key: "Enter", repeat: true });
+  screen.onKeyUp({ keyCode: 23 });
+  assert.deepEqual(calls, ["timer", "clear", "play"]);
+  screen.onKeyUp({ keyCode: 39 });
+  assert.deepEqual(calls, ["timer", "clear", "play"]);
+});
+
+test("season motion follows direction, limits stagger and respects reduced motion", () => {
+  const calls = [];
+  const element = () => ({
+    animate(frames, options) {
+      calls.push({ frames, options });
+      return {
+        cancel() {
+          calls.push("cancel");
+        }
+      };
+    }
+  });
+  const label = element();
+  const cards = Array.from({ length: 15 }, element);
+  const panel = { querySelector: () => label, querySelectorAll: () => cards };
+  animateEpisodeSeasonChange(panel, -1, true);
+  assert.equal(calls.length, 0);
+  animateEpisodeSeasonChange(panel, -1);
+  assert.equal(calls.length, 13);
+  assert.equal(calls[1].frames[0].transform, "translateX(-14px)");
+  animateEpisodeSeasonChange(panel, 1);
+  assert.equal(calls.filter((entry) => entry === "cancel").length, 13);
+});
+
 test("season menu navigates and selects the matching episode without changing playback", () => {
   const screen = {
     ...createPlayerScreenMethods65(),
@@ -47,7 +165,7 @@ test("season menu navigates and selects the matching episode without changing pl
   assert.equal(screen.episodeSeasonMenuOpen, false);
   assert.equal(screen.episodePanelSeason, 2);
   assert.equal(screen.episodePanelIndex, 1);
-  assert.equal(screen.episodePanelFocusZone, "episodes");
+  assert.equal(screen.episodePanelFocusZone, "seasons");
   assert.equal(screen.params.season, 1);
 });
 

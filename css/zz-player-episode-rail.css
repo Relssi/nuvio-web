@@ -279,6 +279,21 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
 #episodeSidePanel.is-episode-rail .player-episode-season-tab svg {
   width: 14px;
   height: 14px;
+  transition: transform 180ms ease;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-tab[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-tab[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-tab:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-season-menu {
@@ -296,9 +311,60 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   border-radius: 14px;
   background: #202223;
   box-shadow: var(--player-glass-shadow);
+  animation: episode-season-menu-in 180ms cubic-bezier(0.22, 0.82, 0.24, 1);
+  transform-origin: bottom left;
+}
+
+@keyframes episode-season-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes episode-season-cards-in {
+  from {
+    opacity: 0.2;
+    transform: translateX(var(--season-slide, 14px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes episode-season-label-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#episodeSidePanel.is-season-changing[data-season-direction="backward"] {
+  --season-slide: -14px;
+}
+
+#episodeSidePanel.is-season-changing .player-episode-season-label {
+  animation: episode-season-label-in 220ms cubic-bezier(0.22, 0.82, 0.24, 1);
+}
+
+#episodeSidePanel.is-season-changing .player-episode-item:nth-child(-n + 12) {
+  animation: episode-season-cards-in 280ms cubic-bezier(0.22, 0.82, 0.24, 1);
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-season-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
   border: 0;
   border-radius: 9px;
   padding: 8px 12px;
@@ -307,6 +373,21 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-option svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-option[aria-checked="true"] {
+  background: rgba(255, 255, 255, 0.11);
+  font-weight: 600;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-option[aria-checked="true"] svg {
+  opacity: 1;
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-season-option.focused,
@@ -440,6 +521,7 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-close-btn.focused,
+#episodeSidePanel.is-episode-rail .player-episode-rail-arrow.focused,
 #episodeSidePanel.is-episode-rail .player-episode-rail-arrow:focus-visible {
   outline: 2px solid var(--focus-color, #fff);
   outline-offset: 1px;
@@ -599,8 +681,18 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
 
 @media (prefers-reduced-motion: reduce) {
   #episodeSidePanel.is-episode-rail,
-  #episodeSidePanel.is-episode-rail .player-episode-thumb-wrap {
+  #episodeSidePanel.is-episode-rail .player-episode-thumb-wrap,
+  #episodeSidePanel.is-episode-rail .player-episode-season-tab svg {
     transition: none;
+  }
+
+  #episodeSidePanel.is-episode-rail .player-episode-season-menu {
+    animation: none;
+  }
+
+  #episodeSidePanel.is-season-changing .player-episode-season-label,
+  #episodeSidePanel.is-season-changing .player-episode-item {
+    animation: none;
   }
 }
 

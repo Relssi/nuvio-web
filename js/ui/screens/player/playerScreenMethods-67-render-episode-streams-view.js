@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { morphChildren } from "./domMorph.js";
+import { animateEpisodeSeasonChange } from "./episodeSeasonMotion.js";
 import { loadEpisodeProviderStreams } from "./episodeProvider.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 import { episodeResumeParams } from "./episodeResume.js";
@@ -165,7 +166,7 @@ export function createPlayerScreenMethods67() {
         ? `<div class="player-episode-season-picker">
               <button type="button" class="player-episode-season-tab focusable${focusedZone === "seasons" && !this.episodeSeasonMenuOpen ? " focused" : ""}"
                 data-episode-season-toggle aria-expanded="${Boolean(this.episodeSeasonMenuOpen)}" tabindex="-1">
-                ${escapeHtml(this.getEpisodePanelSeasonLabel(seasons[seasonIndex]))}
+                <span class="player-episode-season-label" aria-live="polite">${escapeHtml(this.getEpisodePanelSeasonLabel(seasons[seasonIndex]))}</span>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               ${
@@ -173,7 +174,7 @@ export function createPlayerScreenMethods67() {
                   ? `<div class="player-episode-season-menu" role="menu">${seasons
                       .map(
                         (season, index) =>
-                          `<button type="button" role="menuitemradio" aria-checked="${index === seasonIndex}" tabindex="-1" class="player-episode-season-option focusable${index === this.episodeSeasonMenuIndex ? " focused" : ""}" data-episode-season-option="${index}">${escapeHtml(this.getEpisodePanelSeasonLabel(season))}</button>`
+                          `<button type="button" role="menuitemradio" aria-checked="${index === seasonIndex}" tabindex="-1" class="player-episode-season-option focusable${index === this.episodeSeasonMenuIndex ? " focused" : ""}" data-episode-season-option="${index}"><span>${escapeHtml(this.getEpisodePanelSeasonLabel(season))}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
                       )
                       .join("")}</div>`
                   : ""
@@ -215,7 +216,7 @@ export function createPlayerScreenMethods67() {
       panel.innerHTML = `
           <div class="player-episode-panel-header">
             <div class="player-episode-panel-title">${escapeHtml(isStreamsView ? t("episodes_panel_streams_title", {}, "Streams") : t("episodes_panel_title", {}, "Episodes"))}</div>
-            ${!isStreamsView ? seasonTabs + `<div class="player-episode-rail-navigation"><button type="button" class="player-episode-rail-arrow" data-episode-action="previous" aria-label="Episódio anterior"${position <= 0 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="player-episode-rail-count">${entries.length ? position + 1 : 0}/${entries.length}</span><button type="button" class="player-episode-rail-arrow" data-episode-action="next" aria-label="Próximo episódio"${position >= entries.length - 1 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>` : ""}
+            ${!isStreamsView ? seasonTabs + `<div class="player-episode-rail-navigation"><button type="button" class="player-episode-rail-arrow focusable${focusedZone === "previous" ? " focused" : ""}" tabindex="-1" data-episode-action="previous" aria-label="Episódio anterior"${position <= 0 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="player-episode-rail-count">${entries.length ? position + 1 : 0}/${entries.length}</span><button type="button" class="player-episode-rail-arrow focusable${focusedZone === "next" ? " focused" : ""}" tabindex="-1" data-episode-action="next" aria-label="Próximo episódio"${position >= entries.length - 1 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>` : ""}
             <button type="button" aria-label="${escapeAttribute(t("episodes_panel_close", {}, "Close"))}" class="player-episode-close-btn focusable${isStreamsView ? (streamFocus.zone === "close" ? " focused" : "") : focusedZone === "close" ? " focused" : ""}" tabindex="-1" data-episode-action="close">
               ${isStreamsView ? escapeHtml(t("episodes_panel_close", {}, "Close")) : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`}
             </button>
@@ -233,10 +234,14 @@ export function createPlayerScreenMethods67() {
       const seasonKey = String(this.episodePanelSeason ?? seasons[0] ?? "");
       if (!isStreamsView && existingPanel?.classList.contains("is-episode-rail") && !shouldAnimateEntry) {
         const sameSeason = existingPanel.dataset.episodeSeason === seasonKey;
+        const previousSeasonIndex = seasons.indexOf(Number(existingPanel.dataset.episodeSeason));
         morphChildren(existingPanel, panel);
         panel = existingPanel;
         const rail = panel.querySelector(".player-episode-list");
         if (rail && !sameSeason) rail.scrollLeft = 0;
+        if (!sameSeason && previousSeasonIndex >= 0) {
+          animateEpisodeSeasonChange(panel, seasonIndex < previousSeasonIndex ? -1 : 1);
+        }
       } else {
         existingPanel?.remove();
         const stack = !isStreamsView && panelHost.querySelector(".player-bottom-stack");

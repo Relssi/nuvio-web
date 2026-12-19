@@ -1,6 +1,7 @@
 import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { isStreamInfoKey } from "./streamInfoOverlay.js";
 import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackPolicy.js";
+import { playerNavigationKeyCode } from "./episodePanelKeys.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -12,7 +13,7 @@ export function createPlayerScreenMethods71() {
       if (this.episodeOptionsDialogVisible) {
         return;
       }
-      const keyCode = Number(event?.keyCode || 0);
+      const keyCode = playerNavigationKeyCode(event);
       const isBackKey = isBackEvent(event);
       if (this.isStartupErrorVisible()) {
         event?.preventDefault?.();

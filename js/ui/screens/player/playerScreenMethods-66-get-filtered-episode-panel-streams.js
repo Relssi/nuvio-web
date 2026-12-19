@@ -4,10 +4,10 @@ import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 import { filterWindowStreams, knownStreams, streamWindowTarget } from "./playerStreamWindow.js";
+import { episodePanelKey } from "./episodePanelKeys.js";
 
 export function createPlayerScreenMethods66() {
-  const { streamRepository, sortStreamsBySizeAscending, isSelectKeyCode, t, clamp, normalizeItemType, streamMergeKey, mergeStreamItems } =
-    internals;
+  const { streamRepository, sortStreamsBySizeAscending, t, clamp, normalizeItemType, streamMergeKey, mergeStreamItems } = internals;
 
   return {
     getFilteredEpisodePanelStreams() {
@@ -241,103 +241,81 @@ export function createPlayerScreenMethods66() {
       }
     },
     handleEpisodePanelKey(event) {
-      if (!this.episodePanelVisible) {
-        return false;
-      }
-      const keyCode = Number(event?.keyCode || event?.which || event?.originalKeyCode || 0);
-      const isNavigationKey = keyCode === 37 || keyCode === 38 || keyCode === 39 || keyCode === 40 || isSelectKeyCode(keyCode);
-      if (!isNavigationKey) {
-        return false;
-      }
+      if (!this.episodePanelVisible) return false;
+      const key = episodePanelKey(event);
+      if (!key) return false;
       event?.preventDefault?.();
       event?.stopPropagation?.();
       event?.stopImmediatePropagation?.();
 
       if (this.episodePanelMode === "streams") {
-        if (keyCode === 37) {
-          this.moveEpisodeStreamFocus("left");
-        } else if (keyCode === 38) {
-          this.moveEpisodeStreamFocus("up");
-        } else if (keyCode === 39) {
-          this.moveEpisodeStreamFocus("right");
-        } else if (keyCode === 40) {
-          this.moveEpisodeStreamFocus("down");
-        } else if (isSelectKeyCode(keyCode)) {
-          void this.activateEpisodeStreamFocus();
-          return true;
+        if (key === "select") {
+          if (!event?.repeat) void this.activateEpisodeStreamFocus();
+        } else {
+          this.moveEpisodeStreamFocus(key);
+          this.updateEpisodeStreamFocus();
         }
-        this.updateEpisodeStreamFocus();
         return true;
       }
 
       if (this.episodeSeasonMenuOpen) {
         const seasons = this.getEpisodePanelSeasons();
-        if (isSelectKeyCode(keyCode)) {
+        if (key === "select" && !event?.repeat) {
           this.selectEpisodeSeason(this.episodeSeasonMenuIndex);
-        } else {
-          const delta = keyCode === 37 || keyCode === 38 ? -1 : 1;
-          this.episodeSeasonMenuIndex = clamp(Number(this.episodeSeasonMenuIndex || 0) + delta, 0, Math.max(0, seasons.length - 1));
+        } else if (key === "up" || key === "down") {
+          this.episodeSeasonMenuIndex = clamp(
+            Number(this.episodeSeasonMenuIndex || 0) + (key === "up" ? -1 : 1),
+            0,
+            Math.max(0, seasons.length - 1)
+          );
           this.renderEpisodePanel();
         }
         return true;
       }
 
-      const seasons = this.getEpisodePanelSeasons();
-      const hasSeasonTabs = seasons.length > 0;
       const zone = this.episodePanelFocusZone || "episodes";
-
-      if (keyCode === 38) {
-        if (zone === "episodes") {
-          this.episodePanelFocusZone = hasSeasonTabs ? "seasons" : "close";
-          this.renderEpisodePanel();
-        } else if (zone === "seasons") {
-          this.episodePanelFocusZone = "close";
+      if (key !== "select" && this.episodePanelPendingSelect) {
+        this.episodePanelPendingSelect = false;
+        this.clearEpisodePanelLongPressTimer?.();
+      }
+      const entries = this.getEpisodePanelEntries?.() || [];
+      const position = entries.findIndex((entry) => entry.index === this.episodePanelIndex);
+      const headers = [
+        ...(this.getEpisodePanelSeasons().length ? ["seasons"] : []),
+        ...(position > 0 ? ["previous"] : []),
+        ...(position >= 0 && position < entries.length - 1 ? ["next"] : []),
+        "close"
+      ];
+      if (key === "up" || key === "down") {
+        const next = key === "up" && zone === "episodes" ? headers[0] : key === "down" && zone !== "episodes" ? "episodes" : zone;
+        if (next !== zone) {
+          this.episodePanelFocusZone = next;
           this.renderEpisodePanel();
         }
         return true;
       }
-
-      if (keyCode === 40) {
-        if (zone === "close" || zone === "seasons") {
-          this.episodePanelFocusZone = "episodes";
-          this.renderEpisodePanel();
-        }
-        return true;
-      }
-
-      if (keyCode === 37 || keyCode === 39) {
-        const delta = keyCode === 37 ? -1 : 1;
-        if (zone === "episodes") {
-          this.moveEpisodePanel(delta);
-        } else if (zone === "seasons") {
-          const seasonIndex = Math.max(0, seasons.indexOf(Number(this.episodePanelSeason)));
-          if (delta > 0 && seasonIndex === seasons.length - 1) {
-            this.episodePanelFocusZone = "close";
+      if (key === "left" || key === "right") {
+        const delta = key === "left" ? -1 : 1;
+        if (zone === "episodes") this.moveEpisodePanel(delta);
+        else {
+          const index = headers.indexOf(zone);
+          const next = headers[index + delta];
+          if (index >= 0 && next) {
+            this.episodePanelFocusZone = next;
             this.renderEpisodePanel();
-          } else {
-            this.moveEpisodePanelSeason(delta);
           }
-        } else if (zone === "close" && delta < 0 && hasSeasonTabs) {
-          this.episodePanelFocusZone = "seasons";
-          this.renderEpisodePanel();
         }
         return true;
       }
-
-      if (isSelectKeyCode(keyCode)) {
-        if (this.episodePanelFocusZone === "close") {
-          this.hideEpisodePanel();
-          return true;
+      if (!event?.repeat) {
+        if (zone === "close") this.hideEpisodePanel();
+        else if (zone === "seasons") this.toggleEpisodeSeasonMenu();
+        else if (zone === "previous" || zone === "next") this.moveEpisodePanel(zone === "previous" ? -1 : 1);
+        else {
+          this.episodePanelPendingSelect = true;
+          this.scheduleEpisodePanelLongPress?.();
         }
-        if (this.episodePanelFocusZone === "seasons") {
-          this.toggleEpisodeSeasonMenu();
-          return true;
-        }
-        // Commit once on key-up. The episode uses the playing provider directly.
-        if (!event?.repeat) this.episodePanelPendingSelect = true;
-        return true;
       }
-
       return true;
     },
     scrollEpisodePanelIntoView() {

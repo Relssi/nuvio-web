@@ -100,13 +100,12 @@ export function createPlayerScreenMethods69() {
         return;
       }
 
-      const episodeCloseNode = target?.closest?.("[data-episode-action='close']");
-      if (episodeCloseNode && this.episodePanelVisible) {
-        if (this.episodePanelMode === "streams") {
-          this.episodePanelStreamFocus = { zone: "close", index: 0 };
-        } else {
-          this.episodePanelFocusZone = "close";
-        }
+      const episodeAction = target?.closest?.("[data-episode-action]");
+      if (episodeAction && this.episodePanelVisible) {
+        const zone = episodeAction.dataset.episodeAction;
+        if (episodeAction.disabled) return;
+        if (this.episodePanelMode === "streams") this.episodePanelStreamFocus = { zone: "close", index: 0 };
+        else this.focusEpisodePanelPointer(episodeAction, zone);
         return;
       }
 
@@ -137,22 +136,25 @@ export function createPlayerScreenMethods69() {
         return;
       }
 
-      const episodeSeasonNode = target?.closest?.("[data-episode-season-index]");
-      if (episodeSeasonNode && this.episodePanelVisible) {
-        const seasonIndex = Number(episodeSeasonNode.dataset.episodeSeasonIndex || 0);
-        const seasons = this.getEpisodePanelSeasons();
-        this.episodePanelSeasonIndex = clamp(seasonIndex, 0, Math.max(0, seasons.length - 1));
-        this.episodePanelSeason = seasons[this.episodePanelSeasonIndex] ?? this.episodePanelSeason;
-        this.focusEpisodePanelSeasonEntry();
-        this.episodePanelFocusZone = "seasons";
+      const seasonToggle = target?.closest?.("[data-episode-season-toggle]");
+      const seasonOption = target?.closest?.("[data-episode-season-option]");
+      if ((seasonToggle || seasonOption) && this.episodePanelVisible) {
+        if (seasonOption) this.episodeSeasonMenuIndex = Number(seasonOption.dataset.episodeSeasonOption);
+        this.focusEpisodePanelPointer(seasonOption || seasonToggle, "seasons");
         return;
       }
 
       const episodeNode = target?.closest?.("[data-episode-index]");
       if (episodeNode && this.episodePanelVisible) {
         this.episodePanelIndex = Number(episodeNode.dataset.episodeIndex || 0);
-        this.episodePanelFocusZone = "episodes";
+        this.focusEpisodePanelPointer(episodeNode, "episodes");
       }
+    },
+    focusEpisodePanelPointer(node, zone) {
+      this.episodePanelFocusZone = zone;
+      const panel = this.uiRefs?.root?.querySelector("#episodeSidePanel");
+      panel?.querySelectorAll(".focused").forEach((entry) => entry.classList.toggle("focused", entry === node));
+      node.classList.add("focused");
     },
     seekProgressFromPointer(event, target) {
       if (!this.isSeekBarAvailable()) return false;

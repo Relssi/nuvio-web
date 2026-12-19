@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import * as internals from "./playerScreenContext.js";
+import { episodePanelKey, playerNavigationKeyCode } from "./episodePanelKeys.js";
 
 export function createPlayerScreenMethods72() {
   const {
@@ -21,11 +22,13 @@ export function createPlayerScreenMethods72() {
 
   return {
     onKeyUp(event) {
-      const keyCode = Number(event?.keyCode || 0);
+      const keyCode = playerNavigationKeyCode(event);
       if (this.chaptersPanelVisible || this.episodeOptionsDialogVisible) {
         return;
       }
-      if (this.episodePanelVisible && this.episodePanelPendingSelect && isSelectKeyCode(keyCode)) {
+      const panelKey = this.episodePanelVisible ? episodePanelKey(event) : null;
+      if (panelKey === "select" && this.episodePanelPendingSelect) {
+        event?.preventDefault?.();
         const wasLongPress = this.episodePanelLongPressTriggered === true;
         this.clearEpisodePanelLongPressTimer();
         this.episodePanelPendingSelect = false;
@@ -35,6 +38,7 @@ export function createPlayerScreenMethods72() {
         }
         return;
       }
+      if (panelKey) return;
       if (keyCode === 37 || keyCode === 39) {
         // Match Android TV: preview while holding a direction, seek on release.
         if (

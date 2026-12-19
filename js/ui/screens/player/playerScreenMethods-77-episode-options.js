@@ -29,10 +29,11 @@ export function createPlayerScreenMethods77() {
       if (this.episodePanelLongPressTriggered) {
         return;
       }
-      this.episodePanelLongPressTriggered = true;
-      this.episodePanelPendingSelect = false;
       this.clearEpisodePanelLongPressTimer();
-      this.openEpisodeOptionsDialog();
+      if (this.openEpisodeOptionsDialog()) {
+        this.episodePanelLongPressTriggered = true;
+        this.episodePanelPendingSelect = false;
+      }
     },
 
     openEpisodeOptionsDialog() {

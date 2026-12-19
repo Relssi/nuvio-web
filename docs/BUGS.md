@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B242 — Foco e troca de temporada pouco claros [auto + visual]
+
+- **Sintoma:** a opção de temporada não indicava claramente a seleção e a navegação por setas podia perder o foco entre os botões.
+- **Causa:** o foco da faixa e a seleção de temporada eram tratados de forma inconsistente, inclusive ao passar o mouse.
+- **Correção:** o menu distingue foco e seleção, as teclas de navegação e de confirmação compartilham o tratamento do controle remoto e a troca anima o nome e as miniaturas.
+- **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; conferir também com um controle de TV.
+
 ## B01 — Addons e plugins bloqueados no navegador (CORS) [auto]
 
 - **Sintoma:** addons não carregam ou não instalam no navegador; plugins dão "Plugin execution is TV-only".

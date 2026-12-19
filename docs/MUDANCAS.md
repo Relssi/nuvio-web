@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Navegação de episódios por teclado e controle remoto
+
+- A temporada selecionada recebe uma marca visível no menu. Ao trocar, o nome e as miniaturas entram com uma transição curta.
+- As setas percorrem o seletor, os botões da faixa e os episódios. OK confirma a opção em foco e Voltar fecha o menu de temporada.
+- A animação respeita a preferência por movimento reduzido.
+- **Verificar:** navegar com teclado e controle de TV, inclusive em uma série com várias temporadas.
+
 ## Espaçamento dos controles
 
 - Os ícones de volume e legenda seguem o mesmo espaçamento das demais ferramentas. O ajuste de volume abre acima do ícone sem deslocar a barra.

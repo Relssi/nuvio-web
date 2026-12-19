@@ -374,7 +374,7 @@ export function createPlayerScreenMethods65() {
       this.episodePanelSeason = seasons[index];
       this.episodePanelSeasonIndex = index;
       this.focusEpisodePanelSeasonEntry();
-      this.episodePanelFocusZone = "episodes";
+      this.episodePanelFocusZone = "seasons";
       this.renderEpisodePanel();
     },
     getEpisodePanelStreamFilters() {
