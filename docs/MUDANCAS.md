@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem no iPhone e TV: só a voz passa pelo servidor (B294)
+
+- **O que mudou:** o vídeo volta a tocar direto da fonte (sem travar nem voltar ao início). O servidor mede o atraso e entrega só o áudio da dublagem já no tempo do filme; o app toca esse áudio sincronizado com o vídeo. Resolve também a dublagem que o iPhone não conseguia abrir.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (`services/vipsclub/enviar-para-o-space.ps1`).
+- **Ainda não testado:** em iPhone e TV reais.
+
 ## 19/12/2026 — Servidor de medida lê as durações sozinho (B293)
 
 - **O que mudou:** o registro do iPhone mostrou que a medida do atraso nunca funcionava, porque o servidor pedia a duração da dublagem e o iPhone não consegue lê-la. Agora o servidor lê sozinho. A espera máxima pela medida subiu para 100 s.

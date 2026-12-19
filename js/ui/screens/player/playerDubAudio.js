@@ -28,8 +28,13 @@ import {
   getDubAudioContext
 } from "./dubAudioSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
-import { requestDubOffset, wakeRemuxServer } from "./remuxDubClient.js";
-import { endRemuxDub, remuxExperimentApplies, tryServerRemuxDub } from "./remuxDubExperiment.js";
+import {
+  requestDubOffset,
+  requestRemuxStream,
+  stopRemuxSession,
+  wakeRemuxServer
+} from "./remuxDubClient.js";
+import { remuxExperimentApplies } from "./remuxDubExperiment.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -477,7 +482,7 @@ function showPanel(screen) {
 }
 
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
-  if (screen?.remuxDub) void endRemuxDub(screen, { restore: byPerson });
+  endAlignedDub(screen);
   if (byPerson && screen) {
     // Turning the voice off is a choice: a quality change or the next episode
     // must not bring it back.
@@ -610,25 +615,9 @@ export async function toggleDubAudio(
   const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);
   // The free server sleeps when unused: it wakes while the dub loads.
   if (allowManualFallback || movieMode) wakeRemuxServer();
-  // EXPERIMENT (B287): on iPhone/iPad the server joins picture and voice in one
-  // stream. If it cannot, the normal dub below runs as before.
-  if (serverMovieMode && remuxExperimentApplies()) {
-    const remuxToken = {};
-    screen.dubAudioLoading = remuxToken;
-    const joined = await tryServerRemuxDub(screen, video, current, sources, {
-      stillLoading: () => screen.dubAudioLoading === remuxToken
-    }).catch((error) => {
-      logProblem("Dublagem pelo servidor falhou", error);
-      return false;
-    });
-    const cancelled = screen.dubAudioLoading !== remuxToken;
-    if (screen.dubAudioLoading === remuxToken) screen.dubAudioLoading = null;
-    if (joined) {
-      screen.showAspectToast?.("Dublagem ligada (servidor)", 2800);
-      return;
-    }
-    if (cancelled) return;
-  }
+  // B294: where the sound cannot be listened to (iPhone, iPad, some TVs) the
+  // server measures the delay and hands the dub back already on the movie's time.
+  const alignedMode = serverMovieMode && remuxExperimentApplies();
   const primedElement = mediaElement || primeDubMediaElement();
   // The tap on "Dub β" is what lets the browser start the audio engine.
   void getDubAudioContext()?.resume?.();
@@ -653,6 +642,7 @@ export async function toggleDubAudio(
       testedMovieMode,
       movieAuto,
       allowManualFallback,
+      alignedMode,
       // iPhone only lets the element touched by the tap play with sound, so
       // the next source reuses it (B202). Elsewhere each try gets a new one:
       // an element stays tied to the audio engine.
@@ -717,6 +707,7 @@ async function tryDubSource(
     testedMovieMode = false,
     movieAuto = false,
     allowManualFallback = false,
+    alignedMode = false,
     mediaElement = null,
     onError = null,
     onMismatch = null
@@ -747,6 +738,16 @@ async function tryDubSource(
     logProblem("Uma dublagem não abriu", resolved?.reason || resolved?.status || "resolve-failed");
     onError?.(resolved?.reason || resolved?.status || "resolve-failed");
     return "failed";
+  }
+  if (alignedMode) {
+    return alignedDubSource(screen, video, source, resolved.url, {
+      stillLoading,
+      progress,
+      onGiveUp,
+      allowManualFallback,
+      mediaElement,
+      onError
+    });
   }
   const sync = testedMovieMode ? new MovieDubSync(video) : new DubAudioSync(video);
   screen.dubAudio = sync;
@@ -838,6 +839,193 @@ async function tryDubSource(
     onMismatch?.(error);
     return "mismatch";
   }
+}
+
+const ALIGNED_BACK_S = 8;
+const ALIGNED_WATCH_MS = 2000;
+const ALIGNED_AHEAD_LIMIT_S = 15;
+
+// B294: measure the delay on the server, have it make the dub's sound on the
+// movie's own time (AAC, from a bit before where the person is), and play that
+// in the second element. The element's sound is never off by the delay and the
+// phone only has to follow the clock, which DubAudioSync already does well.
+async function alignedDubSource(
+  screen,
+  video,
+  source,
+  dubUrl,
+  { stillLoading, progress, onGiveUp, allowManualFallback, mediaElement, onError }
+) {
+  let percent = 8;
+  progress(percent, null);
+  const creep = setInterval(() => {
+    percent = Math.min(90, percent + 1);
+    progress(percent, null);
+  }, 1200);
+  let measured = null;
+  try {
+    measured = await requestDubOffset(
+      {
+        mainUrl:
+          screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl || video.currentSrc,
+        dubUrl,
+        mainDuration: video.duration || 0,
+        dubDuration: 0
+      },
+      { timeoutMs: 100000 }
+    ).catch(() => null);
+  } finally {
+    clearInterval(creep);
+  }
+  if (!stillLoading()) return "cancelled";
+  if (!measured) {
+    // A delay of 0 would be out of step: try the next voice (B293).
+    logProblem("Dublagem pelo servidor: sem medida de atraso", "voz descartada");
+    onError?.("sem medida de atraso");
+    return "failed";
+  }
+  progress(92, null);
+  const info = {
+    source,
+    dubUrl,
+    offset: measured.offset,
+    ratio: measured.ratio,
+    start: 0,
+    sessionId: "",
+    timer: null,
+    busy: false
+  };
+  const outcome = await openAlignedStream(screen, video, info, {
+    stillLoading,
+    progress,
+    onGiveUp,
+    allowManualFallback,
+    mediaElement,
+    onError
+  });
+  if (outcome !== "done") return outcome;
+  screen.alignedDub = info;
+  logProblem(
+    "Dublagem pelo servidor: atraso medido",
+    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s`
+  );
+  info.timer = setInterval(() => watchAlignedDub(screen, video, info, onGiveUp), ALIGNED_WATCH_MS);
+  screen.dubAudioLoading = null;
+  document
+    .getElementById(PANEL_ID)
+    ?.__update?.(screen.dubAudio?.autoStatus, screen.dubAudio?.offset);
+  screen.showAspectToast?.("Dublagem ligada", 2200);
+  screen.renderControlButtons?.();
+  return "done";
+}
+
+// Asks for the dub's sound from where the picture is and plays it.
+async function openAlignedStream(
+  screen,
+  video,
+  info,
+  { stillLoading, progress, onGiveUp, allowManualFallback, mediaElement, onError }
+) {
+  const start = Math.max(0, Math.floor(Number(video.currentTime || 0)) - ALIGNED_BACK_S);
+  const made = await requestRemuxStream({
+    audioUrl: info.dubUrl,
+    offset: info.offset,
+    ratio: info.ratio,
+    start
+  }).catch((error) => ({ ok: false, error: String(error?.message || error) }));
+  if (!stillLoading()) {
+    stopRemuxSession(made?.sessionId);
+    return "cancelled";
+  }
+  if (!made?.ok || !made.hlsUrl) {
+    logProblem("Dublagem pelo servidor não abriu", made?.error || "sem resposta");
+    onError?.(made?.error || "sem resposta");
+    return "failed";
+  }
+  info.start = Number(made.videoStart) || start;
+  info.sessionId = made.sessionId;
+  const sync = new DubAudioSync(video);
+  screen.dubAudio = sync;
+  try {
+    await sync.start(made.hlsUrl, {
+      remembered: { offset: -info.start, ratio: 1, manual: false, server: true },
+      skipDurationCheck: true,
+      allowManualFallback,
+      mediaElement,
+      mainUrl: () => screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl,
+      systemMuted: () =>
+        Boolean(
+          PlayerController.startupPresentationAudioMuted ||
+          PlayerController.startupAudioGateActive ||
+          PlayerController.dubCoverMuted
+        ),
+      onStatus: (state) => {
+        document.getElementById(PANEL_ID)?.__update?.(state, sync.offset);
+        if (state === "unsure") setTimeout(() => giveUpDub(screen, sync, info.source, onGiveUp), 0);
+      },
+      onProgress: ({ percent, etaSeconds, waitingForPlay }) => {
+        if (stillLoading()) progress(Math.max(92, percent), etaSeconds, waitingForPlay);
+      }
+    });
+  } catch (error) {
+    sync.stop();
+    if (screen.dubAudio === sync) screen.dubAudio = null;
+    stopRemuxSession(info.sessionId);
+    if (!stillLoading()) return "cancelled";
+    logProblem("Dublagem pelo servidor não carregou", error?.message || error?.code);
+    onError?.(error?.message || error?.code || "sync-failed");
+    return "failed";
+  }
+  if (!stillLoading()) {
+    sync.stop();
+    if (screen.dubAudio === sync) screen.dubAudio = null;
+    stopRemuxSession(info.sessionId);
+    return "cancelled";
+  }
+  return "done";
+}
+
+// The sound only exists from where it was asked for to what the server made so
+// far: a jump outside that asks for a new one from the new place.
+function watchAlignedDub(screen, video, info, onGiveUp) {
+  if (screen.alignedDub !== info || info.busy || !screen.dubAudio) return;
+  const picture = PlayerController.video || video;
+  const local = Number(picture?.currentTime || 0) - info.start;
+  const ranges = screen.dubAudio.dub?.seekable;
+  const made = ranges?.length ? ranges.end(ranges.length - 1) : Infinity;
+  if (!(local < -0.5 || (Number.isFinite(made) && local > made + ALIGNED_AHEAD_LIMIT_S))) return;
+  info.busy = true;
+  const old = screen.dubAudio;
+  const oldSession = info.sessionId;
+  // iPhone only lets the element touched by the tap play with sound: reuse it.
+  const element = old.dub || null;
+  old.stop();
+  stopRemuxSession(oldSession);
+  const token = {};
+  screen.dubAudioLoading = token;
+  void openAlignedStream(screen, picture, info, {
+    stillLoading: () => screen.alignedDub === info && screen.dubAudioLoading === token,
+    progress: () => {},
+    onGiveUp,
+    allowManualFallback: true,
+    mediaElement: element,
+    onError: () => {}
+  }).then((outcome) => {
+    if (screen.dubAudioLoading === token) screen.dubAudioLoading = null;
+    info.busy = false;
+    if (outcome === "failed" && screen.alignedDub === info) {
+      stopDubAudio(screen);
+      screen.showAspectToast?.("A dublagem parou. Mantive o áudio original", 2800);
+    }
+  });
+}
+
+function endAlignedDub(screen) {
+  const info = screen?.alignedDub;
+  if (!info) return;
+  screen.alignedDub = null;
+  clearInterval(info.timer);
+  stopRemuxSession(info.sessionId);
 }
 
 function giveUpDub(screen, sync, source, onGiveUp) {

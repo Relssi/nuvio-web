@@ -107,7 +107,8 @@ export async function requestRemuxStream({
 } = {}) {
   const v = String(videoUrl || "").trim();
   const a = String(audioUrl || "").trim();
-  if (!/^https?:\/\//i.test(v) || !/^https?:\/\//i.test(a)) {
+  // No picture link is fine: the server then makes only the dub's sound (B294).
+  if ((v && !/^https?:\/\//i.test(v)) || !/^https?:\/\//i.test(a)) {
     return { ok: false, error: "invalid_urls" };
   }
   const response = await globalThis.fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/start`, {

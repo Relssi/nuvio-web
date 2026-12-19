@@ -32,7 +32,7 @@ SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
 IDLE_TTL_SECONDS = 15 * 60
 MAX_LIFE_SECONDS = 4 * 60 * 60
 MAX_SESSIONS = 3
-STARTS_PER_MINUTE = 6
+STARTS_PER_MINUTE = 10
 WAIT_FOR_SEGMENTS_SECONDS = 25
 
 ALLOWED_ORIGINS = {
@@ -174,7 +174,10 @@ def first_picture_time(url, seek, begin):
 
 def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?"):
     """Returns {"session_id", "playlist"} (the playlist path is relative to /hls/)."""
-    dubsync.check_url(video_url)
+    # No picture link: only the dub, moved to the movie's time (B294).
+    audio_only = not str(video_url or "").strip()
+    if not audio_only:
+        dubsync.check_url(video_url)
     dubsync.check_url(audio_url)
     if not _allow_start(client):
         raise RemuxError("too-many-requests")
@@ -183,9 +186,12 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
     if not 0.5 <= ratio <= 2.0:
         ratio = 1.0
     start_at = max(0.0, float(start_at or 0.0))
-    codec, begin = probe_video(video_url)
-    # The copy starts on a key frame, not exactly at start_at (B291).
-    picture_at = first_picture_time(video_url, start_at, begin)
+    if audio_only:
+        codec, picture_at = "", start_at
+    else:
+        codec, begin = probe_video(video_url)
+        # The copy starts on a key frame, not exactly at start_at (B291).
+        picture_at = first_picture_time(video_url, start_at, begin)
     # Where the dub is at the moment the picture starts: dub = movie * ratio + offset.
     audio_at = picture_at * ratio + offset
     delay = 0.0
@@ -206,14 +212,24 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
     directory.mkdir(parents=True, exist_ok=True)
     playlist = directory / "index.m3u8"
     command = [FFMPEG, "-hide_banner", "-loglevel", "warning", "-y"]
-    command += _input(video_url, seek=picture_at if picture_at <= start_at else start_at)
-    command += _input(audio_url, seek=audio_at, delay=delay)
-    command += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2"]
+    if audio_only:
+        # Without a picture to hold the start, the gap is real silence.
+        command += _input(audio_url, seek=audio_at)
+        command += ["-map", "0:a:0", "-vn", "-sn", "-c:a", "aac", "-b:a", "160k", "-ac", "2"]
+    else:
+        command += _input(video_url, seek=picture_at if picture_at <= start_at else start_at)
+        command += _input(audio_url, seek=audio_at, delay=delay)
+        command += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2"]
     # iPhone only plays HEVC in fragmented MP4 pieces tagged hvc1 (B291).
     if codec == "hevc":
         command += ["-tag:v", "hvc1"]
+    filters = []
     if abs(ratio - 1.0) > 0.0005:
-        command += ["-filter:a", f"atempo={ratio:.5f}"]
+        filters.append(f"atempo={ratio:.5f}")
+    if audio_only and delay > 0:
+        filters.append(f"adelay={int(round(delay * 1000))}:all=1")
+    if filters:
+        command += ["-filter:a", ",".join(filters)]
     command += [
         "-f", "hls", "-hls_time", "4", "-hls_list_size", "0",
         "-hls_playlist_type", "event", "-hls_flags", "independent_segments",

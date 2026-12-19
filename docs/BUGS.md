@@ -11,6 +11,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B294 — Dublagem em iPhone/TV: o servidor entrega só a voz já no tempo do filme (troca do vídeo juntado)
+
+- **Achado no registro do iPhone:** a voz era juntada com o vídeo 4K (2160p) no servidor; o stream grande passava pelo servidor gratuito e travava ("conexão 2.1 Mbps", buffering), a linha do tempo ficava limitada ao que já tinha sido gerado e o filme "voltava ao início" (o stream sempre começa no 0 e a posição de 3032 s nunca foi alcançada). A medida do atraso funcionou desta vez: 2,02 s.
+- **Correção:** o vídeo volta a tocar direto da fonte, como sempre. O servidor só mede o atraso (EternalDub), cria o áudio da dublagem em AAC já deslocado para o tempo do filme (`audio_only` em `remux.py`, do ponto onde a pessoa está menos 8 s) e o app o toca no segundo elemento com o mesmo controle de deriva de antes (`DubAudioSync`, atraso interno `-começo`, sem checar a duração). Isso também resolve "dub video error (4)": o iPhone não abria o arquivo original da dublagem. Se a pessoa pular para fora do trecho gerado, o app pede outro trecho do servidor a partir do novo ponto e reaproveita o mesmo elemento de áudio (necessário no iPhone). O atraso não é guardado na memória (seria o do trecho, não o do filme).
+- **Medido sem ouvir:** `services/vipsclub/lab/medir_sincronia.py` e a prova com bipes: a voz sai a 0 a 20 ms do tempo certo, com começo em 0 e no meio, atraso negativo e velocidade 0,96.
+- **Como o vídeo juntado ficou:** o código (`tryServerRemuxDub`) continua no arquivo, sem uso.
+- **Para valer:** reenviar o servidor ao Space.
+- **Verificar:** [manual] iPhone: ligar a dublagem em qualquer ponto; o vídeo não deve travar nem voltar ao início, e a voz deve encaixar; pular alguns minutos e voltar.
+
 ## B293 — Servidor de medida recusava o pedido por falta de duração ("no-duration")
 
 - **Achado no registro do iPhone (O Expresso Polar):** "O servidor não achou a sincronia · no-duration" em toda tentativa do caminho do servidor; a voz era descartada ou, no teste anterior, juntada com atraso 0, o que explica a dublagem atrasada. No caminho antigo o registro mostrava "atraso 0.00s" e "O servidor de sincronia não respondeu · demorou demais" (limite de 45 s curto demais) e "dub video error (4)" (o iPhone não abre o arquivo da dublagem).

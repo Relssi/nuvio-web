@@ -398,6 +398,9 @@ export class DubAudioSync {
       // The automatic movie dub: without the server's answer it cannot be put in
       // time, so it gives way to the next source instead of playing out of sync (B282).
       requireServer = false,
+      // The server already moved this dub to the movie's time (B294): its length
+      // is only what is made so far, so it is not compared with the movie's.
+      skipDurationCheck = false,
       // True while the player itself holds the movie muted (opening): that
       // mute is not the person's (B211).
       systemMuted = () => false
@@ -506,7 +509,7 @@ export class DubAudioSync {
     }
     assertCurrent();
     dub.pause?.();
-    if (!dubDurationMatches(main.duration, dub.duration)) {
+    if (!skipDurationCheck && !dubDurationMatches(main.duration, dub.duration)) {
       throw new DubDurationMismatch(main.duration, dub.duration);
     }
     this.ratio = durationRatio(main.duration, dub.duration);
