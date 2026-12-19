@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-n",
+    "date": "19 dez 2026",
+    "title": "Travadas: medidor mais preciso",
+    "items": [
+      "O log de travadas agora mostra o arquivo, a função e quanto tempo foi de layout, quando o navegador permite."
+    ]
+  },
+  {
     "id": "2026-12-19-m",
     "date": "19 dez 2026",
     "title": "Travadas com a tela certa",

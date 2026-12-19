@@ -78,6 +78,26 @@ function describeWork() {
   return "";
 }
 
+// Long Animation Frames name the script that held the page (Chrome 123+).
+export function describeFrame(entry) {
+  const scripts = Array.isArray(entry?.scripts) ? entry.scripts : [];
+  const top = scripts.slice().sort((a, b) => (b.duration || 0) - (a.duration || 0))[0];
+  const ms = (n) => `${Math.round(n || 0)}ms`;
+  const file = (url) =>
+    String(url || "")
+      .split("/")
+      .pop()
+      .split("?")[0] || "?";
+  const who = top
+    ? `${file(top.sourceURL)}:${top.sourceFunctionName || top.invoker || top.invokerType || "?"} ${ms(top.duration)}`
+    : "sem script";
+  const layout = scripts.reduce((sum, item) => sum + (item.forcedStyleAndLayoutDuration || 0), 0);
+  const render = entry?.renderStart
+    ? Math.max(0, entry.startTime + entry.duration - entry.renderStart)
+    : 0;
+  return `${ms(entry?.duration)} parado · ${who} · scripts ${scripts.length} · layout forçado ${ms(layout)} · pintura ${ms(render)}`;
+}
+
 export function describeTap(entry) {
   const ms = (n) => `${Math.round(n)}ms`;
   const wait = Math.max(0, (entry.processingStart || 0) - (entry.startTime || 0));
@@ -127,12 +147,21 @@ export function installJankLog({
     if (!/^(click|pointerup|keydown|mousedown)$/.test(entry.name)) return;
     if (entry.duration >= SLOW_TAP_MS) later("Toque lento", describeTap(entry));
   });
-  const freeze = watch("longtask", {}, (entry) => {
-    if (entry.duration >= FREEZE_MS)
-      later(
-        "Travada",
-        `${Math.round(entry.duration)}ms parado · tela ${describeScreen()}${describeWork()}`
-      );
-  });
-  return tap || freeze;
+  const supported = globalThis.PerformanceObserver?.supportedEntryTypes || [];
+  const frame =
+    supported.includes?.("long-animation-frame") &&
+    watch("long-animation-frame", {}, (entry) => {
+      if (entry.duration >= FREEZE_MS)
+        later("Travada", `${describeFrame(entry)} · tela ${describeScreen()}${describeWork()}`);
+    });
+  const freeze =
+    !frame &&
+    watch("longtask", {}, (entry) => {
+      if (entry.duration >= FREEZE_MS)
+        later(
+          "Travada",
+          `${Math.round(entry.duration)}ms parado · tela ${describeScreen()}${describeWork()}`
+        );
+    });
+  return tap || Boolean(frame) || freeze;
 }

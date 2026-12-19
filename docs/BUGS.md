@@ -11,6 +11,18 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B270 — Investigação das travadas da Home (medido localmente, sem correção ainda)
+
+- **Como medi:** app local com o painel do navegador VISÍVEL (com o painel oculto o Chrome limita a 1 quadro por segundo e as medidas ficam falsas), API Long Animation Frames, build sem minificar (`NUVIO_DEBUG_BUNDLE=1 npm run build`).
+- **Achados (Home com 14 linhas, ~2.800 elementos, ~470 imagens):**
+  - O código roda pouco; o tempo vai para **layout forçado**: leituras de medida logo depois de alterações. Por 40 teclas: 360 a 570 ms de layout forçado, 7 a 14 quadros de 60 a 290 ms.
+  - Maiores fontes: abrir/fechar a barra lateral (ajuste de texto `fitRootSidebarText`, ~60 ms cada, mas é só o primeiro a ler depois do layout sujo), alinhamento horizontal da linha (`getModernTrackAlignedScrollTarget`, ~50 ms) e `focusEngine.handleKey` (~20 ms por tecla).
+  - Carga da Home: quadros de 365 a 657 ms ao montar linhas e capas; boot: `app.bundle.js` 442 ms e `dash.all.min.js` 208 ms.
+  - Tela de detalhes: `.detail-glass-art` cobre a tela com `filter: blur(54px)`; trailer do YouTube de 1024x768 em iframe por trás. Não consegui medir o custo (painel oculto na hora).
+- **Descartado (testado, sem ganho confiável):** pular o ajuste de texto da barra durante a animação; `content-visibility: auto` nas linhas (863 ms contra 876 e 1.416 ms, variação maior que o efeito); tirar o blur do véu `#nvSheetScrim`.
+- **Medidor:** "Travada" no log agora usa Long Animation Frames quando o navegador tem (arquivo, função, layout forçado, pintura).
+- **Próximo passo possível:** agrupar leituras e escritas de layout em `handleKey` e no alinhamento da linha; medir o blur de `.detail-glass-art` com o painel visível.
+
 ## B269 — Travadas diziam "tela home" mesmo no player [diagnóstico]
 
 - **Achado no log:** as linhas "Travada" vinham sempre com "tela home" e sem pista do que a Home fazia. A tela era lida do endereço da página, que o app não usa, e a pista da Home só existia em TV. Várias travadas (331, 655, 749, 1135 ms) caíram cerca de 10 s depois do "Tempo de início do vídeo", ou seja, provavelmente no player.

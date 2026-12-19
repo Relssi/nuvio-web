@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Travadas: medidor mais preciso (B270)
+
+- **O que mudou:** o log de travadas passa a usar Long Animation Frames (arquivo, função, layout forçado e pintura).
+- **Apurado:** o custo da Home é layout forçado, não JavaScript pesado; detalhes em docs/BUGS.md.
+- **Não corrige ainda.**
+
 ## Travadas com a tela certa (B269)
 
 - **O que mudou:** o log de travadas diz a tela real e o que ela fazia (Home: linhas e capas; player: dublagem e segundo do filme).

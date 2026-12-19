@@ -83,3 +83,31 @@ test("B269: a freeze in the player names the dub state and the film position", a
   assert.match(describePlayerWork({ dubAudio: { active: true } }), /dublagem tocando/);
   assert.match(describePlayerWork({}), /sem dublagem/);
 });
+
+test("B270: a long frame names the heaviest script and the forced layout", async () => {
+  const { describeFrame } = await import("./jankLog.js");
+  const text = describeFrame({
+    duration: 400,
+    startTime: 0,
+    renderStart: 300,
+    scripts: [
+      {
+        sourceURL: "http://x/app.bundle.js?v=1",
+        sourceFunctionName: "handleKey",
+        duration: 80,
+        forcedStyleAndLayoutDuration: 60
+      },
+      {
+        sourceURL: "http://x/app.bundle.js?v=1",
+        invoker: "FrameRequestCallback",
+        duration: 20,
+        forcedStyleAndLayoutDuration: 10
+      }
+    ]
+  });
+  assert.match(
+    text,
+    /400ms parado · app\.bundle\.js:handleKey 80ms · scripts 2 · layout forçado 70ms · pintura 100ms/
+  );
+  assert.match(describeFrame({ duration: 90, startTime: 0, scripts: [] }), /sem script/);
+});
