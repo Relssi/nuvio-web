@@ -191,6 +191,7 @@ export class MovieDubSync extends DubAudioSync {
     if (now < this.settleUntil) return;
     const drift = dub.currentTime - target;
     this.smoothDrift = this.smoothDrift == null ? drift : this.smoothDrift * 0.7 + drift * 0.3;
+    this.logDriftSample(this.smoothDrift);
     if (Math.abs(drift) > 1) {
       this.jumpDubTo(target);
       return;

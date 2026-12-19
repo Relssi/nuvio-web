@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B286 — Sincronia da dublagem passa a deixar medidas no registro
+
+- **Pedido:** a sincronia no iPhone ficou ruim; a base é a mesma em todos os aparelhos.
+- **O que foi feito:** não dá para melhorar o que não se mede. A dublagem agora grava no sininho (Problemas registrados) uma linha ao definir o atraso ("servidor", "escuta do som" ou "manual", com atraso, velocidade e tipo de aparelho) e uma amostra por minuto com a deriva em ms. `dubAudioSync.js` (`logDriftSample`), `movieDubSync.js`, `playerDubAudio.js`.
+- **Verificar:** [manual] ligar a dublagem no iPhone, deixar uns 3 minutos, copiar o registro e comparar atraso medido e deriva.
+
 ## B285 — Porcentagem da dublagem no aviso do meio da tela, não no botão β
 
 - **Pedido:** spinner com a porcentagem ao lado do aviso "Ligando a dublagem"; tirar o spinner e a porcentagem do botão do player.

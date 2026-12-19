@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Medidas da sincronia no registro (B286)
+
+- **O que mudou:** a dublagem anota no sininho o atraso que definiu e, uma vez por minuto, quanto a voz está fora do tempo. Serve para entender por que a sincronia fica ruim no iPhone.
+- **Como foi feito:** `dubAudioSync.js`, `movieDubSync.js`, `playerDubAudio.js`.
+- **O que alguém precisa fazer:** testar no iPhone e mandar o registro.
+- **Ainda não testado:** num aparelho real; só os testes automáticos.
+
 ## 19/12/2026 — Porcentagem da dublagem no aviso do meio (B285)
 
 - **O que mudou:** o aviso "Ligando a dublagem… aguarde" mostra um spinner com a porcentagem ao lado. O botão β da barra não mostra mais spinner nem porcentagem.

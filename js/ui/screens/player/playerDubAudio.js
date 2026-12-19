@@ -744,6 +744,17 @@ async function tryDubSource(
         if (state === "synced" || state === "manual" || state === "found") {
           // The server's answer is kept as it is, like a delay set by hand.
           const manual = state !== "synced";
+          const device = /iPhone|iPad|iPod/i.test(String(globalThis.navigator?.userAgent || ""))
+            ? "iPhone/iPad"
+            : /Tizen|Web0S|WebOS|SMART-?TV|BRAVIA|AFT[A-Z]|Android TV/i.test(
+                  String(globalThis.navigator?.userAgent || "")
+                )
+              ? "TV"
+              : "computador/Android";
+          logProblem(
+            "Dublagem: atraso definido",
+            `${state === "found" ? "servidor" : state === "synced" ? "escuta do som" : "manual"} · atraso ${Number(sync.offset).toFixed(2)}s · velocidade ${Number(sync.ratio).toFixed(4)} · ${device}`
+          );
           rememberDubOffset(pairKey, {
             offset: sync.offset,
             ratio: sync.ratio,

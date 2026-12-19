@@ -1033,6 +1033,19 @@ export class DubAudioSync {
     this.pictureFactor = factor;
   }
 
+  // A line in the problem log once a minute while the dub is heard: how far the
+  // voice is from the picture, so a bad sync can be read afterwards (B286).
+  logDriftSample(driftSeconds) {
+    const now = Date.now();
+    if (!this.heard || now - (this.lastDriftLogAt || 0) < 60000) return;
+    this.lastDriftLogAt = now;
+    const ms = Math.round(Number(driftSeconds || 0) * 1000);
+    logProblem(
+      "Dublagem: amostra de sincronia",
+      `deriva ${ms}ms · atraso ${Number(this.offset).toFixed(2)}s · velocidade ${Number(this.ratio).toFixed(4)} · ${this.autoStatus} · filme em ${Math.round(Number(this.main?.currentTime || 0))}s`
+    );
+  }
+
   tick() {
     const main = this.main;
     const dub = this.dub;
@@ -1116,6 +1129,7 @@ export class DubAudioSync {
       this.smoothDrift == null
         ? drift
         : this.smoothDrift * (1 - DRIFT_SMOOTHING) + drift * DRIFT_SMOOTHING;
+    this.logDriftSample(this.smoothDrift);
     if (
       !this.heard &&
       this.autoStatus === "synced" &&
