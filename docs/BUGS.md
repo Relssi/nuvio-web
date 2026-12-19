@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B281 — Sininho: só os 2 últimos problemas, com "Ver mais"
+
+- **Pedido:** a lista de problemas era longa demais para rolar.
+- **Correção:** `whatsNewBell.js` mostra os 2 mais recentes e o botão "Ver mais" abre mais 10 por vez; "Copiar tudo" continua copiando o registro inteiro.
+- **Verificar:** [manual] abrir o sininho > Problemas registrados.
+
 ## B280 — Dublagem automática busca por ordem de addon
 
 - **Pedido:** procurar primeiro no FenixFlix, depois FrostStream, Meteor, Torrentio e os demais.

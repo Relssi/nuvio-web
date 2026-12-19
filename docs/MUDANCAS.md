@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Sininho com lista curta de problemas (B281)
+
+- **O que mudou:** "Problemas registrados" mostra só os 2 últimos, com botão "Ver mais" (10 por vez). "Copiar tudo" copia tudo.
+- **Como foi feito:** `whatsNewBell.js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** o clique em "Ver mais" num navegador; só build e regressões.
+
 ## 19/12/2026 — Ordem de busca da dublagem (B280)
 
 - **O que mudou:** a dublagem automática agora procura nesta ordem: FenixFlix, FrostStream, Meteor, Torrentio e depois os outros addons.

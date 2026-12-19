@@ -1,4 +1,8 @@
 import { clearProblems, formatProblems, readProblems } from "../../core/diagnostics/problemLog.js";
+
+// The bell lists the latest problems first and loads more on demand (B281).
+const PROBLEMS_FIRST = 2;
+const PROBLEMS_STEP = 10;
 // The "novidades" bell (B113): replaces the start-up update pop-up on the web build.
 // A small orange dot shows while there is a note the person has not opened yet.
 const SEEN_KEY = "nuvioNewsSeenId";
@@ -70,14 +74,16 @@ function openModal() {
         }
         <details class="nv-problems">
           <summary>Problemas registrados (${readProblems().length})</summary>
-          <pre>${esc(formatProblems()) || "Nenhum problema até agora."}</pre>
+          <pre data-nv-problems-text>${esc(formatProblems(readProblems().slice(0, PROBLEMS_FIRST))) || "Nenhum problema até agora."}</pre>
           <div>
-            <button type="button" data-nv-problems-copy>Copiar</button>
+            ${readProblems().length > PROBLEMS_FIRST ? '<button type="button" data-nv-problems-more>Ver mais</button>' : ""}
+            <button type="button" data-nv-problems-copy>Copiar tudo</button>
             <button type="button" data-nv-problems-clear>Limpar</button>
           </div>
         </details>
       </div>
     </div>`;
+  let shown = PROBLEMS_FIRST;
   modal.addEventListener("click", (event) => {
     const copy = event.target.closest("[data-nv-problems-copy]");
     if (copy) {
@@ -85,6 +91,15 @@ function openModal() {
         () => (copy.textContent = "Copiado"),
         () => (copy.textContent = "Não deu para copiar")
       );
+      return;
+    }
+    const more = event.target.closest("[data-nv-problems-more]");
+    if (more) {
+      const text = more.closest(".nv-problems").querySelector("[data-nv-problems-text]");
+      const all = readProblems();
+      shown = Math.min(all.length, shown + PROBLEMS_STEP);
+      text.textContent = formatProblems(all.slice(0, shown));
+      if (shown >= all.length) more.remove();
       return;
     }
     if (event.target.closest("[data-nv-problems-clear]")) {
