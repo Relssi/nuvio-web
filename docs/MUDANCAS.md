@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem só entra depois de medir o atraso (B289)
+
+- **O que mudou:** no iPhone, iPad e TVs, a voz em português não começa mais fora de sincronia e depois pula. O áudio original continua até o servidor medir o atraso; aí a voz entra já no ponto certo.
+- **Como foi feito:** `dubAudioSync.js` (`waitingForServerDelay`).
+- **Ainda não testado:** em iPhone real.
+
 ## 19/12/2026 — Dublagem volta ao método de antes no iPhone (B288)
 
 - **O que mudou:** o teste da dublagem juntada no servidor foi desligado porque travava e fazia o botão β sumir. O iPhone usa de novo o método normal. O aviso do meio da tela agora diz só "Configurando sua dublagem, aguarde…".

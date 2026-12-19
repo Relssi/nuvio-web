@@ -358,6 +358,7 @@ export class DubAudioSync {
     this.sampler = null;
     this.offset = 0;
     this.ratio = 1;
+    this.serverAnswered = false;
     this.userRate = 1;
     this.active = false;
     this.mainWasMuted = false;
@@ -848,6 +849,7 @@ export class DubAudioSync {
     }
     this.ratio = found.ratio;
     this.offset = found.offset;
+    this.serverAnswered = true;
     this.jumpDubTo(Number(main.currentTime || 0) * this.ratio + this.offset);
     this.setServerStatus("found");
     return true;
@@ -864,7 +866,8 @@ export class DubAudioSync {
     // Sync lost after it worked: a whole new search before giving up.
     if (status === "listening" && this.autoStatus === "synced") this.listenedMs = 0;
     this.autoStatus = status;
-    if (["manual", "manual-only", "finding", "found"].includes(status)) this.setHeard(true);
+    if (["manual", "manual-only", "finding", "found"].includes(status))
+      this.setHeard(!this.waitingForServerDelay());
     else if (status === "listening" || status === "unsure") this.setHeard(false);
     // "synced": heard once the dub really plays at the matching moment (tick).
     try {
@@ -872,6 +875,19 @@ export class DubAudioSync {
     } catch (_) {
       // The panel may be gone.
     }
+  }
+
+  // Phones that cannot listen to the sound wait for the server's measure before
+  // the dub is heard: the original keeps playing, so the voice never starts
+  // out of step and then jumps (B289).
+  waitingForServerDelay() {
+    return Boolean(
+      this.requireServer &&
+      !this.graph &&
+      this.autoOffset &&
+      !this.serverAnswered &&
+      ["manual-only", "finding"].includes(this.autoStatus)
+    );
   }
 
   // Which sound the speakers get: the dub (true) or the original (false).
@@ -1114,7 +1130,11 @@ export class DubAudioSync {
     } else {
       this.starvedSince = null;
       // Manual delay: heard again as soon as the dub has sound.
-      if (!this.heard && ["manual", "manual-only", "finding", "found"].includes(this.autoStatus))
+      if (
+        !this.heard &&
+        !this.waitingForServerDelay() &&
+        ["manual", "manual-only", "finding", "found"].includes(this.autoStatus)
+      )
         this.setHeard(true);
     }
     const dubRate = this.userRate * this.ratio;
@@ -1260,6 +1280,7 @@ export class DubAudioSync {
     this.active = false;
     this.dubBlocked = false;
     this.serverSearch = null;
+    this.serverAnswered = false;
     this.offset = 0;
     this.ratio = 1;
     this.mainSamples = [];

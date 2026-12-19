@@ -229,3 +229,23 @@ test("DubAudioSync preloads native HLS on iPhone while the picture is paused", a
     if (prevNavDesc) Object.defineProperty(globalThis, "navigator", prevNavDesc);
   }
 });
+
+test("B289: on a phone that cannot listen, the dub is not heard until the server measured the delay", async () => {
+  const { DubAudioSync } = await import("./dubAudioSync.js");
+  const sync = new DubAudioSync();
+  sync.requireServer = true;
+  sync.graph = null;
+  sync.autoOffset = true;
+  sync.setStatus("finding");
+  assert.equal(sync.heard, false);
+  assert.equal(sync.waitingForServerDelay(), true);
+  sync.serverAnswered = true;
+  sync.setStatus("found");
+  assert.equal(sync.heard, true);
+  // Without the option nothing changes: the dub is heard while it searches.
+  const plain = new DubAudioSync();
+  plain.graph = null;
+  plain.autoOffset = true;
+  plain.setStatus("finding");
+  assert.equal(plain.heard, true);
+});

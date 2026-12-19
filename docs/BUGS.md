@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B289 — Dublagem no iPhone/TV só é ouvida depois que o servidor mede o atraso
+
+- **Pedido:** aplicar o atraso medido pelo EternalDub no método normal da dublagem.
+- **Situação:** o método normal já usa o atraso e a velocidade do EternalDub, mas só depois que o servidor responde. Até lá a voz tocava com atraso 0 e depois pulava para o lugar certo.
+- **Correção:** em aparelhos que não conseguem escutar o som (iPhone, iPad, maioria das TVs) no filme automático, a voz fica muda e o áudio original continua tocando até o servidor responder; então a voz entra já no ponto certo. Se o servidor não responde, o comportamento de B282 continua (volta ao original e tenta a próxima fonte). Código: `waitingForServerDelay()` em `dubAudioSync.js`.
+- **Verificar:** [manual] iPhone: ligar a dublagem; o áudio original toca por alguns segundos e a voz entra sem pular. Copiar o registro do sininho.
+
 ## B288 — Dublagem pelo servidor travava no iPhone: teste desligado e texto do aviso simplificado
 
 - **Pedido:** o teste do B287 travou no iPhone e o botão β da dublagem sumiu; voltar ao método de antes, sem mandar para o servidor, e deixar no aviso do meio só algo como "Configurando sua dublagem, aguarde…".
