@@ -11,6 +11,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B298 — Dublagem iPhone/TV: demora para vir e fica ~0,1 s atrasada em relação à boca
+
+- **Achado no registro (Queda 2, iPhone):**
+  - Voz 1 gastou ~110 s e deu "slow-source"; as vozes 2 e 3 foram descartadas na checagem ("no-sound", "unreadable"); só a 4ª foi medida (51 s). Total ~2 min 45 s. A 4ª só começou a ser medida depois, porque a medida em paralelo valia para as 2 primeiras vozes da lista, mesmo que falhassem na checagem.
+  - Depois de ligada, a deriva ficou em -4 ms, -115 ms e -2946 ms (esse último ao voltar o filme para antes do trecho gerado; o app pediu outro trecho e voltou a -115 ms). Nos testes anteriores a deriva também era sempre negativa entre -50 e -150 ms (voz atrasada), abaixo do limite de 0,12 s em que o app começava a corrigir.
+- **Correção:**
+  - A medida em paralelo vale para as 2 primeiras vozes que **passam** na checagem, não para as 2 primeiras da lista.
+  - O app passa a corrigir a deriva a partir de 0,07 s (antes 0,12 s) e para em 0,025 s (antes 0,04 s), mexendo só na velocidade da imagem (até 3%), nunca no som.
+- **Não resolvido:** a leitura do filme 4K no servidor ainda é a parte lenta (o áudio vem junto com o vídeo no arquivo); sem trocar a fonte da medida isso não encolhe mais.
+- **Verificar:** [manual] iPhone: o tempo até a voz tocar e a deriva do sininho (deve ficar abaixo de ~0,05 s).
+
 ## B297 — Erro "n.hls.trigger" ao trocar/fechar um stream HLS
 
 - **Achado no registro (Queda 2):** "Erro no app · TypeError: null is not an object (evaluating 'n.hls.trigger')" onze segundos depois do primeiro quadro. É o hls.js respondendo a uma carga depois de ter sido destruído.

@@ -635,8 +635,9 @@ export async function toggleDubAudio(
   let lastError = "";
   // B295: every voice is opened and looked at (a few seconds) at the same time,
   // so one that cannot work is dropped without waiting for the ones before it.
+  const gate = { measuring: 0 };
   const prepared = alignedMode
-    ? sources.map((source, index) => prepareAlignedSource(screen, video, source, index))
+    ? sources.map((source) => prepareAlignedSource(screen, video, source, gate))
     : null;
   for (let i = 0; i < sources.length; i += 1) {
     const source = sources[i];
@@ -882,7 +883,7 @@ function alignedMainUrl(screen, video) {
 // How many voices are measured at the same time (the server takes two).
 const PARALLEL_MEASURES = 2;
 
-async function prepareAlignedSource(screen, video, source, index = 0) {
+async function prepareAlignedSource(screen, video, source, gate = { measuring: 0 }) {
   const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
     season: screen?.params?.season ?? null,
     episode: screen?.params?.episode ?? null
@@ -901,7 +902,8 @@ async function prepareAlignedSource(screen, video, source, index = 0) {
       episode: screen?.params?.episode
     })
   );
-  if (check?.ok !== false && index < PARALLEL_MEASURES && !known?.server) {
+  if (check?.ok !== false && gate.measuring < PARALLEL_MEASURES && !known?.server) {
+    gate.measuring += 1;
     measure = requestDubOffset(
       {
         mainUrl: alignedMainUrl(screen, video),

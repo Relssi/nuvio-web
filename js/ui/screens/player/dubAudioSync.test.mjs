@@ -14,7 +14,7 @@ test("durationRatio corrects a 25 fps dub against a 23.976 fps movie", () => {
 
 test("planDubCorrection moves the picture gently and never the sound", () => {
   // Small drift: leave everything alone.
-  assert.deepEqual(planDubCorrection({ drift: 0.08 }), { action: "none" });
+  assert.deepEqual(planDubCorrection({ drift: 0.05 }), { action: "none" });
   // Dub 0.2 s ahead: the picture speeds up a little (at most 3%).
   const ahead = planDubCorrection({ drift: 0.2 });
   assert.equal(ahead.action, "rate");

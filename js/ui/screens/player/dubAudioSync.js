@@ -48,8 +48,10 @@ const KNOWN_PRELOAD_AHEAD_S = 2;
 const METADATA_TIMEOUT_MS = 30000;
 const PRELOAD_TIMEOUT_MS = 25000;
 const JUMP_THRESHOLD_S = 1;
-const START_NUDGE_S = 0.12;
-const STOP_NUDGE_S = 0.04;
+// B298: a voice 0.1 s late is seen on the lips; the picture is nudged from
+// 0.07 s (it was 0.12 s) until the voice is within 0.025 s.
+const START_NUDGE_S = 0.07;
+const STOP_NUDGE_S = 0.025;
 const MAX_NUDGE = 0.03;
 const RATE_CHANGE_GAP_MS = 1000;
 const SETTLE_AFTER_JUMP_MS = 2000;

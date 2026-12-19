@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Dublagem mais perto da boca e medida em paralelo melhor (B298)
+
+- **O que mudou:** o app passa a ajustar a velocidade da imagem para a voz ficar a menos de 0,05 s da boca (antes aceitava até 0,12 s). A medida em paralelo agora vale para as 2 primeiras dublagens que passam na checagem.
+- **Ainda não testado:** em iPhone e TV reais.
+
 ## 19/12/2026 — Erro interno ao trocar de fonte de vídeo (B297)
 
 - **O que mudou:** antes de fechar um stream, o app para as cargas pendentes, para o hls.js não dar mais o erro "n.hls.trigger".
