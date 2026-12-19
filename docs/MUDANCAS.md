@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Controles do player simplificados
+
+- O botão separado de Streams foi removido. As fontes continuam disponíveis em Qualidade e idioma, na engrenagem.
+
 ## Player com vidro e título integrado
 
 - O título, o progresso e os controles compartilham uma superfície de vidro. A faixa de episódios acompanha a altura dos controles para evitar sobreposição.

@@ -660,7 +660,10 @@ async function main() {
     if (!panel.includes("this.checkListedSources?.()"))
       return "links that arrive on reload are never tried";
     const bar = await source("js/ui/screens/player/playerScreenMethods-28-unbind-video-events.js");
-    if (!bar.includes('action: "streamList"')) return "the stream button left the player bar";
+    if (bar.includes('action: "streamList"'))
+      return "the redundant stream button returned to the player bar";
+    if (!bar.includes('action: "source"') || !bar.includes("base.push(qualityControl)"))
+      return "the quality gear left the player bar";
     return true;
   });
 

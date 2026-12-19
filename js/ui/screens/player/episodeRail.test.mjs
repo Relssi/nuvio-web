@@ -34,6 +34,9 @@ test("episode control is available for series and never for movies", () => {
   };
   const hasEpisodes = () =>
     screen.getControlDefinitions().some((control) => control.action === "episodes");
+  const actions = screen.getControlDefinitions().map((control) => control.action);
+  assert.ok(actions.includes("source"));
+  assert.ok(!actions.includes("streamList"));
   assert.equal(hasEpisodes(), true);
   screen.params.itemType = "movie";
   assert.equal(hasEpisodes(), false);
