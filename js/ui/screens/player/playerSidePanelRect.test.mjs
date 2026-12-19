@@ -19,7 +19,7 @@ test("native video reserves panel space once and restores its original rectangle
   syncSidePanelNativeRect(screen, controller, true);
   syncSidePanelNativeRect(screen, controller, true);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0][0].width, 1312);
+  assert.equal(calls[0][0].width, 1328);
   syncSidePanelNativeRect(screen, controller, false);
   assert.deepEqual(calls[1], [original, "PLAYER_DISPLAY_MODE_FULL_SCREEN", { honorRect: true }]);
   assert.equal(screen.sidePanelNativeRect, null);

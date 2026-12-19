@@ -15,7 +15,7 @@ export function syncSidePanelNativeRect(screen, controller, open) {
       rect: { ...(controller.avplayDisplayRect || { x: 0, y: 0, ...viewport }) },
       method: controller.avplayDisplayMethod
     };
-    const available = Math.max(1, width - panel.offsetWidth - 24);
+    const available = Math.max(1, width - panel.offsetWidth - 12);
     controller.setAvPlayDisplayRect(
       {
         x: 0,
