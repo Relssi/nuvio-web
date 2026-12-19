@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Corrida de fontes no Play automático (B264)
+
+- **O que mudou:** até 3 fontes parecidas carregam juntas e toca a primeira pronta; as outras são canceladas.
+- **Como:** resolve o link e lê a lista do vídeo de cada uma; recusa codecs que o navegador não toca.
+- **Precisa fazer:** abrir filmes e mandar as linhas "Corrida de fontes" e "Tempo de início do vídeo" do log.
+- **Não testado:** ao vivo; só testes automáticos.
+
 ## Log diz qual fonte falhou (B263)
 
 - **O que mudou:** a linha "O vídeo deu erro" traz addon, qualidade, arquivo e servidor.

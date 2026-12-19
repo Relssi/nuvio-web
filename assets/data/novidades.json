@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-19-h",
+    "date": "19 dez 2026",
+    "title": "Corrida de fontes",
+    "items": [
+      "No Play automático, até 3 fontes parecidas carregam ao mesmo tempo e toca a primeira que ficar pronta; as outras são canceladas.",
+      "Fontes que o navegador não consegue tocar são evitadas antes de tentar."
+    ]
+  },
+  {
     "id": "2026-12-19-g",
     "date": "19 dez 2026",
     "title": "Log diz qual fonte falhou",

@@ -126,6 +126,38 @@ export function createPlayerScreenMethods35() {
           return;
         }
       }
+      // B264: the first automatic start races up to three equal sources; the first that is
+      // ready plays and the others are cancelled. Never for a source picked by hand.
+      if (
+        this.startWithSourceRace &&
+        !this.sourceRaceDone &&
+        !options.raceDone &&
+        !options.preservePlaybackState &&
+        !forceEngineFsResolve &&
+        this.params?.autoPlayNav &&
+        !this.params?.fromLinkCache &&
+        !this.hasPresentedPlaybackFrame &&
+        Environment.isBrowser()
+      ) {
+        this.sourceRaceDone = true;
+        const raceWinner = await this.startWithSourceRace(streamCandidate, {
+          context: {
+            season: this.params?.season == null ? null : Number(this.params.season),
+            episode: this.params?.episode == null ? null : Number(this.params.episode)
+          },
+          isCurrent: () => this.isActiveMountToken(mountToken) && switchToken === this.sourceSwitchToken
+        });
+        if (!this.isActiveMountToken(mountToken) || switchToken !== this.sourceSwitchToken) {
+          return;
+        }
+        if (raceWinner && raceWinner !== streamCandidate) {
+          this.autoSelectedSourceKey = sourceFallbackKey(raceWinner);
+          await this.playStreamCandidate(raceWinner, { ...options, raceDone: true, mountToken });
+          return;
+        }
+        // The first one may have been resolved by the race: take its link as it is.
+        targetUrl = forceEngineFsResolve ? "" : streamDirectPlaybackUrl(streamCandidate);
+      }
       if (!targetUrl) {
         const resolveContext = {
           season: this.params?.season == null ? null : Number(this.params.season),

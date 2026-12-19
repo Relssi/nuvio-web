@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B264 — Corrida de fontes no início automático [auto + a testar ao vivo]
+
+- **Pedido:** carregar 3 fontes ao mesmo tempo e tocar a primeira que ficar pronta, cancelando as outras, em vez de tentar uma por vez (fonte que falha custava 12 a 25 s).
+- **Feito:** no primeiro início automático do filme (nunca em fonte escolhida à mão, nem em link reaproveitado), até 3 fontes iguais em tamanho de imagem e tipo de som, de addons diferentes, resolvem o link e leem a lista do vídeo ao mesmo tempo. A primeira pronta toca; as outras são canceladas. Fontes cujo codec o navegador não toca (por exemplo HEVC ou Dolby) são recusadas antes. Só pedidos leves; o vídeo em si não é baixado pelas perdedoras. Se ninguém ficar pronto em 12 s, o início normal segue como antes. Cada corrida grava uma linha "Corrida de fontes" no log com quem venceu e o tempo de cada uma.
+- **Desligar:** `localStorage.setItem("nuvioSourceRace","0")` no console do navegador (para comparar); apagar a chave liga de novo.
+- **Verificar:** `sourceRace.test.mjs`; abrir filmes e ler "Corrida de fontes" e "Tempo de início do vídeo" no log.
+- **Testes que já falhavam antes (não são deste):** 20 testes do player (HDR, `dubAudioRegressions`, etc.).
+
 ## B263 — Erro de vídeo diz qual fonte falhou [auto]
 
 - **Pedido:** fontes com "Format error" custavam de 12 a 25 s (a primeira falha e o app tenta outra), mas o log não dizia qual fonte era.

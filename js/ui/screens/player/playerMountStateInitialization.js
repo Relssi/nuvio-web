@@ -1,6 +1,4 @@
-import { setPlayingSource } from "../../../core/diagnostics/playingSource.js";
-import { beginStartupTiming, describeHlsStartup, finishStartupTiming, markStartupStage } from "./startupTiming.js";
-import { resetAutoDubForFilm } from "./autoDubSwitch.js";
+import { installPlayerStartupHooks } from "./playerStartupHooks.js";
 import { LivePlaybackWatchClock } from "./livePlaybackUi.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
@@ -363,12 +361,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.playerExitCleanupHandler = null;
   this.lastPlaybackProgressAt = Date.now();
   this.lastGoodPlaybackSeconds = 0;
-  resetAutoDubForFilm();
-  beginStartupTiming(this, params);
-  this.markStartupStage = (stage) => markStartupStage(this, stage);
-  this.describeHlsStartup = describeHlsStartup;
-  this.setPlayingSource = setPlayingSource;
-  this.finishStartupTiming = (extras) => finishStartupTiming(this, extras);
+  if (typeof installPlayerStartupHooks === "function") installPlayerStartupHooks(this, params);
   this.loadingPresentation?.reset();
   this.loadingPresentation = null;
   this.loadingPresentationHasPlayed = false;
