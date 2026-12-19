@@ -202,11 +202,20 @@
 }
 
 #player #playerUiRoot #playerSourcesPanel .player-sources-filter.selected {
-  background: var(--player-accent-soft);
-  border-color: rgba(var(--player-accent-rgb), 0.5);
-  box-shadow: var(--obsidian-active-shadow);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
   color: #f8fafc;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+#player #playerUiRoot #playerSourcesPanel .player-sources-filters::after {
+  background: rgba(var(--player-accent-rgb), 0.16);
+  border: 1px solid rgba(var(--player-accent-rgb), 0.36);
+  box-shadow:
+    0 0 10px rgba(var(--player-accent-rgb), 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-sizing: border-box;
 }
 
 #player #playerUiRoot #playerControlsOverlay .player-volume-slider {
