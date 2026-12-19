@@ -121,6 +121,15 @@ export function findDubSource(current = null, candidates = [], options = {}) {
 
 // All usable dubbed sources, best first (B43: tried in order until one has
 // the same duration as the movie).
+// The dub is looked for in this add-on order; any other add-on comes after (B280).
+export const DUB_ADDON_ORDER = ["fenixflix", "froststream", "meteor", "torrentio"];
+
+export function dubAddonRank(stream = {}) {
+  const name = String(stream?.addonName || stream?.addon || "").toLowerCase();
+  const index = DUB_ADDON_ORDER.findIndex((addon) => name.includes(addon));
+  return index === -1 ? DUB_ADDON_ORDER.length : index;
+}
+
 export function findDubSources(
   current = null,
   candidates = [],
@@ -152,7 +161,12 @@ export function findDubSources(
   };
   return dubbed
     .map((stream, index) => ({ stream, index, score: score(stream) }))
-    .sort((left, right) => right.score - left.score || left.index - right.index)
+    .sort(
+      (left, right) =>
+        dubAddonRank(left.stream) - dubAddonRank(right.stream) ||
+        right.score - left.score ||
+        left.index - right.index
+    )
     .map((entry) => entry.stream);
 }
 

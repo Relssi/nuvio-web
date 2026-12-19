@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Ordem de busca da dublagem (B280)
+
+- **O que mudou:** a dublagem automática agora procura nesta ordem: FenixFlix, FrostStream, Meteor, Torrentio e depois os outros addons.
+- **Como foi feito:** `playerDubAudio.js` (`DUB_ADDON_ORDER`).
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com os addons reais; só o teste automático de ordenação.
+
 ## 19/12/2026 — Aviso da dublagem sem mandar escolher (B279)
 
 - **O que mudou:** o aviso de dublagem de outra versão não diz mais "escolha outra fonte"; o app já tenta outra sozinho.

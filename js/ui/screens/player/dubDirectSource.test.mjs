@@ -295,3 +295,21 @@ test("B202: a 1h35 picture against a 2h09 dub is explained as another film", () 
   );
   assert.match(mismatchMessage(null), /outra versão do filme/);
 });
+
+test("dub sources are tried in add-on order: FenixFlix, FrostStream, Meteor, Torrentio, then the rest (B280)", async () => {
+  const { findDubSources } = await import("./playerDubAudio.js");
+  const make = (addonName, n) => ({
+    addonName,
+    url: `https://x.test/${n}.mkv`,
+    title: "Filme PT-BR Dublado 1080p"
+  });
+  const list = [
+    make("Torrentio", 1),
+    make("Outro", 2),
+    make("Meteor", 3),
+    make("FrostStream", 4),
+    make("FenixFlix", 5)
+  ];
+  const order = findDubSources(null, list, { title: "Filme" }).map((stream) => stream.addonName);
+  assert.deepEqual(order, ["FenixFlix", "FrostStream", "Meteor", "Torrentio", "Outro"]);
+});

@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B280 — Dublagem automática busca por ordem de addon
+
+- **Pedido:** procurar primeiro no FenixFlix, depois FrostStream, Meteor, Torrentio e os demais.
+- **Correção:** `findDubSources` em `playerDubAudio.js` ordena pelo nome do addon (`DUB_ADDON_ORDER`) antes da pontuação; teste novo em `dubDirectSource.test.mjs`. Uma voz já preparada pela página do filme continua indo primeiro.
+- **Verificar:** [manual] com os addons reais, a dublagem tenta o FenixFlix antes dos outros.
+
 ## B279 — Aviso da dublagem mandava "escolher outra fonte"
 
 - **Pedido:** como a troca é automática, a frase mandando escolher podia confundir.
