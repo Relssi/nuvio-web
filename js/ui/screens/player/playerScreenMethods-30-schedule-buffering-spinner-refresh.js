@@ -338,6 +338,8 @@ export function createPlayerScreenMethods30() {
       return Number(PlayerController.webOsDtsAudioState?.reloadPresentation?.duration || this.pendingPlaybackRestore?.durationSeconds || 0);
     },
     getPlaybackDurationSeconds() {
+      // The joined dub stream grows while it is made: the movie's own length counts (B292).
+      if (this.remuxDub?.duration > 0) return Number(this.remuxDub.duration);
       if (typeof PlayerController.getDurationSeconds === "function") {
         return Number(PlayerController.getDurationSeconds() || 0);
       }

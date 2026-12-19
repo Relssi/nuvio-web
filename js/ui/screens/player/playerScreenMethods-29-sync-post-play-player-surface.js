@@ -471,7 +471,8 @@ export function createPlayerScreenMethods29() {
         durationMs,
         Boolean(this.hasPresentedPlaybackFrame)
       );
-      const live = isLivePlayback(this, PlayerController) || this.liveDurationGrowth.grew;
+      // The dub stream the server joins is still being made, but it is a movie (B292).
+      const live = this.remuxDub ? false : isLivePlayback(this, PlayerController) || this.liveDurationGrowth.grew;
       PlayerController.currentPlaybackIsLive = live;
       return live;
     },

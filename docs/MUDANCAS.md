@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem pelo servidor ligada no iPhone e TVs (B292)
+
+- **O que mudou:** no iPhone, iPad e TVs que não conseguem escutar o som, a dublagem automática usa o servidor que junta vídeo e voz já alinhados. O player não mostra mais "LIVE": mostra a duração do filme e a barra normal. Computador e Android seguem como antes.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (`services/vipsclub/enviar-para-o-space.ps1`). Sem isso o app usa o método de antes.
+- **Ainda não testado:** em iPhone e TV reais.
+
 ## 19/12/2026 — Servidor da dublagem corrigido para o iPhone (B291)
 
 - **O que mudou:** o servidor que junta vídeo e voz agora usa o formato que o iPhone toca (inclusive filmes H.265) e começa a voz no ponto exato do vídeo, mesmo no meio do filme. Medido com clarões e bipes de teste: diferença de 0 a 43 ms. O app ainda não usa isso (chave desligada).

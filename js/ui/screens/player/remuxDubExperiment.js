@@ -9,10 +9,12 @@ import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { requestDubOffset, requestRemuxStream, stopRemuxSession } from "./remuxDubClient.js";
 
-// Off: it froze on the phone (B288). The code stays for another try.
-export const REMUX_DUB_EXPERIMENT = false;
+// On again (B292) after the stream format and start were fixed (B291). Turn it
+// off to go back to the second-video dub everywhere.
+export const REMUX_DUB_EXPERIMENT = true;
 const MAX_SOURCES = 3;
 const SEEK_WAIT_MS = 15000;
+const SEEK_PREPARE_MS = 120000;
 
 export function isAppleMobileDevice() {
   const agent = String(globalThis.navigator?.userAgent || "");
@@ -22,8 +24,9 @@ export function isAppleMobileDevice() {
   );
 }
 
+// Only reached by devices that cannot listen to the sound (the caller checks).
 export function remuxExperimentApplies() {
-  return REMUX_DUB_EXPERIMENT && isAppleMobileDevice();
+  return REMUX_DUB_EXPERIMENT;
 }
 
 function notice(text, percent) {
@@ -66,7 +69,9 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
         { timeoutMs: 60000 }
       ).catch(() => null);
       if (!measured) {
-        logProblem("Dublagem pelo servidor: sem medida de atraso", "usando atraso 0");
+        // Joining with a delay of 0 would be out of step: try the next voice.
+        logProblem("Dublagem pelo servidor: sem medida de atraso", "voz descartada");
+        continue;
       }
       if (!stillLoading()) return false;
       notice("Configurando sua dublagem, aguarde…", percent);
@@ -75,7 +80,7 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
         audioUrl: resolved.url,
         offset: measured?.offset || 0,
         ratio: measured?.ratio || 1,
-        start: startAt
+        start: 0
       }).catch((error) => ({ ok: false, error: String(error?.message || error) }));
       if (!remux?.ok || !remux.hlsUrl) {
         logProblem("Dublagem pelo servidor não abriu", remux?.error || "sem resposta");
@@ -85,17 +90,19 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
         stopRemuxSession(remux.sessionId);
         return false;
       }
+      // The stream always starts at the movie's own 0, so the clock, the
+      // subtitles and the saved position stay the movie's (B292).
       screen.remuxDub = {
         sessionId: remux.sessionId,
         originalUrl: videoUrl,
         originalCandidate: current,
-        // Movie time of the stream's first picture.
-        startAt: Number(remux.videoStart) || 0
+        startAt: 0,
+        duration: Number.isFinite(Number(video?.duration)) ? Number(video.duration) : 0
       };
       screen.borrowedAudioKey = brokenStreamKey(source);
       logProblem(
         "Dublagem pelo servidor: ligada",
-        `atraso ${Number(measured?.offset || 0).toFixed(2)}s · velocidade ${Number(measured?.ratio || 1).toFixed(4)} · começa em ${startAt}s`
+        `atraso ${Number(measured?.offset || 0).toFixed(2)}s · velocidade ${Number(measured?.ratio || 1).toFixed(4)} · retoma em ${startAt}s`
       );
       notice("Configurando sua dublagem, aguarde…", 95);
       await screen.playStreamByUrl(remux.hlsUrl, {
@@ -104,7 +111,7 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
           ? { ...current, url: remux.hlsUrl, mimeType: "application/vnd.apple.mpegurl" }
           : null
       });
-      await seekJoinedStream(startAt - (Number(remux.videoStart) || 0));
+      await seekJoinedStream(startAt);
       return true;
     }
     return false;
@@ -113,21 +120,25 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
   }
 }
 
-// The stream begins on a key frame a little before where the person was.
+// Back to where the person was, once the server has made that part (it makes
+// the stream faster than it plays, a long wait is only for a late point).
 async function seekJoinedStream(seconds) {
-  if (!(seconds > 0.5)) return;
-  const deadline = Date.now() + SEEK_WAIT_MS;
+  if (!(seconds > 1)) return;
+  const deadline = Date.now() + SEEK_PREPARE_MS;
   while (Date.now() < deadline) {
     const picture = PlayerController.video;
-    if (picture && picture.readyState >= 1) {
-      try {
-        picture.currentTime = seconds;
-      } catch (_) {
-        // The person can seek by hand.
+    const ranges = picture?.seekable;
+    if (picture && picture.readyState >= 1 && ranges?.length) {
+      if (ranges.end(ranges.length - 1) >= seconds + 1) {
+        try {
+          picture.currentTime = seconds;
+        } catch (_) {
+          // The person can seek by hand.
+        }
+        return;
       }
-      return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }
 }
 

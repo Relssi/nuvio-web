@@ -11,6 +11,15 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B292 — Dublagem pelo servidor ligada no iPhone e nas TVs sem escuta de som, sem "LIVE"
+
+- **Pedido:** usar o caminho que funcione melhor para a dublagem encaixar no iPhone; no teste anterior o player mostrava "LIVE" com um número, travava e atrasava.
+- **Causa do "LIVE":** o servidor gera o stream enquanto ele toca, e o player tratava isso como transmissão ao vivo (sem barra, sem duração). O travamento tinha como provável causa o formato (corrigido em B291).
+- **Correção:** `REMUX_DUB_EXPERIMENT` ligado. Vale só para aparelhos que não conseguem escutar o som (iPhone, iPad e TVs sem esse recurso); computador e Android continuam no método de escuta. O stream agora sempre começa no 0 do filme, então relógio, legendas e posição salva continuam os do filme. Enquanto o stream é gerado, o player conta como filme (não "LIVE") e usa a duração do filme original (`remuxDub.duration`). Se a pessoa estava no meio do filme, o app volta a esse ponto quando o servidor já gerou aquela parte (espera até 2 min). Sem medida de atraso, a voz é descartada em vez de juntar com atraso 0. Desligar volta ao arquivo original no mesmo ponto.
+- **Limite:** só dá para pular até onde o servidor já gerou (ele gera bem mais rápido que a reprodução).
+- **Para valer:** reenviar o servidor ao Space (`enviar-para-o-space.ps1`).
+- **Verificar:** [manual] iPhone: ligar a dublagem no começo do filme: sem "LIVE", barra com a duração do filme, voz encaixada; copiar o registro do sininho.
+
 ## B291 — Servidor da dublagem junta vídeo e voz no formato do iPhone e começa no ponto certo
 
 - **Pedido:** a dublagem do iPhone continuava atrasada; achar uma solução que encaixe sempre, testando de verdade.

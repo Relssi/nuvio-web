@@ -18,12 +18,11 @@ test("the joined-stream experiment is only for iPhone and iPad (B287)", () => {
     set("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
     assert.equal(isAppleMobileDevice(), true);
     assert.equal(remuxExperimentApplies(), REMUX_DUB_EXPERIMENT);
+    assert.equal(REMUX_DUB_EXPERIMENT, true);
     set("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5);
     assert.equal(isAppleMobileDevice(), true);
     set("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131");
-    assert.equal(remuxExperimentApplies(), false);
-    set("Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0)");
-    assert.equal(remuxExperimentApplies(), false);
+    assert.equal(isAppleMobileDevice(), false);
   } finally {
     if (original) Object.defineProperty(globalThis, "navigator", original);
   }
