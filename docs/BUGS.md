@@ -14,7 +14,7 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 ## B284 — Servidor de sincronia acordado ao abrir o site
 
 - **Pedido:** acordar o servidor assim que a pessoa entra no app, antes de ligar a dublagem.
-- **Correção:** `app.js` chama `wakeRemuxServer()` 2,5s após abrir e toda vez que a aba volta a ficar visível (não nas TVs Samsung/LG); o intervalo mínimo entre chamadas é 4 min (`remuxDubClient.js`).
+- **Correção:** `app.js` chama `wakeRemuxServer()` 2,5s após abrir e toda vez que a aba volta a ficar visível (em todos os aparelhos, TVs incluídas); o intervalo mínimo entre chamadas é 4 min (`remuxDubClient.js`).
 - **Verificar:** [manual] abrir o site no iPhone, esperar um minuto e ligar a dublagem: sem "Acordando o servidor".
 
 ## B283 — Ligar a dublagem: aviso no meio da tela e espera pelo servidor
