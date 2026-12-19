@@ -1302,7 +1302,9 @@ async function bootstrapApp() {
       Router.routes?.home?.resetForSignOut?.();
       hasSelectedProfileThisSession = false;
       writeSessionSelectedProfile(false);
-      const shouldBypassQr = Boolean(LocalStore.get(GUEST_QR_BYPASS_KEY, false));
+      // The QR sign-in screen no longer opens on startup (B273); signing in
+      // stays in Settings. Everyone goes straight to the profile picker.
+      const shouldBypassQr = true;
       if (isSignedOutRouteAllowed()) {
         return;
       }

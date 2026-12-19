@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Player do celular arrumado, sem códigos na tela, sem tela de QR (B273)
+
+- **O que mudou:** no celular (em pé e deitado) a barra do player ficou menor e organizada, com o Play no centro e os botões numa linha só. O painel "Qualidade e idioma" não mostra mais códigos e endereços, só a frase simples. A tela "Entrar com QR Code" não abre mais ao entrar; quem quiser entrar numa conta faz isso em Ajustes. Também entra o ajuste anterior: Play centralizado e ícones do mesmo tamanho (B272).
+- **Como foi feito:** `css/zz-responsive-player.css`, `playerScreenMethods-17-get-web-header-restricted-stream-message.js` e `js/app.js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** em iPhone e Android de verdade; só em emulação de tela no navegador (360×640 a 430×932 e deitado).
+
 ## Celular: tamanho da legenda (P M G) junto (B271b)
 
 - **Corrigido:** no celular os botões P / M / G do painel de Legendas ficavam espalhados de ponta a ponta; agora ficam juntos, à esquerda.

@@ -326,3 +326,141 @@ html[data-layout="mobile"]
   justify-content: flex-start;
   gap: calc(12 * var(--panel-u, 2px));
 }
+
+/* Controls bar (B272): the clock took a 4th grid column, so the play button
+   sat ~50px left of the bar's real center. It now spans the whole row and is
+   centered on it; the title stays left and the tools stay right. */
+html #player #playerUiRoot #playerControlsOverlay.is-web .player-transport-controls {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+/* Same optical size for every control on tablet/phone: play leads, the tools
+   share one size and an even gap, and the "?" glyph matches the drawn icons. */
+html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web {
+  --ctl-u: var(--control-unit, 2px);
+}
+
+html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+  gap: calc(8 * var(--ctl-u));
+}
+
+html[data-layout="mobile"]
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-control-btn[data-action="playPause"] {
+  width: calc(52 * var(--ctl-u));
+  min-width: calc(52 * var(--ctl-u));
+  height: calc(52 * var(--ctl-u));
+}
+
+html[data-layout="mobile"]
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-control-btn[data-action="playPause"]
+  svg {
+  width: calc(26 * var(--ctl-u));
+  height: calc(26 * var(--ctl-u));
+}
+
+html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web .player-help-btn {
+  font-size: calc(20 * var(--ctl-u));
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Controls bar on phones (B273): with subtitles, audio, download, quality,
+   picture-in-picture and fullscreen the tools no longer fit one row. They now
+   shrink evenly to share one row on any width, and a bit more when the phone
+   is on its side so they never run over the centered play button. */
+html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+  flex-wrap: nowrap !important;
+  gap: calc(4 * var(--ctl-u, 2px)) !important;
+  max-width: 100%;
+}
+html[data-layout="mobile"]
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-tools-controls
+  .player-control-btn {
+  flex: 0 1 calc(44 * var(--ctl-u, 2px)) !important;
+  width: auto !important;
+  min-width: calc(26 * var(--ctl-u, 2px)) !important;
+  min-height: 0 !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-layout="mobile"]
+    #playerUiRoot
+    #playerControlsOverlay.is-web
+    .player-tools-controls
+    .player-control-btn {
+    flex-basis: calc(32 * var(--ctl-u, 2px)) !important;
+  }
+  html[data-layout="mobile"]
+    #playerUiRoot
+    #playerControlsOverlay.is-web
+    .player-transport-controls
+    .player-control-btn:not([data-action="playPause"]) {
+    width: calc(32 * var(--ctl-u, 2px)) !important;
+    min-width: calc(32 * var(--ctl-u, 2px)) !important;
+    min-height: calc(32 * var(--ctl-u, 2px)) !important;
+    height: calc(32 * var(--ctl-u, 2px)) !important;
+  }
+  html[data-layout="mobile"]
+    #playerUiRoot
+    #playerControlsOverlay.is-web
+    .player-control-btn[data-action="playPause"] {
+    width: calc(40 * var(--ctl-u, 2px)) !important;
+    min-width: calc(40 * var(--ctl-u, 2px)) !important;
+    min-height: calc(40 * var(--ctl-u, 2px)) !important;
+    height: calc(40 * var(--ctl-u, 2px)) !important;
+  }
+}
+
+/* Portrait phones: the tools row spans the whole bar, centered (B273). */
+@media (orientation: portrait), (min-height: 521px) {
+  html[data-layout="mobile"]
+    #player
+    #playerUiRoot
+    #playerControlsOverlay.is-web
+    .player-tools-controls {
+    grid-column: 1 / -1 !important;
+    justify-self: stretch;
+    justify-content: center !important;
+    width: 100%;
+  }
+}
+
+/* The volume button sits in its own wrapper: size it like its neighbours. */
+html[data-layout="mobile"]
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-tools-controls
+  .player-volume-control {
+  flex: 0 1 calc(44 * var(--ctl-u, 2px));
+  min-width: calc(26 * var(--ctl-u, 2px));
+  display: flex;
+}
+html[data-layout="mobile"]
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-tools-controls
+  .player-volume-control
+  .player-control-btn {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-layout="mobile"]
+    #playerUiRoot
+    #playerControlsOverlay.is-web
+    .player-tools-controls
+    .player-volume-control {
+    flex-basis: calc(32 * var(--ctl-u, 2px));
+  }
+}

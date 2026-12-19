@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B273 — Barra do player no celular, códigos no painel e tela de QR
+
+- **Sintoma:** no celular a barra do player ficava gigante e bagunçada (botões em duas linhas, título cortado; deitado, os botões passavam por cima do Play). O painel "Qualidade e idioma" mostrava códigos e endereços ("Details", "Resolver status", URL). A tela "Entrar com QR Code" abria no primeiro acesso.
+- **Causa:** com 7 botões de ferramenta a fileira não cabia na coluna da direita e quebrava; o Play centralizado (B272) ficava por cima. No site, `formatPlaybackErrorForSources` anexava as linhas técnicas à mensagem. O início do app mandava visitantes para a tela de QR.
+- **Correção:** `css/zz-responsive-player.css` (botões encolhem para caber numa linha; menores quando o celular está deitado), `playerScreenMethods-17-...message.js` (no site só a frase simples), `js/app.js` (a tela de QR não abre mais na entrada; o login continua em Ajustes).
+- **Verificar:** [manual] player no celular em pé e deitado (360×640, 390×844, 430×932, 667×375, 740×342); abrir Qualidade e idioma com uma fonte vencida e conferir que só aparece a frase; abrir o site sem conta e ir direto aos perfis.
+
 ## B271 — Painéis do player quebrados no tablet e no celular; falhas de teste deixadas pelo Codex
 
 - **Complemento (B271b):** no celular o "Tamanho P M G" das Legendas ainda ficava espalhado de ponta a ponta, porque a regra `#player.player-side-panel-open #playerSubtitleDialog …` (mais específica) vencia a correção. A regra nova usa a mesma especificidade e fica depois no CSS. Conferido no celular (390×844), no tablet em pé e na TV.

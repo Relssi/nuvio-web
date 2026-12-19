@@ -152,6 +152,8 @@ export function createPlayerScreenMethods17() {
     },
     formatPlaybackErrorForSources(message = "", options = {}) {
       const baseMessage = String(message || "").trim() || t("player_error_playback_fallback", {}, "Playback error");
+      // The website never shows addresses or error codes to the person (B273).
+      if (Environment.isBrowser()) return baseMessage;
       const detailLines = this.getPlaybackErrorDetailLines(options);
       return detailLines.length ? `${baseMessage}\n\nDetails\n${detailLines.join("\n")}` : baseMessage;
     },

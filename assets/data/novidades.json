@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-19-q",
+    "date": "19 dez 2026",
+    "title": "Player do celular e entrada",
+    "items": [
+      "A barra do player no celular ficou menor e organizada, em pé e deitado.",
+      "O painel de qualidade não mostra mais códigos.",
+      "A tela de QR não abre mais ao entrar."
+    ]
+  },
+  {
     "id": "2026-12-19-p",
     "date": "19 dez 2026",
     "title": "Legendas no celular",
