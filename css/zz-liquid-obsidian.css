@@ -242,3 +242,51 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* The episode rail uses the same dark surface and profile accent. */
+#player #playerUiRoot #episodeSidePanel.is-episode-rail {
+  background: rgba(6, 9, 15, 0.88);
+  border-color: var(--obsidian-edge);
+  box-shadow: var(--obsidian-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#player #playerUiRoot #episodeSidePanel .player-episode-season-tab.selected,
+#player #playerUiRoot #episodeSidePanel .player-episode-season-tab[aria-expanded="true"] {
+  color: #f8fafc;
+  background: var(--player-accent-soft);
+  border-color: rgba(var(--player-accent-rgb), 0.5);
+  box-shadow: var(--obsidian-active-shadow);
+}
+
+#player #playerUiRoot #episodeSidePanel .player-episode-season-menu {
+  background: #0b1019;
+  border-color: var(--obsidian-edge);
+  box-shadow: var(--obsidian-shadow);
+}
+
+#player #playerUiRoot #episodeSidePanel .player-episode-season-option[aria-checked="true"] {
+  background: var(--player-accent-soft);
+}
+
+#player #playerUiRoot #episodeSidePanel .player-episode-thumb-wrap {
+  border-color: rgba(var(--player-accent-rgb), 0.18);
+}
+
+#player #playerUiRoot #episodeSidePanel .player-episode-item.focused .player-episode-thumb-wrap {
+  border-color: var(--player-accent);
+}
+
+/* Restore the width animation overridden by the episode rail stylesheet. */
+#player #playerUiRoot #playerControlsOverlay.is-web {
+  transition:
+    width 320ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 160ms cubic-bezier(0.22, 0.82, 0.24, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #player #playerUiRoot #playerControlsOverlay.is-web {
+    transition: none;
+  }
+}
