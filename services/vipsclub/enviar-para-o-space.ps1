@@ -22,9 +22,11 @@ Set-Location $destino
 $primeira = (Get-Content README.md -TotalCount 1)
 if ($primeira -ne "---") {
   foreach ($commit in (git log --format=%H -- README.md)) {
-    $antigo = git show "${commit}:README.md"
-    if ($antigo -and $antigo[0] -eq "---") {
-      [System.IO.File]::WriteAllText((Join-Path (Get-Location) "README.md"), (($antigo -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+    $abre = git show "${commit}:README.md" | Select-Object -First 1
+    if ($abre -eq "---") {
+      # Pelo proprio Git, sem passar o texto pelo PowerShell (que estraga o emoji do cabecalho).
+      git checkout $commit -- README.md
+      Confere "restaurar o README"
       Write-Host "README do Space restaurado (cabecalho de configuracao)."
       break
     }
