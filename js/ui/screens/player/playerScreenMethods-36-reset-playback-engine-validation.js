@@ -372,6 +372,10 @@ export function createPlayerScreenMethods36() {
         this.bufferingActive = false;
         this.clearBufferingSpinnerTimer();
       }
+      // B254: last position the video really played, so a reload that reads 0 can't send it back to the start.
+      if (Number.isFinite(currentSeconds) && currentSeconds > 1 && !this.pendingPlaybackRestore) {
+        this.lastGoodPlaybackSeconds = currentSeconds;
+      }
       if (typeof PlayerController.recordProgressSnapshot === "function") {
         PlayerController.recordProgressSnapshot(
           Math.floor(currentSeconds * 1000),

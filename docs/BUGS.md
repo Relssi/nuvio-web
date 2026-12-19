@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B254 — Vídeo trava e volta ao início [auto]
+
+- **Sintoma:** durante o filme ele travava várias vezes e voltava ao início; numa dessas voltou sem som.
+- **Causa provável (sem o log do usuário ainda):** quando uma trava recarrega a fonte, a posição a retomar era lida do vídeo naquele instante; se o vídeo travado devolvia 0, o filme reabria no começo.
+- **Correção:** o player guarda a última posição realmente tocada (`lastGoodPlaybackSeconds`) e a usa quando a leitura vem 0, na recarga por trava e na recarga por erro de mídia.
+- **Verificar:** `node scripts/check-regressions.mjs` e, no filme, forçar uma recarga (trocar fonte/áudio) depois dos 5 min: deve continuar do mesmo ponto. A volta sem som ainda precisa do log de problemas (engrenagem > problemas) para achar a causa.
+
 ## B249 — Resposta da Home e controles do player [auto + visual]
 
 - **Sintoma:** a câmera da Home atrasava a seleção, a consulta de progresso podia atrasar o vídeo e os painéis deslocavam controles ou exibiam fundo escuro na transição.

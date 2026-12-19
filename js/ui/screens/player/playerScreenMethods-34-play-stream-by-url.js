@@ -170,7 +170,11 @@ export function createPlayerScreenMethods34() {
         }
         this.cancelSeekPreview({ commit: false });
         if (preservePlaybackState) {
-          const restoreTimeSeconds = this.getPlaybackCurrentSeconds();
+          let restoreTimeSeconds = this.getPlaybackCurrentSeconds();
+          // B254: a stalled element can read 0; keep the last real position instead of restarting the movie.
+          if (!(restoreTimeSeconds > 1) && Number(this.lastGoodPlaybackSeconds) > 5) {
+            restoreTimeSeconds = Number(this.lastGoodPlaybackSeconds);
+          }
           const video = PlayerController.video;
           const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
           const hasExistingResumeRestore = Boolean(

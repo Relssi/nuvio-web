@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-a",
+    "date": "19 dez 2026",
+    "title": "Vídeo não volta mais ao início",
+    "items": [
+      "Quando o vídeo trava e o player recarrega a fonte, ele continua de onde estava em vez de voltar ao começo."
+    ]
+  },
+  {
     "id": "2026-12-18-s",
     "date": "18 dez 2026",
     "title": "Todas as fontes e foto do addon",

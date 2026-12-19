@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Vídeo não volta mais ao início (B254)
+
+- **O que mudou:** ao travar e recarregar a fonte, o filme continua do mesmo ponto.
+- **Como:** o player guarda a última posição tocada e a usa se a leitura vier 0.
+- **Precisa fazer:** mandar o log de problemas se voltar sem som.
+- **Não testado:** ainda sem reproduzir a trava real no navegador.
+
 ## Navegação e abertura de vídeos mais rápidas
 
 - A câmera da Home começa a acompanhar a seleção no próximo quadro e mantém a animação durante movimentos rápidos.

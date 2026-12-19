@@ -44,7 +44,7 @@ export function createPlayerScreenMethods32() {
       return false;
     }
     screen.pendingPlaybackRestore = {
-      timeSeconds: Math.max(0, Number(screen.getPlaybackCurrentSeconds()) || 0),
+      timeSeconds: Math.max(Number(screen.getPlaybackCurrentSeconds()) || 0, Number(screen.lastGoodPlaybackSeconds) || 0),
       paused: false,
       attempts: 0,
       lastAttemptAt: 0
