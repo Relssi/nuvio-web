@@ -8,6 +8,14 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Celular: tamanho da legenda (P M G) junto (B271b)
+
+- **Corrigido:** no celular os botões P / M / G do painel de Legendas ficavam espalhados de ponta a ponta; agora ficam juntos, à esquerda.
+- **Como:** a regra de CSS nova tem a mesma especificidade da antiga (`zz-responsive-player.css`).
+- **Testado:** celular, tablet em pé e deitado e TV (1920×1080) no navegador; não testado em aparelho real.
+
+---
+
 ## Player no tablet e no celular + testes do Codex (B271)
 
 - **Corrigido:** os painéis de Legendas e de Qualidade/idioma estavam espremidos no tablet (nomes cortados, botões quebrados e fora do centro). Agora têm largura certa; no celular abrem como folha sobre o vídeo.

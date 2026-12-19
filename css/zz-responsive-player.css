@@ -317,7 +317,12 @@ html[data-layout="mobile"] #player {
 }
 
 /* In the stacked footer (phones) the P / M / G buttons sat at the far edges. */
-html[data-layout="mobile"] #playerUiRoot .subtitle-overview-footer .subtitle-overview-sizes {
+html[data-layout="mobile"]
+  #player
+  #playerUiRoot
+  #playerSubtitleDialog
+  .subtitle-overview-footer
+  .subtitle-overview-sizes {
   justify-content: flex-start;
   gap: calc(12 * var(--panel-u, 2px));
 }

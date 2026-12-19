@@ -13,6 +13,8 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ## B271 — Painéis do player quebrados no tablet e no celular; falhas de teste deixadas pelo Codex
 
+- **Complemento (B271b):** no celular o "Tamanho P M G" das Legendas ainda ficava espalhado de ponta a ponta, porque a regra `#player.player-side-panel-open #playerSubtitleDialog …` (mais específica) vencia a correção. A regra nova usa a mesma especificidade e fica depois no CSS. Conferido no celular (390×844), no tablet em pé e na TV.
+
 - **Sintoma:** no tablet (em pé) o painel de Legendas virava uma coluna de ~160 px: nomes de idioma cortados ("Chi…", "Esl…"), título quebrado e "Tamanho P M G" em duas linhas. A engrenagem (Qualidade e idioma) tinha o mesmo problema. No celular o painel ocupava 43% da tela.
 - **Causa:** `--side-panel-width` (components-70.css) vale 320 px para telas normais, mas no layout mobile a interface do player é desenhada em tamanho dobrado e exibida com zoom 0,5. Os 320 px viravam 160 px na tela. As regras de painel para mobile (`zz-responsive-player.css`) perdiam para a regra com 3 ids de components-70.
 - **Correção:** `zz-responsive-player.css` redefine `--side-panel-gap/-width/-space` no layout mobile em unidades do zoom (painel de 400 px na tela). Até 600 px de largura (celular) o painel vira uma folha sobre o vídeo e os controles não encolhem. O rodapé "Tamanho P M G" fica alinhado à esquerda no celular.
