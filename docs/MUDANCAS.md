@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Player visível ao navegar pelos episódios
+
+- A barra do player permanece visível enquanto a aba de episódios estiver aberta.
+- O contorno das miniaturas aparece e desaparece suavemente ao mudar o foco, respeitando a preferência por movimento reduzido.
+- **Verificar:** abrir Episódios e navegar entre miniaturas com mouse ou controle.
+
 ## 18/12 — Painel horizontal de episódios
 
 - O painel flutuante abre de baixo com opacidade e curva suave, seguindo o protótipo: temporadas na mesma linha, miniaturas horizontais, episódio atual com indicação de reprodução e progresso, navegação e duração.

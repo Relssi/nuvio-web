@@ -1624,3 +1624,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Sintoma:** escolher outro episódio podia abrir a janela de fontes, interrompendo a sequência.
 - **Correção:** a aba horizontal inicia diretamente com o fornecedor que está em reprodução, incluindo a ação de próximo episódio. A escolha só usa fontes desse fornecedor; se nenhuma responder, o episódio atual é mantido.
 - **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; abrir a aba, mudar temporada, percorrer os cards e selecionar outro episódio.
+
+## B237 — Controles ocultos na aba de episódios [auto + manual]
+
+- **Sintoma:** a barra do player desaparecia ao abrir episódios e o contorno mudava abruptamente.
+- **Causa:** o bloqueio visual dos diálogos também ocultava os controles na faixa de episódios.
+- **Correção:** a faixa mantém os controles visíveis e o contorno interpola sua cor e sombra ao mudar o foco.
+- **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; navegar com mouse e controle.

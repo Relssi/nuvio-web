@@ -16,7 +16,37 @@ const { createPlayerScreenMethods66 } =
   await import("./playerScreenMethods-66-get-filtered-episode-panel-streams.js");
 const { createPlayerScreenMethods67 } =
   await import("./playerScreenMethods-67-render-episode-streams-view.js");
+const { createPlayerScreenMethods26 } =
+  await import("./playerScreenMethods-26-copy-subtitle-cue-presentation.js");
 const { PlayerController, Router } = await import("./playerScreenContext.js");
+
+test("episode rail leaves player controls visible while other modals still block them", () => {
+  const classes = () => {
+    const values = new Set();
+    return {
+      contains: (name) => values.has(name),
+      toggle: (name, enabled) => (enabled ? values.add(name) : values.delete(name))
+    };
+  };
+  const modalBackdrop = { classList: classes() };
+  const controlsOverlay = { classList: classes() };
+  const screen = {
+    ...createPlayerScreenMethods26(),
+    uiRefs: { modalBackdrop, controlsOverlay },
+    episodePanelVisible: true,
+    episodePanelMode: "episodes"
+  };
+  screen.updateModalBackdrop();
+  assert.equal(modalBackdrop.classList.contains("hidden"), false);
+  assert.equal(controlsOverlay.classList.contains("modal-blocked"), false);
+  screen.audioDialogVisible = true;
+  screen.updateModalBackdrop();
+  assert.equal(controlsOverlay.classList.contains("modal-blocked"), true);
+  screen.audioDialogVisible = false;
+  screen.episodePanelMode = "streams";
+  screen.updateModalBackdrop();
+  assert.equal(controlsOverlay.classList.contains("modal-blocked"), true);
+});
 
 test("provider matching preserves stable IDs and falls back to the addon label", () => {
   assert.ok(

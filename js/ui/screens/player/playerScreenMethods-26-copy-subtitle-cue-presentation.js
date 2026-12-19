@@ -245,7 +245,16 @@ export function createPlayerScreenMethods26() {
         this.speedDialogVisible;
       modalBackdrop.classList.toggle("hidden", !hasModal);
       modalBackdrop.classList.toggle("episodes-open", Boolean(this.episodePanelVisible));
-      controlsOverlay?.classList.toggle("modal-blocked", hasModal);
+      const episodeRailOpen = this.episodePanelVisible && this.episodePanelMode === "episodes";
+      const otherModalOpen =
+        this.subtitleDialogVisible ||
+        this.subtitleTimingDialogVisible ||
+        this.subtitleDelayOverlayVisible ||
+        this.audioDialogVisible ||
+        this.sourcesPanelVisible ||
+        this.chaptersPanelVisible ||
+        this.speedDialogVisible;
+      controlsOverlay?.classList.toggle("modal-blocked", Boolean(otherModalOpen || (hasModal && !episodeRailOpen)));
       syncHtmlSubtitleClearance(this);
     }
   };
