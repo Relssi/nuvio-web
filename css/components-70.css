@@ -211,8 +211,12 @@
   width: 100%;
   right: auto;
   transition:
-    width 300ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    width 320ms cubic-bezier(0.22, 0.8, 0.24, 1),
     opacity 200ms ease;
+}
+
+#player #videoPlayer {
+  object-fit: contain;
 }
 
 #player #playerUiRoot #playerSubtitleDialog,
@@ -222,8 +226,8 @@
   transform: translate3d(0, 0, 0);
   visibility: visible;
   transition:
-    transform 260ms cubic-bezier(0.22, 0.8, 0.24, 1) 120ms,
-    opacity 200ms ease 120ms,
+    transform 320ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 240ms ease,
     visibility 0s;
 }
 

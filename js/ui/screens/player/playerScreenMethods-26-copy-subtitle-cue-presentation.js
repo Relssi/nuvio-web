@@ -263,7 +263,7 @@ export function createPlayerScreenMethods26() {
           this.sidePanelLayoutCloseTimer = null;
           this.container?.classList?.remove("player-side-panel-open");
           this.syncNativeSidePanelRect?.(false);
-        }, 240);
+        }, 160);
       }
       modalBackdrop.classList.toggle("side-panel-open", sidePanelOpen);
       modalBackdrop.classList.toggle("episodes-open", Boolean(this.episodePanelVisible));
