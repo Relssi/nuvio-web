@@ -106,3 +106,31 @@ test("B308: the automatic dub that did not work points to a source with its own 
     dub.includes("if (movieMode) {\n    screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);")
   );
 });
+
+test("B309: once a voice plays, or the person turns the dub off, the measurings left stop on the server", async (t) => {
+  const { stopDubAudio } = await import("./playerDubAudio.js");
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    sent.push({ url, body: init?.body ? JSON.parse(init.body) : null });
+    return { status: 200, json: async () => ({ ok: true }) };
+  });
+  const screen = { dubAudioLoading: {}, dubMeasureJobs: ["a", "b"] };
+  stopDubAudio(screen);
+  const cancels = sent.filter((item) => /\/remux\/cancel$/.test(item.url));
+  assert.deepEqual(
+    cancels.map((item) => item.body),
+    [{ jobs: ["a", "b"] }]
+  );
+  assert.deepEqual(screen.dubMeasureJobs, []);
+  stopDubAudio(screen);
+  assert.equal(sent.filter((item) => /\/remux\/cancel$/.test(item.url)).length, 1);
+  // The search itself drops them when it ends, whatever way it ends.
+  const fs = await import("node:fs/promises");
+  const dub = await fs.readFile(new URL("./playerDubAudio.js", import.meta.url), "utf8");
+  assert.ok(
+    /\} finally \{\n\s+\/\/ A voice is playing[^\n]*\n\s+dropDubMeasures\(screen, measureJobs\);/.test(
+      dub
+    )
+  );
+  assert.ok(dub.includes("{ timeoutMs: 110000, stillWanted: stillLoading, job }"));
+});

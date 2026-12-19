@@ -44,6 +44,36 @@ _slots = threading.BoundedSemaphore(4)
 # Requests" from the CDN (B301).
 _reads = threading.BoundedSemaphore(6)
 
+# Measurings the site no longer needs (B309): another voice is already playing.
+# Each one stops at its next read, so its slot and its reads go to the others.
+_STOPPED_FOR_S = 600
+_stopped = {}
+_stopped_lock = threading.Lock()
+
+
+def _job_id(value):
+    return str(value or "")[:64]
+
+
+def stop_jobs(jobs):
+    """Marks measurings as no longer needed. Returns how many ids were taken."""
+    now = time.time()
+    taken = [_job_id(job) for job in list(jobs or [])[:16] if _job_id(job)]
+    with _stopped_lock:
+        for old in [job for job, at in _stopped.items() if now - at > _STOPPED_FOR_S]:
+            del _stopped[old]
+        for job in taken:
+            _stopped[job] = now
+    return len(taken)
+
+
+def job_stopped(job):
+    job = _job_id(job)
+    if not job:
+        return False
+    with _stopped_lock:
+        return job in _stopped
+
 
 def _http_error(stderr):
     match = re.search(r"(?:HTTP (?:error )?|Server returned )(\d{3})\b", stderr, re.I)
@@ -308,11 +338,14 @@ def read_limit(length, timeout, pace):
     return min(timeout, max(20.0, float(length) / pace + 5.0))
 
 
-def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0, pace=None, share=False):
+def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0, pace=None, share=False,
+               job=""):
     """ler(t0, duration) -> mono 8 kHz int16 samples, as EternalDub wants."""
     track = track_number(track)
 
     def read(start, length):
+        if job_stopped(job):
+            raise SyncError("cancelled")
         if time.time() - began > BUDGET_SECONDS:
             raise SyncError("slow-source")
         started = time.time()
@@ -361,23 +394,28 @@ def to_site(result):
     return {"ratio": 1.0 / r, "offset": -delay / r}
 
 
-def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0, main_track=0, dub_track=0):
+def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0, main_track=0, dub_track=0, job=""):
     check_url(main_url)
     check_url(dub_url)
+    if job_stopped(job):
+        raise SyncError("cancelled")
     if not _slots.acquire(blocking=False):
         raise SyncError("busy")
     trace = Trace()
     try:
-        return _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track, dub_track)
+        return _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track, dub_track, job)
     except SyncError as exc:
         exc.reads = trace.text()
-        print(f"[dubsync] falhou: {exc} · {exc.reads}", flush=True)
+        if str(exc) == "cancelled":
+            print(f"[dubsync] parou: outra voz já entrou · {exc.reads}", flush=True)
+        else:
+            print(f"[dubsync] falhou: {exc} · {exc.reads}", flush=True)
         raise
     finally:
         _slots.release()
 
 
-def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track=0, dub_track=0):
+def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track=0, dub_track=0, job=""):
     began = time.time()
     deadline = began + BUDGET_SECONDS
     if not main_duration > 0:
@@ -403,9 +441,11 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
     else:
         passes.append((MAX_OFFSET, 30.0, 20.0, 3, False))
     for margin, window, point, points, only_first in passes:
+        if job_stopped(job):
+            raise SyncError("cancelled")
         main_read, dub_read = _prefetched_readers(
             main_url, dub_url, main_duration, dub_duration, margin, began, window, trace,
-            main_track, dub_track,
+            main_track, dub_track, job,
         )
         # B306: the checking places are read all at once, not one after another.
         pool = ThreadPoolExecutor(max_workers=6)
@@ -449,16 +489,17 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
 
 
 def _prefetched_readers(
-    main_url, dub_url, main_duration, dub_duration, margin, began, window, trace=None, main_track=0, dub_track=0
+    main_url, dub_url, main_duration, dub_duration, margin, began, window, trace=None, main_track=0, dub_track=0,
+    job="",
 ):
     # Only the first pair is certain. Verification points depend on the match.
     main = _Pieces(pcm_reader(
         main_url, began, trace=trace, role=f"filme({_kind(main_url)})", track=main_track, pace=MIN_READ_PACE,
-        share=True,
+        share=True, job=job,
     ))
     dub = _Pieces(pcm_reader(
         dub_url, began, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track, pace=MIN_READ_PACE,
-        share=True,
+        share=True, job=job,
     ))
     if min(main_duration, dub_duration) < 4 * window:
         return main, dub

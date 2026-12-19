@@ -221,6 +221,35 @@ class SyncTests(unittest.TestCase):
         self.assertIn(1000.0, film_reads)
         self.assertNotIn(1350.0, film_reads)
 
+    @patch("dubsync.check_url")
+    @patch("dubsync.subprocess.run")
+    def test_a_measuring_the_site_no_longer_needs_stops_at_its_next_read(self, run, check):
+        sr = sync.eternal.SR_AUDIO
+        rng = np.random.default_rng(29)
+        sound = rng.integers(-12000, 12000, size=900 * sr, dtype=np.int16)
+        tracks = {"film-stop": sound, "dub-stop": sound}  # names of its own: reads are shared
+        reads = []
+
+        def read(cmd, **kwargs):
+            reads.append(cmd)
+            if len(reads) == 2:
+                sync.stop_jobs(["voz-2", "", None])  # another voice started playing
+            track = tracks[cmd[cmd.index("-i") + 1]]
+            start = round(float(cmd[cmd.index("-ss") + 1]) * sr)
+            size = round(float(cmd[cmd.index("-t") + 1]) * sr)
+            return response(stdout=track[start:start + size].tobytes(), code=0)
+
+        run.side_effect = read
+        with self.assertRaisesRegex(sync.SyncError, "cancelled"):
+            sync.find_offset("film-stop", "dub-stop", 900, 900, job="voz-2")
+        self.assertLessEqual(len(reads), 4)  # the first pair, and nothing after the stop
+        # Another measuring goes on, and a stopped one does not start again.
+        self.assertTrue(sync.find_offset("film-stop", "dub-stop", 900, 900, job="voz-3")["ok"])
+        with self.assertRaisesRegex(sync.SyncError, "cancelled"):
+            sync.find_offset("film-stop", "dub-stop", 900, 900, job="voz-2")
+        self.assertEqual(sync.stop_jobs(["x" * 200]), 1)
+        self.assertTrue(sync.job_stopped("x" * 64))
+
 
 if __name__ == "__main__":
     unittest.main()

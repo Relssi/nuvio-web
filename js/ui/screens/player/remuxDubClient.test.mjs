@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { requestDubOffset, requestRemuxStream } from "./remuxDubClient.js";
+import {
+  newMeasureJob,
+  requestDubOffset,
+  requestRemuxStream,
+  stopDubMeasures
+} from "./remuxDubClient.js";
 import { DubAudioSync } from "./dubAudioSync.js";
 
 test("a missing offset never becomes a measured zero", async (t) => {
@@ -100,4 +105,25 @@ test("B308: a voice measured beside the one now playing does not log its failure
     if (real) Object.defineProperty(globalThis, "localStorage", real);
     else delete globalThis.localStorage;
   }
+});
+
+test("B309: each measuring carries a name, and the site can stop the ones left", async (t) => {
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    sent.push({ url, body: JSON.parse(init.body), keepalive: init.keepalive });
+    return { status: 200, json: async () => ({ ok: true, offset: 1.5, ratio: 1 }) };
+  });
+  const job = newMeasureJob();
+  assert.ok(job.length >= 8);
+  assert.notEqual(job, newMeasureJob());
+  await requestDubOffset(
+    { mainUrl: "https://example.com/a", dubUrl: "https://example.com/b" },
+    { job }
+  );
+  assert.equal(sent[0].body.job, job);
+  assert.equal(stopDubMeasures([]), false);
+  assert.equal(stopDubMeasures([job, job, "", null, "other"]), true);
+  assert.match(sent[1].url, /\/gradio_api\/remux\/cancel$/);
+  assert.deepEqual(sent[1].body, { jobs: [job, "other"] });
+  assert.equal(sent[1].keepalive, true);
 });

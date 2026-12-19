@@ -62,7 +62,7 @@ const RESTART_RETRY_MS = 6000;
 // the two soundtracks and answers with the delay (B204). Null: no answer.
 export async function requestDubOffset(
   { mainUrl, dubUrl, mainDuration = 0, dubDuration = 0, mainTrack = 0, dubTrack = 0 } = {},
-  { timeoutMs = 180000, retryMs = RESTART_RETRY_MS, stillWanted = () => true } = {}
+  { timeoutMs = 180000, retryMs = RESTART_RETRY_MS, stillWanted = () => true, job = "" } = {}
 ) {
   const main = String(mainUrl || "").trim();
   const dub = String(dubUrl || "").trim();
@@ -83,7 +83,9 @@ export async function requestDubOffset(
           dub_duration: Number(dubDuration) || 0,
           // Which audio track of each file (B304: the files themselves, not TorBox's HLS).
           main_track: Number(mainTrack) || 0,
-          dub_track: Number(dubTrack) || 0
+          dub_track: Number(dubTrack) || 0,
+          // The name this measuring can be stopped by (B309).
+          job: String(job || "")
         }),
         signal: controller.signal
       });
@@ -243,4 +245,33 @@ export function stopRemuxSession(sessionId) {
   } catch (_) {
     // Nothing to do.
   }
+}
+
+// A name for one measuring, so the site can stop it on the server (B309).
+export function newMeasureJob() {
+  const random = globalThis.crypto?.randomUUID?.();
+  return random || `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// B309: a voice is playing (or the search is over): the measurings still running
+// on the server stop at their next read, so their reads go to the voice playing.
+export function stopDubMeasures(jobs = []) {
+  const list = [...new Set((jobs || []).map((job) => String(job || "")).filter(Boolean))].slice(
+    0,
+    16
+  );
+  if (!list.length) return false;
+  try {
+    void globalThis
+      .fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobs: list }),
+        keepalive: true
+      })
+      ?.catch?.(() => {});
+  } catch (_) {
+    // Best effort: a measuring left alone ends by itself.
+  }
+  return true;
 }

@@ -1464,6 +1464,38 @@ async function main() {
       }
     );
 
+    await check(
+      "B309",
+      "the measurings left on the server stop once a voice plays or the search ends",
+      async () => {
+        const dub = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "playerDubAudio.js"),
+          "utf8"
+        );
+        if (!dub.includes("dropDubMeasures(screen, measureJobs);"))
+          return "the search leaves its other measurings running on the server";
+        if (!dub.includes("stillWanted: stillLoading, job }"))
+          return "a measuring has no name the site can stop it by";
+        const client = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "remuxDubClient.js"),
+          "utf8"
+        );
+        if (!client.includes("/gradio_api/remux/cancel"))
+          return "the site cannot ask the server to stop a measuring";
+        const server = await readFile(
+          path.join(rootDir, "services", "vipsclub", "dubsync.py"),
+          "utf8"
+        );
+        if (
+          !server.includes('if job_stopped(job):\r\n            raise SyncError("cancelled")') &&
+          !server.includes('if job_stopped(job):\n            raise SyncError("cancelled")')
+        )
+          return "the server keeps reading for a measuring nobody wants";
+        const app = await readFile(path.join(rootDir, "services", "vipsclub", "app.py"), "utf8");
+        if (!app.includes('sub == "/cancel"')) return "the server has no way to stop a measuring";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

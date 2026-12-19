@@ -57,11 +57,20 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     float(body.get("dub_duration") or 0),
                     dubsync.track_number(body.get("main_track")),
                     dubsync.track_number(body.get("dub_track")),
+                    str(body.get("job") or ""),
                 )
                 return _json(result)
             except dubsync.SyncError as exc:
                 # Which read took the time or failed goes back to the site's log (B304).
                 return _json({"ok": False, "detail": str(exc), "reads": getattr(exc, "reads", "")})
+            except Exception:
+                return _json({"ok": False, "detail": "error"})
+        if sub == "/cancel" and request.method == "POST":
+            # The site found its voice: the other measurings stop (B309).
+            try:
+                body = await request.json()
+                jobs = body.get("jobs") if isinstance(body, dict) else None
+                return _json({"ok": True, "stopped": dubsync.stop_jobs(jobs if isinstance(jobs, list) else [])})
             except Exception:
                 return _json({"ok": False, "detail": "error"})
         if sub.startswith("/status/") and request.method == "GET":

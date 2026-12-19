@@ -32,7 +32,9 @@ import {
   requestDubCheck,
   requestDubOffset,
   requestRemuxStatus,
+  newMeasureJob,
   requestRemuxStream,
+  stopDubMeasures,
   stopRemuxSession,
   wakeRemuxServer
 } from "./remuxDubClient.js";
@@ -488,8 +490,15 @@ function showPanel(screen) {
   sync();
 }
 
+// B309: the measurings of a search that is over stop on the server.
+function dropDubMeasures(screen, jobs = screen?.dubMeasureJobs) {
+  if (!jobs?.length) return;
+  stopDubMeasures(jobs.splice(0));
+}
+
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
   endAlignedDub(screen);
+  if (screen?.dubAudioLoading) dropDubMeasures(screen);
   if (byPerson && screen) {
     // Turning the voice off is a choice: a quality change or the next episode
     // must not bring it back.
@@ -645,69 +654,84 @@ export async function toggleDubAudio(
   // Up to four voices in flight, with their header and sound checks (B306).
   const prepared = [];
   const seenVoices = new Set();
+  const measureJobs = [];
+  screen.dubMeasureJobs = measureJobs;
   const searchBegan = Date.now();
-  for (let i = 0; i < sources.length; i += 1) {
-    if (!stillLoading()) return;
-    if (alignedMode && i > 0 && Date.now() - searchBegan > ALIGNED_SEARCH_LIMIT_MS) {
-      // B305: no loading without end; the person gets the original sound.
-      lastError = "demorou demais";
-      logProblem(
-        "Dublagem: parei de procurar",
-        `${Math.round((Date.now() - searchBegan) / 1000)}s e ${i} de ${sources.length} vozes tentadas`
-      );
-      break;
-    }
-    if (alignedMode) {
-      const to = Math.min(sources.length, i + PARALLEL_MEASURES);
-      for (let j = i; j < to; j += 1) {
-        prepared[j] ??= prepareAlignedSource(screen, video, sources[j], stillLoading, seenVoices);
-      }
-      const ready = await firstMeasured(prepared, i, to);
+  try {
+    for (let i = 0; i < sources.length; i += 1) {
       if (!stillLoading()) return;
-      if (ready !== i) {
-        [sources[i], sources[ready]] = [sources[ready], sources[i]];
-        [prepared[i], prepared[ready]] = [prepared[ready], prepared[i]];
-      }
-    }
-    const source = sources[i];
-    const outcome = await tryDubSource(screen, video, source, {
-      stillLoading,
-      progress,
-      onGiveUp,
-      testedMovieMode,
-      movieAuto,
-      allowManualFallback,
-      alignedMode,
-      prepared: prepared[i] || null,
-      // iPhone only lets the element touched by the tap play with sound, so
-      // the next source reuses it (B202). Elsewhere each try gets a new one:
-      // an element stays tied to the audio engine.
-      mediaElement: i === 0 || !canUseAudioEngine() ? primedElement : null,
-      onError: (msg) => {
-        if (msg) lastError = msg;
-      },
-      onMismatch: (error) => {
-        lastMismatch = error;
-      }
-    });
-    if (outcome === "done") screen.dubFailed?.delete(brokenStreamKey(source));
-    if (outcome === "done" || outcome === "cancelled") return;
-    // Never offered again while the player is open (B82). Kept apart from the
-    // "other cut" list, which a change of picture clears.
-    (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
-    if (outcome === "mismatch") {
-      // Another film or cut (B43): never offer it again, try the next one.
-      rejected.add(streamKey(source));
-      // It may fit the next picture: forgotten when the source changes (B202).
-      (screen.dubMismatched ||= new Set()).add(brokenStreamKey(source));
-      mismatches += 1;
-      if (stillLoading()) {
-        screen.showAspectToast?.(
-          "Essa dublagem é de outra versão do filme. Tentando outra fonte…",
-          2200
+      if (alignedMode && i > 0 && Date.now() - searchBegan > ALIGNED_SEARCH_LIMIT_MS) {
+        // B305: no loading without end; the person gets the original sound.
+        lastError = "demorou demais";
+        logProblem(
+          "Dublagem: parei de procurar",
+          `${Math.round((Date.now() - searchBegan) / 1000)}s e ${i} de ${sources.length} vozes tentadas`
         );
+        break;
+      }
+      if (alignedMode) {
+        const to = Math.min(sources.length, i + PARALLEL_MEASURES);
+        for (let j = i; j < to; j += 1) {
+          prepared[j] ??= prepareAlignedSource(
+            screen,
+            video,
+            sources[j],
+            stillLoading,
+            seenVoices,
+            measureJobs
+          );
+        }
+        const ready = await firstMeasured(prepared, i, to);
+        if (!stillLoading()) return;
+        if (ready !== i) {
+          [sources[i], sources[ready]] = [sources[ready], sources[i]];
+          [prepared[i], prepared[ready]] = [prepared[ready], prepared[i]];
+        }
+      }
+      const source = sources[i];
+      const outcome = await tryDubSource(screen, video, source, {
+        stillLoading,
+        progress,
+        onGiveUp,
+        testedMovieMode,
+        movieAuto,
+        allowManualFallback,
+        alignedMode,
+        prepared: prepared[i] || null,
+        // iPhone only lets the element touched by the tap play with sound, so
+        // the next source reuses it (B202). Elsewhere each try gets a new one:
+        // an element stays tied to the audio engine.
+        mediaElement: i === 0 || !canUseAudioEngine() ? primedElement : null,
+        onError: (msg) => {
+          if (msg) lastError = msg;
+        },
+        onMismatch: (error) => {
+          lastMismatch = error;
+        }
+      });
+      if (outcome === "done") screen.dubFailed?.delete(brokenStreamKey(source));
+      if (outcome === "done" || outcome === "cancelled") return;
+      // Never offered again while the player is open (B82). Kept apart from the
+      // "other cut" list, which a change of picture clears.
+      (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
+      if (outcome === "mismatch") {
+        // Another film or cut (B43): never offer it again, try the next one.
+        rejected.add(streamKey(source));
+        // It may fit the next picture: forgotten when the source changes (B202).
+        (screen.dubMismatched ||= new Set()).add(brokenStreamKey(source));
+        mismatches += 1;
+        if (stillLoading()) {
+          screen.showAspectToast?.(
+            "Essa dublagem é de outra versão do filme. Tentando outra fonte…",
+            2200
+          );
+        }
       }
     }
+  } finally {
+    // A voice is playing, or the search is over: the other measurings stop (B309).
+    dropDubMeasures(screen, measureJobs);
+    if (screen.dubMeasureJobs === measureJobs) screen.dubMeasureJobs = null;
   }
   if (!stillLoading()) return;
   screen.dubAudioLoading = null;
@@ -1006,7 +1030,7 @@ export function forgetVoiceFile(screen, dub) {
   if (screen && key) (screen.dubFailedFiles ||= new Set()).add(`${dub.movie || ""}|${key}`);
 }
 
-async function prepareAlignedSource(screen, video, source, stillLoading, seen = null) {
+async function prepareAlignedSource(screen, video, source, stillLoading, seen = null, jobs = null) {
   const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
     season: screen?.params?.season ?? null,
     episode: screen?.params?.episode ?? null,
@@ -1072,6 +1096,8 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
     })
   );
   if (stillLoading() && check?.ok !== false && !known?.server) {
+    const job = newMeasureJob();
+    jobs?.push(job);
     measure = requestDubOffset(
       {
         mainUrl: main.url,
@@ -1081,7 +1107,7 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
         mainDuration: video.duration || 0,
         dubDuration: check?.duration || 0
       },
-      { timeoutMs: 110000, stillWanted: stillLoading }
+      { timeoutMs: 110000, stillWanted: stillLoading, job }
     ).catch(() => null);
   }
   return { resolved, check, measure, dub, main, known: Boolean(known?.server) };

@@ -11,6 +11,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B309 — Medidas de reserva continuavam no servidor depois de a dublagem entrar
+
+- **Sintoma (registro do servidor, teste do Cara-de-Barro):** a voz que entrou foi medida em 12,4 s. Mas as outras vozes medidas ao mesmo tempo continuaram: uma deu 403 no link do TorBox; outra ficou meio minuto lendo devagar (27,1 s, 14,6 s, 15,8 s, 20,0 s) até desistir por lentidão, com a dublagem já tocando.
+- **Causa:** o app mede até 4 vozes ao mesmo tempo e usa a primeira pronta. As outras não tinham como ser paradas: o servidor seguia lendo até o fim ou até o limite de 95 s. No servidor grátis, isso ocupa vaga de medida e banda, inclusive enquanto ele prepara o áudio da voz que está tocando.
+- **Correção:**
+  - Cada medida leva um nome (`job`) no pedido `/sync`.
+  - Quando a procura termina (uma voz entrou, todas falharam, ou a pessoa desligou a dublagem), o app manda `POST /gradio_api/remux/cancel` com os nomes das medidas.
+  - O servidor guarda esses nomes por 10 min. A medida para na próxima leitura (antes de cada pedaço de áudio e antes de cada passada), com o motivo "cancelled", e o registro do servidor diz "parou: outra voz já entrou".
+- **Como verificar:** **[auto]** `check-regressions` B309; teste "B309" em `remuxDubClient.test.mjs` e `playerDubAudio.test.mjs`; `python -m unittest test_dubsync` (teste "a measuring the site no longer needs stops at its next read"). **[manual]** no registro do servidor, depois de a dublagem entrar, as outras medidas aparecem como "parou".
+- **Ainda não testado:** no iPhone de verdade.
+
 ## B308 — Dublagem automática que falha não dizia o que fazer; 3 testes de toque no vídeo falhando
 
 - **Sintoma:** quando a dublagem automática de um filme não funcionava, a mensagem era técnica ("Não deu para carregar a dublagem (demorou demais)", "Este vídeo tem … e o dublado tem …"). Quando todas as rodadas de vozes falhavam, às vezes não aparecia nada. No registro do Cara-de-Barro, 23 s depois de a dublagem entrar, apareceu "O servidor não achou a sincronia": era uma voz medida ao lado da que já tocava, e parecia que a dublagem tinha falhado. Além disso, `npm test` parava em 3 testes de toque no vídeo ("picture click toggles pause").

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Servidor de dublagem para as medidas que sobram (B309)
+
+- **O que mudou para quem usa:** depois que a dublagem entra, o servidor não fica mais medindo as outras vozes de reserva. Ele fica livre para o áudio que está tocando e para a próxima pessoa.
+- **Como foi feito:** cada medida tem um nome. Quando a procura acaba, o app pede ao servidor para parar as medidas desses nomes, e elas param na próxima leitura. Detalhes no B309.
+- **O que alguém precisa fazer:** nada. O servidor foi atualizado junto.
+- **Ainda não testado:** no iPhone de verdade.
+
 ## 20/12/2026 — Aviso claro quando a dublagem automática não dá (B308)
 
 - **O que mudou para quem usa:** quando a dublagem automática não funciona num filme, aparece "Dublagem automática indisponível. Confira se há uma fonte com dublagem nativa", em vez de uma mensagem técnica ou de nada. O sininho não mostra mais uma falha falsa depois de a dublagem já ter entrado.
