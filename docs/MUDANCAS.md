@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Player mais limpo na TV e no celular (B277)
+
+- **O que mudou:** saiu o "?" do topo; na TV saíram volume, tela cheia e download; "Pular abertura" agora usa o visual de vidro do app; ao girar o celular os painéis abertos fecham em vez de quebrar; o tutorial do player ganhou um slide sobre a Dublagem automática e não cita mais o "?".
+- **Como foi feito:** `playerScreenMethods-08/15/27/28` e `playerCoachTour.js`.
+- **O que alguém precisa fazer:** testar no iPhone girando com a engrenagem aberta.
+- **Ainda não testado:** iPhone e TV de verdade; o botão "Pular abertura" foi conferido só pelo estilo, sem um episódio real.
+
 ## 19/12/2026 — Menos botões e textos (B276)
 
 - **O que mudou:** saiu o botão de janela flutuante do player. No celular também saíram volume e tela cheia. Sumiram os textos "Procurando…" / "Sem português confirmado…" sob as qualidades do filme e as linhas "Procurando áudio em português…" no painel de qualidade.

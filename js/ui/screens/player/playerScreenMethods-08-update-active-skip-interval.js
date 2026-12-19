@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { segmentCategory } from "../../../core/player/skipIntervalRules.js";
+import { Environment } from "../../../platform/environment.js";
 
 export function createPlayerScreenMethods08() {
   const { PlayerSettingsStore, findActiveSkipIntervalRule, SKIP_INTRO_COUNTDOWN_MS, clamp, isPlayerDomNodeAttached, getSkipIntervalKey } =
@@ -193,6 +194,17 @@ export function createPlayerScreenMethods08() {
     syncSkipIntroButtonTheme(button = null) {
       const target = button || this.uiRefs?.skipIntro?.querySelector(".player-skip-intro-btn");
       if (!target) {
+        return;
+      }
+
+      // The website draws the button with the app's glass theme (zz-liquid-obsidian.css);
+      // the grey inline colours below are for the TV apps only (B277).
+      if (Environment.isBrowser()) {
+        for (const property of ["background", "background-color", "color", "box-shadow"]) target.style.removeProperty(property);
+        target.querySelector(".player-skip-intro-icon")?.style.removeProperty("color");
+        const webLabel = target.querySelector(".player-skip-intro-label");
+        webLabel?.style.removeProperty("color");
+        webLabel?.style.removeProperty("-webkit-text-fill-color");
         return;
       }
 

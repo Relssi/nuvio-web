@@ -46,7 +46,7 @@ export const COACH_STEPS = [
     sel: ['[data-action="audioTrack"]'],
     icon: "🌐",
     title: "Idioma do áudio",
-    text: "Troque entre inglês, português e outros. Se o filme veio só em inglês, o Dub β coloca uma dublagem por cima. Se ficar fora de hora, ajuste com −0,5s e +0,5s.",
+    text: "Troque entre inglês, português e outros. Troque a faixa de áudio que o filme já traz.",
     tip: "Aqui você escolhe o dublado."
   },
   {
@@ -64,6 +64,14 @@ export const COACH_STEPS = [
     title: "Fontes",
     text: "Aqui ficam todas as versões do filme: dublada, legendada, 4K, 1080p. Se o vídeo travar ou ficar sem som, é aqui que você troca.",
     tip: "As dubladas ficam no topo."
+  },
+  {
+    id: "autoDub",
+    sel: ['[data-action="source"]'],
+    icon: "🎙",
+    title: "Dublagem automática",
+    text: "O filme só tem áudio em inglês? Abra Qualidade e idioma e ligue a Dublagem automática: o app prepara uma voz em português por cima do filme. Pode levar um tempinho no começo. Com “Sempre” marcado, ela liga sozinha nos próximos filmes.",
+    tip: "Apareceu um β na barra? Toque nele se a voz ficar fora de hora e ajuste com −0,5s e +0,5s."
   },
   {
     id: "episodes",
@@ -101,7 +109,7 @@ export const COACH_STEPS = [
     id: "done",
     icon: "🏆",
     title: "Tudo pronto!",
-    text: "Pronto. Nas séries, “Pular abertura” e “Próximo episódio” aparecem sozinhos na hora certa. Para rever, toque no ? no canto de cima.",
+    text: "Pronto. Nas séries, “Pular abertura” e “Próximo episódio” aparecem sozinhos na hora certa. ",
     done: true
   }
 ];

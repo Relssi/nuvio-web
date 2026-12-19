@@ -138,7 +138,24 @@ export function createPlayerScreenMethods27() {
       });
 
       if (typeof window?.addEventListener === "function") {
+        let lastPortrait = window.innerHeight >= window.innerWidth;
         const onViewportResize = () => {
+          // Turning the phone with a panel open broke the layout on iPhone (B277):
+          // close the open panels and put the player back in place; one tap on the
+          // gear opens it again, laid out for the new orientation.
+          const portrait = window.innerHeight >= window.innerWidth;
+          if (portrait !== lastPortrait) {
+            lastPortrait = portrait;
+            if (this.sourcesPanelVisible) this.closeSourcesPanel?.();
+            if (this.subtitleDialogVisible) this.closeSubtitleDialog?.();
+            for (const id of ["player", "playerUiRoot"]) {
+              const node = document.getElementById(id);
+              if (node) {
+                node.scrollLeft = 0;
+                node.scrollTop = 0;
+              }
+            }
+          }
           this.applyAspectMode({ showToast: false });
           // applyAspectMode() restores the playback surface. Invalidate the
           // post-play mode before re-applying the Android mini-window geometry.

@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B277 — Player: "?" fora, botões de TV, pular abertura no tema, girar o celular, slide de dublagem
+
+- **Pedido:** tirar o "?" do topo; na TV tirar volume, tela cheia e download; botão "Pular abertura" no tema do app; corrigir o player quebrar ao girar o celular com a engrenagem aberta; tour com slide da dublagem automática; checar o ícone β de dublagem no celular.
+- **Causas e correções:** (1) "?" removido (`playerScreenMethods-15`). (2) TV detectada pelo user agent (Tizen/WebOS/BRAVIA/Fire TV/Android TV…) em `playerScreenMethods-28`: sem volume, tela cheia e download. (3) `syncSkipIntroButtonTheme` pintava cinza por cima do tema com `!important`; no site agora limpa os estilos inline e deixa o tema obsidian valer (`…-08`). (4) Ao virar a orientação o player agora fecha engrenagem/legendas e zera a rolagem (`…-27`); no Chrome emulado girar já funcionava, o quebra do iPhone não foi reproduzido. (5) Slide "Dublagem automática" em `playerCoachTour.js`. (6) O botão β aparece normalmente no celular quando a dublagem está ativa (conferido injetando o botão); a causa provável de não ser visto era o HUD deslocado do B275.
+- **Verificar:** [manual] iPhone: abrir a engrenagem, girar, a engrenagem fecha e reabre certa; TV: sem volume/tela cheia/download; episódio com abertura: botão com o vidro do tema.
+
 ## B276 — Botões e textos a menos no player e no detalhe
 
 - **Pedido:** tirar o botão "Janela flutuante" (PiP) do player; no celular tirar também volume e tela cheia; tirar do detalhe do filme o texto sob as qualidades ("Procurando…", "Sem português confirmado…") e do painel de qualidade as linhas "Procurando áudio em português…".

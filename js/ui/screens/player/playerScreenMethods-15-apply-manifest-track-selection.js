@@ -185,7 +185,6 @@ export function createPlayerScreenMethods15() {
                 <div class="player-top-actions">
                   <button type="button" class="player-top-btn" data-player-pointer-action="back" aria-label="Voltar" title="Voltar">${Environment.isBrowser() ? webIcon("back") : "&#8592; Voltar"}</button>
                   <button type="button" class="player-top-btn" data-player-pointer-action="home" aria-label="Início" title="Início">${Environment.isBrowser() ? webIcon("home") : "&#8962; Início"}</button>
-                  ${Environment.isBrowser() ? '<button type="button" class="player-top-btn player-help-btn" data-player-pointer-action="tutorial" aria-label="Tutorial do player" title="Tutorial do player">?</button>' : ""}
                 </div>
                 <div class="player-top-clock${osdClockEnabled ? "" : " hidden"}">
                   <div id="playerClock" class="player-clock">--:--</div>

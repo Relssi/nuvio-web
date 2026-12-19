@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-19-u",
+    "date": "19 dez 2026",
+    "title": "Player ainda mais limpo",
+    "items": [
+      "Saiu o ? do topo.",
+      "Na TV saíram volume, tela cheia e download.",
+      "Pular abertura no visual do app.",
+      "Novo slide do tutorial sobre dublagem automática."
+    ]
+  },
+  {
     "id": "2026-12-19-t",
     "date": "19 dez 2026",
     "title": "Player mais limpo",

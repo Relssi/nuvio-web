@@ -42,6 +42,12 @@ export function createPlayerScreenMethods28() {
       const nextEpisode = this.resolveNextEpisodeInfo();
       const base = [];
       const isPhoneLayout = globalThis.document?.documentElement?.dataset?.layout === "mobile";
+      // A TV (Samsung, LG, Android TV, Fire TV) has no use for volume (the remote
+      // does it), full screen or a download either (B277).
+      const isTvDevice = /Tizen|Web0S|WebOS|SMART-?TV|SmartTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|HbbTV/i.test(
+        String(globalThis.navigator?.userAgent || "")
+      );
+      const hideVolumeAndFullscreen = isPhoneLayout || isTvDevice;
       if (isSeries && Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {
         base.push({
           action: "playPreviousEpisode",
@@ -77,7 +83,7 @@ export function createPlayerScreenMethods28() {
             title: "Ajustar dublagem automática"
           });
         }
-        if (!isPhoneLayout)
+        if (!hideVolumeAndFullscreen)
           base.push({
             action: "muteToggle",
             svg: isMuted
@@ -138,7 +144,7 @@ export function createPlayerScreenMethods28() {
       }
 
       // Browser only (TV apps are always full screen): B27.
-      if (Environment.isBrowser()) {
+      if (Environment.isBrowser() && !isTvDevice) {
         base.push({
           action: "download",
           svg: '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/></svg>',
@@ -160,7 +166,7 @@ export function createPlayerScreenMethods28() {
         base.push(qualityControl);
         // A phone has no use for a volume or full-screen button (the side keys and
         // rotation do it), so both are left out there (B276).
-        if (!isPhoneLayout)
+        if (!hideVolumeAndFullscreen)
           base.push({
             action: "fullscreen",
             className: "player-fullscreen-btn",
