@@ -428,7 +428,6 @@ function showPanel(screen) {
     status.textContent = waitingForPlay
       ? "áudio pronto; aguardando o vídeo tocar"
       : `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
-    const button = screen.uiRefs?.controlButtons?.querySelector('[data-action="dubSettings"]');
     const value = Math.max(0, Math.min(100, Math.round(percent)));
     screen.dubLoadingPercent = value;
     // The percentage lives in the message in the middle of the screen (B285).
@@ -633,15 +632,16 @@ export async function toggleDubAudio(
   let mismatches = 0;
   let lastMismatch = null;
   let lastError = "";
-  // B295: every voice is opened and looked at (a few seconds) at the same time,
-  // so one that cannot work is dropped without waiting for the ones before it.
-  const gate = { measuring: 0 };
-  const prepared = alignedMode
-    ? sources.map((source) => prepareAlignedSource(screen, video, source, gate))
-    : null;
+  // Keep at most two voices in flight, including their header and sound checks.
+  const prepared = [];
   for (let i = 0; i < sources.length; i += 1) {
     const source = sources[i];
     if (!stillLoading()) return;
+    if (alignedMode) {
+      for (let j = i; j < Math.min(sources.length, i + PARALLEL_MEASURES); j += 1) {
+        prepared[j] ??= prepareAlignedSource(screen, video, sources[j], stillLoading);
+      }
+    }
     const outcome = await tryDubSource(screen, video, source, {
       stillLoading,
       progress,
@@ -650,7 +650,7 @@ export async function toggleDubAudio(
       movieAuto,
       allowManualFallback,
       alignedMode,
-      prepared: prepared ? prepared[i] : null,
+      prepared: prepared[i] || null,
       // iPhone only lets the element touched by the tap play with sound, so
       // the next source reuses it (B202). Elsewhere each try gets a new one:
       // an element stays tied to the audio engine.
@@ -763,6 +763,7 @@ async function tryDubSource(
     }
     return alignedDubSource(screen, video, source, resolved.url, {
       measure: preparedEntry?.measure || null,
+      dubDuration: check?.duration || 0,
       pairKey: dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
         season: screen?.params?.season,
         episode: screen?.params?.episode
@@ -891,12 +892,14 @@ function alignedMainUrl(screen, video) {
 // How many voices are measured at the same time (the server takes two).
 const PARALLEL_MEASURES = 2;
 
-async function prepareAlignedSource(screen, video, source, gate = { measuring: 0 }) {
+async function prepareAlignedSource(screen, video, source, stillLoading) {
   const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
     season: screen?.params?.season ?? null,
     episode: screen?.params?.episode ?? null
   }).catch(() => null);
-  if (resolved?.status !== "success" || !resolved.url) return { resolved, check: null };
+  if (!stillLoading() || resolved?.status !== "success" || !resolved.url) {
+    return { resolved, check: null };
+  }
   const check = await requestDubCheck({
     dubUrl: resolved.url,
     mainDuration: video?.duration || 0
@@ -910,14 +913,13 @@ async function prepareAlignedSource(screen, video, source, gate = { measuring: 0
       episode: screen?.params?.episode
     })
   );
-  if (check?.ok !== false && gate.measuring < PARALLEL_MEASURES && !known?.server) {
-    gate.measuring += 1;
+  if (stillLoading() && check?.ok !== false && !known?.server) {
     measure = requestDubOffset(
       {
         mainUrl: alignedMainUrl(screen, video),
         dubUrl: resolved.url,
         mainDuration: video.duration || 0,
-        dubDuration: 0
+        dubDuration: check?.duration || 0
       },
       { timeoutMs: 110000 }
     ).catch(() => null);
@@ -933,6 +935,7 @@ async function alignedDubSource(
   {
     pairKey = "",
     measure = null,
+    dubDuration = 0,
     stillLoading,
     progress,
     onGiveUp,
@@ -959,7 +962,7 @@ async function alignedDubSource(
             mainUrl: alignedMainUrl(screen, video),
             dubUrl,
             mainDuration: video.duration || 0,
-            dubDuration: 0
+            dubDuration
           },
           { timeoutMs: 110000 }
         ).catch(() => null));
@@ -1040,7 +1043,7 @@ async function openAlignedStream(
     onError?.(made?.error || "sem resposta");
     return "failed";
   }
-  info.start = Number(made.videoStart) || start;
+  info.start = Number.isFinite(made.videoStart) ? made.videoStart : start;
   info.sessionId = made.sessionId;
   const sync = new DubAudioSync(video);
   screen.dubAudio = sync;
@@ -1048,6 +1051,7 @@ async function openAlignedStream(
     await sync.start(made.hlsUrl, {
       remembered: { offset: -info.start, ratio: 1, manual: false, server: true },
       skipDurationCheck: true,
+      alignedStart: info.start,
       allowManualFallback,
       mediaElement,
       mainUrl: () => screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl,

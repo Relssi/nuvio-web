@@ -224,8 +224,8 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
     if codec == "hevc":
         command += ["-tag:v", "hvc1"]
     filters = []
-    if abs(ratio - 1.0) > 0.0005:
-        filters.append(f"atempo={ratio:.5f}")
+    if abs(ratio - 1.0) > 0.000001:
+        filters.append(f"atempo={ratio:.8f}")
     if audio_only and delay > 0:
         filters.append(f"adelay={int(round(delay * 1000))}:all=1")
     if filters:

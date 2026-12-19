@@ -63,7 +63,6 @@ const DRIFT_SMOOTHING = 0.3;
 const LOST_AFTER_MISSES = 6;
 const GIVE_UP_AFTER_MS = 75000;
 const HEAR_WHEN_DRIFT_BELOW_S = 0.15;
-const FADE_S = 0.12;
 // The dub stopped loading while the movie plays: the original sound comes back
 // after the first, the dub is given up after the second.
 const STARVED_QUIET_MS = 4000;
@@ -141,21 +140,6 @@ export class DubDurationMismatch extends Error {
     this.mainDuration = mainDuration;
     this.dubDuration = dubDuration;
   }
-}
-
-function waitFor(target, eventName, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      target.removeEventListener(eventName, onEvent);
-      reject(new Error("timeout"));
-    }, timeoutMs);
-    function onEvent() {
-      clearTimeout(timer);
-      target.removeEventListener(eventName, onEvent);
-      resolve();
-    }
-    target.addEventListener(eventName, onEvent);
-  });
 }
 
 // Waits for the dubbed source to answer. A fatal error from hls.js ends the
@@ -403,6 +387,7 @@ export class DubAudioSync {
       // The server already moved this dub to the movie's time (B294): its length
       // is only what is made so far, so it is not compared with the movie's.
       skipDurationCheck = false,
+      alignedStart = null,
       // True while the player itself holds the movie muted (opening): that
       // mute is not the person's (B211).
       systemMuted = () => false
@@ -425,6 +410,7 @@ export class DubAudioSync {
     this.mainUrl = mainUrl;
     this.findOffset = findOffset;
     this.requireServer = requireServer;
+    this.alignedStart = alignedStart;
     this.serverSearch = null;
     this.earlyAnswer = null;
     this.onStatus = onStatus;
@@ -1061,9 +1047,12 @@ export class DubAudioSync {
     if (!this.heard || now - (this.lastDriftLogAt || 0) < 60000) return;
     this.lastDriftLogAt = now;
     const ms = Math.round(Number(driftSeconds || 0) * 1000);
+    const timing = Number.isFinite(this.alignedStart)
+      ? `início do trecho ${this.alignedStart}s · ajuste local ${(this.offset + this.alignedStart).toFixed(2)}s`
+      : `atraso ${Number(this.offset).toFixed(2)}s`;
     logProblem(
       "Dublagem: amostra de sincronia",
-      `deriva ${ms}ms · atraso ${Number(this.offset).toFixed(2)}s · velocidade ${Number(this.ratio).toFixed(4)} · ${this.autoStatus} · filme em ${Math.round(Number(this.main?.currentTime || 0))}s`
+      `deriva ${ms}ms · ${timing} · velocidade ${Number(this.ratio).toFixed(4)} · ${this.autoStatus} · filme em ${Math.round(Number(this.main?.currentTime || 0))}s`
     );
   }
 

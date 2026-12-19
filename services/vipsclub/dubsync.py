@@ -9,7 +9,9 @@ translates the answer to what the site expects:
     dub_time = movie_time * ratio + offset
 """
 
+from concurrent.futures import ThreadPoolExecutor
 import ipaddress
+import re
 import os
 import socket
 import subprocess
@@ -43,10 +45,40 @@ _slots = threading.BoundedSemaphore(2)
 _reads = threading.BoundedSemaphore(4)
 
 
-def _busy(stderr_text):
-    text = (stderr_text or "").lower()
-    return "429" in text or "too many requests" in text or "503" in text or "502" in text
+def _http_error(stderr):
+    match = re.search(r"(?:HTTP (?:error )?|Server returned )(\d{3})\b", stderr, re.I)
+    if match:
+        return "http-" + match.group(1)
+    return "http-429" if "too many requests" in stderr.lower() else None
 
+
+def _remaining(deadline):
+    remaining = deadline - time.time()
+    if remaining <= 0:
+        raise SyncError("slow-source")
+    return remaining
+
+
+def _run(cmd, timeout, deadline):
+    for attempt in range(3):
+        if not _reads.acquire(timeout=_remaining(deadline)):
+            raise SyncError("slow-source")
+        try:
+            out = subprocess.run(cmd, capture_output=True, timeout=min(timeout, _remaining(deadline)))
+        except subprocess.TimeoutExpired:
+            raise SyncError("slow-source")
+        finally:
+            _reads.release()
+        stderr = out.stderr.decode("utf-8", "replace")
+        error = _http_error(stderr)
+        if out.stdout or not error:
+            return out, stderr
+        if error not in ("http-429", "http-502", "http-503") or attempt == 2:
+            raise SyncError(error)
+        delay = 1.5 * (attempt + 1)
+        if delay >= _remaining(deadline):
+            raise SyncError(error)
+        time.sleep(delay)
 
 
 class SyncError(Exception):
@@ -66,24 +98,13 @@ def check_url(url):
             raise SyncError("private-host")
 
 
-def probe_duration(url, timeout=14):
-    """(seconds, why): the length ffmpeg reads from the header, or 0 and a short reason."""
-    out = ""
-    for attempt in range(3):
-        try:
-            with _reads:
-                out = subprocess.run(
-                    [FFMPEG, "-nostdin", "-hide_banner", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
-                     "-user_agent", UA, "-rw_timeout", "10000000", "-i", url],
-                    capture_output=True, text=True, timeout=timeout,
-                ).stderr
-        except subprocess.TimeoutExpired:
-            return 0.0, "timeout"
-        except Exception:
-            return 0.0, "error"
-        if "Duration:" in out or not _busy(out):
-            break
-        time.sleep(1.5 * (attempt + 1))
+def probe_duration(url, timeout=14, deadline=None):
+    cmd = [FFMPEG, "-nostdin", "-hide_banner", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
+           "-user_agent", UA, "-rw_timeout", "10000000", "-i", url]
+    try:
+        _, out = _run(cmd, timeout, deadline or time.time() + timeout)
+    except SyncError as exc:
+        return 0.0, str(exc)
     for line in out.splitlines():
         if "Duration:" in line:
             try:
@@ -93,12 +114,11 @@ def probe_duration(url, timeout=14):
                 break
     if "Duration: N/A" in out:
         return 0.0, "duration-unknown"
-    lines = [l.strip() for l in out.splitlines() if l.strip() and "Input #" not in l and "At least one output" not in l]
-    reason = lines[-1][:90] if lines else "no-header"
-    return 0.0, reason
+    # FFmpeg diagnostics can include the entire signed URL.
+    return 0.0, "no-header"
 
 
-def pcm_reader(url, began, timeout=75):
+def pcm_reader(url, began, timeout=75, deadline=None):
     """ler(t0, duration) -> mono 8 kHz int16 samples, as EternalDub wants."""
 
     def read(start, length):
@@ -114,16 +134,9 @@ def pcm_reader(url, began, timeout=75):
             "-af", "aresample=async=1:first_pts=0",
             "-ac", "1", "-ar", str(eternal.SR_AUDIO), "-c:a", "pcm_s16le", "-f", "s16le", "-",
         ]
-        out = None
-        for attempt in range(3):
-            try:
-                with _reads:
-                    out = subprocess.run(cmd, capture_output=True, timeout=timeout)
-            except subprocess.TimeoutExpired:
-                raise SyncError("slow-source")
-            if out.stdout or not _busy(out.stderr.decode("utf-8", "ignore")):
-                break
-            time.sleep(1.5 * (attempt + 1))  # the CDN asked to slow down
+        out, _ = _run(cmd, timeout, deadline or began + BUDGET_SECONDS)
+        if not out.stdout and out.returncode:
+            raise SyncError("unreadable-audio")
         data = out.stdout
         return np.frombuffer(data[: len(data) // 2 * 2], dtype="<i2").copy()
 
@@ -132,7 +145,7 @@ def pcm_reader(url, began, timeout=75):
 
 def to_site(result):
     """EternalDub: movie_time = r * dub_time + delay  ->  site: dub_time = ratio * movie_time + offset."""
-    r = float(result["r"])
+    r = float(result["r"]) * float(result.get("extra_r", 1.0))
     delay = float(result["atraso"])
     return {"ratio": 1.0 / r, "offset": -delay / r}
 
@@ -140,34 +153,34 @@ def to_site(result):
 def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
     check_url(main_url)
     check_url(dub_url)
-    # The site cannot always read a length (a stream still being made, a phone
-    # that cannot open the dub): the server reads it from the files (B293).
-    why = {}
-    if not main_duration > 0:
-        main_duration, why["main"] = probe_duration(main_url)
-    if not dub_duration > 0:
-        dub_duration, why["dub"] = probe_duration(dub_url)
-    if not main_duration > 0:
-        raise SyncError(f"no-duration:main:{why.get('main', '')}")
-    if not dub_duration > 0:
-        raise SyncError(f"no-duration:dub:{why.get('dub', '')}")
     if not _slots.acquire(blocking=False):
         raise SyncError("busy")
     began = time.time()
     try:
+        deadline = began + BUDGET_SECONDS
+        if not main_duration > 0:
+            main_duration, why = probe_duration(main_url, deadline=deadline)
+            if not main_duration > 0:
+                raise SyncError(f"no-duration:main:{why}")
+        if not dub_duration > 0:
+            dub_duration, why = probe_duration(dub_url, deadline=deadline)
+            if not dub_duration > 0:
+                raise SyncError(f"no-duration:dub:{why}")
         result, why = None, "no-match"
         # Most dubs are a few seconds off: look in a narrow place first (it reads
         # a third of the sound), the whole +-3 min only when that finds nothing
         # (B295). It is the same measuring; only the place it starts looking.
         # Short pieces first (a third of the data: the film is read whole, picture
         # included), the full pieces only when the short ones do not settle it (B300).
-        for margin, window, point, points in (
-            (NARROW_OFFSET, 30.0, 20.0, 3),
-            (MAX_OFFSET, 30.0, 20.0, 3),
-            (MAX_OFFSET, 60.0, 40.0, 4),
-        ):
+        passes = [(NARROW_OFFSET, 30.0, 20.0, 3)]
+        # Reserve the wide search for the more informative minute-long sample.
+        if min(main_duration, dub_duration) >= 240:
+            passes.append((MAX_OFFSET, 60.0, 40.0, 4))
+        else:
+            passes.append((MAX_OFFSET, 30.0, 20.0, 3))
+        for margin, window, point, points in passes:
             main_read, dub_read = _prefetched_readers(
-                main_url, dub_url, main_duration, dub_duration, margin, began, window, point, points
+                main_url, dub_url, main_duration, dub_duration, margin, began, window
             )
             result, why = eternal.detectar_rapido(
                 main_read,
@@ -180,7 +193,7 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
                 janela_ponto=point,
                 n_pontos=points,
             )
-            if result is not None or time.time() - began > BUDGET_SECONDS * 0.6:
+            if result is not None:
                 break
         if result is None:
             raise SyncError(f"no-match: {why}")
@@ -198,52 +211,29 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
         _slots.release()
 
 
-def _prefetched_readers(
-    main_url, dub_url, main_duration, dub_duration, margin, began, window=60.0, point=40.0, points=4
-):
-    """The readers EternalDub uses, with the places it will ask for first already
-    being read side by side (the sound of the movie and of the dub, and the
-    movie's check points), instead of one after the other."""
-    read_main = pcm_reader(main_url, began)
-    read_dub = pcm_reader(dub_url, began)
+def _prefetched_readers(main_url, dub_url, main_duration, dub_duration, margin, began, window):
+    # Only the first pair is certain. Verification points depend on the match.
+    main = pcm_reader(main_url, began)
+    dub = pcm_reader(dub_url, began)
+    if min(main_duration, dub_duration) < 4 * window:
+        return main, dub
     first = min(120.0, 0.1 * main_duration)
-    jobs = []  # (reader, start, length)
-    if first + window <= main_duration:
-        jobs.append((read_main, first, window))
-        t0 = max(0.0, (first - margin) / eternal.R_MAX - 5)
-        t1 = min(dub_duration, (first + window + margin) / eternal.R_MIN + 5)
-        if t1 - t0 >= 20:
-            jobs.append((read_dub, t0, t1 - t0))
-    # The four check points, as EternalDub spreads them when the dub covers the whole movie.
-    for p in (main_duration * f for f in np.linspace(0.2, 0.9, points)):
-        if abs(p - first) > window + point and p + point + 15 < main_duration and p + point + 100 < main_duration:
-            jobs.append((read_main, p, point))
-    cache = {}
+    t0 = max(0.0, (first - margin) / eternal.R_MAX - 5)
+    t1 = min(dub_duration, (first + window + margin) / eternal.R_MIN + 5)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        film = pool.submit(main, first, window)
+        voice = pool.submit(dub, t0, t1 - t0)
+        film_data = film.result()
+        voice_data = voice.result()
 
-    def run(entry, reader, start, length):
-        try:
-            entry["data"] = reader(start, length)
-        except Exception:
-            entry["data"] = None
-        entry["done"].set()
-
-    for reader, start, length in jobs:
-        entry = {"done": threading.Event(), "data": None}
-        cache[(id(reader), round(start, 2), round(length, 2))] = entry
-        threading.Thread(target=run, args=(entry, reader, start, length), daemon=True).start()
-
-    def cached(reader):
+    def cached(reader, key, data):
         def read(start, length):
-            entry = cache.pop((id(reader), round(start, 2), round(length, 2)), None)
-            if entry is not None:
-                entry["done"].wait(timeout=90)
-                if entry["data"] is not None:
-                    return entry["data"]
+            if (start, length) == key:
+                return data
             return reader(start, length)
-
         return read
 
-    return cached(read_main), cached(read_dub)
+    return cached(main, (first, window), film_data), cached(dub, (t0, t1 - t0), voice_data)
 
 
 # Speeds a dub can have against the movie (25 fps vs 23.976 fps ...), as the site knows them.
@@ -257,7 +247,9 @@ def check_dub(dub_url, main_duration=0.0):
     cannot be opened, is another cut, or has no sound in the middle is dropped
     here instead of after a minute and a half of measuring."""
     check_url(dub_url)
-    duration, why = probe_duration(dub_url)
+    began = time.time()
+    deadline = began + 27
+    duration, why = probe_duration(dub_url, deadline=deadline)
     if not duration > 0:
         return {"ok": False, "detail": "unreadable", "why": why}
     if main_duration > 0:
@@ -270,8 +262,8 @@ def check_dub(dub_url, main_duration=0.0):
                 "duration": round(duration, 1),
                 "main": round(main_duration, 1),
             }
-    began = time.time()
-    read = pcm_reader(dub_url, began, timeout=16)
+    read = pcm_reader(dub_url, began, timeout=16, deadline=deadline)
+    errors = [None] * 3
     results = [None, None, None]
 
     def sample(index, fraction):
@@ -279,16 +271,19 @@ def check_dub(dub_url, main_duration=0.0):
             data = read(max(0.0, duration * fraction - 3), 6.0)
             loud = float(np.sqrt(np.mean(data.astype(np.float64) ** 2))) if len(data) else 0.0
             results[index] = (len(data) / eternal.SR_AUDIO, loud)
-        except Exception:
+        except SyncError as exc:
+            errors[index] = str(exc)
             results[index] = (0.0, 0.0)
 
     threads = [threading.Thread(target=sample, args=(i, f)) for i, f in enumerate((0.15, 0.5, 0.85))]
     for t in threads:
         t.start()
     for t in threads:
-        t.join(timeout=22)
+        t.join(timeout=max(0, deadline - time.time()))
     good = sum(1 for r in results if r and r[0] >= 4.0 and r[1] > 40.0)
     if good < 2:
+        if any(errors) or None in results:
+            return {"ok": False, "detail": "unreadable", "why": next(filter(None, errors), "slow-source")}
         return {
             "ok": False,
             "detail": "no-sound",

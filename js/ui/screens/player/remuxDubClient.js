@@ -80,7 +80,7 @@ export async function requestDubOffset(
       signal: controller.signal
     });
     const data = await response.json();
-    const offset = Number(data?.offset);
+    const offset = data?.offset == null ? NaN : Number(data.offset);
     const ratio = Number(data?.ratio);
     if (!data?.ok || !Number.isFinite(offset) || !(ratio > 0.9 && ratio < 1.1)) {
       logProblem("O servidor não achou a sincronia", data?.detail || `http ${response.status}`);
@@ -137,28 +137,38 @@ export async function requestRemuxStream({
   if ((v && !/^https?:\/\//i.test(v)) || !/^https?:\/\//i.test(a)) {
     return { ok: false, error: "invalid_urls" };
   }
-  const response = await globalThis.fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/start`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      video_url: v,
-      audio_url: a,
-      offset: Number(offset || 0),
-      ratio: Number(ratio || 1),
-      start: Math.max(0, Number(start || 0))
-    })
-  });
-  const data = await response?.json?.().catch(() => null);
-  if (!response?.ok || !data?.ok || !data?.hls_url) {
-    return { ok: false, error: data?.detail || `http_${response?.status || 0}` };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), v ? 100000 : 35000);
+  try {
+    const response = await globalThis.fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/start`, {
+      signal: controller.signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        video_url: v,
+        audio_url: a,
+        offset: Number(offset || 0),
+        ratio: Number(ratio || 1),
+        start: Math.max(0, Number(start || 0))
+      })
+    });
+    const data = await response?.json?.().catch(() => null);
+    if (!response?.ok || !data?.ok || !data?.hls_url) {
+      return { ok: false, error: data?.detail || `http_${response?.status || 0}` };
+    }
+    return {
+      ok: true,
+      sessionId: data.session_id || "",
+      // Movie time of the stream's first picture (it starts on a key frame, B291).
+      videoStart: Number(data.video_start ?? start),
+      hlsUrl: data.hls_url.startsWith("http") ? data.hls_url : `${REMUX_BASE_URL}${data.hls_url}`
+    };
+  } catch (error) {
+    if (controller.signal.aborted) return { ok: false, error: "timeout" };
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  return {
-    ok: true,
-    sessionId: data.session_id || "",
-    // Movie time of the stream's first picture (it starts on a key frame, B291).
-    videoStart: Number(data.video_start) || 0,
-    hlsUrl: data.hls_url.startsWith("http") ? data.hls_url : `${REMUX_BASE_URL}${data.hls_url}`
-  };
 }
 
 // Best effort: the server also forgets an idle session by itself.
