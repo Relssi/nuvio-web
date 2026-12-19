@@ -98,7 +98,13 @@ export async function requestDubOffset(
   }
 }
 
-export async function requestRemuxStream({ videoUrl, audioUrl, offset = 0, start = 0 } = {}) {
+export async function requestRemuxStream({
+  videoUrl,
+  audioUrl,
+  offset = 0,
+  ratio = 1,
+  start = 0
+} = {}) {
   const v = String(videoUrl || "").trim();
   const a = String(audioUrl || "").trim();
   if (!/^https?:\/\//i.test(v) || !/^https?:\/\//i.test(a)) {
@@ -111,6 +117,7 @@ export async function requestRemuxStream({ videoUrl, audioUrl, offset = 0, start
       video_url: v,
       audio_url: a,
       offset: Number(offset || 0),
+      ratio: Number(ratio || 1),
       start: Math.max(0, Number(start || 0))
     })
   });
@@ -123,4 +130,20 @@ export async function requestRemuxStream({ videoUrl, audioUrl, offset = 0, start
     sessionId: data.session_id || "",
     hlsUrl: data.hls_url.startsWith("http") ? data.hls_url : `${REMUX_BASE_URL}${data.hls_url}`
   };
+}
+
+// Best effort: the server also forgets an idle session by itself.
+export function stopRemuxSession(sessionId) {
+  const id = String(sessionId || "").trim();
+  if (!id) return;
+  try {
+    void globalThis
+      .fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/stop/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        keepalive: true
+      })
+      .catch(() => {});
+  } catch (_) {
+    // Nothing to do.
+  }
 }

@@ -29,6 +29,7 @@ import {
 } from "./dubAudioSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { requestDubOffset, wakeRemuxServer } from "./remuxDubClient.js";
+import { endRemuxDub, remuxExperimentApplies, tryServerRemuxDub } from "./remuxDubExperiment.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -476,6 +477,7 @@ function showPanel(screen) {
 }
 
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
+  if (screen?.remuxDub) void endRemuxDub(screen, { restore: byPerson });
   if (byPerson && screen) {
     // Turning the voice off is a choice: a quality change or the next episode
     // must not bring it back.
@@ -588,6 +590,25 @@ export async function toggleDubAudio(
   const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);
   // The free server sleeps when unused: it wakes while the dub loads.
   if (allowManualFallback || movieMode) wakeRemuxServer();
+  // EXPERIMENT (B287): on iPhone/iPad the server joins picture and voice in one
+  // stream. If it cannot, the normal dub below runs as before.
+  if (serverMovieMode && remuxExperimentApplies()) {
+    const remuxToken = {};
+    screen.dubAudioLoading = remuxToken;
+    const joined = await tryServerRemuxDub(screen, video, current, sources, {
+      stillLoading: () => screen.dubAudioLoading === remuxToken
+    }).catch((error) => {
+      logProblem("Dublagem pelo servidor falhou", error);
+      return false;
+    });
+    const cancelled = screen.dubAudioLoading !== remuxToken;
+    if (screen.dubAudioLoading === remuxToken) screen.dubAudioLoading = null;
+    if (joined) {
+      screen.showAspectToast?.("Dublagem ligada (servidor)", 2800);
+      return;
+    }
+    if (cancelled) return;
+  }
   const primedElement = mediaElement || primeDubMediaElement();
   // The tap on "Dub β" is what lets the browser start the audio engine.
   void getDubAudioContext()?.resume?.();

@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B287 — Experimento: dublagem pelo servidor (vídeo + voz juntos) no iPhone
+
+- **Pedido:** voltar, só como teste no iPhone, o método antigo em que o nosso servidor junta o vídeo e a dublagem em um único stream já sincronizado; o resto fica igual.
+- **O que foi feito:** `services/vipsclub/remux.py` + rotas `/start`, `/hls`, `/stop` em `app.py`. Diferente da versão aberta que foi removida (commit `ea8130c` do Space): só aceita pedidos do endereço do site (Origin), só links públicos (`dubsync.check_url`), no máximo 3 sessões, 6 inícios por minuto por cliente, vida curta e id secreto. O servidor aplica o atraso e a velocidade medidos pelo EternalDub (`atempo`). No site, `remuxDubExperiment.js` roda só em iPhone/iPad (`REMUX_DUB_EXPERIMENT`): resolve a voz, mede o atraso, pede o stream ao servidor e abre no player; qualquer falha cai no método atual sem mudar nada. Desligar a chave volta ao arquivo original no mesmo ponto.
+- **Para valer:** o servidor precisa ser enviado ao Space (`services/vipsclub/enviar-para-o-space.ps1`). Sem isso o pedido recebe 404 e o app usa o método atual.
+- **Limites conhecidos:** o contador de tempo do vídeo com dublagem começa em 0 no ponto onde a dublagem foi ligada; fontes que bloqueiam o servidor (403) não funcionam.
+- **Verificar:** [manual] iPhone: ligar a dublagem no começo do filme e conferir a sincronia; copiar o registro do sininho.
+
 ## B286 — Sincronia da dublagem passa a deixar medidas no registro
 
 - **Pedido:** a sincronia no iPhone ficou ruim; a base é a mesma em todos os aparelhos.

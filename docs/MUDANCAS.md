@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Teste: dublagem pelo servidor no iPhone (B287)
+
+- **O que mudou:** no iPhone/iPad, ao ligar a Dublagem automática, o app tenta primeiro o método antigo: o servidor junta o vídeo e a voz em português em um só stream, já sincronizado. Se não der, usa o método de agora. Nos outros aparelhos nada mudou.
+- **Como foi feito:** `remuxDubExperiment.js`, `remuxDubClient.js`, `playerDubAudio.js`; no servidor `services/vipsclub/remux.py` e `app.py`.
+- **O que alguém precisa fazer:** enviar o servidor ao Space (`services/vipsclub/enviar-para-o-space.ps1`) e testar no iPhone.
+- **Ainda não testado:** em iPhone real nem no Space de verdade; o servidor foi testado localmente com um vídeo de teste.
+
 ## 19/12/2026 — Medidas da sincronia no registro (B286)
 
 - **O que mudou:** a dublagem anota no sininho o atraso que definiu e, uma vez por minuto, quanto a voz está fora do tempo. Serve para entender por que a sincronia fica ruim no iPhone.

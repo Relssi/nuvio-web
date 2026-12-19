@@ -122,6 +122,14 @@ export function toggleAutoDubAlways(screen) {
 // and synchronization happen alongside it, without muting or gating Play.
 export async function startMovieDub(screen, { manual = false } = {}) {
   if (!movieDubEnabledFor(screen) || !Environment.isBrowser()) return;
+  // The server already joined the voice into the stream (B287): no second voice.
+  if (screen.remuxDub) {
+    if (manual) {
+      stopDubAudio(screen, { notify: true });
+      screen.renderSourcesPanel?.();
+    }
+    return;
+  }
   if (screen.dubAudio || screen.dubAudioLoading) {
     if (manual) {
       stopDubAudio(screen, { notify: true });

@@ -1,16 +1,18 @@
-"""VipsClub: tells the site how far a dubbed soundtrack is from the movie's own.
+"""VipsClub: tells the site how far a dubbed soundtrack is from the movie's own,
+and (experiment, B287) joins picture and dub into one in-sync HLS stream for iPhone.
 
 The paths stay under /gradio_api/remux/ because the site already calls them there.
-No video is converted or passed through this server.
+/sync and /health are open; /start only answers the site's own addresses.
 """
 
 import fastapi as _fastapi
 import gradio as gr
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse, Response
+from starlette.responses import FileResponse, JSONResponse, Response
 
 import dubsync
+import remux
 
 try:
     import spaces
@@ -19,13 +21,19 @@ except ImportError:
 
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "*",
 }
 
 
 def _json(data, status=200):
     return JSONResponse(data, status_code=status, headers=CORS_HEADERS)
+
+
+def _start_json(data, origin, status=200):
+    # Only the site's own address may read the answer.
+    headers = {**CORS_HEADERS, "Access-Control-Allow-Origin": origin}
+    return JSONResponse(data, status_code=status, headers=headers)
 
 
 class ApiMiddleware(BaseHTTPMiddleware):
@@ -53,6 +61,47 @@ class ApiMiddleware(BaseHTTPMiddleware):
                 return _json({"ok": False, "detail": str(exc)})
             except Exception:
                 return _json({"ok": False, "detail": "error"})
+        if sub == "/start" and request.method == "POST":
+            origin = request.headers.get("origin", "")
+            if not remux.origin_allowed(origin):
+                return _json({"ok": False, "detail": "forbidden"}, 403)
+            client = (request.headers.get("x-forwarded-for", "") or "").split(",")[0].strip() or (
+                request.client.host if request.client else "?"
+            )
+            try:
+                body = await request.json()
+                result = await run_in_threadpool(
+                    remux.start,
+                    str(body.get("video_url") or ""),
+                    str(body.get("audio_url") or ""),
+                    float(body.get("offset") or 0),
+                    float(body.get("ratio") or 1),
+                    float(body.get("start") or 0),
+                    client,
+                )
+                return _start_json(
+                    {"ok": True, "session_id": result["session_id"],
+                     "hls_url": f"/gradio_api/remux/hls/{result['playlist']}"},
+                    origin,
+                )
+            except (dubsync.SyncError, remux.RemuxError) as exc:
+                return _start_json({"ok": False, "detail": str(exc)}, origin, 400)
+            except Exception:
+                return _start_json({"ok": False, "detail": "error"}, origin, 400)
+        if sub.startswith("/hls/") and request.method == "GET":
+            parts = sub[len("/hls/") :].split("/", 1)
+            path = remux.hls_file(parts[0], parts[1]) if len(parts) == 2 else None
+            if not path:
+                return _json({"detail": "Not found"}, 404)
+            playlist = path.name.endswith(".m3u8")
+            return FileResponse(
+                path,
+                media_type="application/vnd.apple.mpegurl" if playlist else "video/MP2T",
+                headers={**CORS_HEADERS, "Cache-Control": "no-store" if playlist else "public, max-age=3600"},
+            )
+        if sub.startswith("/stop/") and request.method == "DELETE":
+            remux.cleanup(sub[len("/stop/") :].strip("/"))
+            return _json({"ok": True})
         return _json({"detail": "Not found"}, 404)
 
 
