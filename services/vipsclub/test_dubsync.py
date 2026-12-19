@@ -63,6 +63,57 @@ class SyncTests(unittest.TestCase):
         self.assertAlmostEqual(result["ratio"], 1, places=4)
 
 
+    @patch("dubsync.check_url")
+    @patch("dubsync.subprocess.run")
+    def test_check_reads_one_place_when_it_has_sound(self, run, check):
+        loud = (np.random.default_rng(3).integers(-9000, 9000, 10 * sync.eternal.SR_AUDIO)).astype("<i2")
+        run.side_effect = [response(b"Duration: 01:30:00.00, start: 0"), response(stdout=loud.tobytes(), code=0)]
+        result = sync.check_dub("dub", 5400)
+        self.assertTrue(result["ok"])
+        self.assertEqual(run.call_count, 2)  # the header and ONE piece (B304)
+        self.assertIn("voz(file) 2:00+10s", result["reads"])
+
+    @patch("dubsync.check_url")
+    @patch("dubsync.subprocess.run")
+    def test_check_looks_again_only_after_silence(self, run, check):
+        sr = sync.eternal.SR_AUDIO
+        quiet = np.zeros(10 * sr, dtype="<i2")
+        loud = (np.random.default_rng(4).integers(-9000, 9000, 8 * sr)).astype("<i2")
+        run.side_effect = [
+            response(b"Duration: 01:30:00.00, start: 0"),
+            response(stdout=quiet.tobytes(), code=0),
+            response(stdout=loud.tobytes(), code=0),
+        ]
+        self.assertTrue(sync.check_dub("dub", 5400)["ok"])
+        self.assertEqual(run.call_count, 3)
+
+    @patch("dubsync.check_url")
+    @patch("dubsync.subprocess.run")
+    def test_failed_measure_says_which_read(self, run, check):
+        run.return_value = response(b"Server returned 403 Forbidden")
+        with self.assertRaises(sync.SyncError) as caught:
+            sync.find_offset("film", "dub", 5400, 5400)
+        self.assertEqual(str(caught.exception), "http-403")
+        self.assertIn("http-403", caught.exception.reads)
+        self.assertNotIn("dub ", caught.exception.reads)  # roles only, never the link
+
+
+    def test_track_follows_the_language_the_file_says(self):
+        header = (
+            "  Stream #0:0(eng): Video: h264\n"
+            "  Stream #0:1(eng): Audio: eac3, 48000 Hz\n"
+            "  Stream #0:2[0x1100](por): Audio: ac3, 48000 Hz\n"
+            "  Stream #0:3: Audio: aac\n"
+        )
+        languages = sync.audio_languages(header)
+        self.assertEqual(languages, ["eng", "por", ""])
+        self.assertEqual(sync.pick_track(languages, 0, "por"), 1)  # TorBox said 0, the file says 1
+        self.assertEqual(sync.pick_track(languages, 1, "pt-BR"), 1)
+        self.assertEqual(sync.pick_track(languages, 2, ""), 2)
+        self.assertEqual(sync.pick_track(languages, 9, "por"), 1)
+        self.assertEqual(sync.pick_track([], 4, "por"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 

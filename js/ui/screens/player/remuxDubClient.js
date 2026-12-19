@@ -59,7 +59,7 @@ export async function waitForRemuxServer({
 // Where the browser cannot listen to the sound (iPhone), the server compares
 // the two soundtracks and answers with the delay (B204). Null: no answer.
 export async function requestDubOffset(
-  { mainUrl, dubUrl, mainDuration = 0, dubDuration = 0 } = {},
+  { mainUrl, dubUrl, mainDuration = 0, dubDuration = 0, mainTrack = 0, dubTrack = 0 } = {},
   { timeoutMs = 180000 } = {}
 ) {
   const main = String(mainUrl || "").trim();
@@ -75,7 +75,10 @@ export async function requestDubOffset(
         main_url: main,
         dub_url: dub,
         main_duration: Number(mainDuration) || 0,
-        dub_duration: Number(dubDuration) || 0
+        dub_duration: Number(dubDuration) || 0,
+        // Which audio track of each file (B304: the files themselves, not TorBox's HLS).
+        main_track: Number(mainTrack) || 0,
+        dub_track: Number(dubTrack) || 0
       }),
       signal: controller.signal
     });
@@ -83,10 +86,20 @@ export async function requestDubOffset(
     const offset = data?.offset == null ? NaN : Number(data.offset);
     const ratio = Number(data?.ratio);
     if (!data?.ok || !Number.isFinite(offset) || !(ratio > 0.9 && ratio < 1.1)) {
-      logProblem("O servidor não achou a sincronia", data?.detail || `http ${response.status}`);
+      // Which read took the time or failed (B304): "filme(hls) 2:00+30s 41.2s slow-source".
+      const reads = data?.reads ? ` · leituras: ${data.reads}` : "";
+      logProblem(
+        "O servidor não achou a sincronia",
+        `${data?.detail || `http ${response.status}`}${reads}`
+      );
       return null;
     }
-    return { offset, ratio, seconds: Number(data?.seconds) || null };
+    return {
+      offset,
+      ratio,
+      seconds: Number(data?.seconds) || null,
+      reads: typeof data?.reads === "string" ? data.reads : ""
+    };
   } catch (error) {
     logProblem(
       "O servidor de sincronia não respondeu",
@@ -101,7 +114,7 @@ export async function requestDubOffset(
 // A few seconds' look at a dub before the long measuring (B295). null: the
 // server did not answer, which says nothing about the dub.
 export async function requestDubCheck(
-  { dubUrl, mainDuration = 0 } = {},
+  { dubUrl, mainDuration = 0, dubTrack = 0, dubLanguage = "", mainUrl = "", mainTrack = 0 } = {},
   { timeoutMs = 30000 } = {}
 ) {
   const dub = String(dubUrl || "").trim();
@@ -112,7 +125,15 @@ export async function requestDubCheck(
     const response = await globalThis.fetch(`${REMUX_BASE_URL}/gradio_api/remux/check`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dub_url: dub, main_duration: Number(mainDuration) || 0 }),
+      body: JSON.stringify({
+        dub_url: dub,
+        main_duration: Number(mainDuration) || 0,
+        dub_track: Number(dubTrack) || 0,
+        dub_language: String(dubLanguage || ""),
+        // The movie's file: the server says whether it can open it (B304).
+        main_url: /^https?:\/\//i.test(String(mainUrl || "")) ? String(mainUrl) : "",
+        main_track: Number(mainTrack) || 0
+      }),
       signal: controller.signal
     });
     const data = await response.json();
@@ -129,7 +150,8 @@ export async function requestRemuxStream({
   audioUrl,
   offset = 0,
   ratio = 1,
-  start = 0
+  start = 0,
+  audioTrack = 0
 } = {}) {
   const v = String(videoUrl || "").trim();
   const a = String(audioUrl || "").trim();
@@ -149,7 +171,8 @@ export async function requestRemuxStream({
         audio_url: a,
         offset: Number(offset || 0),
         ratio: Number(ratio || 1),
-        start: Math.max(0, Number(start || 0))
+        start: Math.max(0, Number(start || 0)),
+        audio_track: Number(audioTrack) || 0
       })
     });
     const data = await response?.json?.().catch(() => null);
@@ -166,6 +189,27 @@ export async function requestRemuxStream({
   } catch (error) {
     if (controller.signal.aborted) return { ok: false, error: "timeout" };
     throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// How much of an aligned dub the server has made, and how fast (B304):
+// { made, elapsed, speed, alive, problem } or null.
+export async function requestRemuxStatus(sessionId, { timeoutMs = 8000 } = {}) {
+  const id = String(sessionId || "").trim();
+  if (!id) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await globalThis.fetch(
+      `${REMUX_BASE_URL}/gradio_api/remux/status/${encodeURIComponent(id)}`,
+      { method: "GET", cache: "no-store", signal: controller.signal }
+    );
+    const data = await response.json();
+    return data?.ok ? data : null;
+  } catch (_) {
+    return null;
   } finally {
     clearTimeout(timer);
   }

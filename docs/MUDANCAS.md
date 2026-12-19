@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Dublagem do servidor lê o arquivo, e o iPhone não fica mais sem som (B304)
+
+- **O que mudou para quem usa:** a dublagem automática deve carregar bem mais rápido, porque o servidor agora lê o arquivo do filme e da dublagem direto, e não mais a conversão do TorBox (que sai devagar, no ritmo do filme). No iPhone, se a dublagem atrasar, o som original volta na hora em vez de ficar mudo, e o filme não volta mais para trás sozinho.
+- **Como foi feito:** o app pede ao TorBox o link do arquivo e manda ao servidor com a faixa de áudio certa. Se o arquivo não abrir, usa o link de antes. O servidor ficou mais econômico na checagem e diz qual leitura falhou. Detalhes no B304.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu rodo o `services/vipsclub/enviar-para-o-space.ps1`).
+- **Ainda não testado:** com TorBox de verdade. O sininho agora mostra "filme arquivo · voz arquivo" e as leituras do servidor, para conferir.
+
 ## 20/12/2026 — Medida da dublagem tenta os pedaços longos quando os curtos falham (B302)
 
 - **O que mudou:** corrigi uma regra minha que desistia cedo demais e podia recusar dublagens boas. O servidor precisa ser reenviado ao Space.

@@ -932,7 +932,33 @@ export const DirectDebridResolver = {
   // Dubbed audio from another source (B37, beta): the dubbed source is
   // converted by TorBox at the lowest resolution (144p, little data) with its
   // Portuguese track; the player plays only its sound next to the better video.
-  async resolveDubbedAudioSource(stream = {}, { season = null, episode = null } = {}) {
+  // The file itself (not TorBox's on-the-fly HLS) of a TorBox torrent, for the
+  // sync server (B304): it reads it at its own speed, the HLS only at about the
+  // speed of playback. "" when TorBox gives none.
+  async torboxFileLink({ torrentId = null, fileId = null } = {}) {
+    if (torrentId == null || fileId == null) return "";
+    const settings = DebridSettingsStore.get();
+    const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
+    if (!settings.enabled || !apiKey) return "";
+    const cache = this._torboxFileLinks || (this._torboxFileLinks = new Map());
+    const key = `${torrentId}:${fileId}`;
+    const known = cache.get(key);
+    if (known && Date.now() - known.at < 30 * 60 * 1000) return known.url;
+    const link = await DebridApi.torboxRequestDownloadLink(apiKey, torrentId, fileId).catch(
+      () => null
+    );
+    const url = typeof link?.data?.data === "string" ? link.data.data.trim() : "";
+    if (link?.ok && /^https?:\/\//i.test(url)) {
+      cache.set(key, { at: Date.now(), url });
+      return url;
+    }
+    return "";
+  },
+
+  async resolveDubbedAudioSource(
+    stream = {},
+    { season = null, episode = null, withFile = false } = {}
+  ) {
     const directUrl = typeof stream?.url === "string" ? stream.url.trim() : "";
     if (/^https?:\/\//i.test(directUrl)) {
       return { status: "success", url: directUrl, confident: true };
@@ -945,6 +971,9 @@ export const DirectDebridResolver = {
     const dubbedAudioCache = this._dubbedAudioCache || (this._dubbedAudioCache = new Map());
     const cached = dubbedAudioCache.get(cacheKey);
     if (cached && Date.now() - cached.at < 15 * 60 * 1000) {
+      if (withFile && !cached.result.fileUrl && cached.result.torrentId != null) {
+        cached.result.fileUrl = await this.torboxFileLink(cached.result);
+      }
       return cached.result;
     }
     const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
@@ -991,11 +1020,19 @@ export const DirectDebridResolver = {
       if (chosen?.ok && chosenUrl) url = chosenUrl;
     }
     if (!url) return failure("error");
+    const list = Array.isArray(audios) ? audios : [];
     const result = {
       status: "success",
       url,
       mimeType: HLS_MIME_TYPE,
-      confident: decision.confident
+      confident: decision.confident,
+      // For the sync server, which reads the file itself (B304): the dub's track
+      // and its language tag (the server checks the number against the file).
+      torrentId,
+      fileId: file.id,
+      track: decision.index,
+      language: String(list[decision.index]?.language || ""),
+      fileUrl: withFile ? await this.torboxFileLink({ torrentId, fileId: file.id }) : ""
     };
     dubbedAudioCache.set(cacheKey, { at: Date.now(), result });
     return result;

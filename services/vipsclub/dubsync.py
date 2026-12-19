@@ -99,12 +99,57 @@ def check_url(url):
 
 
 def probe_duration(url, timeout=14, deadline=None):
+    duration, why, _ = probe_header(url, timeout, deadline)
+    return duration, why
+
+
+_LANGS = {"por": "pt", "pob": "pt", "ptb": "pt", "eng": "en", "spa": "es", "fre": "fr", "fra": "fr",
+          "ger": "de", "deu": "de", "ita": "it", "jpn": "ja"}
+
+
+def _lang(value):
+    base = re.split(r"[-_]", str(value or "").strip().lower())[0]
+    return _LANGS.get(base, base[:2])
+
+
+def audio_languages(header):
+    """The language tag of every audio track, in order ("" when untagged)."""
+    found = []
+    for line in str(header or "").splitlines():
+        match = re.search(r"Stream #\d+:\d+(?:\[[^\]]*\])?(?:\(([A-Za-z_-]+)\))?: Audio:", line)
+        if match:
+            found.append((match.group(1) or "").lower())
+    return found
+
+
+def pick_track(languages, track, language):
+    """The track to read: the one asked for, unless its tag says another language
+    while another track has the one asked for (B304: TorBox's number of the track
+    is trusted only when the file agrees)."""
+    track = track_number(track)
+    want = _lang(language) if language else ""
+    if not want or not languages:
+        return track if track < max(1, len(languages)) else 0
+    if track < len(languages) and _lang(languages[track]) == want:
+        return track
+    same = [i for i, tag in enumerate(languages) if _lang(tag) == want]
+    if same:
+        return same[0]
+    return track if track < len(languages) else 0
+
+
+def probe_header(url, timeout=14, deadline=None):
+    """(seconds, why, header text): what ffmpeg reads from the start of the file."""
     cmd = [FFMPEG, "-nostdin", "-hide_banner", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
            "-user_agent", UA, "-rw_timeout", "10000000", "-i", url]
     try:
         _, out = _run(cmd, timeout, deadline or time.time() + timeout)
     except SyncError as exc:
-        return 0.0, str(exc)
+        return 0.0, str(exc), ""
+    return (*_duration(out), out)
+
+
+def _duration(out):
     for line in out.splitlines():
         if "Duration:" in line:
             try:
@@ -118,25 +163,77 @@ def probe_duration(url, timeout=14, deadline=None):
     return 0.0, "no-header"
 
 
-def pcm_reader(url, began, timeout=75, deadline=None):
+def _kind(url):
+    path = urlparse(str(url or "")).path.lower()
+    return "hls" if path.endswith(".m3u8") or "/hls" in path else "file"
+
+
+def _short(seconds):
+    seconds = max(0, int(seconds))
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+class Trace:
+    """Every read of one measuring: which link, where, how long it took (B304).
+    No address goes in it (the links carry the person's keys)."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.entries = []
+
+    def add(self, role, start, length, began, outcome):
+        took = time.time() - began
+        with self.lock:
+            self.entries.append(f"{role} {_short(start)}+{int(round(length))}s {took:.1f}s{outcome}")
+        print(f"[dubsync] {role} {_short(start)}+{int(round(length))}s {took:.1f}s{outcome}", flush=True)
+
+    def text(self):
+        with self.lock:
+            return " | ".join(self.entries[-12:])
+
+
+def track_number(value):
+    """Which audio track of a file to read (0 = the first): the site sends the
+    dub's own language track when it sends the file itself, not TorBox's HLS (B304)."""
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+    return number if 0 <= number <= 31 else 0
+
+
+def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", track=0):
     """ler(t0, duration) -> mono 8 kHz int16 samples, as EternalDub wants."""
+    track = track_number(track)
 
     def read(start, length):
         if time.time() - began > BUDGET_SECONDS:
             raise SyncError("slow-source")
+        started = time.time()
+        try:
+            data = _read(start, length)
+        except SyncError as exc:
+            if trace:
+                trace.add(role, start, length, started, f" {exc}")
+            raise
+        if trace:
+            trace.add(role, start, length, started, "" if len(data) else " vazio")
+        return data
+
+    def _read(start, length):
         cmd = [
             FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error",
             "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
             "-user_agent", UA, "-rw_timeout", "20000000",
             "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", url,
-            "-map", "0:a:0", "-vn", "-sn", "-dn",
+            "-map", f"0:a:{track}", "-vn", "-sn", "-dn",
             # A gap before or inside the sound stays a gap, so times stay true.
             "-af", "aresample=async=1:first_pts=0",
             "-ac", "1", "-ar", str(eternal.SR_AUDIO), "-c:a", "pcm_s16le", "-f", "s16le", "-",
         ]
-        out, _ = _run(cmd, timeout, deadline or began + BUDGET_SECONDS)
+        out, stderr = _run(cmd, timeout, deadline or began + BUDGET_SECONDS)
         if not out.stdout and out.returncode:
-            raise SyncError("unreadable-audio")
+            raise SyncError("no-track" if "matches no streams" in stderr else "unreadable-audio")
         data = out.stdout
         return np.frombuffer(data[: len(data) // 2 * 2], dtype="<i2").copy()
 
@@ -150,71 +247,88 @@ def to_site(result):
     return {"ratio": 1.0 / r, "offset": -delay / r}
 
 
-def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
+def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0, main_track=0, dub_track=0):
     check_url(main_url)
     check_url(dub_url)
     if not _slots.acquire(blocking=False):
         raise SyncError("busy")
-    began = time.time()
+    trace = Trace()
     try:
-        deadline = began + BUDGET_SECONDS
-        if not main_duration > 0:
-            main_duration, why = probe_duration(main_url, deadline=deadline)
-            if not main_duration > 0:
-                raise SyncError(f"no-duration:main:{why}")
-        if not dub_duration > 0:
-            dub_duration, why = probe_duration(dub_url, deadline=deadline)
-            if not dub_duration > 0:
-                raise SyncError(f"no-duration:dub:{why}")
-        result, why = None, "no-match"
-        # Most dubs are a few seconds off: look in a narrow place first (it reads
-        # a third of the sound), the whole +-3 min only when that finds nothing
-        # (B295). It is the same measuring; only the place it starts looking.
-        # Short pieces first (a third of the data: the film is read whole, picture
-        # included), the full pieces only when the short ones do not settle it (B300).
-        passes = [(NARROW_OFFSET, 30.0, 20.0, 3)]
-        # Reserve the wide search for the more informative minute-long sample.
-        if min(main_duration, dub_duration) >= 240:
-            passes.append((MAX_OFFSET, 60.0, 40.0, 4))
-        else:
-            passes.append((MAX_OFFSET, 30.0, 20.0, 3))
-        for margin, window, point, points in passes:
-            main_read, dub_read = _prefetched_readers(
-                main_url, dub_url, main_duration, dub_duration, margin, began, window
-            )
-            result, why = eternal.detectar_rapido(
-                main_read,
-                dub_read,
-                main_duration,
-                dub_duration,
-                max_offset=margin,
-                tolerancia_ms=TOLERANCE_MS,
-                janela_filme=window,
-                janela_ponto=point,
-                n_pontos=points,
-            )
-            if result is not None:
-                break
-        if result is None:
-            raise SyncError(f"no-match: {why}")
-        answer = to_site(result)
-        return {
-            "ok": True,
-            "offset": round(answer["offset"], 3),
-            "ratio": answer["ratio"],
-            "confidence": result.get("confianca"),
-            "status": result.get("status"),
-            "seconds": round(time.time() - began, 1),
-            "engine": "eternaldub",
-        }
+        return _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track, dub_track)
+    except SyncError as exc:
+        exc.reads = trace.text()
+        print(f"[dubsync] falhou: {exc} · {exc.reads}", flush=True)
+        raise
     finally:
         _slots.release()
 
 
-def _prefetched_readers(main_url, dub_url, main_duration, dub_duration, margin, began, window):
+def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track=0, dub_track=0):
+    began = time.time()
+    deadline = began + BUDGET_SECONDS
+    if not main_duration > 0:
+        main_duration, why = probe_duration(main_url, deadline=deadline)
+        if not main_duration > 0:
+            raise SyncError(f"no-duration:main:{why}")
+    if not dub_duration > 0:
+        dub_duration, why = probe_duration(dub_url, deadline=deadline)
+        if not dub_duration > 0:
+            raise SyncError(f"no-duration:dub:{why}")
+    result, why = None, "no-match"
+    # Most dubs are a few seconds off: look in a narrow place first (it reads
+    # a third of the sound), the whole +-3 min only when that finds nothing
+    # (B295). It is the same measuring; only the place it starts looking.
+    # Short pieces first (a third of the data: the film is read whole, picture
+    # included), the full pieces only when the short ones do not settle it (B300).
+    # The narrow search looks at one place only; when it is not there, the dub is
+    # more than 30 s off and the wide search looks at the three (B304).
+    passes = [(NARROW_OFFSET, 30.0, 20.0, 3, True)]
+    # Reserve the wide search for the more informative minute-long sample.
+    if min(main_duration, dub_duration) >= 240:
+        passes.append((MAX_OFFSET, 60.0, 40.0, 4, False))
+    else:
+        passes.append((MAX_OFFSET, 30.0, 20.0, 3, False))
+    for margin, window, point, points, only_first in passes:
+        main_read, dub_read = _prefetched_readers(
+            main_url, dub_url, main_duration, dub_duration, margin, began, window, trace,
+            main_track, dub_track,
+        )
+        result, why = eternal.detectar_rapido(
+            main_read,
+            dub_read,
+            main_duration,
+            dub_duration,
+            max_offset=margin,
+            tolerancia_ms=TOLERANCE_MS,
+            janela_filme=window,
+            janela_ponto=point,
+            n_pontos=points,
+            so_primeira=only_first,
+        )
+        if result is not None:
+            break
+    if result is None:
+        # The lengths tell a wrong film or another cut apart from a bad read (B304).
+        raise SyncError(f"no-match: {why} · filme {_short(main_duration)} · voz {_short(dub_duration)}")
+    answer = to_site(result)
+    return {
+        "ok": True,
+        "offset": round(answer["offset"], 3),
+        "ratio": answer["ratio"],
+        "confidence": result.get("confianca"),
+        "status": result.get("status"),
+        "seconds": round(time.time() - began, 1),
+        "engine": "eternaldub",
+        "reads": trace.text(),
+    }
+
+
+def _prefetched_readers(
+    main_url, dub_url, main_duration, dub_duration, margin, began, window, trace=None, main_track=0, dub_track=0
+):
     # Only the first pair is certain. Verification points depend on the match.
-    main = pcm_reader(main_url, began)
-    dub = pcm_reader(dub_url, began)
+    main = pcm_reader(main_url, began, trace=trace, role=f"filme({_kind(main_url)})", track=main_track)
+    dub = pcm_reader(dub_url, began, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track)
     if min(main_duration, dub_duration) < 4 * window:
         return main, dub
     first = min(120.0, 0.1 * main_duration)
@@ -240,18 +354,37 @@ def _prefetched_readers(main_url, dub_url, main_duration, dub_duration, margin, 
 COMMON_RATIOS = [1, 23.976 / 25, 25 / 23.976, 24 / 25, 25 / 24, 23.976 / 24, 24 / 23.976]
 
 
-def check_dub(dub_url, main_duration=0.0):
+def check_dub(dub_url, main_duration=0.0, dub_track=0, dub_language="", main_url="", main_track=0):
     """A quick look (a few seconds) at a dub before the long measuring (B295).
 
-    Reads its length and 6 s of sound at three places of the movie. A dub that
+    Reads its length and a few seconds of sound (B304: one place, two at most). A dub that
     cannot be opened, is another cut, or has no sound in the middle is dropped
     here instead of after a minute and a half of measuring."""
     check_url(dub_url)
     began = time.time()
     deadline = began + 27
-    duration, why = probe_duration(dub_url, deadline=deadline)
+    # The movie's own file (B304), read at the same time as the dub's header:
+    # when the server cannot open it the site measures with the movie's HLS.
+    main_answer = {}
+    main_probe = None
+    if main_url:
+        check_url(main_url)
+        main_probe = threading.Thread(
+            target=lambda: main_answer.update(zip(("duration", "why"), probe_duration(main_url, deadline=deadline))),
+            daemon=True,
+        )
+        main_probe.start()
+    duration, why, header = probe_header(dub_url, deadline=deadline)
     if not duration > 0:
         return {"ok": False, "detail": "unreadable", "why": why}
+    languages = audio_languages(header)
+    dub_track = pick_track(languages, dub_track, dub_language)
+    if main_probe:
+        main_probe.join(timeout=max(0.0, deadline - time.time()))
+    main_ok = None if not main_url else bool(main_answer.get("duration", 0) > 0)
+    extra = {"track": dub_track, "tracks": len(languages), "main_ok": main_ok}
+    if main_url and not main_ok:
+        extra["main_why"] = main_answer.get("why", "slow-source")
     if main_duration > 0:
         # A TV cut or a longer cut is fine (EternalDub follows cuts); only a file that
         # is nowhere near the movie's length is dropped.
@@ -262,31 +395,38 @@ def check_dub(dub_url, main_duration=0.0):
                 "duration": round(duration, 1),
                 "main": round(main_duration, 1),
             }
-    read = pcm_reader(dub_url, began, timeout=16, deadline=deadline)
-    errors = [None] * 3
-    results = [None, None, None]
-
-    def sample(index, fraction):
+    trace = Trace()
+    read = pcm_reader(
+        dub_url, began, timeout=16, deadline=deadline, trace=trace, role=f"voz({_kind(dub_url)})", track=dub_track
+    )
+    # One piece where the measuring starts reading (it is then already converted
+    # when the link is TorBox's on-the-fly HLS), a second one only when that piece
+    # is silent (B304). Three far-apart pieces at once made TorBox convert three
+    # places of every voice at the same time and answer 403/429 (B301).
+    first = min(120.0, 0.1 * (main_duration if main_duration > 0 else duration))
+    passed = {
+        "ok": True,
+        "duration": round(duration, 1),
+        "reads": "",
+        **extra,
+    }
+    results = []
+    for at, length in ((first, 10.0), (duration * 0.5, 8.0)):
         try:
-            data = read(max(0.0, duration * fraction - 3), 6.0)
-            loud = float(np.sqrt(np.mean(data.astype(np.float64) ** 2))) if len(data) else 0.0
-            results[index] = (len(data) / eternal.SR_AUDIO, loud)
+            data = read(max(0.0, at), length)
         except SyncError as exc:
-            errors[index] = str(exc)
-            results[index] = (0.0, 0.0)
-
-    threads = [threading.Thread(target=sample, args=(i, f)) for i, f in enumerate((0.15, 0.5, 0.85))]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(timeout=max(0, deadline - time.time()))
-    good = sum(1 for r in results if r and r[0] >= 4.0 and r[1] > 40.0)
-    if good < 2:
-        if any(errors) or None in results:
-            return {"ok": False, "detail": "unreadable", "why": next(filter(None, errors), "slow-source")}
-        return {
-            "ok": False,
-            "detail": "no-sound",
-            "samples": [[round(v, 1) for v in r] if r else None for r in results],
-        }
-    return {"ok": True, "duration": round(duration, 1), "seconds": round(time.time() - began, 1)}
+            if results and results[0][0] >= 4.0:
+                # The first piece was sound, only quiet: the measuring decides.
+                return {**passed, "seconds": round(time.time() - began, 1), "reads": trace.text()}
+            return {"ok": False, "detail": "unreadable", "why": str(exc), "reads": trace.text(), **extra}
+        loud = float(np.sqrt(np.mean(data.astype(np.float64) ** 2))) if len(data) else 0.0
+        results.append((len(data) / eternal.SR_AUDIO, loud))
+        if results[-1][0] >= 4.0 and loud > 40.0:
+            return {**passed, "seconds": round(time.time() - began, 1), "reads": trace.text()}
+    return {
+        "ok": False,
+        "detail": "no-sound",
+        "samples": [[round(v, 1) for v in r] for r in results],
+        "reads": trace.text(),
+        **extra,
+    }

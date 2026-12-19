@@ -55,12 +55,18 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     str(body.get("dub_url") or ""),
                     float(body.get("main_duration") or 0),
                     float(body.get("dub_duration") or 0),
+                    dubsync.track_number(body.get("main_track")),
+                    dubsync.track_number(body.get("dub_track")),
                 )
                 return _json(result)
             except dubsync.SyncError as exc:
-                return _json({"ok": False, "detail": str(exc)})
+                # Which read took the time or failed goes back to the site's log (B304).
+                return _json({"ok": False, "detail": str(exc), "reads": getattr(exc, "reads", "")})
             except Exception:
                 return _json({"ok": False, "detail": "error"})
+        if sub.startswith("/status/") and request.method == "GET":
+            # How much of an aligned dub the server has made so far (B304).
+            return _json(remux.status(sub[len("/status/") :].strip("/")))
         if sub == "/check" and request.method == "POST":
             try:
                 body = await request.json()
@@ -68,6 +74,10 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     dubsync.check_dub,
                     str(body.get("dub_url") or ""),
                     float(body.get("main_duration") or 0),
+                    dubsync.track_number(body.get("dub_track")),
+                    str(body.get("dub_language") or "")[:12],
+                    str(body.get("main_url") or ""),
+                    dubsync.track_number(body.get("main_track")),
                 )
                 return _json(result)
             except dubsync.SyncError as exc:
@@ -91,6 +101,7 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     float(body.get("ratio") or 1),
                     float(body.get("start") or 0),
                     client,
+                    dubsync.track_number(body.get("audio_track")),
                 )
                 return _start_json(
                     {"ok": True, "session_id": result["session_id"], "video_start": result["video_start"],

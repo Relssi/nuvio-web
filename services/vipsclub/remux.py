@@ -172,7 +172,7 @@ def first_picture_time(url, seek, begin):
     return seek
 
 
-def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?"):
+def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?", audio_track=0):
     """Returns {"session_id", "playlist"} (the playlist path is relative to /hls/)."""
     # No picture link: only the dub, moved to the movie's time (B294).
     audio_only = not str(video_url or "").strip()
@@ -215,7 +215,9 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
     if audio_only:
         # Without a picture to hold the start, the gap is real silence.
         command += _input(audio_url, seek=audio_at)
-        command += ["-map", "0:a:0", "-vn", "-sn", "-c:a", "aac", "-b:a", "160k", "-ac", "2"]
+        # The dub's own language track when the site sends the file itself (B304).
+        track = dubsync.track_number(audio_track)
+        command += ["-map", f"0:a:{track}", "-vn", "-sn", "-c:a", "aac", "-b:a", "160k", "-ac", "2"]
     else:
         command += _input(video_url, seek=picture_at if picture_at <= start_at else start_at)
         command += _input(audio_url, seek=audio_at, delay=delay)
@@ -237,25 +239,69 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?")
         "-hls_segment_filename", "seg_%05d.m4s", "index.m3u8",
     ]
     # Run inside the session folder so the playlist holds plain relative names.
-    proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=str(directory))
+    # Its messages go to a file: a pipe nobody reads fills up (64 KB) and then
+    # stops ffmpeg in the middle of the movie, and the dub with it (B304).
+    log = open(directory / "ffmpeg.log", "wb")
+    try:
+        proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, cwd=str(directory))
+    finally:
+        log.close()
     now = time.time()
     with _lock:
-        _sessions[sid] = {"proc": proc, "last_access": now, "born": now}
+        _sessions[sid] = {"proc": proc, "last_access": now, "born": now, "start": start_at}
 
     deadline = time.time() + WAIT_FOR_SEGMENTS_SECONDS
     while time.time() < deadline:
         if playlist.exists() and any(directory.glob("seg_*.m4s")):
             return {"session_id": sid, "playlist": f"{sid}/index.m3u8", "video_start": round(picture_at, 3)}
         if proc.poll() is not None:
-            try:
-                message = (proc.stderr.read() or b"").decode("utf-8", errors="ignore")[-300:]
-            except Exception:
-                message = ""
+            message = _problem(directory)
             cleanup(sid)
             raise RemuxError(f"ffmpeg: {message}" if message else "ffmpeg")
         time.sleep(0.25)
     cleanup(sid)
     raise RemuxError("timeout")
+
+
+def _problem(directory):
+    """A short reason from ffmpeg's messages, without any address (they carry keys)."""
+    try:
+        text = (directory / "ffmpeg.log").read_bytes()[-4000:].decode("utf-8", errors="ignore")
+    except OSError:
+        return ""
+    error = dubsync._http_error(text)
+    if error:
+        return error
+    lines = [line.strip() for line in text.splitlines() if line.strip() and "http" not in line.lower()]
+    return lines[-1][:120] if lines else ""
+
+
+def status(sid):
+    """How many seconds of the stream exist, and how fast they are made (B304)."""
+    with _lock:
+        info = _sessions.get(sid)
+        if info:
+            info["last_access"] = time.time()
+    if not info:
+        return {"ok": False, "detail": "gone"}
+    directory = SESSIONS_DIR / sid
+    made = 0.0
+    try:
+        for line in (directory / "index.m3u8").read_text(errors="ignore").splitlines():
+            if line.startswith("#EXTINF:"):
+                made += float(line[len("#EXTINF:") :].split(",")[0] or 0)
+    except (OSError, ValueError):
+        pass
+    elapsed = max(0.001, time.time() - info["born"])
+    alive = info["proc"].poll() is None
+    return {
+        "ok": True,
+        "made": round(made, 1),
+        "elapsed": round(elapsed, 1),
+        "speed": round(made / elapsed, 2),
+        "alive": alive,
+        "problem": "" if alive else _problem(directory),
+    }
 
 
 def hls_file(sid, filename):

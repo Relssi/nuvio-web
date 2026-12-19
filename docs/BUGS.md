@@ -11,6 +11,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B304 — Dublagem do servidor: lenta, "slow-source", e sem som no iPhone
+
+- **Sintoma (registro de 20/12, Tigre de Papel e Tudo Pode Ser Visto 720p 1,6 GB):** a medida demorava muito e dava "slow-source" ou "no-match"; o Tigre de Papel carregou mas ficou **sem som** ("deriva -14905ms" 15 s depois de começar); algumas vozes caíam em "unreadable · http-403".
+- **Causa:** os dois links que o app mandava ao servidor eram o HLS que o TorBox converte na hora (a voz em 144p, o filme quando precisa converter). Esse HLS sai mais ou menos na velocidade do filme: ler 112 s de voz levava uns 100 s, e a voz alinhada saía do servidor no mesmo ritmo, ficando para trás da imagem. No iPhone (sem motor de áudio) o filme fica sempre mudo enquanto a dublagem toca, então quando a voz atrasava só restava silêncio, e o "pulo" puxava a imagem de volta para a voz. O tamanho do arquivo não muda nada disso. Também: o log do ffmpeg da voz alinhada ia para um cano que ninguém lia (64 KB cheios = ffmpeg parado).
+- **Correção:**
+  - App: pede ao TorBox o **link do arquivo** (requestdl) da dublagem e do filme e manda esse ao servidor, com o número da faixa de áudio e o idioma dela. Medido no Space: um arquivo público de 2,5 GB lido a uns 50 MB/s. Se o arquivo da dublagem não abrir no servidor, volta para o HLS como antes; se o do filme não abrir, usa o link que está tocando.
+  - Servidor: lê a faixa pedida (`-map 0:a:N`) e confere pelo idioma escrito no arquivo; a checagem lê um pedaço só (outro só se o primeiro vier mudo); a medida rápida tenta só o primeiro lugar antes da busca larga; cada leitura é registrada e o erro diz qual leitura falhou ou demorou ("leituras: ..."); log do ffmpeg vai para arquivo; novo `/status/<id>` diz quanto da voz alinhada já foi feito e a que velocidade.
+  - iPhone: na voz do servidor o **som original toca** até a voz estar no tempo, e volta sempre que ela parar de carregar ou atrasar. A imagem **nunca** é puxada para trás; só a voz pula, e só dentro do que o servidor já fez. Depois de 30 s sem alcançar, desiste. O mudo da pessoa é respeitado nas trocas.
+- **Como verificar:** **[auto]** `check-regressions` B304; `python -m unittest test_dubsync` (10 testes, faixa por idioma, leitura que falhou); teste "B304" em `dubAudioSync.test.mjs`. **[manual]** no iPhone, Tigre de Papel: o sininho deve dizer "filme arquivo · voz arquivo" na linha "atraso"; se a voz atrasar, aparece "voz atrasada, som original de volta" com o que o servidor fez.
+- **Ainda não testado:** com TorBox de verdade (não usei a chave da pessoa). Se o TorBox não der link de arquivo para algum filme, o app volta ao HLS e a lentidão continua nesse caso.
+
 ## B302 — Medida da dublagem: pedaços longos voltam a ser tentados quando os curtos não acham
 
 - **Achado no registro (Tigre de Papel, Tudo Pode Ser Visto):** sem mais "429"; mas apareceu "no-match ... (tentei em 2:00, 34:19, 62:55)" e medidas que passaram de 90 s. A regra que eu pus no B300 ("se não achou em ±3 min com pedaços curtos, os longos também não acham") foi validada só com ruído sintético. Com vozes de verdade (dublagem contra o áudio original) o trecho de 30 s tem menos informação que o de 60 s, então a regra pode ter recusado dublagens que o método antigo achava.

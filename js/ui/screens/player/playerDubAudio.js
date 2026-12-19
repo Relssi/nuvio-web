@@ -31,6 +31,7 @@ import { PlayerController } from "../../../core/player/playerController.js";
 import {
   requestDubCheck,
   requestDubOffset,
+  requestRemuxStatus,
   requestRemuxStream,
   stopRemuxSession,
   wakeRemuxServer
@@ -756,13 +757,15 @@ async function tryDubSource(
     if (check && check.ok === false) {
       logProblem(
         "Dublagem descartada na checagem",
-        `${check.detail}${check.why ? ` · ${check.why}` : ""}${check.duration ? ` · dublagem ${check.duration}s, filme ${check.main || Math.round(video.duration || 0)}s` : ""}`
+        `${check.detail}${check.why ? ` · ${check.why}` : ""}${check.duration ? ` · dublagem ${check.duration}s, filme ${check.main || Math.round(video.duration || 0)}s` : ""} · voz ${preparedEntry?.dub?.kind || "?"}${check.reads ? ` · leituras: ${check.reads}` : ""}`
       );
       onError?.(check.detail);
       return "failed";
     }
     return alignedDubSource(screen, video, source, resolved.url, {
       measure: preparedEntry?.measure || null,
+      dub: preparedEntry?.dub || null,
+      main: preparedEntry?.main || null,
       dubDuration: check?.duration || 0,
       pairKey: dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
         season: screen?.params?.season,
@@ -892,18 +895,62 @@ function alignedMainUrl(screen, video) {
 // How many voices are measured at the same time (the server takes two).
 const PARALLEL_MEASURES = 2;
 
+// What the server reads of the movie (B304): the file itself when TorBox gives
+// it (read at the server's speed), else the link that plays. The track is the
+// one the movie's HLS plays (it holds only that one).
+async function alignedMainSource(screen, video) {
+  const url = alignedMainUrl(screen, video);
+  const candidate = screen?.getCurrentStreamCandidate?.();
+  const meta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;
+  const track = Number.isInteger(meta?.selectedAudioIndex) ? meta.selectedAudioIndex : 0;
+  if (linkKind(url) !== "HLS" || meta?.torrentId == null || meta?.fileId == null) {
+    return { url, fileUrl: "", track: 0 };
+  }
+  const fileUrl = await DirectDebridResolver.torboxFileLink(meta).catch(() => "");
+  return { url, fileUrl: fileUrl || "", track };
+}
+
 async function prepareAlignedSource(screen, video, source, stillLoading) {
   const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
     season: screen?.params?.season ?? null,
-    episode: screen?.params?.episode ?? null
+    episode: screen?.params?.episode ?? null,
+    withFile: true
   }).catch(() => null);
   if (!stillLoading() || resolved?.status !== "success" || !resolved.url) {
     return { resolved, check: null };
   }
-  const check = await requestDubCheck({
-    dubUrl: resolved.url,
-    mainDuration: video?.duration || 0
-  }).catch(() => null);
+  const movie = await alignedMainSource(screen, video);
+  // B304: the server reads the dub's file itself. TorBox's 144p HLS is made on
+  // the fly at about the speed of playback: 112 s of it took about as long, so
+  // the measuring ran out of time and the dub fell behind the picture.
+  let dub = resolved.fileUrl
+    ? {
+        url: resolved.fileUrl,
+        track: Number(resolved.track) || 0,
+        language: resolved.language || "",
+        kind: "arquivo"
+      }
+    : { url: resolved.url, track: 0, language: "", kind: linkKind(resolved.url) };
+  const askCheck = () =>
+    requestDubCheck({
+      dubUrl: dub.url,
+      dubTrack: dub.track,
+      dubLanguage: dub.language,
+      mainDuration: video?.duration || 0,
+      mainUrl: movie.fileUrl,
+      mainTrack: movie.track
+    }).catch(() => null);
+  let check = await askCheck();
+  if (resolved.fileUrl && check?.ok === false && check.detail === "unreadable" && stillLoading()) {
+    // The file did not open on the server: TorBox's HLS of the dub, as before.
+    dub = { url: resolved.url, track: 0, language: "", kind: "HLS" };
+    check = await askCheck();
+  }
+  if (check?.ok && Number.isInteger(check.track)) dub.track = check.track;
+  const main =
+    movie.fileUrl && check?.main_ok !== false
+      ? { url: movie.fileUrl, track: movie.track, kind: "arquivo" }
+      : { url: movie.url, track: 0, kind: linkKind(movie.url) };
   // B296: the first voices that pass the look are measured at the same time, so
   // when one fails the next one is already measured (or nearly).
   let measure = null;
@@ -916,15 +963,17 @@ async function prepareAlignedSource(screen, video, source, stillLoading) {
   if (stillLoading() && check?.ok !== false && !known?.server) {
     measure = requestDubOffset(
       {
-        mainUrl: alignedMainUrl(screen, video),
-        dubUrl: resolved.url,
+        mainUrl: main.url,
+        mainTrack: main.track,
+        dubUrl: dub.url,
+        dubTrack: dub.track,
         mainDuration: video.duration || 0,
         dubDuration: check?.duration || 0
       },
       { timeoutMs: 110000 }
     ).catch(() => null);
   }
-  return { resolved, check, measure };
+  return { resolved, check, measure, dub, main };
 }
 
 async function alignedDubSource(
@@ -935,6 +984,8 @@ async function alignedDubSource(
   {
     pairKey = "",
     measure = null,
+    dub = null,
+    main = null,
     dubDuration = 0,
     stillLoading,
     progress,
@@ -953,14 +1004,23 @@ async function alignedDubSource(
   // The same movie and voice were measured before: no need to listen again.
   const remembered = recallDubOffset(pairKey);
   let measured = remembered?.server ? { offset: remembered.offset, ratio: remembered.ratio } : null;
+  // What the server reads (B304): the files themselves when TorBox gave them.
+  const voice = dub || { url: dubUrl, track: 0, kind: linkKind(dubUrl) };
+  const movie = main || {
+    url: alignedMainUrl(screen, video),
+    track: 0,
+    kind: linkKind(alignedMainUrl(screen, video))
+  };
   const measuringSince = Date.now();
   try {
     if (!measured) {
       measured = await (measure ||
         requestDubOffset(
           {
-            mainUrl: alignedMainUrl(screen, video),
-            dubUrl,
+            mainUrl: movie.url,
+            mainTrack: movie.track,
+            dubUrl: voice.url,
+            dubTrack: voice.track,
             mainDuration: video.duration || 0,
             dubDuration
           },
@@ -988,7 +1048,9 @@ async function alignedDubSource(
   progress(92, null);
   const info = {
     source,
-    dubUrl,
+    dubUrl: voice.url,
+    dubTrack: voice.track,
+    dubKind: voice.kind,
     offset: measured.offset,
     ratio: measured.ratio,
     start: 0,
@@ -1008,7 +1070,7 @@ async function alignedDubSource(
   screen.alignedDub = info;
   logProblem(
     "Dublagem pelo servidor: atraso medido",
-    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s) · link ${linkKind(alignedMainUrl(screen, video))}`}`
+    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s)`} · filme ${movie.kind} · voz ${voice.kind}${measured.reads ? ` · leituras: ${measured.reads}` : ""}`
   );
   info.timer = setInterval(() => watchAlignedDub(screen, video, info, onGiveUp), ALIGNED_WATCH_MS);
   screen.dubAudioLoading = null;
@@ -1030,6 +1092,7 @@ async function openAlignedStream(
   const start = Math.max(0, Math.floor(Number(video.currentTime || 0)) - ALIGNED_BACK_S);
   const made = await requestRemuxStream({
     audioUrl: info.dubUrl,
+    audioTrack: info.dubTrack || 0,
     offset: info.offset,
     ratio: info.ratio,
     start
@@ -1052,6 +1115,7 @@ async function openAlignedStream(
       remembered: { offset: -info.start, ratio: 1, manual: false, server: true },
       skipDurationCheck: true,
       alignedStart: info.start,
+      serverStatus: () => requestRemuxStatus(info.sessionId),
       allowManualFallback,
       mediaElement,
       mainUrl: () => screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl,

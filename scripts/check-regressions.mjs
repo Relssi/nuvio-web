@@ -1319,6 +1319,32 @@ async function main() {
       if (!license.includes("MIT License")) return "EternalDub license missing";
     });
 
+    await check(
+      "B304",
+      "the dub server reads the files and the iPhone never goes silent",
+      async () => {
+        const dir = path.join(rootDir, "services", "vipsclub");
+        const remux = await readFile(path.join(dir, "remux.py"), "utf8");
+        if (remux.includes("stderr=subprocess.PIPE"))
+          return "remux.py pipes ffmpeg's log again (a full pipe stalls the dub)";
+        const sync = await readFile(path.join(dir, "dubsync.py"), "utf8");
+        if (!sync.includes("0:a:{track}"))
+          return "dubsync.py no longer reads the chosen audio track";
+        const player = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "playerDubAudio.js"),
+          "utf8"
+        );
+        if (!player.includes("withFile: true"))
+          return "the dub no longer sends the file to the server";
+        const dubSync = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "dubAudioSync.js"),
+          "utf8"
+        );
+        if (!dubSync.includes('plan.action === "jump" && this.aligned'))
+          return "the server's dub moves the picture again";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";
