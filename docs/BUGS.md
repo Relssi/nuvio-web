@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B256 — Propagandas curtas apareciam como se fossem o filme [auto]
+
+- **Sintoma:** alguns addons listam propaganda ou teaser como fonte do filme, e dava para tocar.
+- **Causa:** nenhuma checagem do tamanho; o clipe aparecia ao lado das fontes reais.
+- **Correção:** filtro oculto na entrada das fontes (`adClipFilter.js`, em `streamRepository.js`): se o tamanho é conhecido e menor que 120 MB (filme) ou 20 MB (episódio), a fonte some da lista e da escolha automática. Fonte sem tamanho conhecido fica.
+- **Verificar:** `adClipFilter.test.mjs`; no site, abrir um filme e conferir que nenhuma fonte de poucos MB aparece.
+
 ## B255 — Filme volta mudo depois de recarregar [auto]
 
 - **Sintoma:** depois de uma trava e recarga o filme voltava sem som.

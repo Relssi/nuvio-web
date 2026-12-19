@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Propagandas curtas escondidas (B256)
+
+- **O que mudou:** fontes de poucos MB somem da lista e não tocam.
+- **Como:** filtro por tamanho conhecido (filme abaixo de 120 MB, episódio abaixo de 20 MB).
+- **Precisa fazer:** avisar se algum filme legítimo muito pequeno sumir.
+- **Não testado:** com addons reais.
+
 ## Filme não volta mais mudo (B255)
 
 - **O que mudou:** depois de uma trava e recarga o filme mantém o som.

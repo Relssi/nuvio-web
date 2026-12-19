@@ -18,6 +18,7 @@ import { LocalDebridAvailabilityService } from "../../core/debrid/localDebridAva
 import { DebridStreamPresentation } from "../../core/debrid/directDebridStreamPresentation.js";
 import { PluginStore, getEffectivePluginProfileId } from "../local/pluginStore.js";
 import { DebridSettingsStore } from "../local/debridSettingsStore.js";
+import { withoutAdClips } from "../../core/streams/adClipFilter.js";
 import { StreamSearchSessionCache } from "./streamSearchSessionCache.js";
 
 const STREAM_SOURCE_REQUEST_TIMEOUT_MS = 60_000;
@@ -251,7 +252,8 @@ class StreamRepository {
       const name = group?.addonName || origin.addonName || "";
       return `${origin.kind || "group"}:${name}`;
     };
-    const recordEmittedGroup = (group) => {
+    const recordEmittedGroup = (rawGroup) => {
+      const group = withoutAdClips(rawGroup, type);
       if (!group?.streams?.length) return;
       const key = streamGroupKey(group);
       const previousIndex = emittedGroupIndexes.get(key);
@@ -262,7 +264,8 @@ class StreamRepository {
         emittedGroups[previousIndex] = group;
       }
     };
-    const notifyChunk = (group) => {
+    const notifyChunk = (rawGroup) => {
+      const group = withoutAdClips(rawGroup, type);
       if (!group?.streams?.length) return;
       recordEmittedGroup(group);
       if (onResult) {

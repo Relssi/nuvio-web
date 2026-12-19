@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-c",
+    "date": "19 dez 2026",
+    "title": "Propagandas fora da lista",
+    "items": [
+      "Fontes muito pequenas (propagandas e teasers que alguns addons listam como filme) não aparecem mais e não tocam."
+    ]
+  },
+  {
     "id": "2026-12-19-b",
     "date": "19 dez 2026",
     "title": "Filme não volta mais mudo",
