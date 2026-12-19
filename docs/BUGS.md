@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B290 — Registro dos recursos do aparelho na dublagem (TV e iPhone)
+
+- **Pedido:** saber se as TVs conseguem escutar o som para sincronizar a dublagem, e achar o motivo de a dublagem do iPhone continuar atrasada.
+- **O que foi feito:** ao ligar a dublagem automática, o sininho registra "Dublagem: recursos do aparelho" com o caminho usado (escuta do som ou servidor), se existe `captureStream`, `AudioContext` e o motor do navegador. Nenhuma mudança de comportamento.
+- **Por quê:** a lista oficial da Samsung só dá a versão do Chromium de cada TV; se o som capturado funciona na TV só se descobre no aparelho. O registro mostra isso e a deriva real.
+- **Verificar:** [manual] ligar a dublagem na TV e no iPhone e copiar o registro.
+
 ## B289 — Dublagem no iPhone/TV só é ouvida depois que o servidor mede o atraso
 
 - **Pedido:** aplicar o atraso medido pelo EternalDub no método normal da dublagem.

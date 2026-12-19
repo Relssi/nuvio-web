@@ -530,6 +530,25 @@ export function primeDubMediaElement() {
   return dub;
 }
 
+// What this device's browser offers for hearing the sound (B290). One line per
+// start, so a TV's or an iPhone's log tells which way it really went.
+function logDubCapabilities(video, way) {
+  try {
+    const agent = String(globalThis.navigator?.userAgent || "");
+    const engine =
+      (agent.match(/(Tizen|Web0S|WebOS)[ /]?[\d.]*/i) || [])[0] ||
+      (agent.match(/(Chrome|Version)\/[\d.]+/) || [])[0] ||
+      "?";
+    const context = globalThis.AudioContext || globalThis.webkitAudioContext;
+    logProblem(
+      "Dublagem: recursos do aparelho",
+      `caminho ${way} · captureStream ${typeof video?.captureStream === "function" ? "sim" : "não"} · AudioContext ${context ? "sim" : "não"} · motor ${engine}`
+    );
+  } catch (_) {
+    // A log line must never stop the dub.
+  }
+}
+
 export async function toggleDubAudio(
   screen,
   video,
@@ -550,6 +569,7 @@ export async function toggleDubAudio(
   // iPhone / iPad (and any browser that cannot listen to the sound): the movie
   // dub still opens, and the delay comes from the sync server (B215).
   const serverMovieMode = movieAuto && movieDubEnabledFor(screen) && !canSyncMovieDub(video);
+  if (movieAuto) logDubCapabilities(video, testedMovieMode ? "escuta do som" : "servidor");
   const movieMode = testedMovieMode || serverMovieMode;
   if (!AUTO_DUB_ENABLED && !movieMode) {
     mediaElement?.remove?.();

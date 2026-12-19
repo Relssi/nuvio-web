@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Registro dos recursos do aparelho na dublagem (B290)
+
+- **O que mudou:** o sininho passa a mostrar, ao ligar a dublagem, se o aparelho consegue escutar o som e qual caminho foi usado. Só diagnóstico; nada muda para quem assiste.
+- **Como foi feito:** `playerDubAudio.js` (`logDubCapabilities`).
+
 ## 19/12/2026 — Dublagem só entra depois de medir o atraso (B289)
 
 - **O que mudou:** no iPhone, iPad e TVs, a voz em português não começa mais fora de sincronia e depois pula. O áudio original continua até o servidor medir o atraso; aí a voz entra já no ponto certo.
