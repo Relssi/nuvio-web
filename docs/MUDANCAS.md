@@ -8,6 +8,11 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Servidor de medida lê as durações sozinho (B293)
+
+- **O que mudou:** o registro do iPhone mostrou que a medida do atraso nunca funcionava, porque o servidor pedia a duração da dublagem e o iPhone não consegue lê-la. Agora o servidor lê sozinho. A espera máxima pela medida subiu para 100 s.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space.
+
 ## 19/12/2026 — Dublagem pelo servidor ligada no iPhone e TVs (B292)
 
 - **O que mudou:** no iPhone, iPad e TVs que não conseguem escutar o som, a dublagem automática usa o servidor que junta vídeo e voz já alinhados. O player não mostra mais "LIVE": mostra a duração do filme e a barra normal. Computador e Android seguem como antes.

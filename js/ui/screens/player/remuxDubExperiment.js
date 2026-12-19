@@ -66,7 +66,7 @@ export async function tryServerRemuxDub(screen, video, current, sources, { still
           mainDuration: video?.duration || 0,
           dubDuration: 0
         },
-        { timeoutMs: 60000 }
+        { timeoutMs: 100000 }
       ).catch(() => null);
       if (!measured) {
         // Joining with a delay of 0 would be out of step: try the next voice.

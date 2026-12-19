@@ -56,6 +56,26 @@ def check_url(url):
             raise SyncError("private-host")
 
 
+def probe_duration(url):
+    """Length (s) of a file or stream as ffmpeg reads it from its header, or 0."""
+    try:
+        out = subprocess.run(
+            [FFMPEG, "-nostdin", "-hide_banner", "-protocol_whitelist", "http,https,tcp,tls,crypto,httpproxy",
+             "-user_agent", UA, "-rw_timeout", "20000000", "-i", url],
+            capture_output=True, text=True, timeout=30,
+        ).stderr
+    except Exception:
+        return 0.0
+    for line in out.splitlines():
+        if "Duration:" in line:
+            try:
+                h, m, sec = line.split("Duration:")[1].split(",")[0].strip().split(":")
+                return int(h) * 3600 + int(m) * 60 + float(sec)
+            except ValueError:
+                return 0.0
+    return 0.0
+
+
 def pcm_reader(url, began, timeout=75):
     """ler(t0, duration) -> mono 8 kHz int16 samples, as EternalDub wants."""
 
@@ -92,6 +112,12 @@ def to_site(result):
 def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
     check_url(main_url)
     check_url(dub_url)
+    # The site cannot always read a length (a stream still being made, a phone
+    # that cannot open the dub): the server reads it from the files (B293).
+    if not main_duration > 0:
+        main_duration = probe_duration(main_url)
+    if not dub_duration > 0:
+        dub_duration = probe_duration(dub_url)
     if not (main_duration > 0 and dub_duration > 0):
         raise SyncError("no-duration")
     if not _slots.acquire(blocking=False):

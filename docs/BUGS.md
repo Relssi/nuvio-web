@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B293 — Servidor de medida recusava o pedido por falta de duração ("no-duration")
+
+- **Achado no registro do iPhone (O Expresso Polar):** "O servidor não achou a sincronia · no-duration" em toda tentativa do caminho do servidor; a voz era descartada ou, no teste anterior, juntada com atraso 0, o que explica a dublagem atrasada. No caminho antigo o registro mostrava "atraso 0.00s" e "O servidor de sincronia não respondeu · demorou demais" (limite de 45 s curto demais) e "dub video error (4)" (o iPhone não abre o arquivo da dublagem).
+- **Causa:** o servidor exigia a duração do filme e da dublagem, e o app mandava a da dublagem como 0 (o iPhone não consegue ler). Nunca houve medida.
+- **Correção:** o servidor agora lê as durações dos próprios arquivos quando não vêm do app (`probe_duration` em `dubsync.py`). Os limites de espera da medida subiram para 100 s no app. Nada mais mudou.
+- **Para valer:** reenviar o servidor ao Space.
+- **Verificar:** [manual] iPhone: o registro deve mostrar "Dublagem pelo servidor: ligada" com um atraso diferente de 0.
+
 ## B292 — Dublagem pelo servidor ligada no iPhone e nas TVs sem escuta de som, sem "LIVE"
 
 - **Pedido:** usar o caminho que funcione melhor para a dublagem encaixar no iPhone; no teste anterior o player mostrava "LIVE" com um número, travava e atrasava.

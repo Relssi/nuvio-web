@@ -761,7 +761,7 @@ async function tryDubSource(
         testedMovieMode && remembered?.server ? { ...remembered, manual: false } : remembered,
       ...(movieAuto
         ? {
-            findOffset: (args) => requestDubOffset(args, { timeoutMs: 45000 }),
+            findOffset: (args) => requestDubOffset(args, { timeoutMs: 100000 }),
             requireServer: true
           }
         : {}),
