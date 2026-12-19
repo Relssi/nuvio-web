@@ -313,7 +313,7 @@ export function createPlayerScreenMethods20() {
       const episodeTitle = this.getDisplayEpisodeTitle();
       const subtitle = hasEpisodeContext ? [episodeCode, episodeTitle].filter(Boolean).join(" • ") : "";
       const meta = String(this.params?.playerReleaseYear || this.params?.releaseYear || this.params?.year || "").trim();
-      return { title, subtitle, meta };
+      return { title, subtitle, meta, episodeCode };
     },
     getCurrentStreamDisplayName() {
       if (!this.paused) return "";

@@ -371,9 +371,13 @@ export function createPlayerScreenMethods29() {
       this.stickyProgressFocus = false;
       this.autoHideControlsAfterSeek = false;
       this.controlFocusZone = "buttons";
-      this.controlFocusIndex = 0;
+      const controls = this.getControlDefinitions();
+      this.controlFocusIndex = Math.max(
+        0,
+        controls.findIndex((control) => control.action === "playPause")
+      );
       this.syncControlFocusDom();
-      const firstButton = this.container.querySelector(".player-control-btn[data-action]");
+      const firstButton = this.container.querySelectorAll(".player-control-btn[data-action]")[this.controlFocusIndex];
       firstButton?.focus?.();
     },
     focusProgressBar() {

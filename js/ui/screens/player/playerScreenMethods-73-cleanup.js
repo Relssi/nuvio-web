@@ -17,8 +17,6 @@ export function createPlayerScreenMethods73() {
       }
     },
     cleanup() {
-      this.episodeRailResizeObserver?.disconnect();
-      this.episodeRailResizeObserver = null;
       PlayerController.previewMuted = false;
       // Proximo episodio e player -> player e continua em tela cheia; a rota
       // nova so e conhecida depois do cleanup.

@@ -361,6 +361,22 @@ export function createPlayerScreenMethods65() {
       this.episodePanelFocusZone = focusZone;
       this.renderEpisodePanel();
     },
+    toggleEpisodeSeasonMenu() {
+      this.episodeSeasonMenuOpen = !this.episodeSeasonMenuOpen;
+      this.episodePanelFocusZone = "seasons";
+      this.episodeSeasonMenuIndex = Math.max(0, this.getEpisodePanelSeasons().indexOf(Number(this.episodePanelSeason)));
+      this.renderEpisodePanel();
+    },
+    selectEpisodeSeason(index) {
+      const seasons = this.getEpisodePanelSeasons();
+      if (!Number.isInteger(index) || index < 0 || index >= seasons.length) return;
+      this.episodeSeasonMenuOpen = false;
+      this.episodePanelSeason = seasons[index];
+      this.episodePanelSeasonIndex = index;
+      this.focusEpisodePanelSeasonEntry();
+      this.episodePanelFocusZone = "episodes";
+      this.renderEpisodePanel();
+    },
     getEpisodePanelStreamFilters() {
       const addons = [];
       (this.episodePanelStreams || []).forEach((stream) => {

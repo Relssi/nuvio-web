@@ -20,7 +20,55 @@ const { createPlayerScreenMethods26 } =
   await import("./playerScreenMethods-26-copy-subtitle-cue-presentation.js");
 const { createPlayerScreenMethods28 } =
   await import("./playerScreenMethods-28-unbind-video-events.js");
+const { createPlayerScreenMethods65 } =
+  await import("./playerScreenMethods-65-render-parental-guide-overlay.js");
+const { createPlayerScreenMethods68 } = await import("./playerScreenMethods-68-load-subtitles.js");
 const { PlayerController, Router } = await import("./playerScreenContext.js");
+
+test("season menu navigates and selects the matching episode without changing playback", () => {
+  const screen = {
+    ...createPlayerScreenMethods65(),
+    ...createPlayerScreenMethods66(),
+    episodePanelVisible: true,
+    episodePanelMode: "episodes",
+    episodePanelSeason: 1,
+    episodePanelIndex: 0,
+    episodes: [
+      { season: 1, episode: 1 },
+      { season: 2, episode: 1 }
+    ],
+    params: { season: 1, episode: 1 },
+    renderEpisodePanel() {}
+  };
+  screen.toggleEpisodeSeasonMenu();
+  assert.equal(screen.episodeSeasonMenuOpen, true);
+  screen.handleEpisodePanelKey({ keyCode: 40 });
+  screen.handleEpisodePanelKey({ keyCode: 13 });
+  assert.equal(screen.episodeSeasonMenuOpen, false);
+  assert.equal(screen.episodePanelSeason, 2);
+  assert.equal(screen.episodePanelIndex, 1);
+  assert.equal(screen.episodePanelFocusZone, "episodes");
+  assert.equal(screen.params.season, 1);
+});
+
+test("previous control selects the prior episode with the current provider or restarts the first", () => {
+  const calls = [];
+  const screen = {
+    ...createPlayerScreenMethods68(),
+    episodes: [
+      { season: 1, episode: 1 },
+      { season: 1, episode: 2 }
+    ],
+    isEpisodePanelCurrentEpisode: (episode) => episode.episode === 2,
+    playEpisodeFromPanel: (...args) => calls.push(args),
+    userSeekTo: (seconds) => calls.push(seconds)
+  };
+  screen.performControlAction("playPreviousEpisode");
+  assert.deepEqual(calls, [[null, { episodeIndex: 0, fromControl: true }]]);
+  screen.isEpisodePanelCurrentEpisode = (episode) => episode.episode === 1;
+  screen.performControlAction("playPreviousEpisode");
+  assert.equal(calls[1], 0);
+});
 
 test("episode control is available for series and never for movies", () => {
   const screen = {

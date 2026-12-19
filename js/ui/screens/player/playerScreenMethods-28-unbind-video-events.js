@@ -40,15 +40,21 @@ export function createPlayerScreenMethods28() {
       const uiState = this.getPlayerUiState();
       const isSeries = isSeriesItemType(this.params?.itemType || "movie");
       const nextEpisode = this.resolveNextEpisodeInfo();
-      const base = [
-        {
-          action: "playPause",
-          label: paused ? ">" : "II",
-          icon: paused ? "assets/icons/ic_player_play.svg" : "assets/icons/ic_player_pause.svg",
-          title: paused ? t("cd_play", {}, "Play") : t("cd_pause", {}, "Pause"),
-          primary: true
-        }
-      ];
+      const base = [];
+      if (isSeries && Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {
+        base.push({
+          action: "playPreviousEpisode",
+          svg: '<svg class="player-control-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.5 5.5v13L9 12zM5.5 5.5h2v13h-2z"/></svg>',
+          title: t("previous_episode_label", {}, "Previous episode")
+        });
+      }
+      base.push({
+        action: "playPause",
+        label: paused ? ">" : "II",
+        icon: paused ? "assets/icons/ic_player_play.svg" : "assets/icons/ic_player_pause.svg",
+        title: paused ? t("cd_play", {}, "Play") : t("cd_pause", {}, "Pause"),
+        primary: true
+      });
 
       if (nextEpisode?.hasAired && !this.nextEpisodeLaunching) {
         base.push({
@@ -230,36 +236,41 @@ export function createPlayerScreenMethods28() {
       if (!controlsMatchDom || this.renderedControlSignature !== controlRenderSignature) {
         const video = PlayerController?.video || null;
         const volumePercent = video?.muted ? 0 : Math.round(clamp(Number(video?.volume ?? 1), 0, 1) * 100);
-        wrap.innerHTML = controls
-          .map((control) => {
-            const webSvg = isWeb ? webControlIcon(control) : "";
-            const inner = webSvg
-              ? webSvg
-              : control.svg
-                ? control.svg
-                : control.icon
-                  ? control.primary || control.useMask
-                    ? `<span class="player-control-icon player-control-icon-mask" style="-webkit-mask-image:url('${escapeHtml(control.icon)}');mask-image:url('${escapeHtml(control.icon)}');" aria-hidden="true"></span>`
-                    : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
-                  : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`;
-            const buttonHtml = `
+        const buttonMarkup = controls.map((control) => {
+          const webSvg = isWeb ? webControlIcon(control) : "";
+          const inner = webSvg
+            ? webSvg
+            : control.svg
+              ? control.svg
+              : control.icon
+                ? control.primary || control.useMask
+                  ? `<span class="player-control-icon player-control-icon-mask" style="-webkit-mask-image:url('${escapeHtml(control.icon)}');mask-image:url('${escapeHtml(control.icon)}');" aria-hidden="true"></span>`
+                  : `<img class="player-control-icon" src="${control.icon}" alt="" aria-hidden="true" />`
+                : `<span class="player-control-label">${escapeHtml(control.label || "")}</span>`;
+          const buttonHtml = `
             <button class="player-control-btn focusable${control.primary ? " is-primary" : ""}${control.className ? ` ${escapeHtml(control.className)}` : ""}"
                     data-action="${control.action}"
                     title="${escapeHtml(control.title || "")}">
               ${inner}
             </button>
           `;
-            if (control.action === "muteToggle") {
-              return `
+          if (control.action === "muteToggle") {
+            return `
                 <div class="player-volume-control">
                   ${buttonHtml}
                   <input type="range" class="player-volume-slider" min="0" max="100" value="${volumePercent}" aria-label="Volume" />
                 </div>
               `;
-            }
-            return buttonHtml;
-          })
-          .join("");
+          }
+          return buttonHtml;
+        });
+        const transportCount = controls.findIndex(
+          (control) => !["playPreviousEpisode", "playPause", "playNextEpisode"].includes(control.action)
+        );
+        const split = transportCount < 0 ? controls.length : transportCount;
+        wrap.innerHTML = isWeb
+          ? `<div class="player-transport-controls">${buttonMarkup.slice(0, split).join("")}</div><div class="player-tools-controls">${buttonMarkup.slice(split).join("")}</div>`
+          : buttonMarkup.join("");
         const slider = wrap.querySelector(".player-volume-slider");
         if (slider) {
           slider.addEventListener("input", (event) => {

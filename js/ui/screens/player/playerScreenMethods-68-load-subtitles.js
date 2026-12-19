@@ -188,6 +188,20 @@ export function createPlayerScreenMethods68() {
       this.resetControlsAutoHide();
     },
     performControlAction(action) {
+      if (action === "playPreviousEpisode") {
+        if (this.isPartyControlLocked?.()) {
+          this.partyBlocksControl?.();
+          return;
+        }
+        const current = this.episodes.find((episode) => this.isEpisodePanelCurrentEpisode(episode));
+        const specials = current?.season != null && Number(current.season) === 0;
+        const sequence = this.episodes.filter((episode) => (specials ? Number(episode?.season) === 0 : Number(episode?.season) > 0));
+        const position = sequence.indexOf(current);
+        const previousIndex = position > 0 ? this.episodes.indexOf(sequence[position - 1]) : -1;
+        if (previousIndex >= 0) void this.playEpisodeFromPanel(null, { episodeIndex: previousIndex, fromControl: true });
+        else this.userSeekTo?.(0);
+        return;
+      }
       if (action === "playPause") {
         this.togglePause();
         this.renderControlButtons();

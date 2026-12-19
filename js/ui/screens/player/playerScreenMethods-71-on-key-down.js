@@ -71,6 +71,10 @@ export function createPlayerScreenMethods71() {
         event?.preventDefault?.();
         event?.stopPropagation?.();
         event?.stopImmediatePropagation?.();
+        if (this.episodePanelVisible && this.episodeSeasonMenuOpen) {
+          this.toggleEpisodeSeasonMenu();
+          return;
+        }
         if (
           shouldExitPostPlayOnLongBack({
             postPlayVisible: this.isPostPlayVisible?.() === true,

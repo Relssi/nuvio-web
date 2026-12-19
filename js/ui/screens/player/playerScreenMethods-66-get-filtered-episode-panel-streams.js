@@ -270,6 +270,18 @@ export function createPlayerScreenMethods66() {
         return true;
       }
 
+      if (this.episodeSeasonMenuOpen) {
+        const seasons = this.getEpisodePanelSeasons();
+        if (isSelectKeyCode(keyCode)) {
+          this.selectEpisodeSeason(this.episodeSeasonMenuIndex);
+        } else {
+          const delta = keyCode === 37 || keyCode === 38 ? -1 : 1;
+          this.episodeSeasonMenuIndex = clamp(Number(this.episodeSeasonMenuIndex || 0) + delta, 0, Math.max(0, seasons.length - 1));
+          this.renderEpisodePanel();
+        }
+        return true;
+      }
+
       const seasons = this.getEpisodePanelSeasons();
       const hasSeasonTabs = seasons.length > 0;
       const zone = this.episodePanelFocusZone || "episodes";
@@ -318,8 +330,7 @@ export function createPlayerScreenMethods66() {
           return true;
         }
         if (this.episodePanelFocusZone === "seasons") {
-          this.episodePanelFocusZone = "episodes";
-          this.renderEpisodePanel();
+          this.toggleEpisodeSeasonMenu();
           return true;
         }
         // Commit once on key-up. The episode uses the playing provider directly.
@@ -377,8 +388,8 @@ export function createPlayerScreenMethods66() {
       scrollHorizontallyWithin(panel.querySelector(".player-episode-list"), selected, 4);
 
       // Android keeps the selected season tab in view even while focus is on the episodes.
-      const selectedSeason = panel.querySelector(".player-episode-season-tab.selected");
-      scrollHorizontallyWithin(panel.querySelector(".player-episode-season-tabs"), selectedSeason);
+      const focusedSeason = panel.querySelector(".player-episode-season-option.focused");
+      scrollVerticallyWithin(panel.querySelector(".player-episode-season-menu"), focusedSeason);
 
       const focusedStream = panel.querySelector(".player-episode-stream-card.focused");
       scrollVerticallyWithin(panel.querySelector(".player-episode-stream-list"), focusedStream);

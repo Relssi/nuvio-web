@@ -139,10 +139,6 @@ export function createPlayerScreenMethods67() {
       const shouldAnimateEntry = !existingPanel || existingPanel.classList.contains("is-exiting");
       // Results keep arriving: do not throw the person back to the top.
       const isStreamsView = this.episodePanelMode === "streams";
-      if (isStreamsView) {
-        this.episodeRailResizeObserver?.disconnect();
-        this.episodeRailResizeObserver = null;
-      }
       const listScroll = existingPanel?.querySelector(".player-episode-stream-list")?.scrollTop || 0;
       const openSourceKeys = new Set(
         Array.from(
@@ -164,23 +160,24 @@ export function createPlayerScreenMethods67() {
       const hasSeasonTabs = seasons.length > 0;
       panel.classList.toggle("has-season-tabs", hasSeasonTabs);
       const focusedZone = this.episodePanelFocusZone || "episodes";
+      const seasonIndex = Math.max(0, seasons.indexOf(Number(this.episodePanelSeason)));
       const seasonTabs = hasSeasonTabs
-        ? `<div class="player-episode-season-tabs">
-              ${seasons
-                .map((season, index) => {
-                  const selected = seasons.length === 1 || Number(season) === Number(this.episodePanelSeason);
-                  const focused = focusedZone === "seasons" && selected;
-                  return `
-                  <button
-                    type="button"
-                    class="player-episode-season-tab focusable${selected ? " selected" : ""}${focused ? " focused" : ""}"
-                    tabindex="-1"
-                    data-episode-season-index="${index}"
-                    data-episode-season="${escapeAttribute(season)}"
-                  >${escapeHtml(this.getEpisodePanelSeasonLabel(season))}</button>
-                `;
-                })
-                .join("")}
+        ? `<div class="player-episode-season-picker">
+              <button type="button" class="player-episode-season-tab focusable${focusedZone === "seasons" && !this.episodeSeasonMenuOpen ? " focused" : ""}"
+                data-episode-season-toggle aria-expanded="${Boolean(this.episodeSeasonMenuOpen)}" tabindex="-1">
+                ${escapeHtml(this.getEpisodePanelSeasonLabel(seasons[seasonIndex]))}
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              ${
+                this.episodeSeasonMenuOpen
+                  ? `<div class="player-episode-season-menu" role="menu">${seasons
+                      .map(
+                        (season, index) =>
+                          `<button type="button" role="menuitemradio" aria-checked="${index === seasonIndex}" tabindex="-1" class="player-episode-season-option focusable${index === this.episodeSeasonMenuIndex ? " focused" : ""}" data-episode-season-option="${index}">${escapeHtml(this.getEpisodePanelSeasonLabel(season))}</button>`
+                      )
+                      .join("")}</div>`
+                  : ""
+              }
             </div>`
         : "";
       const entries = this.getEpisodePanelEntries();
@@ -197,7 +194,7 @@ export function createPlayerScreenMethods67() {
           const focused = focusedZone === "episodes" && selected;
           const selectedClass = `${selected ? " selected" : ""}${focused ? " focused" : ""}`;
           const current = this.isEpisodePanelCurrentEpisode(episode);
-          const code = episodeDisplayCode(episode);
+          const code = Number(episode?.episode) > 0 ? `E${Number(episode.episode)}` : episodeDisplayCode(episode);
           const thumbnail = episodeThumbnailUrl(episode);
           const runtime = Number.parseInt(episode.runtimeMinutes || episode.runtime || episode.durationMinutes || "", 10);
           return `
@@ -207,7 +204,7 @@ export function createPlayerScreenMethods67() {
                 ${current ? `<div class="player-episode-current"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 1.5 10 6 3 10.5Z"/></svg>REPRODUZINDO</div><div class="player-episode-current-progress"><span style="width:${percent}%"></span></div>` : code ? `<div class="player-episode-code">${escapeHtml(code)}</div>` : ""}
               </div>
               <div class="player-episode-copy">
-                <div class="player-episode-item-title" dir="${contentTextDirection(episode.title || t("episodes_episode", {}, "Episode"))}"><span class="player-episode-title-text">${escapeHtml([code, episode.title || t("episodes_episode", {}, "Episode")].filter(Boolean).join(" · "))}</span>${!current && runtime > 0 ? ` <span class="player-episode-runtime">${runtime} min</span>` : ""}</div>
+                <div class="player-episode-item-title" dir="${contentTextDirection(episode.title || t("episodes_episode", {}, "Episode"))}"><span class="player-episode-title-text">${escapeHtml([current ? "" : code, episode.title || t("episodes_episode", {}, "Episode")].filter(Boolean).join(" · "))}</span>${!current && runtime > 0 ? ` <span class="player-episode-runtime">${runtime} min</span>` : ""}</div>
               </div>
             </div>
           `;
@@ -242,7 +239,10 @@ export function createPlayerScreenMethods67() {
         if (rail && !sameSeason) rail.scrollLeft = 0;
       } else {
         existingPanel?.remove();
-        panelHost.appendChild(panel);
+        const stack = !isStreamsView && panelHost.querySelector(".player-bottom-stack");
+        const controls = stack?.querySelector(".player-controls-bottom");
+        if (controls) stack.insertBefore(panel, controls);
+        else panelHost.appendChild(panel);
       }
       if (!isStreamsView) {
         panel.dataset.episodeSeason = seasonKey;
@@ -251,21 +251,6 @@ export function createPlayerScreenMethods67() {
           singleLine: runtime.previousElementSibling?.getClientRects?.().length === 1
         }));
         runtimeLabels.forEach(({ runtime, singleLine }) => runtime.classList.toggle("is-next-line", singleLine));
-        const controls = panelHost.querySelector(".player-controls-bottom");
-        const positionRail = () => {
-          const rootBounds = panelHost.getBoundingClientRect?.();
-          const barBounds = controls?.getBoundingClientRect?.();
-          if (!rootBounds || !barBounds || barBounds.height <= 0) return;
-          const gap = Math.max(8, rootBounds.height * 0.012);
-          panel.style.setProperty("--episode-rail-bottom", `${Math.max(0, rootBounds.bottom - barBounds.top) + gap}px`);
-        };
-        positionRail();
-        this.episodeRailResizeObserver?.disconnect();
-        if (typeof ResizeObserver === "function" && controls) {
-          this.episodeRailResizeObserver = new ResizeObserver(positionRail);
-          this.episodeRailResizeObserver.observe(controls);
-          this.episodeRailResizeObserver.observe(panelHost);
-        }
       }
       bindWindowFilters(this, panel);
       if (shouldAnimateEntry) {
@@ -286,8 +271,7 @@ export function createPlayerScreenMethods67() {
       if (list && listScroll && isAudioMenuOn()) list.scrollTop = listScroll;
     },
     hideEpisodePanel() {
-      this.episodeRailResizeObserver?.disconnect();
-      this.episodeRailResizeObserver = null;
+      this.episodeSeasonMenuOpen = false;
       streamRepository.setLocalPluginSearchPaused(true);
       this.clearEpisodePanelLongPressTimer?.();
       this.episodePanelPendingSelect = false;
@@ -323,7 +307,7 @@ export function createPlayerScreenMethods67() {
       this.updateLoadingVisibility();
       this.syncLoadingOverlayStatus();
     },
-    async playEpisodeFromPanel(selectedStream = null) {
+    async playEpisodeFromPanel(selectedStream = null, { episodeIndex = this.episodePanelIndex, fromControl = false } = {}) {
       // Website: another source for what is playing swaps it in place (B99).
       if (selectedStream && isAudioMenuOn() && isPlayingTarget(this, streamWindowTarget(this))) {
         await playWindowStream(this, selectedStream);
@@ -332,7 +316,7 @@ export function createPlayerScreenMethods67() {
       if (this.switchingEpisode || !this.episodes.length) {
         return;
       }
-      const selected = this.episodes[this.episodePanelIndex];
+      const selected = this.episodes[episodeIndex];
       if (!selected?.id) {
         return;
       }
@@ -350,7 +334,7 @@ export function createPlayerScreenMethods67() {
       const settings = PlayerSettingsStore.get() || {};
       // Se a pessoa sai do player durante a busca, nao puxar de volta (B184).
       const startMountToken = this.playerMountToken;
-      const leftPlayer = () => this.playerMountToken !== startMountToken || !this.episodePanelVisible;
+      const leftPlayer = () => this.playerMountToken !== startMountToken || (!fromControl && !this.episodePanelVisible);
       this.switchingEpisode = true;
       if (!selectedStream) {
         this.setEpisodeAutoPlaySearching(true);

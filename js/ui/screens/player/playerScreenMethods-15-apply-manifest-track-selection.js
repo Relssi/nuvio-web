@@ -191,9 +191,11 @@ export function createPlayerScreenMethods15() {
                 </div>
               </div>
 
+              <div class="player-bottom-stack">
               <div class="player-controls-bottom">
-                <div class="player-meta">
+                <div class="player-meta${header.episodeCode ? " has-episode-code" : ""}">
                   <div class="player-title">${escapeHtml(header.title)}</div>
+                  ${header.episodeCode ? `<span class="player-meta-episode-code">${escapeHtml(header.episodeCode)}</span>` : ""}
                   <div id="playerPlaybackBadges" class="player-playback-badges" hidden></div>
                   ${header.subtitle ? `<div class="player-subtitle">${escapeHtml(header.subtitle)}</div>` : ""}
                   ${header.meta ? `<div class="player-meta-secondary">${escapeHtml(header.meta)}</div>` : ""}
@@ -214,6 +216,7 @@ export function createPlayerScreenMethods15() {
                     <div id="playerTimeLabel" class="player-time-label">${isLivePlayback ? escapeHtml(t("player_live_watched", ["0:00"], "LIVE  %1$s")) : "0:00 / 0:00"}</div>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
           `;

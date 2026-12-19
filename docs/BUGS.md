@@ -1637,3 +1637,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Sintoma:** a faixa podia cobrir o título e os controles tinham superfícies visuais separadas.
 - **Correção:** título e controles compartilham a superfície de vidro. A posição da faixa acompanha o tamanho dos controles e o botão de episódios verifica o tipo de conteúdo.
 - **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; redimensionar a janela com a faixa aberta.
+
+## B240 — Faixa de episódios cobria o título [auto + visual]
+
+- **Causa:** a faixa era posicionada com medidas de tela convertidas diretamente em pixels CSS.
+- **Correção:** faixa e controles compartilham uma coluna de layout. O título e os controles ocupam a mesma linha da barra inferior.
+- **Verificar:** abrir episódios, redimensionar a janela e conferir a separação entre a faixa e a barra.

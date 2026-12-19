@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Composição do player ajustada à referência
+
+- A faixa de episódios e a barra inferior agora ocupam o mesmo fluxo de layout, com espaço próprio entre elas.
+- O título fica na linha inferior à esquerda, a reprodução fica centralizada e as ferramentas ficam à direita. A temporada usa um menu compacto.
+- O controle anterior usa o fornecedor atual para abrir o episódio anterior. No primeiro episódio, reinicia a reprodução.
+
 ## Controles do player simplificados
 
 - O botão separado de Streams foi removido. As fontes continuam disponíveis em Qualidade e idioma, na engrenagem.

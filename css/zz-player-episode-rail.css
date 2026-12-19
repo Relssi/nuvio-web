@@ -1,7 +1,16 @@
 /* Episode picker: the floating horizontal rail sits just above the player controls. */
 #playerUiRoot.episode-rail-open .player-modal-backdrop.episodes-open {
-  background: rgba(0, 0, 0, 0.07);
+  background: transparent;
   pointer-events: none;
+}
+
+.player-bottom-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 /* Shared glass surfaces for the player. The title and transport share one surface. */
@@ -30,10 +39,15 @@
 }
 
 #playerControlsOverlay.is-web .player-controls-bottom {
-  width: min(100%, max(820px, 66vw), 1380px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  max-width: none;
   box-sizing: border-box;
-  gap: 4px;
-  padding: 14px 22px 12px;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 5px 14px 7px;
   border: 1px solid var(--player-glass-edge);
   border-radius: 28px;
   background: var(--player-glass-fill);
@@ -45,15 +59,42 @@
 }
 
 #playerControlsOverlay.is-web .player-meta {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   min-width: 0;
   padding: 0;
   text-shadow: none;
 }
 
 #playerControlsOverlay.is-web .player-title {
-  font-size: clamp(17px, 1.3vw, 26px);
+  font-size: clamp(14px, 1.15vw, 22px);
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-meta-episode-code {
+  display: none;
+}
+
+#playerControlsOverlay.is-web .player-meta-episode-code {
+  display: inline;
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: clamp(12px, 1vw, 18px);
+}
+
+#playerControlsOverlay.is-web .player-meta-episode-code::before {
+  content: "· ";
+}
+
+#playerControlsOverlay.is-web .player-meta.has-episode-code .player-subtitle,
+#playerControlsOverlay.is-web .player-meta-secondary {
+  display: none;
 }
 
 #playerControlsOverlay.is-web .player-subtitle,
@@ -64,6 +105,7 @@
 }
 
 #playerControlsOverlay.is-web .player-controls-bar {
+  display: contents;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -73,9 +115,9 @@
 }
 
 #playerControlsOverlay.is-web .player-control-btn {
-  width: clamp(38px, 2.7vw, 52px);
-  min-width: clamp(38px, 2.7vw, 52px);
-  height: clamp(38px, 2.7vw, 52px);
+  width: clamp(32px, 2.6vw, 48px);
+  min-width: clamp(32px, 2.6vw, 48px);
+  height: clamp(32px, 2.6vw, 48px);
   border-radius: 50%;
   transition:
     background-color 160ms ease,
@@ -84,15 +126,63 @@
 
 #playerControlsOverlay.is-web .player-control-btn svg,
 #playerControlsOverlay.is-web .player-control-btn[data-action="playPause"] svg {
-  width: clamp(22px, 1.55vw, 30px);
-  height: clamp(22px, 1.55vw, 30px);
+  width: clamp(18px, 1.45vw, 26px);
+  height: clamp(18px, 1.45vw, 26px);
+}
+
+#playerControlsOverlay.is-web .player-controls-row,
+#playerControlsOverlay.is-web .player-control-buttons {
+  display: contents;
+}
+
+#playerControlsOverlay.is-web .player-transport-controls,
+#playerControlsOverlay.is-web .player-tools-controls {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#playerControlsOverlay.is-web .player-transport-controls {
+  grid-column: 2;
+}
+
+#playerControlsOverlay.is-web .player-tools-controls {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+#playerControlsOverlay.is-web .player-volume-control + .player-control-btn {
+  margin-left: 0;
+}
+
+#playerControlsOverlay.is-web .player-volume-slider {
+  width: 0;
+  opacity: 0;
+  transition:
+    width 160ms ease,
+    opacity 160ms ease;
+}
+
+#playerControlsOverlay.is-web .player-volume-control:hover .player-volume-slider,
+#playerControlsOverlay.is-web .player-volume-control:focus-within .player-volume-slider {
+  width: 80px;
+  opacity: 1;
 }
 
 #playerControlsOverlay.is-web .player-progress-shell {
-  padding: 10px 0;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: auto;
+  margin: 0 clamp(76px, 7vw, 120px) 0 0;
+  padding: 7px 0;
 }
 
 #playerControlsOverlay.is-web .player-time-label {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  margin: 0;
   font-size: clamp(12px, 0.95vw, 18px);
   white-space: nowrap;
 }
@@ -139,17 +229,16 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
 }
 
 #episodeSidePanel.is-episode-rail {
-  --episode-card-width: clamp(160px, 15vw, 300px);
-  --episode-gap: clamp(10px, 1.15vw, 22px);
-  top: auto;
-  right: 0.65vw;
-  bottom: var(--episode-rail-bottom, 13vh);
-  left: 0.65vw;
-  width: auto;
+  --episode-card-width: clamp(144px, 13.7vw, 285px);
+  --episode-gap: clamp(10px, 1vw, 20px);
+  position: relative;
+  inset: auto;
+  width: 100%;
   max-width: none;
   height: auto;
-  max-height: calc(100% - var(--episode-rail-bottom, 13vh) - 12px);
-  padding: clamp(10px, 1.25vw, 24px) clamp(10px, 1.5vw, 28px) 10px;
+  max-height: none;
+  box-sizing: border-box;
+  padding: clamp(10px, 0.9vw, 18px) clamp(12px, 1.15vw, 22px) 8px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: clamp(14px, 1.4vw, 26px);
   background: var(--player-glass-fill);
@@ -157,12 +246,61 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   backdrop-filter: var(--player-glass-blur);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.2);
   color: #fff;
-  overflow: hidden;
+  overflow: visible;
   transform: translateY(0);
   opacity: 1;
   transition:
     transform 300ms cubic-bezier(0.22, 0.82, 0.24, 1),
     opacity 260ms cubic-bezier(0.22, 0.82, 0.24, 1);
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-picker {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-tab svg {
+  width: 14px;
+  height: 14px;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  max-height: min(36vh, 300px);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--player-glass-edge);
+  border-radius: 14px;
+  background: #202223;
+  box-shadow: var(--player-glass-shadow);
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-option {
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-season-option.focused,
+#episodeSidePanel.is-episode-rail .player-episode-season-option:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 #episodeSidePanel.is-episode-rail.is-entering,
@@ -181,8 +319,8 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   align-items: center;
   justify-content: flex-start;
   gap: clamp(8px, 0.85vw, 16px);
-  margin: 0 0 clamp(8px, 1vw, 16px);
-  padding: 0;
+  margin: 0 0 8px;
+  padding: 0 4px;
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-panel-title {
@@ -191,6 +329,11 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   font-size: clamp(16px, 1.35vw, 26px);
   line-height: 1.2;
   font-weight: 650;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-panel-title::after {
+  content: " ·";
+  color: rgba(255, 255, 255, 0.6);
 }
 
 #episodeSidePanel.is-episode-rail .player-episode-season-tabs {
@@ -325,7 +468,7 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
 #episodeSidePanel.is-episode-rail .player-episode-thumb-wrap {
   width: 100%;
   min-width: 0;
-  height: calc(var(--episode-card-width) * 0.59);
+  height: calc(var(--episode-card-width) * 0.56);
   border: 0;
   border-radius: clamp(8px, 0.7vw, 14px);
   overflow: hidden;
@@ -427,6 +570,10 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   font-weight: 400;
 }
 
+#playerControlsOverlay.is-web #episodeSidePanel.is-episode-rail .player-episode-runtime {
+  display: none;
+}
+
 @media (max-width: 600px) {
   #episodeSidePanel.is-episode-rail {
     --episode-card-width: clamp(135px, 38vw, 205px);
@@ -462,4 +609,50 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg
   .player-episode-season-tabs
   > .player-episode-season-tab:not(:last-child) {
   margin-right: 8px;
+}
+
+#playerControlsOverlay.is-web {
+  padding: clamp(10px, 1.2vw, 24px) clamp(10px, 1.2vw, 24px) clamp(8px, 0.9vw, 18px);
+}
+
+@media (max-width: 900px) {
+  #playerControlsOverlay.is-web .player-tools-controls {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  #playerControlsOverlay.is-web .player-volume-control:hover .player-volume-slider,
+  #playerControlsOverlay.is-web .player-volume-control:focus-within .player-volume-slider {
+    width: 60px;
+  }
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web {
+  padding: calc(24px + 2 * env(safe-area-inset-top, 0px))
+    calc(24px + 2 * env(safe-area-inset-right, 0px))
+    calc(20px + 2 * env(safe-area-inset-bottom, 0px))
+    calc(24px + 2 * env(safe-area-inset-left, 0px));
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-tools-controls {
+  justify-content: space-between;
+  gap: 0;
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn {
+  width: 60px;
+  min-width: 60px;
+  height: 60px;
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-progress-shell {
+  padding: 14px 0;
+  margin-right: 140px;
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-time-label {
+  position: static;
+  font-size: 22px;
 }

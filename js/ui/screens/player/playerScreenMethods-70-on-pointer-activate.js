@@ -213,6 +213,16 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
+      const seasonToggle = target.closest?.("[data-episode-season-toggle]");
+      if (seasonToggle && this.episodePanelVisible) {
+        this.toggleEpisodeSeasonMenu();
+        return true;
+      }
+      const seasonOption = target.closest?.("[data-episode-season-option]");
+      if (seasonOption && this.episodePanelVisible) {
+        this.selectEpisodeSeason(Number(seasonOption.dataset.episodeSeasonOption));
+        return true;
+      }
       const episodeNavNode = target.closest?.("[data-episode-action='previous'], [data-episode-action='next']");
       if (episodeNavNode && this.episodePanelVisible) {
         this.moveEpisodePanel(episodeNavNode.dataset.episodeAction === "previous" ? -1 : 1);
