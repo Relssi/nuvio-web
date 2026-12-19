@@ -1,0 +1,232 @@
+/* Browser player. Keep one control layout across orientations and input types.
+   The mobile shell renders at half scale, so its player uses doubled CSS units. */
+#playerUiRoot #playerControlsOverlay.is-web {
+  --control-unit: 1px;
+  --control-hit: calc(44 * var(--control-unit));
+  --control-gap: calc(4 * var(--control-unit));
+  --control-inset: calc(16 * var(--control-unit));
+  padding: var(--control-inset);
+}
+
+html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web {
+  --control-unit: calc(1px / var(--mobile-ui-zoom, 0.5));
+  --control-inset: calc(12 * var(--control-unit));
+  padding: calc(12 * var(--control-unit) + env(safe-area-inset-top, 0px))
+    calc(12 * var(--control-unit) + env(safe-area-inset-right, 0px))
+    calc(12 * var(--control-unit) + env(safe-area-inset-bottom, 0px))
+    calc(12 * var(--control-unit) + env(safe-area-inset-left, 0px));
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-controls-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: calc(2 * var(--control-unit)) calc(10 * var(--control-unit));
+  max-width: calc(1380 * var(--control-unit));
+  padding: calc(6 * var(--control-unit)) calc(12 * var(--control-unit));
+  border-radius: calc(20 * var(--control-unit));
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-controls-bar,
+#playerUiRoot #playerControlsOverlay.is-web .player-controls-row,
+#playerUiRoot #playerControlsOverlay.is-web .player-control-buttons {
+  display: contents;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-meta {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  gap: calc(5 * var(--control-unit));
+  min-width: 0;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-title {
+  font-size: calc(16 * var(--control-unit));
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-meta-episode-code {
+  font-size: calc(13 * var(--control-unit));
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-progress-shell {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: calc(10 * var(--control-unit)) 0;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-time-label {
+  grid-column: 3;
+  grid-row: 1;
+  position: static;
+  justify-self: end;
+  margin: 0;
+  font-size: calc(13 * var(--control-unit));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-transport-controls,
+#playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+  display: flex;
+  grid-row: 2;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--control-gap);
+  min-width: 0;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-transport-controls {
+  grid-column: 2;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+  grid-column: 3;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-control-btn,
+#playerUiRoot #playerControlsOverlay.is-web .player-top-btn {
+  width: var(--control-hit);
+  min-width: var(--control-hit);
+  height: var(--control-hit);
+  min-height: var(--control-hit);
+  padding: 0;
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-control-btn svg,
+#playerUiRoot #playerControlsOverlay.is-web .player-control-btn[data-action="playPause"] svg,
+#playerUiRoot #playerControlsOverlay.is-web .player-top-btn svg {
+  width: calc(22 * var(--control-unit));
+  height: calc(22 * var(--control-unit));
+}
+
+#playerUiRoot #playerControlsOverlay.is-web .player-top-actions {
+  gap: var(--control-gap);
+}
+
+@media (min-width: 1000px) {
+  #playerUiRoot #playerControlsOverlay.is-web .player-controls-bottom {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web .player-progress-shell {
+    grid-column: 1 / 4;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web .player-time-label {
+    grid-column: 4;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+    grid-column: 3 / 5;
+  }
+}
+
+/* Narrow screens keep transport beside the title and place tools on a second row. */
+@media (max-width: 719px) {
+  #playerUiRoot #playerControlsOverlay.is-web .player-controls-bottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web .player-progress-shell {
+    grid-column: 1;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web .player-time-label {
+    grid-column: 2;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  #playerUiRoot #playerControlsOverlay.is-web {
+    --control-gap: 0px;
+  }
+}
+
+/* A landscape phone has little vertical room for the overlay. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web {
+    --control-inset: calc(8 * var(--control-unit));
+    padding-top: calc(8 * var(--control-unit) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(8 * var(--control-unit) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The subtitle sheet stays within the video and uses the same visual scale. */
+html[data-layout="mobile"] #playerUiRoot #playerSubtitleDialog {
+  --panel-unit: calc(1px / var(--mobile-ui-zoom, 0.5));
+  top: calc(12 * var(--panel-unit) + env(safe-area-inset-top, 0px));
+  right: calc(12 * var(--panel-unit) + env(safe-area-inset-right, 0px));
+  bottom: calc(12 * var(--panel-unit) + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  width: min(calc(400 * var(--panel-unit)), calc(100% - 24 * var(--panel-unit)));
+  min-width: 0;
+  border-radius: calc(20 * var(--panel-unit));
+}
+
+html[data-layout="mobile"] #playerUiRoot .subtitle-overview {
+  font-size: calc(15 * var(--panel-unit));
+}
+
+html[data-layout="mobile"] #playerUiRoot .subtitle-overview-header,
+html[data-layout="mobile"] #playerUiRoot .subtitle-overview-body,
+html[data-layout="mobile"] #playerUiRoot .subtitle-overview-footer {
+  padding: calc(16 * var(--panel-unit));
+}
+
+html[data-layout="mobile"] #playerUiRoot .subtitle-quick-chip,
+html[data-layout="mobile"] #playerUiRoot .subtitle-language-tile {
+  min-height: calc(44 * var(--panel-unit));
+}
+
+@media (max-width: 600px) {
+  html[data-layout="mobile"] #playerUiRoot #playerSubtitleDialog {
+    left: calc(12 * var(--panel-unit) + env(safe-area-inset-left, 0px));
+    width: auto;
+  }
+}
+
+html[data-layout="mobile"] #playerUiRoot #episodeSidePanel.is-episode-rail {
+  --episode-unit: calc(1px / var(--mobile-ui-zoom, 0.5));
+  --episode-card-width: calc(190 * var(--episode-unit));
+  --episode-gap: calc(10 * var(--episode-unit));
+  padding: calc(12 * var(--episode-unit));
+}
+
+html[data-layout="mobile"]
+  #playerUiRoot
+  #episodeSidePanel.is-episode-rail
+  .player-episode-item-title,
+html[data-layout="mobile"]
+  #playerUiRoot
+  #episodeSidePanel.is-episode-rail
+  .player-episode-season-tab {
+  font-size: calc(14 * var(--episode-unit));
+}
+
+html[data-layout="mobile"]
+  #playerUiRoot
+  #episodeSidePanel.is-episode-rail
+  .player-episode-season-tab {
+  height: calc(36 * var(--episode-unit));
+}
+
+html[data-layout="mobile"]
+  #playerUiRoot
+  #episodeSidePanel.is-episode-rail
+  .player-episode-panel-title {
+  font-size: calc(18 * var(--episode-unit));
+}
