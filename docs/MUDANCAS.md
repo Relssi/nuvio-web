@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Log diz qual fonte falhou (B263)
+
+- **O que mudou:** a linha "O vídeo deu erro" traz addon, qualidade, arquivo e servidor.
+- **Como:** o player guarda uma descrição curta, sem link, da fonte que está tocando.
+- **Precisa fazer:** mandar as linhas de erro depois de alguns filmes.
+- **Não testado:** num filme real.
+
 ## Medidor de início mais detalhado (B262)
 
 - **O que mudou:** a linha de tempo de início mostra também lista, faixa e primeiro pedaço do vídeo, com a espera do servidor.

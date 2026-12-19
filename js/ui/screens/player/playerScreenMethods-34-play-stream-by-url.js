@@ -33,6 +33,10 @@ export function createPlayerScreenMethods34() {
         return;
       }
       this.markStartupStage?.("url");
+      this.setPlayingSource?.(
+        explicitSourceCandidate || this.getStreamCandidateByUrl?.(streamUrl) || this.getCurrentStreamCandidate?.(),
+        String(forceEngine || "")
+      );
       const webOsAddonSubtitleRestoreRequestId = Number(this.webOsAddonSubtitleRestoreRequestId || 0) + 1;
       this.webOsAddonSubtitleRestoreRequestId = webOsAddonSubtitleRestoreRequestId;
       this.pendingWebOsAddonSubtitleRestore = null;

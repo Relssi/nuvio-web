@@ -1,3 +1,4 @@
+import { setPlayingSource } from "../../../core/diagnostics/playingSource.js";
 import { beginStartupTiming, describeHlsStartup, finishStartupTiming, markStartupStage } from "./startupTiming.js";
 import { resetAutoDubForFilm } from "./autoDubSwitch.js";
 import { LivePlaybackWatchClock } from "./livePlaybackUi.js";
@@ -366,6 +367,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   beginStartupTiming(this, params);
   this.markStartupStage = (stage) => markStartupStage(this, stage);
   this.describeHlsStartup = describeHlsStartup;
+  this.setPlayingSource = setPlayingSource;
   this.finishStartupTiming = (extras) => finishStartupTiming(this, extras);
   this.loadingPresentation?.reset();
   this.loadingPresentation = null;

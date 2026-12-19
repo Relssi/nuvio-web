@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B263 — Erro de vídeo diz qual fonte falhou [auto]
+
+- **Pedido:** fontes com "Format error" custavam de 12 a 25 s (a primeira falha e o app tenta outra), mas o log não dizia qual fonte era.
+- **Feito:** a linha "O vídeo deu erro" agora termina com "fonte: addon · qualidade · nome do arquivo · servidor". Nunca inclui o link nem chaves.
+- **Verificar:** `playingSource.test.mjs`; quando um vídeo der erro, a linha no sino traz a fonte.
+
 ## B262 — Medidor de início separa servidor e player [auto]
 
 - **Pedido:** na primeira medida (5,3 s), 4,5 s foram entre "link pronto" e "duração lida", sem saber se era o servidor ou o player.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-g",
+    "date": "19 dez 2026",
+    "title": "Log diz qual fonte falhou",
+    "items": [
+      "Quando um vídeo dá erro, o log de problemas agora diz de qual addon e arquivo ele veio, para evitar essas fontes depois."
+    ]
+  },
+  {
     "id": "2026-12-19-f",
     "date": "19 dez 2026",
     "title": "Medidor de início mais detalhado",

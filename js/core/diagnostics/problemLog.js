@@ -1,3 +1,4 @@
+import { getPlayingSource } from "./playingSource.js";
 // What went wrong, kept on this device so it can be read and copied later
 // (B209): the bell with the news has a "Problemas registrados" section.
 // Never stores links or keys: addresses are cut down to the site's name.
@@ -92,7 +93,10 @@ export function installProblemLog(win = globalThis.window) {
     (event) => {
       const media = event.target;
       if (media?.id !== "videoPlayer" || !media.error) return;
-      logProblem("O vídeo deu erro", `código ${media.error.code} ${media.error.message || ""}`);
+      logProblem(
+        "O vídeo deu erro",
+        `código ${media.error.code} ${media.error.message || ""}${getPlayingSource() ? ` · fonte: ${getPlayingSource()}` : ""}`
+      );
     },
     true
   );
