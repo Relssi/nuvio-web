@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Aviso claro quando a dublagem automática não dá (B308)
+
+- **O que mudou para quem usa:** quando a dublagem automática não funciona num filme, aparece "Dublagem automática indisponível. Confira se há uma fonte com dublagem nativa", em vez de uma mensagem técnica ou de nada. O sininho não mostra mais uma falha falsa depois de a dublagem já ter entrado.
+- **Como foi feito:** todas as saídas de falha da dublagem automática usam a mesma frase. A falha de uma voz medida ao lado de outra só é registrada enquanto a procura continua. Os 3 testes de toque no vídeo estavam desatualizados (o app está certo) e foram corrigidos. Detalhes no B308.
+- **O que alguém precisa fazer:** nada. O servidor não mudou.
+- **Ainda não testado:** no iPhone de verdade.
+
 ## 20/12/2026 — Filme em 4K abre no iPhone; dublagem não perde tempo com a mesma voz (B307)
 
 - **O que mudou para quem usa:** um filme cujo arquivo o iPhone não abre (como o Tigre de Papel em 4K) agora abre pela versão convertida do TorBox, em vez de dar erro. Na dublagem, a mesma voz que aparece em vários add-ons é testada uma vez só, e uma dublagem de outra versão do filme é largada mais cedo, então a próxima é testada antes.

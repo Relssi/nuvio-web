@@ -11,6 +11,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B308 — Dublagem automática que falha não dizia o que fazer; 3 testes de toque no vídeo falhando
+
+- **Sintoma:** quando a dublagem automática de um filme não funcionava, a mensagem era técnica ("Não deu para carregar a dublagem (demorou demais)", "Este vídeo tem … e o dublado tem …"). Quando todas as rodadas de vozes falhavam, às vezes não aparecia nada. No registro do Cara-de-Barro, 23 s depois de a dublagem entrar, apareceu "O servidor não achou a sincronia": era uma voz medida ao lado da que já tocava, e parecia que a dublagem tinha falhado. Além disso, `npm test` parava em 3 testes de toque no vídeo ("picture click toggles pause").
+- **Causa:** cada saída tinha a sua frase, e a saída "acabaram as rodadas" não tinha nenhuma. A medida que sobra continua no servidor e registrava a falha mesmo com outra voz tocando. Os 3 testes vieram do app original (atualização 1.5.5, 08/12) e não acompanham o site: desde 27/11 o clique no vídeo pausa **e mostra os controles**, e o teste esperava que os controles não aparecessem. O teste também não tinha as funções que o player chama, e o seu "filho do vídeo" respondia "sou o vídeo" a qualquer pergunta, até "você é um botão?". O app estava certo; o teste, desatualizado.
+- **Correção:**
+  - Em toda falha da dublagem automática de filme (nenhuma voz serviu, todas as rodadas tentadas, servidor dormindo, nenhuma fonte dublada, a dublagem parou no meio), aparece por 5 s: "Dublagem automática indisponível. Confira se há uma fonte com dublagem nativa". O motivo técnico continua no sininho.
+  - A falha de uma voz medida ao lado de outra não é registrada quando a procura já acabou (a voz já entrou ou a procura desistiu).
+  - Os 3 testes agora conferem o que o site faz: o clique pausa e mostra os controles, e o filho do vídeo é reconhecido como parte do vídeo, não como botão.
+- **Como verificar:** **[auto]** `check-regressions` B308; `npm test` inteiro passa; testes "B308" em `remuxDubClient.test.mjs` e `playerDubAudio.test.mjs`; `scripts/test-player-pointer-surface.mjs` 8 de 8. **[manual]** um filme sem dublagem que combine: a frase nova aparece no fim.
+- **Ainda não testado:** no iPhone de verdade.
+
 ## B307 — Tigre de Papel: dublagem parada em 0%; o 4K dá erro no iPhone
 
 - **Sintoma (registro de 20/12 03:30–03:36):** A Odisseia entrou em português (atraso −0,02 s, servidor 7 s, deriva −96 ms e −144 ms). No Tigre de Papel a dublagem ficou em 0% por 1,5 min e desistiu. Antes disso o filme em 4K não abriu: Torrentio e Meteor "sem resposta em 8s", FrostStream "sem imagem que o navegador toque", FenixFlix "erro de vídeo 4". Na segunda tentativa abriu outra versão.

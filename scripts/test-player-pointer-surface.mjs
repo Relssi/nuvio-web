@@ -9,7 +9,7 @@ const methods = createPlayerScreenMethods69();
 const video = { id: "videoPlayer" };
 
 function buildScreen(overrides = {}) {
-  const calls = { togglePause: 0, setControlsVisible: 0 };
+  const calls = { togglePause: 0, setControlsVisible: 0, shown: [] };
   const screen = {
     ...methods,
     container: { querySelector: (selector) => (selector === "#videoPlayer" ? video : null) },
@@ -21,22 +21,26 @@ function buildScreen(overrides = {}) {
     togglePause: () => {
       calls.togglePause += 1;
     },
-    setControlsVisible: () => {
+    setControlsVisible: (visible) => {
       calls.setControlsVisible += 1;
+      calls.shown.push(visible);
     },
+    renderControlButtons() {},
+    resetControlsAutoHide() {},
     ...overrides
   };
   return { screen, calls };
 }
 
 // Android TV maps Select on the video surface to Play/Pause even while the
-// controls are hidden, and the play/pause handler shows them. The Magic Remote
-// click on the picture has to do the same on both control states (#1941).
+// controls are hidden. The Magic Remote click on the picture has to do the
+// same on both control states (#1941). On the website the click also shows the
+// controls, so the person sees it paused (since 27/11, B308).
 test("picture click toggles pause while the controls are hidden", () => {
   const { screen, calls } = buildScreen();
   assert.equal(screen.onPointerSurfaceActivate(video), true);
   assert.equal(calls.togglePause, 1);
-  assert.equal(calls.setControlsVisible, 0);
+  assert.deepEqual(calls.shown, [true]);
 });
 
 test("picture click toggles pause while the controls are visible", () => {
@@ -47,7 +51,8 @@ test("picture click toggles pause while the controls are visible", () => {
 
 test("click on a child of the video surface toggles pause", () => {
   const { screen, calls } = buildScreen();
-  assert.equal(screen.onPointerSurfaceActivate({ closest: () => video }), true);
+  const child = { closest: (selector) => (selector === "#videoPlayer" ? video : null) };
+  assert.equal(screen.onPointerSurfaceActivate(child), true);
   assert.equal(calls.togglePause, 1);
 });
 

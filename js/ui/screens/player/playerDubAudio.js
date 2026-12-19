@@ -234,6 +234,10 @@ function formatLength(seconds) {
 }
 
 // Why no dub fit (B202): the two lengths tell the person it is another film.
+// B308: what the person reads when the automatic dub of a movie did not work.
+export const AUTO_DUB_UNAVAILABLE =
+  "Dublagem automática indisponível. Confira se há uma fonte com dublagem nativa";
+
 export function mismatchMessage(error) {
   const main = Number(error?.mainDuration);
   const dub = Number(error?.dubDuration);
@@ -612,7 +616,10 @@ export async function toggleDubAudio(
   if (!sources.length || !video) {
     mediaElement?.remove?.();
     logProblem("Nenhuma fonte dublada na lista");
-    screen?.showAspectToast?.("Nenhuma fonte dublada na lista", 2200);
+    screen?.showAspectToast?.(
+      movieMode ? AUTO_DUB_UNAVAILABLE : "Nenhuma fonte dublada na lista",
+      movieMode ? 5000 : 2200
+    );
     return;
   }
   const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);
@@ -714,6 +721,10 @@ export async function toggleDubAudio(
     "Nenhuma dublagem funcionou, ficou no áudio original",
     mismatches ? mismatchMessage(lastMismatch) : lastError
   );
+  if (movieMode) {
+    screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
+    return;
+  }
   screen.showAspectToast?.(
     mismatches
       ? mismatchMessage(lastMismatch)
@@ -1070,7 +1081,7 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
         mainDuration: video.duration || 0,
         dubDuration: check?.duration || 0
       },
-      { timeoutMs: 110000 }
+      { timeoutMs: 110000, stillWanted: stillLoading }
     ).catch(() => null);
   }
   return { resolved, check, measure, dub, main, known: Boolean(known?.server) };
@@ -1282,7 +1293,10 @@ function watchAlignedDub(screen, video, info, onGiveUp) {
     info.busy = false;
     if (outcome === "failed" && screen.alignedDub === info) {
       stopDubAudio(screen);
-      screen.showAspectToast?.("A dublagem parou. Mantive o áudio original", 2800);
+      screen.showAspectToast?.(
+        "A dublagem automática parou. Confira se há uma fonte com dublagem nativa",
+        5000
+      );
     }
   });
 }

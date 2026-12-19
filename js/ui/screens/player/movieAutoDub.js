@@ -12,7 +12,12 @@ import { PlayerController } from "../../../core/player/playerController.js";
 import { Environment } from "../../../platform/environment.js";
 import { Router } from "../../navigation/routerState.js";
 import { dubRank, prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
-import { findMovieDubSources, stopDubAudio, toggleDubAudio } from "./playerDubAudio.js";
+import {
+  AUTO_DUB_UNAVAILABLE,
+  findMovieDubSources,
+  stopDubAudio,
+  toggleDubAudio
+} from "./playerDubAudio.js";
 import { getDubAudioContext } from "./dubAudioSync.js";
 import { waitForRemuxServer, wakeRemuxServer } from "./remuxDubClient.js";
 import { showDubStartNotice } from "./dubStartNotice.js";
@@ -69,10 +74,7 @@ function startAutoDubNow(screen) {
         });
         if (cancelled()) return;
         if (!up) {
-          screen.showAspectToast?.(
-            "Não deu para configurar a dublagem agora. Tente de novo em instantes",
-            3500
-          );
+          screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
           setAutoDubOn(false);
           screen.renderSourcesPanel?.();
           return;
@@ -201,14 +203,12 @@ export async function startMovieDub(screen, { manual = false } = {}) {
       if (manual) screen.closeSourcesPanel?.();
       let batches = 0;
       const attempt = async () => {
-        if (
-          !current() ||
-          screen.dubAudio ||
-          screen.dubAudioLoading ||
-          batches >= MAX_BATCHES ||
-          !findMovieDubSources(screen).length
-        )
+        if (!current() || screen.dubAudio || screen.dubAudioLoading) return;
+        // Every round tried: the person is told, not left waiting (B308).
+        if (batches >= MAX_BATCHES || !findMovieDubSources(screen).length) {
+          if (batches > 0) screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
           return;
+        }
         batches += 1;
         await toggleDubAudio(screen, picture, {
           movieAuto: true,

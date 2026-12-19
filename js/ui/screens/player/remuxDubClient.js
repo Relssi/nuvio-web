@@ -62,7 +62,7 @@ const RESTART_RETRY_MS = 6000;
 // the two soundtracks and answers with the delay (B204). Null: no answer.
 export async function requestDubOffset(
   { mainUrl, dubUrl, mainDuration = 0, dubDuration = 0, mainTrack = 0, dubTrack = 0 } = {},
-  { timeoutMs = 180000, retryMs = RESTART_RETRY_MS } = {}
+  { timeoutMs = 180000, retryMs = RESTART_RETRY_MS, stillWanted = () => true } = {}
 ) {
   const main = String(mainUrl || "").trim();
   const dub = String(dubUrl || "").trim();
@@ -100,10 +100,12 @@ export async function requestDubOffset(
     if (!data?.ok || !Number.isFinite(offset) || !(ratio > 0.9 && ratio < 1.1)) {
       // Which read took the time or failed (B304): "filme(hls) 2:00+30s 41.2s slow-source".
       const reads = data?.reads ? ` · leituras: ${data.reads}` : "";
-      logProblem(
-        "O servidor não achou a sincronia",
-        `${data?.detail || `http ${response.status}`}${reads}`
-      );
+      // A voice measured beside the one that is now playing (B308): its failure is not news.
+      if (stillWanted())
+        logProblem(
+          "O servidor não achou a sincronia",
+          `${data?.detail || `http ${response.status}`}${reads}`
+        );
       return null;
     }
     return {

@@ -1437,6 +1437,33 @@ async function main() {
       }
     );
 
+    await check(
+      "B308",
+      "a failed automatic dub tells the person to look for a source with its own dub",
+      async () => {
+        const player = (file) =>
+          readFile(path.join(rootDir, "js", "ui", "screens", "player", file), "utf8");
+        const dub = await player("playerDubAudio.js");
+        if (
+          !dub.includes(
+            "Dublagem automática indisponível. Confira se há uma fonte com dublagem nativa"
+          )
+        )
+          return "the sentence for a failed automatic dub is gone";
+        if (!dub.includes("stillWanted: stillLoading"))
+          return "a voice measured beside the playing one logs its failure again";
+        const autoDub = await player("movieAutoDub.js");
+        if ((autoDub.match(/showAspectToast\?\.\(AUTO_DUB_UNAVAILABLE/g) || []).length < 2)
+          return "every round tried (or the server asleep) ends without telling the person";
+        const pointer = await readFile(
+          path.join(rootDir, "scripts", "test-player-pointer-surface.mjs"),
+          "utf8"
+        );
+        if (!pointer.includes("renderControlButtons() {}"))
+          return "the picture-click test no longer matches the website's click";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

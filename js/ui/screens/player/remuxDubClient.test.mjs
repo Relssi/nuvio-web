@@ -70,3 +70,34 @@ test("a late HLS start is distinct from clock drift", () => {
     else delete globalThis.localStorage;
   }
 });
+
+test("B308: a voice measured beside the one now playing does not log its failure", async (t) => {
+  const memory = new Map();
+  const real = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    value: {
+      getItem: (key) => memory.get(key) ?? null,
+      setItem: (key, value) => memory.set(key, value),
+      removeItem: (key) => memory.delete(key)
+    },
+    configurable: true
+  });
+  t.mock.method(globalThis, "fetch", async () => ({
+    status: 200,
+    json: async () => ({ ok: false, detail: "slow-source" })
+  }));
+  const ask = (stillWanted) =>
+    requestDubOffset(
+      { mainUrl: "https://example.com/a", dubUrl: "https://example.com/b" },
+      { stillWanted }
+    );
+  try {
+    assert.equal(await ask(() => false), null);
+    assert.equal(memory.size, 0);
+    assert.equal(await ask(() => true), null);
+    assert.match(memory.get("nuvioProblemLog"), /O servidor não achou a sincronia/);
+  } finally {
+    if (real) Object.defineProperty(globalThis, "localStorage", real);
+    else delete globalThis.localStorage;
+  }
+});
