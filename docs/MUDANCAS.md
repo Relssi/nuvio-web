@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Trocar de fonte avisa na hora (B274)
+
+- **O que mudou:** ao tocar numa fonte em "Qualidade e idioma", o cartão mostra "Trocando…" imediatamente, e tocar de novo no mesmo cartão não faz nada enquanto carrega. Acabou a dúvida se pegou.
+- **Como foi feito:** `playerScreenMethods-64-move-sources-focus.js`, `playerScreenMethods-63-…js` e `css/player-quality-menu.css`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com addon e debrid reais lentos; só com fonte de teste (aviso aparece no primeiro quadro). A demora do servidor em si não mudou, só o aviso.
+
 ## 19/12/2026 — Player do celular arrumado, sem códigos na tela, sem tela de QR (B273)
 
 - **O que mudou:** no celular (em pé e deitado) a barra do player ficou menor e organizada, com o Play no centro e os botões numa linha só. O painel "Qualidade e idioma" não mostra mais códigos e endereços, só a frase simples. A tela "Entrar com QR Code" não abre mais ao entrar; quem quiser entrar numa conta faz isso em Ajustes. Também entra o ajuste anterior: Play centralizado e ícones do mesmo tamanho (B272).

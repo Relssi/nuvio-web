@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B274 — Trocar de fonte no player demorava sem avisar
+
+- **Sintoma:** ao tocar numa fonte (addon) em "Qualidade e idioma", nada mudava na tela por vários segundos; a pessoa não sabia se tinha pegado e tocava de novo.
+- **Causa:** `activateSourcesFocus` chamava `playStreamCandidate` (resolve o link, pode demorar) sem nenhum sinal visual e sem barrar toques repetidos.
+- **Correção:** o cartão mostra "Trocando…" no mesmo instante (classe `is-switching`) e um segundo toque no mesmo cartão é ignorado enquanto a troca carrega.
+- **Verificar:** [manual] abrir Qualidade e idioma, tocar numa fonte e ver "Trocando…" de imediato; tocar várias vezes não reinicia a troca.
+
 ## B273 — Barra do player no celular, códigos no painel e tela de QR
 
 - **Sintoma:** no celular a barra do player ficava gigante e bagunçada (botões em duas linhas, título cortado; deitado, os botões passavam por cima do Play). O painel "Qualidade e idioma" mostrava códigos e endereços ("Details", "Resolver status", URL). A tela "Entrar com QR Code" abria no primeiro acesso.

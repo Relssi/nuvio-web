@@ -312,7 +312,7 @@ export function createPlayerScreenMethods63() {
                     .map((stream, index) => {
                       const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
                       const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
-                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}" data-source-key="${escapeAttribute(streamMergeKey(stream))}">${friendlySoundCardMarkup(
+                      return `<article class="player-source-card player-sound-source focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}${this.sourceSwitchKey && this.sourceSwitchKey === streamMergeKey(stream) ? " is-switching" : ""}"${isCurrent ? ' aria-current="true"' : ""} data-sources-zone="list" data-sources-index="${index}" data-source-key="${escapeAttribute(streamMergeKey(stream))}">${friendlySoundCardMarkup(
                         stream,
                         {
                           showSize: badgeSettings.showFileSizeBadges !== false,

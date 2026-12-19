@@ -5,6 +5,7 @@ import * as internals from "./playerScreenContext.js";
 export function createPlayerScreenMethods64() {
   const {
     PlayerController,
+    streamMergeKey,
     ASPECT_MODE_DEFINITIONS,
     normalizeAspectMode,
     parseAspectRatio,
@@ -134,8 +135,19 @@ export function createPlayerScreenMethods64() {
 
       const selectedStream = list[clamp(index, 0, Math.max(0, list.length - 1))] || null;
       if (selectedStream) {
-        this.rearmSourceFallback?.(selectedStream);
-        await this.playStreamCandidate(selectedStream, { preservePlaybackState: true });
+        // The card answers at once and a second tap on it does nothing, so nobody
+        // has to guess whether the switch was taken (B274).
+        const switchKey = streamMergeKey(selectedStream);
+        if (this.sourceSwitchKey === switchKey) return;
+        this.sourceSwitchKey = switchKey;
+        this.renderSourcesPanel();
+        try {
+          this.rearmSourceFallback?.(selectedStream);
+          await this.playStreamCandidate(selectedStream, { preservePlaybackState: true });
+        } finally {
+          if (this.sourceSwitchKey === switchKey) this.sourceSwitchKey = null;
+          if (this.sourcesPanelVisible) this.renderSourcesPanel();
+        }
       }
     },
     async handleSourcesPanelKey(event) {

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-19-r",
+    "date": "19 dez 2026",
+    "title": "Trocar de fonte avisa na hora",
+    "items": [
+      "Ao tocar numa fonte aparece \"Trocando…\" na hora, e não precisa tocar de novo."
+    ]
+  },
+  {
     "id": "2026-12-19-q",
     "date": "19 dez 2026",
     "title": "Player do celular e entrada",

@@ -2138,3 +2138,35 @@ html[data-layout="mobile"] .addon-avatar {
   width: 0;
   height: 0;
 }
+
+/* B274: the source card answers the tap at once while the switch loads. */
+.player-sound-source.is-switching {
+  pointer-events: none;
+  animation: qs-switching 1s ease-in-out infinite;
+}
+.player-sound-source.is-switching::after {
+  content: "Trocando…";
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.player-sound-source {
+  position: relative;
+}
+@keyframes qs-switching {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-sound-source.is-switching {
+    animation: none;
+    opacity: 0.7;
+  }
+}
