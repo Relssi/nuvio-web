@@ -6,7 +6,7 @@ import { showDownloadLink } from "./playerDownloadLink.js";
 import { offeredSources } from "./playableSources.js";
 import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
 import { dubRank, getStreamSizeBytes, isStreamPtBrAvailable, streamResolutionScore } from "../../../core/streams/streamOrdering.js";
-import { toggleDubAudio } from "./playerDubAudio.js";
+import { toggleDubAudio, toggleDubPanel } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 import { openStreamWindow } from "./playerStreamWindow.js";
 
@@ -294,6 +294,11 @@ export function createPlayerScreenMethods68() {
 
       if (action === "dubAudio") {
         void toggleDubAudio(this, PlayerController?.video || null);
+        return;
+      }
+
+      if (action === "dubSettings") {
+        toggleDubPanel();
         return;
       }
 

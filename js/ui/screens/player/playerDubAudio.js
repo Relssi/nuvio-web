@@ -243,6 +243,15 @@ function removePanel() {
   globalThis.document?.getElementById?.(PANEL_ID)?.remove();
 }
 
+export function toggleDubPanel() {
+  const panel = globalThis.document?.getElementById?.(PANEL_ID);
+  if (!panel) return;
+  const compact = panel.classList.toggle("is-compact");
+  panel.querySelector(".nuvio-dub-panel-toggle")?.setAttribute("aria-expanded", String(!compact));
+  panel.__pinnedUntil = compact ? 0 : Date.now() + 8000;
+  panel.__sync?.();
+}
+
 function formatOffset(value) {
   const sign = value > 0 ? "+" : "";
   return `${sign}${value.toFixed(1).replace(".", ",")}s`;
@@ -252,6 +261,7 @@ function showPanel(screen, sourceLabel) {
   removePanel();
   const panel = document.createElement("div");
   panel.id = PANEL_ID;
+  panel.className = "nuvio-dub-panel is-compact";
   // Its buttons handle their own clicks (FocusEngine leaves them alone, B47).
   panel.setAttribute("data-native-click", "");
   panel.style.cssText = [
@@ -272,9 +282,6 @@ function showPanel(screen, sourceLabel) {
     "font:600 13px/1.2 system-ui,sans-serif",
     "box-shadow:0 8px 24px rgba(0,0,0,0.5)"
   ].join(";");
-  const label = document.createElement("span");
-  label.textContent = "Dublado β";
-  label.title = sourceLabel || "";
   const status = document.createElement("span");
   // Fixed width so the buttons never move under the finger when the text
   // changes ("sincronizando…" -> "manual"), B47.
@@ -329,10 +336,8 @@ function showPanel(screen, sourceLabel) {
     tap: "o aparelho segurou o som",
     unsure: "não achei o atraso: versões diferentes? Ajuste ou troque a fonte"
   };
-  const minus2 = makeButton("−2s", () => nudge(-2), "Atrasar 2s");
   const minus = makeButton("−0,5s", () => nudge(-0.5), "Atrasar a dublagem");
   const plus = makeButton("+0,5s", () => nudge(0.5), "Adiantar a dublagem");
-  const plus2 = makeButton("+2s", () => nudge(2), "Adiantar 2s");
   // The browser refused to start the dubbed sound (B203): this tap allows it.
   const hearButton = makeButton(
     "Ouvir em português",
@@ -347,8 +352,7 @@ function showPanel(screen, sourceLabel) {
   const setLoading = (loading) => {
     panel.__loading = loading;
     if (loading) hearButton.style.display = "none";
-    for (const node of [minus2, minus, offset, plus, plus2])
-      node.style.display = loading ? "none" : "";
+    for (const node of [minus, offset, plus]) node.style.display = loading ? "none" : "";
     panel.__sync?.();
   };
   panel.__update = (state, value) => {
@@ -369,18 +373,22 @@ function showPanel(screen, sourceLabel) {
     const eta = Number.isFinite(etaSeconds) && etaSeconds > 0 ? ` · ~${etaSeconds}s` : "";
     status.textContent = `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
   };
-  panel.append(
-    label,
+  const toggle = makeButton("Dublado β", toggleDubPanel, "Abrir ajustes da dublagem");
+  toggle.className = "nuvio-dub-panel-toggle";
+  toggle.title = sourceLabel || "Abrir ajustes da dublagem";
+  toggle.setAttribute("aria-expanded", "false");
+  const controls = document.createElement("div");
+  controls.className = "nuvio-dub-panel-controls";
+  controls.append(
     status,
     hearButton,
-    minus2,
     minus,
     offset,
     plus,
-    plus2,
     autoButton,
     makeButton("Desligar", () => stopDubAudio(screen, { notify: true }), "Voltar ao áudio original")
   );
+  panel.append(toggle, controls);
   panel.__progress(0, null);
   for (const type of ["click", "pointerdown", "mousedown", "pointermove", "mousemove"]) {
     panel.addEventListener(type, (event) => {
