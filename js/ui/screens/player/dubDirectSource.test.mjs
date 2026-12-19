@@ -291,7 +291,7 @@ test("B204: no answer from the server leaves the manual adjustment", async () =>
 test("B202: a 1h35 picture against a 2h09 dub is explained as another film", () => {
   assert.equal(
     mismatchMessage({ mainDuration: 5725, dubDuration: 7755 }),
-    "Este vídeo tem 1h35 e o dublado tem 2h09. Parece ser outro filme ou outra versão: escolha outra fonte"
+    "Este vídeo tem 1h35 e o dublado tem 2h09. Parece ser outro filme ou outra versão."
   );
   assert.match(mismatchMessage(null), /outra versão do filme/);
 });

@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B279 — Aviso da dublagem mandava "escolher outra fonte"
+
+- **Pedido:** como a troca é automática, a frase mandando escolher podia confundir.
+- **Correção:** `mismatchMessage` em `playerDubAudio.js` agora só diz que parece ser outro filme ou versão; o teste foi ajustado.
+- **Verificar:** [manual] dublagem de duração diferente: o aviso não pede para escolher fonte.
+
 ## B278 — Botão de legendas sumia quando o vídeo não trazia faixas
 
 - **Sintoma:** em alguns aparelhos/vídeos não havia botão de legendas na barra do player.

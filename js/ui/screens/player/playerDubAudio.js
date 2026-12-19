@@ -216,7 +216,7 @@ export function mismatchMessage(error) {
   if (!(main > 0) || !(dub > 0)) {
     return "As fontes dubladas da lista são de outra versão do filme (duração diferente)";
   }
-  return `Este vídeo tem ${formatLength(main)} e o dublado tem ${formatLength(dub)}. Parece ser outro filme ou outra versão: escolha outra fonte`;
+  return `Este vídeo tem ${formatLength(main)} e o dublado tem ${formatLength(dub)}. Parece ser outro filme ou outra versão.`;
 }
 
 // An addon lists the same file on several servers under one name, and the menu

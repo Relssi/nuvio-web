@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Aviso da dublagem sem mandar escolher (B279)
+
+- **O que mudou:** o aviso de dublagem de outra versão não diz mais "escolha outra fonte"; o app já tenta outra sozinho.
+- **Como foi feito:** `playerDubAudio.js`.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com uma dublagem real.
+
 ## 19/12/2026 — Botão de legendas sempre presente (B278)
 
 - **O que mudou:** o botão de legendas aparece sempre no player, em todos os aparelhos, mesmo quando o vídeo ainda não trouxe faixas.
