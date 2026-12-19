@@ -1,5 +1,6 @@
 import { stripSubtitleSdh } from "../../../core/player/subtitleSdhFilter.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
+import { syncSidePanelNativeRect } from "./playerSidePanelRect.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -228,6 +229,9 @@ export function createPlayerScreenMethods26() {
     isTizenEmbeddedTextSubtitleActive() {
       return Environment.isTizen() && isTizenEmbeddedTextSubtitleFallbackTrack(this.webOsEmbeddedTextSubtitleTrack);
     },
+    syncNativeSidePanelRect(open) {
+      if (Environment.isTizen()) syncSidePanelNativeRect(this, PlayerController, open);
+    },
     updateModalBackdrop() {
       const modalBackdrop = this.uiRefs?.modalBackdrop;
       const controlsOverlay = this.uiRefs?.controlsOverlay;
@@ -244,6 +248,12 @@ export function createPlayerScreenMethods26() {
         this.episodePanelVisible ||
         this.speedDialogVisible;
       modalBackdrop.classList.toggle("hidden", !hasModal);
+      const sidePanelOpen = Boolean(
+        this.sourcesPanelVisible || (this.subtitleDialogVisible && !this.subtitleDelayOverlayVisible && !this.subtitleTimingDialogVisible)
+      );
+      this.container?.classList?.toggle("player-side-panel-open", sidePanelOpen);
+      modalBackdrop.classList.toggle("side-panel-open", sidePanelOpen);
+      this.syncNativeSidePanelRect?.(sidePanelOpen);
       modalBackdrop.classList.toggle("episodes-open", Boolean(this.episodePanelVisible));
       modalBackdrop.classList.toggle(
         "subtitle-panel-open",
@@ -258,13 +268,9 @@ export function createPlayerScreenMethods26() {
         this.subtitleTimingDialogVisible ||
         this.subtitleDelayOverlayVisible ||
         this.audioDialogVisible ||
-        this.sourcesPanelVisible ||
         this.chaptersPanelVisible ||
         this.speedDialogVisible;
-      controlsOverlay?.classList.toggle(
-        "modal-blocked",
-        Boolean(otherModalOpen || (hasModal && !episodeRailOpen && !this.subtitleDialogVisible))
-      );
+      controlsOverlay?.classList.toggle("modal-blocked", Boolean(otherModalOpen || (hasModal && !episodeRailOpen && !sidePanelOpen)));
       syncHtmlSubtitleClearance(this);
     }
   };

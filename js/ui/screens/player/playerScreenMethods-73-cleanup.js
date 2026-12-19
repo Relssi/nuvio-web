@@ -244,6 +244,8 @@ export function createPlayerScreenMethods73() {
         this.clearHdrTransitionBlackout?.();
         try {
           if (this.container) {
+            this.container.classList.remove("player-side-panel-open");
+            this.sidePanelNativeRect = null;
             this.container.style.display = "none";
             this.container.style?.removeProperty?.("--player-controls-brightness");
             this.container.querySelector("#playerUiRoot")?.remove();

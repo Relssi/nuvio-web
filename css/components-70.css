@@ -1,0 +1,287 @@
+/* Glass surfaces and motion adapted from Magic UI's Blur Fade, Shine Border,
+   Border Beam and Magic Card. https://magicui.design (MIT) */
+#playerUiRoot,
+.settings-shell {
+  --glass-surface: linear-gradient(
+    155deg,
+    rgba(29, 48, 72, 0.86),
+    rgba(12, 19, 31, 0.86) 60%,
+    rgba(9, 14, 24, 0.9)
+  );
+  --glass-edge: rgba(161, 198, 244, 0.25);
+  --glass-tile: rgba(116, 158, 209, 0.1);
+  --glass-highlight: rgba(151, 194, 250, 0.2);
+  --glass-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#playerUiRoot.player-ui-root {
+  --player-glass-fill: var(--glass-surface);
+  --player-glass-edge: var(--glass-edge);
+  --player-glass-blur: blur(18px) saturate(1.25);
+  --player-glass-shadow: inset 0 1px 0 rgba(201, 224, 255, 0.1), 0 8px 24px rgba(0, 5, 16, 0.24);
+}
+
+#playerUiRoot #playerSubtitleDialog,
+#playerUiRoot #playerSourcesPanel.player-sources-panel,
+#playerUiRoot #episodeSidePanel.is-episode-rail,
+#playerUiRoot .player-modal:not(#playerSubtitleDialog),
+#playerUiRoot #playerControlsOverlay.is-web .player-controls-bottom,
+#playerUiRoot .player-controls-overlay:not(.is-web) .player-controls-bottom,
+#playerUiRoot .player-top-btn {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-surface);
+  -webkit-backdrop-filter: var(--player-glass-blur);
+  backdrop-filter: var(--player-glass-blur);
+  box-shadow: var(--player-glass-shadow);
+}
+
+/* Panels enter from their edge. Only the panel moves, keeping video stable. */
+@keyframes glass-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+#playerUiRoot #playerSubtitleDialog:not(.hidden),
+#playerUiRoot #playerSourcesPanel:not(.hidden) {
+  animation: glass-panel-in 240ms var(--glass-ease) both;
+}
+
+/* Blur Fade on short headings keeps the video compositor untouched. */
+@keyframes glass-label-in {
+  from {
+    opacity: 0.5;
+    filter: blur(2px);
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+#playerUiRoot #playerSubtitleDialog:not(.hidden) .subtitle-overview-header h2 {
+  animation: glass-label-in 220ms var(--glass-ease) both;
+}
+
+#playerUiRoot .subtitle-quick-chip,
+#playerUiRoot .subtitle-language-tile,
+#playerUiRoot .subtitle-overview-sizes button,
+#playerUiRoot .player-sound-source,
+.settings-shell .settings-action-row,
+.settings-shell .settings-theme-card,
+.settings-shell .settings-layout-card {
+  background-color: var(--glass-tile);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+#playerUiRoot .subtitle-quick-chip.is-selected,
+#playerUiRoot .subtitle-overview-sizes button[aria-pressed="true"] {
+  background: #e6f0ff;
+  color: #101a2b;
+}
+
+/* Magic Card's pointer light is limited to interactive tiles. */
+@media (hover: hover) and (pointer: fine) {
+  #playerUiRoot .subtitle-language-tile:hover,
+  #playerUiRoot .subtitle-quick-chip:not(.is-selected):hover,
+  #playerUiRoot .player-sound-source:not(.selected):hover {
+    background-image: radial-gradient(
+      180px circle at var(--glass-x, 50%) var(--glass-y, 50%),
+      var(--glass-highlight),
+      transparent 75%
+    );
+  }
+}
+
+/* Shine Border / Border Beam appears briefly on focus. */
+@property --glass-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes glass-border-beam {
+  to {
+    --glass-angle: 360deg;
+  }
+}
+
+#playerUiRoot .subtitle-language-tile,
+#playerUiRoot .subtitle-quick-chip {
+  position: relative;
+}
+
+@supports (mask-composite: exclude) {
+  #playerUiRoot .subtitle-language-tile.is-focused::after,
+  #playerUiRoot .subtitle-quick-chip.is-focused::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--glass-angle),
+      transparent 0deg,
+      #a8d2ff 45deg,
+      transparent 90deg,
+      transparent 360deg
+    );
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: glass-border-beam 700ms ease-out 1;
+  }
+}
+
+.settings-shell .settings-group-card {
+  border-color: var(--glass-edge);
+  background: var(--glass-surface);
+  box-shadow: inset 0 1px 0 rgba(201, 224, 255, 0.08);
+}
+
+.settings-shell {
+  background: radial-gradient(ellipse at 85% 0%, rgba(35, 65, 104, 0.28), transparent 55%), #0a111d;
+  color: #eef5ff;
+  --text-secondary: #bccce0;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  #playerUiRoot.player-ui-root {
+    --player-glass-blur: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #playerUiRoot,
+  .settings-shell {
+    --glass-surface: #101c2e;
+  }
+  #playerUiRoot.player-ui-root {
+    --player-glass-blur: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #playerUiRoot #playerSubtitleDialog:not(.hidden),
+  #playerUiRoot #playerSourcesPanel:not(.hidden),
+  #playerUiRoot #playerSubtitleDialog:not(.hidden) .subtitle-overview-header h2,
+  #playerUiRoot .subtitle-language-tile.is-focused::after,
+  #playerUiRoot .subtitle-quick-chip.is-focused::after {
+    animation: none;
+  }
+}
+
+/* Reserve a separate column for captions and quality controls. */
+#player {
+  --side-panel-width: clamp(320px, 30vw, 510px);
+  --side-panel-gap: 12px;
+  --side-panel-space: calc(var(--side-panel-width) + 2 * var(--side-panel-gap));
+}
+
+#player #videoPlayer,
+#player #playerControlsOverlay {
+  transition:
+    width 240ms var(--glass-ease, ease-out),
+    opacity 200ms ease;
+}
+
+#player.player-side-panel-open #videoPlayer,
+#player.player-side-panel-open #playerControlsOverlay {
+  right: auto;
+  width: calc(100% - var(--side-panel-space));
+  box-sizing: border-box;
+}
+
+#player.player-side-panel-open #videoPlayer {
+  object-fit: contain;
+}
+
+#player.player-side-panel-open #playerSubtitleDialog,
+#player.player-side-panel-open #playerSourcesPanel.player-sources-panel {
+  top: var(--side-panel-gap);
+  right: var(--side-panel-gap);
+  bottom: var(--side-panel-gap);
+  left: auto;
+  width: var(--side-panel-width);
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  box-sizing: border-box;
+}
+
+#player #playerUiRoot .player-modal-backdrop.side-panel-open {
+  background: transparent;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  #player {
+    --side-panel-width: 43%;
+    --side-panel-gap: 6px;
+  }
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-header,
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-body,
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-footer {
+    padding: 10px;
+  }
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-sizes {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #player.player-side-panel-open #playerSubtitleDialog .subtitle-overview-sizes button {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  #player.player-side-panel-open #playerSourcesPanel {
+    padding: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #player.player-side-panel-open #playerSourcesPanel .player-sources-header,
+  #player.player-side-panel-open #playerSourcesPanel .player-sources-filters,
+  #player.player-side-panel-open #playerSourcesPanel .addon-chip-row {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  #player.player-side-panel-open #playerControlsOverlay .player-controls-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #player.player-side-panel-open #playerControlsOverlay .player-progress-shell {
+    flex: 1 0 100%;
+  }
+  #player.player-side-panel-open #playerControlsOverlay .player-tools-controls,
+  #player.player-side-panel-open #playerControlsOverlay .player-transport-controls {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #player #videoPlayer,
+  #player #playerControlsOverlay {
+    transition: none;
+  }
+}

@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { attachProgressScrub } from "./progressScrub.js";
+import { bindPlayerGlassEffects } from "./playerGlassEffects.js";
 import { webIcon } from "./playerWebIcons.js";
 import { Environment } from "../../../platform/environment.js";
 
@@ -81,6 +82,7 @@ export function createPlayerScreenMethods15() {
       root.id = "playerUiRoot";
       root.className = "player-ui-root";
       root.tabIndex = -1;
+      bindPlayerGlassEffects(root);
 
       if (this.isExternalFrameMode()) {
         root.innerHTML = `
