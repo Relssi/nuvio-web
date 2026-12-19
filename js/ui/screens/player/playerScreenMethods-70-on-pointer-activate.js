@@ -131,7 +131,7 @@ export function createPlayerScreenMethods70() {
 
       const subtitleOffNode = target.closest?.("[data-subtitle-dialog-action='off']");
       if (subtitleOffNode && this.subtitleDialogVisible) {
-        const offEntry = this.getSubtitleEntries().find((entry) => entry.off || entry.id === "subtitle-off") || {
+        const offEntry = this.getSubtitleEntries("builtIn").find((entry) => entry.off || entry.id === "subtitle-off") || {
           id: "subtitle-off",
           trackIndex: -1
         };

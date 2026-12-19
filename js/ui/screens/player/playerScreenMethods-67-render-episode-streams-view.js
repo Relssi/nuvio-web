@@ -258,6 +258,16 @@ export function createPlayerScreenMethods67() {
         runtimeLabels.forEach(({ runtime, singleLine }) => runtime.classList.toggle("is-next-line", singleLine));
       }
       bindWindowFilters(this, panel);
+      if (!panel.dataset.episodeScrollBound) {
+        panel.dataset.episodeScrollBound = "true";
+        const onUserScroll = () => {
+          this.episodePanelUserScrolling = true;
+        };
+        panel.addEventListener("pointerdown", onUserScroll, { passive: true });
+        panel.addEventListener("touchstart", onUserScroll, { passive: true });
+        panel.addEventListener("wheel", onUserScroll, { passive: true });
+      }
+      if (shouldAnimateEntry) this.episodePanelUserScrolling = false;
       if (shouldAnimateEntry) {
         panel.classList.add("is-entering");
         const finishEntry = () => {

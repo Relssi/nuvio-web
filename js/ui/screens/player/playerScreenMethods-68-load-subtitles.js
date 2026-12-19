@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { toggleBrowserFullscreen } from "./browserFullscreen.js";
+import { togglePictureInPicture } from "./playerPictureInPicture.js";
 import { showDownloadLink } from "./playerDownloadLink.js";
 import { offeredSources } from "./playableSources.js";
 import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
@@ -274,6 +275,13 @@ export function createPlayerScreenMethods68() {
 
       if (action === "party") {
         this.togglePartyPanel();
+        return;
+      }
+
+      if (action === "pictureInPicture") {
+        void togglePictureInPicture(PlayerController.video).catch(() => {
+          this.showAspectToast?.("A janela flutuante não está disponível para este vídeo.", 4000);
+        });
         return;
       }
 

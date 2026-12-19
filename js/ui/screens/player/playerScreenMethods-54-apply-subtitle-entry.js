@@ -87,6 +87,51 @@ export function createPlayerScreenMethods54() {
         this.disableEmbeddedSubtitleSelection();
       }
 
+      if (entry.id === "subtitle-off" || entry.off) {
+        if (this.subtitleSelectionTimer) {
+          clearTimeout(this.subtitleSelectionTimer);
+          this.subtitleSelectionTimer = null;
+        }
+        this.pendingWebOsAddonSubtitleRestore = null;
+        this.clearMountedExternalSubtitleTracks();
+        this.clearHtmlSubtitleOverlay();
+        this.destroyAssSubtitleRenderer();
+        if (
+          PlayerController.isUsingAvPlay?.() ||
+          PlayerController.getAvPlaySubtitleTracks?.().length ||
+          Object.prototype.hasOwnProperty.call(entry, "avplaySubtitleTrackIndex")
+        ) {
+          PlayerController.setAvPlaySubtitleTrack?.(-1);
+        }
+        if (PlayerController.getDashTextTracks?.().length || Object.prototype.hasOwnProperty.call(entry, "dashSubtitleTrackIndex")) {
+          PlayerController.setDashTextTrack?.(-1);
+        }
+        if (PlayerController.getHlsSubtitleTracks?.().length || Object.prototype.hasOwnProperty.call(entry, "hlsSubtitleTrackIndex")) {
+          PlayerController.setHlsSubtitleTrack?.(-1);
+        }
+        PlayerController.setNativeTextTrack?.(-1);
+        this.getTextTracks().forEach((track) => {
+          try {
+            track.mode = "disabled";
+          } catch (_) {
+            /* readonly track */
+          }
+        });
+        if (this.selectedManifestSubtitleTrackId) {
+          this.applyManifestTrackSelection({ subtitleTrackId: null });
+        }
+        this.selectedSubtitleTrackIndex = -1;
+        this.selectedEmbeddedSubtitleTrackIndex = -1;
+        this.selectedAddonSubtitleId = null;
+        this.selectedManifestSubtitleTrackId = null;
+        this.resetSubtitleDelayAfterSelectionChange(previousSubtitleSelectionKey);
+        this.invalidateTrackDialogCaches();
+        this.refreshSubtitleCueStyles();
+        this.renderControlButtons();
+        this.renderSubtitleDialog();
+        return;
+      }
+
       if (isEmbeddedEntry) {
         this.destroyAssSubtitleRenderer();
         const targetTrackIndex = Number(entry.embeddedSubtitleTrackIndex);

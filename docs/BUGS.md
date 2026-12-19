@@ -1662,3 +1662,15 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** a faixa era posicionada com medidas de tela convertidas diretamente em pixels CSS.
 - **Correção:** faixa e controles compartilham uma coluna de layout. O título e os controles ocupam a mesma linha da barra inferior.
 - **Verificar:** abrir episódios, redimensionar a janela e conferir a separação entre a faixa e a barra.
+
+## B245 — Contorno e rolagem do player [auto + visual]
+
+- **Sintoma:** o foco da temporada ficava invisível, a rolagem podia repintar a tela e a borda da raiz aparecia ao ocultar controles.
+- **Correção:** restaurado o contorno temático nos controles, removido o contorno da raiz e evitada a filtragem do vídeo atrás da faixa. A rolagem manual não é reposicionada por atualizações.
+- **Verificar:** navegar com setas, rolar com toque e aguardar os controles desaparecerem.
+
+## B246 — Desativar legendas em diferentes motores [auto + manual]
+
+- **Sintoma:** uma seleção pendente podia reativar legendas ou deixar o motor anterior ativo.
+- **Correção:** Desativar cancela a seleção pendente e desliga as faixas e sobreposições dos motores ativos. O webOS ignora seleções atrasadas.
+- **Verificar:** `node --test js/ui/screens/player/playerMobileControls.test.mjs`; testar faixas nativas e de addons em dispositivos reais.

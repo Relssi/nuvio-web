@@ -66,6 +66,7 @@ test("PlayerScreen guards loading logo/backdrop escaping, stale subtitle object 
     HTMLElement: FakeElement,
     document: {
       createElement: () => ({
+        querySelector: () => null,
         id: "",
         className: "",
         tabIndex: -1,
@@ -97,7 +98,7 @@ test("PlayerScreen guards loading logo/backdrop escaping, stale subtitle object 
       PlayerController: { video: {}, isUsingAvPlay: () => false, lastPlaybackErrorCode: 2 },
       PlayerSettingsStore: { get: () => ({ osdClockEnabled: false, autoSyncSubtitles: false }) },
       TorrentSettingsStore: { get: () => ({}) },
-      Environment: { isWebOS: () => false, isTizen: () => false },
+      Environment: { isWebOS: () => false, isTizen: () => false, isBrowser: () => false },
       Platform: { isTizen: () => false, isWebOS: () => false },
       isAssSubtitle: () => false,
       SUBTITLE_LANGUAGE_OFF_KEY: "off",

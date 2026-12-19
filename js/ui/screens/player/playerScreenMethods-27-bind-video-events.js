@@ -67,7 +67,22 @@ export function createPlayerScreenMethods27() {
         ["progress", onProgress],
         ["timeupdate", onTimeUpdate],
         ["loadedmetadata", onLoadedMetadata],
+        [
+          "loadedmetadata",
+          () => {
+            if (Environment.isBrowser()) this.renderControlButtons();
+          }
+        ],
+        ["webkitpresentationmodechanged", () => this.renderControlButtons()],
+        ["enterpictureinpicture", () => this.renderControlButtons()],
+        ["leavepictureinpicture", () => this.renderControlButtons()],
         ["loadeddata", onPlayable],
+        [
+          "loadeddata",
+          () => {
+            if (Environment.isBrowser()) this.renderControlButtons();
+          }
+        ],
         ["canplay", onPlayable],
         ["seeked", onSeeked],
         [

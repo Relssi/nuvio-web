@@ -777,3 +777,42 @@ html[data-layout="mobile"] #playerControlsOverlay.is-web .player-time-label {
   position: static;
   font-size: 22px;
 }
+
+/* Keep the keyboard focus on the player without drawing a viewport-sized ring. */
+#playerUiRoot:focus,
+#playerUiRoot:focus-visible,
+#videoPlayer:focus,
+#videoPlayer:focus-visible {
+  outline: none !important;
+}
+
+/* Fade the glass at its natural size so its border never scales across the video. */
+#playerUiRoot #playerControlsOverlay.is-web,
+#playerUiRoot #playerControlsOverlay.is-web.hidden {
+  transform: none;
+  transition: opacity 160ms cubic-bezier(0.22, 0.82, 0.24, 1);
+}
+
+/* Avoid resampling the entire video behind the scrolling episode rail. */
+#episodeSidePanel.is-episode-rail {
+  background: linear-gradient(120deg, rgba(28, 30, 29, 0.97), rgba(20, 23, 24, 0.97));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#episodeSidePanel.is-episode-rail .player-episode-list {
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+
+/* The global focus reset uses !important. Restore the theme ring on actual controls. */
+#episodeSidePanel.is-episode-rail .player-episode-season-tab.focused,
+#episodeSidePanel.is-episode-rail .player-episode-season-tab:focus-visible,
+#episodeSidePanel.is-episode-rail .player-episode-season-tab[aria-expanded="true"],
+#episodeSidePanel.is-episode-rail .player-episode-season-option.focused,
+#episodeSidePanel.is-episode-rail .player-episode-season-option:focus-visible,
+#episodeSidePanel.is-episode-rail .player-episode-rail-arrow.focused,
+#episodeSidePanel.is-episode-rail .player-episode-close-btn.focused {
+  outline: 2px solid var(--focus-color, #fff) !important;
+  outline-offset: 2px;
+}

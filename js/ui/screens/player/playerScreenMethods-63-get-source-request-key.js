@@ -183,7 +183,7 @@ export function createPlayerScreenMethods63() {
         if (this.sourcesPanelVisible) {
           this.renderSourcesPanel();
         }
-        if (this.episodePanelVisible) {
+        if (this.episodePanelVisible && this.episodePanelMode === "streams") {
           this.renderEpisodePanel();
         }
       }, 120);

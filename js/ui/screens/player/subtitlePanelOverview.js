@@ -149,7 +149,7 @@ export function bindSubtitleOverview(screen, dialog) {
     const key = node.dataset.subtitlePanelLanguage;
     if (key === "__off__") {
       const entry = screen
-        .getSubtitleEntries()
+        .getSubtitleEntries("builtIn")
         .find((item) => item.off || item.id === "subtitle-off") || {
         id: "subtitle-off",
         trackIndex: -1

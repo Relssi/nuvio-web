@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Player móvel e ajustes de navegação
+
+- Em celulares e tablets compatíveis, o player oferece uma janela flutuante para continuar assistindo ao usar outros aplicativos.
+- Corrigidos o contorno de foco da temporada, o desaparecimento dos controles e a desativação de legendas.
+- A faixa de episódios preserva a posição durante a rolagem manual. O modo flutuante depende do suporte do navegador e do sistema.
+- Verificação em dispositivos físicos Android e iOS ainda é necessária.
+
 ## Legendas na lateral e volume no player
 
 - O painel de legendas segue a referência com vidro escuro, busca, escolhas rápidas, grade de idiomas e tamanhos P, M e G.

@@ -31,6 +31,9 @@ const ICONS = {
   source: line(
     '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/>'
   ),
+  pictureInPicture: line(
+    '<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/>'
+  ),
   fullscreen: line(
     '<path d="M9 4H5.500A1.500 1.500 0 0 0 4 5.500V9m11-5h3.500A1.500 1.500 0 0 1 20 5.500V9M4 15v3.500A1.500 1.500 0 0 0 5.500 20H9m11-5v3.500a1.500 1.500 0 0 1-1.500 1.500H15"/>'
   ),

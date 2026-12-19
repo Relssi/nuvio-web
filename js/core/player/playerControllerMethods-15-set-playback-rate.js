@@ -182,6 +182,8 @@ export function createPlayerControllerMethods15() {
         return false;
       }
 
+      const selectionToken = (this.nativeSubtitleSelectionToken || 0) + 1;
+      this.nativeSubtitleSelectionToken = selectionToken;
       if (Platform.isWebOS() && this.isUsingNativePlayback()) {
         this.selectedWebOsSubtitleTrackIndex = targetIndex;
         this.webOsSubtitleSelectionExplicit = true;
@@ -206,7 +208,7 @@ export function createPlayerControllerMethods15() {
           });
           this.applyWebOsSubtitleFontSize(mediaId, { force: true });
           setTimeout(() => {
-            if (mediaId !== this.nativeMediaId) {
+            if (mediaId !== this.nativeMediaId || selectionToken !== this.nativeSubtitleSelectionToken) {
               return;
             }
             this.requestWebOsMediaCommand("selectTrack", {

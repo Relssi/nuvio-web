@@ -258,6 +258,7 @@ export function createPlayerScreenMethods66() {
       if (!this.episodePanelVisible) return false;
       const key = episodePanelKey(event);
       if (!key) return false;
+      this.episodePanelUserScrolling = false;
       event?.preventDefault?.();
       event?.stopPropagation?.();
       event?.stopImmediatePropagation?.();
@@ -345,7 +346,7 @@ export function createPlayerScreenMethods66() {
     },
     scrollEpisodePanelIntoView() {
       const panel = this.uiRefs?.root?.querySelector("#episodeSidePanel");
-      if (!panel || !this.episodePanelVisible) {
+      if (!panel || !this.episodePanelVisible || this.episodePanelUserScrolling) {
         return;
       }
 

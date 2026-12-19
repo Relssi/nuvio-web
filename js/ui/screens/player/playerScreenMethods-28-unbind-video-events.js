@@ -4,6 +4,7 @@ import * as internals from "./playerScreenContext.js";
 import { PartyRepository } from "../../../core/party/partyRepository.js";
 import { Environment } from "../../../platform/environment.js";
 import { webControlIcon } from "./playerWebIcons.js";
+import { isMobilePictureInPictureDevice, isPictureInPictureActive, supportsPictureInPicture } from "./playerPictureInPicture.js";
 import { isTvPlaybackIntentActive, resolvePlaybackControlPaused } from "./playerPlaybackState.js";
 import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
 
@@ -148,6 +149,12 @@ export function createPlayerScreenMethods28() {
 
       if (Environment.isBrowser() && (!this.moreActionsVisible || smartPlay)) {
         base.push(qualityControl);
+        if (isMobilePictureInPictureDevice() && supportsPictureInPicture(PlayerController.video)) {
+          base.push({
+            action: "pictureInPicture",
+            title: isPictureInPictureActive(PlayerController.video) ? "Fechar janela flutuante" : "Janela flutuante"
+          });
+        }
         base.push({
           action: "fullscreen",
           className: "player-fullscreen-btn",
