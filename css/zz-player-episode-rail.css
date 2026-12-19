@@ -4,13 +4,147 @@
   pointer-events: none;
 }
 
+/* Shared glass surfaces for the player. The title and transport share one surface. */
+#playerUiRoot {
+  --player-glass-fill: rgba(22, 24, 25, 0.78);
+  --player-glass-edge: rgba(255, 255, 255, 0.19);
+  --player-glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  --player-glass-blur: blur(24px) saturate(1.35);
+}
+
+#playerUiRoot .player-controls-overlay:not(.is-web) .player-controls-bottom {
+  padding: 14px 22px;
+  border: 1px solid var(--player-glass-edge);
+  border-radius: 28px;
+  background: var(--player-glass-fill);
+  -webkit-backdrop-filter: var(--player-glass-blur);
+  backdrop-filter: var(--player-glass-blur);
+  box-shadow: var(--player-glass-shadow);
+}
+
+#playerUiRoot .player-top-btn {
+  border: 1px solid var(--player-glass-edge);
+  background: var(--player-glass-fill);
+  -webkit-backdrop-filter: var(--player-glass-blur);
+  backdrop-filter: var(--player-glass-blur);
+}
+
+#playerControlsOverlay.is-web .player-controls-bottom {
+  width: min(100%, max(820px, 66vw), 1380px);
+  box-sizing: border-box;
+  gap: 4px;
+  padding: 14px 22px 12px;
+  border: 1px solid var(--player-glass-edge);
+  border-radius: 28px;
+  background: var(--player-glass-fill);
+  -webkit-backdrop-filter: var(--player-glass-blur);
+  backdrop-filter: var(--player-glass-blur);
+  box-shadow:
+    var(--player-glass-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#playerControlsOverlay.is-web .player-meta {
+  min-width: 0;
+  padding: 0;
+  text-shadow: none;
+}
+
+#playerControlsOverlay.is-web .player-title {
+  font-size: clamp(17px, 1.3vw, 26px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#playerControlsOverlay.is-web .player-subtitle,
+#playerControlsOverlay.is-web .player-meta-secondary {
+  font-size: clamp(12px, 0.9vw, 18px);
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+#playerControlsOverlay.is-web .player-controls-bar {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#playerControlsOverlay.is-web .player-control-btn {
+  width: clamp(38px, 2.7vw, 52px);
+  min-width: clamp(38px, 2.7vw, 52px);
+  height: clamp(38px, 2.7vw, 52px);
+  border-radius: 50%;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+#playerControlsOverlay.is-web .player-control-btn svg,
+#playerControlsOverlay.is-web .player-control-btn[data-action="playPause"] svg {
+  width: clamp(22px, 1.55vw, 30px);
+  height: clamp(22px, 1.55vw, 30px);
+}
+
+#playerControlsOverlay.is-web .player-progress-shell {
+  padding: 10px 0;
+}
+
+#playerControlsOverlay.is-web .player-time-label {
+  font-size: clamp(12px, 0.95vw, 18px);
+  white-space: nowrap;
+}
+
+#playerUiRoot .player-modal,
+#playerUiRoot .player-sources-panel,
+#playerUiRoot .player-episode-panel,
+#playerUiRoot .player-chapters-panel {
+  border-color: var(--player-glass-edge);
+  background-color: var(--player-glass-fill);
+  -webkit-backdrop-filter: var(--player-glass-blur);
+  backdrop-filter: var(--player-glass-blur);
+  box-shadow: var(--player-glass-shadow);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  #playerUiRoot {
+    --player-glass-fill: rgba(22, 24, 25, 0.96);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #playerUiRoot {
+    --player-glass-fill: #161819;
+    --player-glass-blur: none;
+  }
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-controls-bottom {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 24px;
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn {
+  width: 68px;
+  min-width: 68px;
+  height: 68px;
+}
+
+html[data-layout="mobile"] #playerControlsOverlay.is-web .player-control-btn svg {
+  width: 34px;
+  height: 34px;
+}
+
 #episodeSidePanel.is-episode-rail {
-  --episode-card-width: clamp(160px, 16.3vw, 310px);
+  --episode-card-width: clamp(160px, 15vw, 300px);
   --episode-gap: clamp(10px, 1.15vw, 22px);
   top: auto;
-  right: 1.25vw;
+  right: 0.65vw;
   bottom: var(--episode-rail-bottom, 13vh);
-  left: 1.25vw;
+  left: 0.65vw;
   width: auto;
   max-width: none;
   height: auto;
@@ -18,9 +152,9 @@
   padding: clamp(10px, 1.25vw, 24px) clamp(10px, 1.5vw, 28px) 10px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: clamp(14px, 1.4vw, 26px);
-  background: rgba(28, 28, 23, 0.72);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
-  backdrop-filter: blur(24px) saturate(1.2);
+  background: var(--player-glass-fill);
+  -webkit-backdrop-filter: var(--player-glass-blur);
+  backdrop-filter: var(--player-glass-blur);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.2);
   color: #fff;
   overflow: hidden;

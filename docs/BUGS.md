@@ -1631,3 +1631,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** o bloqueio visual dos diálogos também ocultava os controles na faixa de episódios.
 - **Correção:** a faixa mantém os controles visíveis e o contorno interpola sua cor e sombra ao mudar o foco.
 - **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; navegar com mouse e controle.
+
+## B238 — Título sobreposto pela faixa de episódios [auto + manual]
+
+- **Sintoma:** a faixa podia cobrir o título e os controles tinham superfícies visuais separadas.
+- **Correção:** título e controles compartilham a superfície de vidro. A posição da faixa acompanha o tamanho dos controles e o botão de episódios verifica o tipo de conteúdo.
+- **Verificar:** `node --test js/ui/screens/player/episodeRail.test.mjs`; redimensionar a janela com a faixa aberta.

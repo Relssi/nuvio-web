@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Player com vidro e título integrado
+
+- O título, o progresso e os controles compartilham uma superfície de vidro. A faixa de episódios acompanha a altura dos controles para evitar sobreposição.
+- Os painéis do player usam a mesma cor, borda e desfoque, com alternativa opaca para transparência reduzida.
+- O botão de episódios aparece em séries com episódios disponíveis e fica oculto em filmes.
+- **Verificar:** abrir o player de uma série e de um filme em telas largas e estreitas.
+
 ## Player visível ao navegar pelos episódios
 
 - A barra do player permanece visível enquanto a aba de episódios estiver aberta.

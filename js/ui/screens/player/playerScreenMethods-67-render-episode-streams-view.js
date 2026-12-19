@@ -139,6 +139,10 @@ export function createPlayerScreenMethods67() {
       const shouldAnimateEntry = !existingPanel || existingPanel.classList.contains("is-exiting");
       // Results keep arriving: do not throw the person back to the top.
       const isStreamsView = this.episodePanelMode === "streams";
+      if (isStreamsView) {
+        this.episodeRailResizeObserver?.disconnect();
+        this.episodeRailResizeObserver = null;
+      }
       const listScroll = existingPanel?.querySelector(".player-episode-stream-list")?.scrollTop || 0;
       const openSourceKeys = new Set(
         Array.from(
@@ -248,11 +252,19 @@ export function createPlayerScreenMethods67() {
         }));
         runtimeLabels.forEach(({ runtime, singleLine }) => runtime.classList.toggle("is-next-line", singleLine));
         const controls = panelHost.querySelector(".player-controls-bottom");
-        const rootBounds = panelHost.getBoundingClientRect?.();
-        const barBounds = controls?.getBoundingClientRect?.();
-        if (rootBounds && barBounds && barBounds.height > 0) {
+        const positionRail = () => {
+          const rootBounds = panelHost.getBoundingClientRect?.();
+          const barBounds = controls?.getBoundingClientRect?.();
+          if (!rootBounds || !barBounds || barBounds.height <= 0) return;
           const gap = Math.max(8, rootBounds.height * 0.012);
           panel.style.setProperty("--episode-rail-bottom", `${Math.max(0, rootBounds.bottom - barBounds.top) + gap}px`);
+        };
+        positionRail();
+        this.episodeRailResizeObserver?.disconnect();
+        if (typeof ResizeObserver === "function" && controls) {
+          this.episodeRailResizeObserver = new ResizeObserver(positionRail);
+          this.episodeRailResizeObserver.observe(controls);
+          this.episodeRailResizeObserver.observe(panelHost);
         }
       }
       bindWindowFilters(this, panel);
@@ -274,6 +286,8 @@ export function createPlayerScreenMethods67() {
       if (list && listScroll && isAudioMenuOn()) list.scrollTop = listScroll;
     },
     hideEpisodePanel() {
+      this.episodeRailResizeObserver?.disconnect();
+      this.episodeRailResizeObserver = null;
       streamRepository.setLocalPluginSearchPaused(true);
       this.clearEpisodePanelLongPressTimer?.();
       this.episodePanelPendingSelect = false;

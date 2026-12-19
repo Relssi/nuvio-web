@@ -18,7 +18,30 @@ const { createPlayerScreenMethods67 } =
   await import("./playerScreenMethods-67-render-episode-streams-view.js");
 const { createPlayerScreenMethods26 } =
   await import("./playerScreenMethods-26-copy-subtitle-cue-presentation.js");
+const { createPlayerScreenMethods28 } =
+  await import("./playerScreenMethods-28-unbind-video-events.js");
 const { PlayerController, Router } = await import("./playerScreenContext.js");
+
+test("episode control is available for series and never for movies", () => {
+  const screen = {
+    ...createPlayerScreenMethods28(),
+    params: { itemType: "series" },
+    getPlaybackControlPaused: () => false,
+    getPlayerUiState: () => ({ episodesAll: [{ id: "s1e1" }] }),
+    resolveNextEpisodeInfo: () => null,
+    hasSubtitleTracksAvailable: () => false,
+    hasAudioTracksAvailable: () => false
+  };
+  const hasEpisodes = () =>
+    screen.getControlDefinitions().some((control) => control.action === "episodes");
+  assert.equal(hasEpisodes(), true);
+  screen.params.itemType = "movie";
+  assert.equal(hasEpisodes(), false);
+  screen.params.itemType = "tv";
+  assert.equal(hasEpisodes(), true);
+  screen.getPlayerUiState = () => ({ episodesAll: [] });
+  assert.equal(hasEpisodes(), false);
+});
 
 test("episode rail leaves player controls visible while other modals still block them", () => {
   const classes = () => {

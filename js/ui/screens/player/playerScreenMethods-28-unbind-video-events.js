@@ -8,7 +8,7 @@ import { isTvPlaybackIntentActive, resolvePlaybackControlPaused } from "./player
 import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
 
 export function createPlayerScreenMethods28() {
-  const { PlayerController, Environment, t, clamp, escapeHtml } = internals;
+  const { PlayerController, Environment, t, clamp, escapeHtml, isSeriesItemType } = internals;
 
   return {
     unbindVideoEvents() {
@@ -38,6 +38,7 @@ export function createPlayerScreenMethods28() {
     getControlDefinitions() {
       const paused = this.getPlaybackControlPaused();
       const uiState = this.getPlayerUiState();
+      const isSeries = isSeriesItemType(this.params?.itemType || "movie");
       const nextEpisode = this.resolveNextEpisodeInfo();
       const base = [
         {
@@ -102,7 +103,7 @@ export function createPlayerScreenMethods28() {
       // In the browser the gear sits next to full screen, below (B72).
       if (!Environment.isBrowser()) base.push(qualityControl);
 
-      if (Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {
+      if (isSeries && Array.isArray(uiState.episodesAll) && uiState.episodesAll.length) {
         base.push({
           action: "episodes",
           icon: "assets/icons/ic_player_episodes.svg",
