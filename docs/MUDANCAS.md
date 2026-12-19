@@ -8,6 +8,10 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Espaçamento dos controles
+
+- Os ícones de volume e legenda seguem o mesmo espaçamento das demais ferramentas. O ajuste de volume abre acima do ícone sem deslocar a barra.
+
 ## Composição do player ajustada à referência
 
 - A faixa de episódios e a barra inferior agora ocupam o mesmo fluxo de layout, com espaço próprio entre elas.
