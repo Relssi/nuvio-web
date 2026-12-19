@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Medida da dublagem lê um terço do filme (B300)
+
+- **O que mudou:** o servidor mede primeiro com pedaços curtos e só usa os longos se precisar. É o mesmo cálculo, com cerca de um terço do dado lido do filme.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (`services/vipsclub/enviar-para-o-space.ps1`).
+- **Ainda não testado:** com filme real no servidor real.
+
 ## 20/12/2026 — Sininho mostra o tipo de link usado na medida da dublagem (B299)
 
 - **O que mudou:** a linha "atraso medido" agora diz se o servidor leu um HLS ou um arquivo e quanto tempo ele gastou. Serve para decidir como deixar a medida mais rápida.

@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B300 — Medida da dublagem lê um terço do filme (pedaços de 30 s e 20 s)
+
+- **Achado:** teste no meu computador com um filme de 20 Mbps: o ffmpeg baixa ~180 MB para ler 60 s só do áudio, em .mkv e em .mp4, com ou sem `multiple_requests`/`short_seek_size`/`-c:a copy`. Ele lê o arquivo em sequência, junto com a imagem. A ideia de "puxar só os blocos de áudio" não funciona com o ffmpeg comum.
+- **Correção (só servidor):** a medida começa com pedaços curtos (30 s no início + 3 pontos de 20 s, ~90 s de filme em vez de ~220 s) e só usa os pedaços longos (60 s e 4×40 s) se os curtos não fecharem a conta ("poucos trechos bateram"). Se a dublagem não for achada nem em ±3 min, não tenta de novo com pedaços longos. O cálculo do EternalDub é o mesmo.
+- **Testado (som sintético):** atraso de 2 s, 100 s e velocidade 0,959 com +5 s deram o valor certo; outro conteúdo foi recusado.
+- **Para valer:** reenviar o servidor ao Space.
+- **Verificar:** [manual] "medido em Ns (servidor Ms)" do sininho deve cair bem em relação a 51 a 110 s.
+
 ## B299 — Registro: tipo de link e tempo da medida da dublagem
 
 - **Motivo:** a medida lê o filme 4K inteiro misturado (imagem+som) e leva 50 a 110 s. Para saber se medir pelo HLS (som separado em pedaços) seria mais leve, o sininho agora diz qual tipo de link foi enviado ("link HLS" ou "link arquivo") e quanto o servidor gastou ("servidor Ns").

@@ -136,9 +136,15 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
         # Most dubs are a few seconds off: look in a narrow place first (it reads
         # a third of the sound), the whole +-3 min only when that finds nothing
         # (B295). It is the same measuring; only the place it starts looking.
-        for margin in (NARROW_OFFSET, MAX_OFFSET):
+        # Short pieces first (a third of the data: the film is read whole, picture
+        # included), the full pieces only when the short ones do not settle it (B300).
+        for margin, window, point, points in (
+            (NARROW_OFFSET, 30.0, 20.0, 3),
+            (MAX_OFFSET, 30.0, 20.0, 3),
+            (MAX_OFFSET, 60.0, 40.0, 4),
+        ):
             main_read, dub_read = _prefetched_readers(
-                main_url, dub_url, main_duration, dub_duration, margin, began
+                main_url, dub_url, main_duration, dub_duration, margin, began, window, point, points
             )
             result, why = eternal.detectar_rapido(
                 main_read,
@@ -147,8 +153,14 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
                 dub_duration,
                 max_offset=margin,
                 tolerancia_ms=TOLERANCE_MS,
+                janela_filme=window,
+                janela_ponto=point,
+                n_pontos=points,
             )
             if result is not None or time.time() - began > BUDGET_SECONDS * 0.6:
+                break
+            # Not found anywhere in +-3 min: longer pieces will not find it either.
+            if margin == MAX_OFFSET and "encontrei" in str(why):
                 break
         if result is None:
             raise SyncError(f"no-match: {why}")
@@ -166,13 +178,14 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0):
         _slots.release()
 
 
-def _prefetched_readers(main_url, dub_url, main_duration, dub_duration, margin, began):
+def _prefetched_readers(
+    main_url, dub_url, main_duration, dub_duration, margin, began, window=60.0, point=40.0, points=4
+):
     """The readers EternalDub uses, with the places it will ask for first already
     being read side by side (the sound of the movie and of the dub, and the
     movie's check points), instead of one after the other."""
     read_main = pcm_reader(main_url, began)
     read_dub = pcm_reader(dub_url, began)
-    window = 60.0
     first = min(120.0, 0.1 * main_duration)
     jobs = []  # (reader, start, length)
     if first + window <= main_duration:
@@ -182,9 +195,9 @@ def _prefetched_readers(main_url, dub_url, main_duration, dub_duration, margin, 
         if t1 - t0 >= 20:
             jobs.append((read_dub, t0, t1 - t0))
     # The four check points, as EternalDub spreads them when the dub covers the whole movie.
-    for p in (main_duration * f for f in np.linspace(0.2, 0.9, 4)):
-        if abs(p - first) > window + 40 and p + 40 + 15 < main_duration and p + 40 + 100 < main_duration:
-            jobs.append((read_main, p, 40.0))
+    for p in (main_duration * f for f in np.linspace(0.2, 0.9, points)):
+        if abs(p - first) > window + point and p + point + 15 < main_duration and p + point + 100 < main_duration:
+            jobs.append((read_main, p, point))
     cache = {}
 
     def run(entry, reader, start, length):
