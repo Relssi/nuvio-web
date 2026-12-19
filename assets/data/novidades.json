@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-19-i",
+    "date": "19 dez 2026",
+    "title": "Corrida de fontes mais esperta",
+    "items": [
+      "Fontes que dão erro de formato agora são descartadas antes de o filme começar.",
+      "Se as primeiras fontes falharem, o app tenta as próximas em paralelo."
+    ]
+  },
+  {
     "id": "2026-12-19-h",
     "date": "19 dez 2026",
     "title": "Corrida de fontes",

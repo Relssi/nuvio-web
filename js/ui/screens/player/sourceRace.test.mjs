@@ -8,8 +8,15 @@ globalThis.localStorage = {
   removeItem: (key) => memory.delete(key)
 };
 
-const { pickRunners, playlistVerdict, isSourceRaceOn, setSourceRaceOn, describeRace } =
-  await import("./sourceRace.js");
+const {
+  pickRunners,
+  pickLaterRunners,
+  probeDirect,
+  playlistVerdict,
+  isSourceRaceOn,
+  setSourceRaceOn,
+  describeRace
+} = await import("./sourceRace.js");
 
 test("B264: the race is on unless turned off", () => {
   assert.equal(isSourceRaceOn(), true);
@@ -41,4 +48,53 @@ test("B264: the race report names each source", () => {
     ]
   });
   assert.equal(text, "Meteor: pronta 4.1s | X: cancelada");
+});
+
+function fakeDoc(behavior) {
+  return {
+    createElement() {
+      const video = {
+        videoWidth: behavior.width ?? 1280,
+        videoHeight: behavior.height ?? 720,
+        duration: behavior.duration ?? 7200,
+        error: behavior.error ? { code: 4 } : null,
+        removeAttribute() {},
+        load() {},
+        set src(_) {
+          setTimeout(() => (behavior.error ? video.onerror?.() : video.onloadedmetadata?.()), 0);
+        }
+      };
+      return video;
+    }
+  };
+}
+
+test("B264: a file the browser cannot open fails the probe at once", async () => {
+  await assert.rejects(
+    probeDirect("https://x/a.mkv", null, "movie", fakeDoc({ error: true })),
+    /erro de vídeo 4/
+  );
+});
+
+test("B264: a file with no picture the browser plays, or only minutes long, is refused", async () => {
+  await assert.rejects(
+    probeDirect("https://x/a.mp4", null, "movie", fakeDoc({ width: 0, height: 0 })),
+    /sem imagem/
+  );
+  await assert.rejects(
+    probeDirect("https://x/a.mp4", null, "movie", fakeDoc({ duration: 120 })),
+    /curto demais/
+  );
+  await probeDirect("https://x/a.mp4", null, "movie", fakeDoc({}));
+});
+
+test("B264: a later round takes the next add-ons the choice would take", () => {
+  const a = { id: "a", addonName: "A", title: "x" };
+  const b = { id: "b", addonName: "B", title: "y" };
+  const c = { id: "c", addonName: "A", title: "z" };
+  const later = pickLaterRunners([a, b, c], new Set([a]));
+  assert.deepEqual(
+    later.map((stream) => stream.id),
+    ["b"]
+  );
 });

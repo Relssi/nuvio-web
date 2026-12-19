@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## Corrida de fontes prova o arquivo antes (B265)
+
+- **O que mudou:** arquivos diretos são testados num vídeo escondido antes de vencerem; rodadas extras se todos falharem.
+- **Por quê:** o log mostrou fontes "prontas em 0,0s" que davam Format error depois.
+- **Não testado:** ao vivo.
+
 ## Corrida de fontes no Play automático (B264)
 
 - **O que mudou:** até 3 fontes parecidas carregam juntas e toca a primeira pronta; as outras são canceladas.

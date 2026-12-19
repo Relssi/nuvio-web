@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B265 — Corrida de fontes dava vitória sem provar o arquivo [auto]
+
+- **Sintoma (log do usuário):** "Corrida de fontes · venceu FrostStream · FrostStream: pronta 0.0s | FenixFlix: pronta 0.0s" seguido de "Format error". Arquivos diretos eram dados como prontos sem teste; o filme "começava" e falhava (O Grinch 34,9 s).
+- **Correção:** arquivo direto agora é aberto num vídeo escondido até ler a duração (recusa erro de formato, sem imagem e vídeo curto demais). Se uma rodada inteira falha, até 3 rodadas com as próximas fontes que o Play automático escolheria. O log mostra cada rodada.
+- **Verificar:** `sourceRace.test.mjs`.
+
 ## B264 — Corrida de fontes no início automático [auto + a testar ao vivo]
 
 - **Pedido:** carregar 3 fontes ao mesmo tempo e tocar a primeira que ficar pronta, cancelando as outras, em vez de tentar uma por vez (fonte que falha custava 12 a 25 s).
