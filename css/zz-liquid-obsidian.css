@@ -290,3 +290,41 @@
     transition: none;
   }
 }
+
+/* Playback prompts share the control bar's safe area and theme. */
+html.desktop-web #player #playerUiRoot,
+html[data-layout="mobile"] #player #playerUiRoot {
+  --player-action-controls-open-bottom: clamp(120px, 17vh, 180px);
+}
+
+html[data-layout="mobile"] #player #playerUiRoot {
+  --player-action-controls-open-bottom: clamp(240px, 27vh, 340px);
+}
+
+#player #playerUiRoot.controls-visible :is(.player-skip-intro, .player-next-episode-card),
+#player #playerUiRoot .player-skip-intro.is-raised {
+  bottom: var(--player-action-controls-open-bottom);
+}
+
+#player #playerUiRoot :is(.player-skip-intro-btn, .player-next-episode-card-inner) {
+  background: var(--obsidian-surface) !important;
+  border: 1px solid var(--obsidian-edge);
+  box-shadow: var(--obsidian-shadow);
+  -webkit-backdrop-filter: var(--obsidian-blur);
+  backdrop-filter: var(--obsidian-blur);
+}
+
+#player #playerUiRoot :is(.player-skip-intro-btn, .player-next-episode-card-inner).focused,
+#player #playerUiRoot :is(.player-skip-intro-btn, .player-next-episode-card-inner).is-selected {
+  border-color: rgba(var(--player-accent-rgb), 0.6) !important;
+  box-shadow: var(--obsidian-active-shadow);
+}
+
+#player #playerUiRoot .player-skip-intro-progress-fill {
+  background: var(--player-accent);
+}
+
+#player.player-side-panel-open #playerUiRoot .player-next-episode-card {
+  right: calc(var(--side-panel-space) + var(--side-panel-gap));
+  max-width: calc(100% - var(--side-panel-space) - 2 * var(--side-panel-gap));
+}
