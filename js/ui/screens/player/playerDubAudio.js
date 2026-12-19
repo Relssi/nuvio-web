@@ -29,6 +29,7 @@ import {
 } from "./dubAudioSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import {
+  requestDubCheck,
   requestDubOffset,
   requestRemuxStream,
   stopRemuxSession,
@@ -632,6 +633,11 @@ export async function toggleDubAudio(
   let mismatches = 0;
   let lastMismatch = null;
   let lastError = "";
+  // B295: every voice is opened and looked at (a few seconds) at the same time,
+  // so one that cannot work is dropped without waiting for the ones before it.
+  const prepared = alignedMode
+    ? sources.map((source) => prepareAlignedSource(screen, video, source))
+    : null;
   for (let i = 0; i < sources.length; i += 1) {
     const source = sources[i];
     if (!stillLoading()) return;
@@ -643,6 +649,7 @@ export async function toggleDubAudio(
       movieAuto,
       allowManualFallback,
       alignedMode,
+      prepared: prepared ? prepared[i] : null,
       // iPhone only lets the element touched by the tap play with sound, so
       // the next source reuses it (B202). Elsewhere each try gets a new one:
       // an element stays tied to the audio engine.
@@ -708,6 +715,7 @@ async function tryDubSource(
     movieAuto = false,
     allowManualFallback = false,
     alignedMode = false,
+    prepared = null,
     mediaElement = null,
     onError = null,
     onMismatch = null
@@ -723,13 +731,16 @@ async function tryDubSource(
   // Already open from the movie's page: that link, not a new one (B212).
   const ticket = playTicketFor(screen?.params?.itemId);
   const openLink = ticket?.voice === source ? ticket.link : ticketVoiceLink(source);
+  const preparedEntry = prepared ? await prepared : null;
   const resolved = await (
-    !testedMovieMode && isDubPrepared(openLink)
-      ? Promise.resolve({ status: "success", url: openLink })
-      : DirectDebridResolver.resolveDubbedAudioSource(source, {
-          season: screen?.params?.season ?? null,
-          episode: screen?.params?.episode ?? null
-        })
+    preparedEntry
+      ? Promise.resolve(preparedEntry.resolved)
+      : !testedMovieMode && isDubPrepared(openLink)
+        ? Promise.resolve({ status: "success", url: openLink })
+        : DirectDebridResolver.resolveDubbedAudioSource(source, {
+            season: screen?.params?.season ?? null,
+            episode: screen?.params?.episode ?? null
+          })
   )
     .catch(() => null)
     .finally(() => clearInterval(creep));
@@ -740,7 +751,20 @@ async function tryDubSource(
     return "failed";
   }
   if (alignedMode) {
+    const check = preparedEntry?.check;
+    if (check && check.ok === false) {
+      logProblem(
+        "Dublagem descartada na checagem",
+        `${check.detail}${check.why ? ` · ${check.why}` : ""}`
+      );
+      onError?.(check.detail);
+      return "failed";
+    }
     return alignedDubSource(screen, video, source, resolved.url, {
+      pairKey: dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
+        season: screen?.params?.season,
+        episode: screen?.params?.episode
+      }),
       stillLoading,
       progress,
       onGiveUp,
@@ -849,12 +873,26 @@ const ALIGNED_AHEAD_LIMIT_S = 15;
 // movie's own time (AAC, from a bit before where the person is), and play that
 // in the second element. The element's sound is never off by the delay and the
 // phone only has to follow the clock, which DubAudioSync already does well.
+// Opens the voice and looks at it, without waiting for any other.
+async function prepareAlignedSource(screen, video, source) {
+  const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
+    season: screen?.params?.season ?? null,
+    episode: screen?.params?.episode ?? null
+  }).catch(() => null);
+  if (resolved?.status !== "success" || !resolved.url) return { resolved, check: null };
+  const check = await requestDubCheck({
+    dubUrl: resolved.url,
+    mainDuration: video?.duration || 0
+  }).catch(() => null);
+  return { resolved, check };
+}
+
 async function alignedDubSource(
   screen,
   video,
   source,
   dubUrl,
-  { stillLoading, progress, onGiveUp, allowManualFallback, mediaElement, onError }
+  { pairKey = "", stillLoading, progress, onGiveUp, allowManualFallback, mediaElement, onError }
 ) {
   let percent = 8;
   progress(percent, null);
@@ -862,18 +900,22 @@ async function alignedDubSource(
     percent = Math.min(90, percent + 1);
     progress(percent, null);
   }, 1200);
-  let measured = null;
+  // The same movie and voice were measured before: no need to listen again.
+  const remembered = recallDubOffset(pairKey);
+  let measured = remembered?.server ? { offset: remembered.offset, ratio: remembered.ratio } : null;
+  const measuringSince = Date.now();
   try {
-    measured = await requestDubOffset(
-      {
-        mainUrl:
-          screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl || video.currentSrc,
-        dubUrl,
-        mainDuration: video.duration || 0,
-        dubDuration: 0
-      },
-      { timeoutMs: 100000 }
-    ).catch(() => null);
+    if (!measured)
+      measured = await requestDubOffset(
+        {
+          mainUrl:
+            screen?.activePlaybackUrl || PlayerController.currentPlaybackUrl || video.currentSrc,
+          dubUrl,
+          mainDuration: video.duration || 0,
+          dubDuration: 0
+        },
+        { timeoutMs: 110000 }
+      ).catch(() => null);
   } finally {
     clearInterval(creep);
   }
@@ -884,6 +926,14 @@ async function alignedDubSource(
     onError?.("sem medida de atraso");
     return "failed";
   }
+  if (!remembered?.server)
+    rememberDubOffset(pairKey, {
+      offset: measured.offset,
+      ratio: measured.ratio,
+      manual: false,
+      server: true
+    });
+  const measuredSeconds = ((Date.now() - measuringSince) / 1000).toFixed(0);
   progress(92, null);
   const info = {
     source,
@@ -907,7 +957,7 @@ async function alignedDubSource(
   screen.alignedDub = info;
   logProblem(
     "Dublagem pelo servidor: atraso medido",
-    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s`
+    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s`}`
   );
   info.timer = setInterval(() => watchAlignedDub(screen, video, info, onGiveUp), ALIGNED_WATCH_MS);
   screen.dubAudioLoading = null;

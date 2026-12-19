@@ -11,6 +11,17 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B295 — Dublagem no iPhone/TV: carregamento mais rápido e dublagem ruim descartada antes (checagem prévia)
+
+- **Achado no registro:** muitas dublagens chegavam a 35% ou 90% e o filme voltava ao início: o servidor não conseguia abrir o arquivo ("no-duration" depois de esperar 30 s) ou a medida passava de 100 s, e o app só descobria depois de esperar tudo, uma dublagem por vez.
+- **Correção (sem mudar a qualidade da medida):**
+  - **Checagem prévia (`/check`, `check_dub`):** em poucos segundos o servidor lê a duração da dublagem e 6 s de som em três pontos (15%, 50%, 85%). Se não abre, se tem outra duração muito diferente do filme ou se está muda no meio, ela é descartada na hora e o motivo vai para o sininho ("Dublagem descartada na checagem"). As até 4 dublagens são abertas e checadas ao mesmo tempo, não uma depois da outra.
+  - **Medida mais rápida:** a busca começa estreita (±30 s) e só abre para ±3 min se não achar; os trechos que o EternalDub vai pedir primeiro são lidos em paralelo. É o mesmo cálculo do EternalDub, só muda onde começa a procurar.
+  - **Memória do atraso:** o atraso medido para o par filme+dublagem fica guardado; da segunda vez que se liga essa dublagem não há medida (carrega em poucos segundos).
+  - **Motivo da falha:** "no-duration" agora diz qual arquivo (filme ou dublagem) e o erro do ffmpeg; o tempo de espera de cada arquivo caiu de 30 s para 14 s.
+- **Para valer:** reenviar o servidor ao Space.
+- **Verificar:** [manual] iPhone: ligar a dublagem duas vezes no mesmo filme; a segunda deve ser bem mais rápida. No sininho, as dublagens ruins aparecem como "descartada na checagem".
+
 ## B294 — Dublagem em iPhone/TV: o servidor entrega só a voz já no tempo do filme (troca do vídeo juntado)
 
 - **Achado no registro do iPhone:** a voz era juntada com o vídeo 4K (2160p) no servidor; o stream grande passava pelo servidor gratuito e travava ("conexão 2.1 Mbps", buffering), a linha do tempo ficava limitada ao que já tinha sido gerado e o filme "voltava ao início" (o stream sempre começa no 0 e a posição de 3032 s nunca foi alcançada). A medida do atraso funcionou desta vez: 2,02 s.

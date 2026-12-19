@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem no iPhone e TV carrega mais rápido (B295)
+
+- **O que mudou:** o servidor confere cada dublagem em poucos segundos antes de medir e descarta as que não funcionam (não abrem, outro corte, sem som), checando várias ao mesmo tempo. A medida do atraso começa procurando perto e só amplia se precisar, e o atraso medido fica guardado: da segunda vez no mesmo filme a dublagem liga quase na hora.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (`services/vipsclub/enviar-para-o-space.ps1`).
+- **Ainda não testado:** em iPhone e TV reais.
+
 ## 19/12/2026 — Dublagem no iPhone e TV: só a voz passa pelo servidor (B294)
 
 - **O que mudou:** o vídeo volta a tocar direto da fonte (sem travar nem voltar ao início). O servidor mede o atraso e entrega só o áudio da dublagem já no tempo do filme; o app toca esse áudio sincronizado com o vídeo. Resolve também a dublagem que o iPhone não conseguia abrir.

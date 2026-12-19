@@ -98,6 +98,32 @@ export async function requestDubOffset(
   }
 }
 
+// A few seconds' look at a dub before the long measuring (B295). null: the
+// server did not answer, which says nothing about the dub.
+export async function requestDubCheck(
+  { dubUrl, mainDuration = 0 } = {},
+  { timeoutMs = 30000 } = {}
+) {
+  const dub = String(dubUrl || "").trim();
+  if (!/^https?:\/\//i.test(dub)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await globalThis.fetch(`${REMUX_BASE_URL}/gradio_api/remux/check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dub_url: dub, main_duration: Number(mainDuration) || 0 }),
+      signal: controller.signal
+    });
+    const data = await response.json();
+    return data && typeof data.ok === "boolean" ? data : null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function requestRemuxStream({
   videoUrl,
   audioUrl,

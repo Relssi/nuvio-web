@@ -61,6 +61,19 @@ class ApiMiddleware(BaseHTTPMiddleware):
                 return _json({"ok": False, "detail": str(exc)})
             except Exception:
                 return _json({"ok": False, "detail": "error"})
+        if sub == "/check" and request.method == "POST":
+            try:
+                body = await request.json()
+                result = await run_in_threadpool(
+                    dubsync.check_dub,
+                    str(body.get("dub_url") or ""),
+                    float(body.get("main_duration") or 0),
+                )
+                return _json(result)
+            except dubsync.SyncError as exc:
+                return _json({"ok": False, "detail": str(exc)})
+            except Exception:
+                return _json({"ok": False, "detail": "error"})
         if sub == "/start" and request.method == "POST":
             origin = request.headers.get("origin", "")
             if not remux.origin_allowed(origin):
