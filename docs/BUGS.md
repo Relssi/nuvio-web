@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B282 — Dublagem sem som no iPhone: tenta a próxima fonte
+
+- **Sintoma:** log "O servidor de sincronia não respondeu · Load failed" e filme mudo (áudio original silenciado, dublagem sem sair).
+- **Causa:** sem a resposta do servidor, a dublagem ficava tocando sem sincronia ("ajuste manual") com o áudio original mudo.
+- **Correção:** `dubAudioSync.js` (`requireServer`) tenta o servidor de novo uma vez após 2,5s; se ainda falhar na dublagem automática do filme, marca "unsure" e o fluxo existente (`giveUpDub`) devolve o áudio original e tenta a próxima fonte. `playerDubAudio.js` liga a opção. Sem som decodificado já caía no mesmo fluxo (B206).
+- **Verificar:** [manual] iPhone com servidor fora: volta o som original e tenta a próxima dublagem.
+
 ## B281 — Sininho: só os 2 últimos problemas, com "Ver mais"
 
 - **Pedido:** a lista de problemas era longa demais para rolar.

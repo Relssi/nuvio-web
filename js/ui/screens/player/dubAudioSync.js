@@ -394,6 +394,9 @@ export class DubAudioSync {
       mediaElement = null,
       mainUrl = null,
       findOffset = requestDubOffset,
+      // The automatic movie dub: without the server's answer it cannot be put in
+      // time, so it gives way to the next source instead of playing out of sync (B282).
+      requireServer = false,
       // True while the player itself holds the movie muted (opening): that
       // mute is not the person's (B211).
       systemMuted = () => false
@@ -415,6 +418,7 @@ export class DubAudioSync {
     this.dubBlocked = false;
     this.mainUrl = mainUrl;
     this.findOffset = findOffset;
+    this.requireServer = requireServer;
     this.serverSearch = null;
     this.earlyAnswer = null;
     this.onStatus = onStatus;
@@ -810,15 +814,26 @@ export class DubAudioSync {
     if (!this.graph) this.setServerStatus("finding");
     const early = this.earlyAnswer;
     this.earlyAnswer = null;
-    const found = await (early ||
+    const ask = () =>
       this.findOffset({
         mainUrl: url,
         dubUrl: dub.currentSrc || dub.src,
         mainDuration: main.duration,
         dubDuration: dub.duration
-      }));
+      });
+    let found = await (early || ask());
+    // A sleeping server often fails once and answers the second time (B282).
+    if (!found && this.requireServer && !this.graph && this.active && this.dub === dub) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      if (this.serverSearch === search && this.dub === dub && this.active) found = await ask();
+    }
     if (this.serverSearch !== search || this.dub !== dub || !this.active) return false;
     this.serverSearch = null;
+    if (!found && this.requireServer && !this.graph && this.autoOffset) {
+      this.setHeard(false);
+      this.setStatus("unsure");
+      return false;
+    }
     if (!found) {
       if (!this.graph) this.setServerStatus("manual-only");
       return false;

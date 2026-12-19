@@ -719,7 +719,12 @@ async function tryDubSource(
     const info = await sync.start(resolved.url, {
       remembered:
         testedMovieMode && remembered?.server ? { ...remembered, manual: false } : remembered,
-      ...(movieAuto ? { findOffset: (args) => requestDubOffset(args, { timeoutMs: 45000 }) } : {}),
+      ...(movieAuto
+        ? {
+            findOffset: (args) => requestDubOffset(args, { timeoutMs: 45000 }),
+            requireServer: true
+          }
+        : {}),
       waitForMainPlayback: testedMovieMode,
       allowManualFallback,
       mediaElement,

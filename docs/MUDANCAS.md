@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 19/12/2026 — Dublagem sem som tenta a próxima (B282)
+
+- **O que mudou:** se o servidor de sincronia não responder (nem na segunda tentativa), a dublagem automática desiste dessa fonte, devolve o som original e tenta a próxima.
+- **Como foi feito:** `dubAudioSync.js` e `playerDubAudio.js`.
+- **O que alguém precisa fazer:** testar no iPhone.
+- **Ainda não testado:** em aparelho real; só os testes automáticos da dublagem.
+
 ## 19/12/2026 — Sininho com lista curta de problemas (B281)
 
 - **O que mudou:** "Problemas registrados" mostra só os 2 últimos, com botão "Ver mais" (10 por vez). "Copiar tudo" copia tudo.
