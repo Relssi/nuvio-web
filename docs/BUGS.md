@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B316 — Série: dar play de novo pegava outro addon (inglês ou propaganda) no lugar do Fênix Flix
+
+- **Sintoma:** assistindo Lucifer pelo Fênix Flix, ao dar play de novo o app abria uma fonte em inglês ou um vídeo falso (propaganda de 30 s ou de alguns minutos). Só depois de fechar e abrir o app ele voltava ao Fênix Flix.
+- **Causa:** o play automático escolhia entre as fontes que já tinham chegado; quando o Fênix Flix demorava, um addon mais rápido entrava. E a corrida de fontes (B264) podia trocar a fonte do Fênix Flix por outra de outro addon que abrisse primeiro.
+- **Correção:** numa série com addon lembrado (B91), o play automático espera até 8 s por esse addon enquanto os addons ainda respondem (`rememberedAddonMissing` em `seriesPreference.js`). Uma fonte desse addon não entra na corrida (`keepsRememberedAddon` em `sourceRace.js`).
+- **Como verificar:** **[auto]** `check-regressions` B316 e `node --test js/core/streams/rememberedAddon.test.mjs`. **[manual]** Assistir Lucifer pelo Fênix Flix, sair e dar play de novo: deve voltar ao Fênix Flix.
+- **Ainda não testado:** com o Fênix Flix de verdade. Uma propaganda de mais de 3 minutos ainda passa pelo detector de vídeo falso (B72) se o addon lembrado não responder em 8 s.
+
 ## B315 — Dublagem de outra versão: um trecho no som original parecia defeito
 
 - **Sintoma:** numa dublagem de outra versão do filme (o mapa do B310, como o Tigre de Papel), onde a dublagem não tem a parte certa toca o som original por um momento. Quem assiste não sabia disso e achava que a dublagem tinha quebrado.

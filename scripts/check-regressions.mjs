@@ -1576,6 +1576,21 @@ async function main() {
     );
 
     await check(
+      "B316",
+      "a series waits for the add-on it was watched on and does not race it away",
+      async () => {
+        const auto = await source(
+          "js/ui/screens/stream/streamScreenMethods-05-maybe-auto-resume-stream.js"
+        );
+        if (!auto.includes("rememberedAddonMissing(choice, ready, installedAddonNames)"))
+          return "automatic play no longer waits for the remembered add-on";
+        const race = await source("js/ui/screens/player/sourceRace.js");
+        if (!race.includes("if (keepsRememberedAddon(screen, primary)) return primary;"))
+          return "the source race can replace the remembered add-on";
+      }
+    );
+
+    await check(
       "B315",
       "a dub of another cut of the film says a moment of it may fail and comes back",
       async () => {

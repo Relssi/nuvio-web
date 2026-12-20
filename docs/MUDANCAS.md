@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Série volta ao addon em que estava sendo assistida (B316)
+
+- **O que mudou para quem usa:** ao dar play de novo numa série, o app espera o addon em que você estava assistindo (por exemplo o Fênix Flix) em vez de pegar outro mais rápido, que podia ser em inglês ou uma propaganda.
+- **Como foi feito:** o play automático espera até 8 s pelo addon lembrado, e a corrida de fontes não troca uma fonte desse addon por outra. Detalhes no B316.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com o Fênix Flix de verdade. O travamento perto do fim do episódio ainda está sendo investigado.
+
 ## 20/12/2026 — Aviso na dublagem de outra versão do filme (B315)
 
 - **O que mudou para quem usa:** quando a dublagem é de outra versão do filme (duração diferente), aparece por 10 s no alto da tela um aviso: "A dublagem e o filme têm duração diferente. Em alguma parte do filme a dublagem pode falhar por um momento, mas volta ao normal sozinha."

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-20-l",
+    "date": "20 dez 2026",
+    "title": "Série volta ao mesmo addon",
+    "items": [
+      "Ao dar play de novo numa série, o app espera o addon em que você estava assistindo (como o Fênix Flix) em vez de pegar outro em inglês ou uma propaganda."
+    ]
+  },
+  {
     "id": "2026-12-20-k",
     "date": "20 dez 2026",
     "title": "Aviso de dublagem de outra versão",
