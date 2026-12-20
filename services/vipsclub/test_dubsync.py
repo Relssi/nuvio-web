@@ -110,8 +110,10 @@ class SyncTests(unittest.TestCase):
     def test_failed_measure_says_which_read(self, run, check):
         run.return_value = response(b"Server returned 403 Forbidden")
         with self.assertRaises(sync.SyncError) as caught:
-            sync.find_offset("film", "dub", 5400, 5400)
+            sync.find_offset("film", "dub", 5400, 5400, job="medida-403")
         self.assertEqual(str(caught.exception), "http-403")
+        # B312: the site's window learns it failed, not just that it took long.
+        self.assertEqual(sync.progress_of(["medida-403"])["medida-403"]["stage"], "falhou")
         self.assertIn("http-403", caught.exception.reads)
         self.assertNotIn("dub ", caught.exception.reads)  # roles only, never the link
 
@@ -243,12 +245,37 @@ class SyncTests(unittest.TestCase):
         with self.assertRaisesRegex(sync.SyncError, "cancelled"):
             sync.find_offset("film-stop", "dub-stop", 900, 900, job="voz-2")
         self.assertLessEqual(len(reads), 4)  # the first pair, and nothing after the stop
+        self.assertEqual(sync.progress_of(["voz-2"])["voz-2"]["stage"], "parou")
         # Another measuring goes on, and a stopped one does not start again.
         self.assertTrue(sync.find_offset("film-stop", "dub-stop", 900, 900, job="voz-3")["ok"])
         with self.assertRaisesRegex(sync.SyncError, "cancelled"):
             sync.find_offset("film-stop", "dub-stop", 900, 900, job="voz-2")
         self.assertEqual(sync.stop_jobs(["x" * 200]), 1)
         self.assertTrue(sync.job_stopped("x" * 64))
+
+    def test_the_site_reads_each_measurings_stage(self):
+        # B312: the loading window shows what the server is doing, not a guess.
+        sync.tell("", "abrindo")  # a measuring without a name is not kept
+        sync.tell("etapa-1", "abrindo")
+        sync.tell("etapa-1", "pontos", 2, 4, wide=True)
+        sync.tell("etapa-2", "comparando", 1, 1)
+        answer = sync.progress_of(["etapa-1", "etapa-2", "nenhuma", "", None])
+        self.assertEqual(set(answer), {"etapa-1", "etapa-2"})
+        self.assertEqual(
+            {k: v for k, v in answer["etapa-1"].items() if k != "seconds"},
+            {"stage": "pontos", "part": 2, "parts": 4, "wide": True},
+        )
+        self.assertNotIn("wide", answer["etapa-2"])
+        self.assertGreaterEqual(answer["etapa-1"]["seconds"], 0)
+        # Seconds count from the measuring's first stage, not its latest.
+        sync._progress["etapa-1"]["began"] -= 30
+        sync.tell("etapa-1", "pronto")
+        self.assertGreaterEqual(sync.progress_of(["etapa-1"])["etapa-1"]["seconds"], 30)
+        self.assertNotIn("part", sync.progress_of(["etapa-1"])["etapa-1"])
+        # Forgotten after 10 minutes, at the next stage anyone tells.
+        sync._progress["etapa-2"]["at"] -= 601
+        sync.tell("etapa-3", "abrindo")
+        self.assertEqual(set(sync.progress_of(["etapa-1", "etapa-2", "etapa-3"])), {"etapa-1", "etapa-3"})
 
 
 if __name__ == "__main__":

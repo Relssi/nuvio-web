@@ -21,10 +21,14 @@ import {
 import { getDubAudioContext } from "./dubAudioSync.js";
 import { waitForRemuxServer, wakeRemuxServer } from "./remuxDubClient.js";
 import { showDubStartNotice } from "./dubStartNotice.js";
+import { DUB_STEP_LABELS } from "./dubStages.js";
 
 const WAIT_STEP_MS = 500;
 const WAIT_STEPS = 40;
 const MAX_BATCHES = 4;
+// The message stays while the dub loads (B312: its steps say how far it is). A
+// voice of another cut is measured and mapped for up to 3.5 min, then made.
+const NOTICE_MAX_MS = 360000;
 
 function nativePortuguese(screen) {
   return choosePortugueseTrack(
@@ -67,10 +71,22 @@ function startAutoDubNow(screen) {
     try {
       const picture = PlayerController.video;
       if (picture && !canSyncMovieDub(picture)) {
+        let waited = false;
         const up = await waitForRemuxServer({
           cancelled,
-          onWaiting: () =>
-            notice.update("Configurando sua dublagem, aguarde… pode levar até 1 minuto")
+          onWaiting: () => {
+            waited = true;
+            notice.stages({
+              steps: [
+                {
+                  key: "server",
+                  state: "now",
+                  label: DUB_STEP_LABELS.server.now,
+                  detail: "pode levar até 1 minuto"
+                }
+              ]
+            });
+          }
         });
         if (cancelled()) return;
         if (!up) {
@@ -79,11 +95,11 @@ function startAutoDubNow(screen) {
           screen.renderSourcesPanel?.();
           return;
         }
-        notice.update("Configurando sua dublagem, aguarde…");
+        if (waited) notice.keep({ key: "server", label: DUB_STEP_LABELS.server.done });
       }
       await startMovieDub(screen, { manual: true });
       // Stays until the voice is on or the attempt is over.
-      const until = Date.now() + 120000;
+      const until = Date.now() + NOTICE_MAX_MS;
       while (!cancelled() && screen.dubAudioLoading && Date.now() < until)
         await new Promise((resolve) => setTimeout(resolve, 500));
     } finally {

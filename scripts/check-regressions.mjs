@@ -1558,6 +1558,20 @@ async function main() {
       }
     );
 
+    await check(
+      "B313",
+      "on a tablet the player's tools sit right of the play button, not under it",
+      async () => {
+        const css = await readFile(path.join(rootDir, "css", "zz-responsive-player.css"), "utf8");
+        if (css.includes("@media (orientation: portrait), (min-height: 521px) {"))
+          return "the phone's centered tools row also applies on tablets, under the play button";
+        if (!css.includes("@media (max-width: 719px) and (orientation: portrait)"))
+          return "the phone's tools row is no longer limited to phone widths";
+        if (!css.includes("flex: 0 0 calc(44 * var(--ctl-u, 2px)) !important;"))
+          return "the tablet's tools shrink to 26px beside the play button";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

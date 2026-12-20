@@ -284,6 +284,33 @@ export function stopRemuxSession(sessionId) {
   }
 }
 
+// What the measurings are doing on the server now (B312), for the loading window:
+// { job: { stage, seconds, part?, parts?, wide? } }, {} when it does not answer.
+export async function requestDubProgress(jobs = [], { timeoutMs = 5000 } = {}) {
+  const list = [...new Set((jobs || []).map((job) => String(job || "")).filter(Boolean))].slice(
+    0,
+    16
+  );
+  if (!list.length) return {};
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await globalThis.fetch(`${REMUX_BASE_URL}/gradio_api/remux/progress`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobs: list }),
+      cache: "no-store",
+      signal: controller.signal
+    });
+    const data = await response.json();
+    return data?.ok && data.jobs && typeof data.jobs === "object" ? data.jobs : {};
+  } catch (_) {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // A name for one measuring, so the site can stop it on the server (B309).
 export function newMeasureJob() {
   const random = globalThis.crypto?.randomUUID?.();

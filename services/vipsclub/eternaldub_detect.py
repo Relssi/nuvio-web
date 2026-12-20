@@ -1106,7 +1106,7 @@ def _interpretar_pontos(janelas, falhas, escolhido, tol_s):
 
 def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, tolerancia_ms=80.0,
                     msg=None, prog=None, janela_filme=60.0, janela_ponto=40.0, folga_ponto=12.0, n_pontos=4,
-                    so_primeira=False, antes_dos_pontos=None, parcial=None):
+                    so_primeira=False, antes_dos_pontos=None, parcial=None, etapa=None):
     """
     Mede o atraso lendo POUCO do filme:
       1) 1 minuto do filme (perto de 2:00) contra a regiao da dublagem onde ele pode estar
@@ -1122,6 +1122,8 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     """
     msg = msg or (lambda m: None)
     prog = prog or (lambda f: None)
+    # VipsClub (B312): etapa("lugar" | "pontos", n, de) diz ao site o que a medida faz.
+    etapa = etapa or (lambda nome, n, de: None)
     dur_filme, dur_dub = float(dur_filme or 0), float(dur_dub or 0)
     lido = {"filme": 0.0, "dub": 0.0}
     if dur_filme < 4 * janela_filme or dur_dub < 4 * janela_filme:
@@ -1157,6 +1159,7 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     if so_primeira:
         tentativas = tentativas[:1]
     for i, tf in enumerate(tentativas):
+        etapa("lugar", i + 1, len(tentativas))
         msg(tr("Análise rápida: procurando 1 minuto do filme (em %s) na dublagem...") % mmss(tf))
         fw = ler_f(tf, janela_filme)
         if fw is None:
@@ -1214,6 +1217,7 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
                     pedidos.append(("dub", a, b - a))
             antes_dos_pontos(pedidos)
         for k, tk in enumerate(pontos):
+            etapa("pontos", k + 1, len(pontos))
             msg(tr("Ponto de verificação %d de %d (%s do filme)...") % (k + 1, len(pontos), mmss(tk)))
             achou = False
             for desloc in (0.0, 90.0):              # se o ponto nao bater, tenta 1,5 min depois

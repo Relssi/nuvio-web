@@ -33,6 +33,7 @@ import {
   requestDubOffset,
   requestRemuxStatus,
   newMeasureJob,
+  requestDubProgress,
   requestRemuxStream,
   cleanDubPieces,
   stopDubMeasures,
@@ -40,6 +41,7 @@ import {
   wakeRemuxServer
 } from "./remuxDubClient.js";
 import { remuxExperimentApplies } from "./remuxDubExperiment.js";
+import { ALIGNED_DUB_STEPS, DubStageTracker, NO_DUB_STAGE, PLAIN_DUB_STEPS } from "./dubStages.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -429,19 +431,13 @@ function showPanel(screen) {
     autoButton.style.display = state === "manual" || state === "manual-only" ? "" : "none";
     panel.__sync?.();
   };
-  // Loading progress (B41): "carregando 45% · ~6s".
-  panel.__progress = (percent, etaSeconds, waitingForPlay = false) => {
+  // Loading (B41). B312: the step being done, as the message in the middle of
+  // the screen lists it ("Encaixando a voz no filme · conferindo pontos (2 de 4)").
+  panel.__stage = (view) => {
     setLoading(true);
     panel.__tapNeeded = false;
     autoButton.style.display = "none";
-    const eta = Number.isFinite(etaSeconds) && etaSeconds > 0 ? ` · ~${etaSeconds}s` : "";
-    status.textContent = waitingForPlay
-      ? "áudio pronto; aguardando o vídeo tocar"
-      : `carregando ${Math.max(0, Math.min(100, Math.round(percent)))}%${eta}`;
-    const value = Math.max(0, Math.min(100, Math.round(percent)));
-    screen.dubLoadingPercent = value;
-    // The percentage lives in the message in the middle of the screen (B285).
-    document.getElementById("nuvio-dub-start-notice")?.__percent?.(value);
+    status.textContent = view?.line || STATUS_TEXT.loading;
   };
   const intro = document.createElement("div");
   intro.className = "nuvio-dub-panel-intro";
@@ -460,7 +456,7 @@ function showPanel(screen) {
     makeButton("Fechar", () => toggleDubPanel(screen), "Fechar ajustes da dublagem")
   );
   panel.append(intro, adjustment, actions);
-  panel.__progress(0, null);
+  panel.__stage(null);
   for (const type of ["click", "pointerdown", "mousedown", "pointermove", "mousemove"]) {
     panel.addEventListener(type, (event) => {
       event.stopPropagation();
@@ -489,6 +485,13 @@ function showPanel(screen) {
   panel.__focusFirst = () =>
     (panel.__buttons().find((button) => button === minus) || panel.__buttons().at(-1))?.focus();
   sync();
+}
+
+// B312: the loading's stages, in the message in the middle of the screen and the panel.
+function showDubStages(view) {
+  const doc = globalThis.document;
+  doc?.getElementById?.("nuvio-dub-start-notice")?.__stages?.(view);
+  doc?.getElementById?.(PANEL_ID)?.__stage?.(view);
 }
 
 // B309: the measurings of a search that is over stop on the server.
@@ -646,8 +649,15 @@ export async function toggleDubAudio(
   screen.dubAudioLoading = token;
   const stillLoading = () => screen.dubAudioLoading === token;
   showPanel(screen);
-  const progress = (percent, eta, waitingForPlay) =>
-    document.getElementById(PANEL_ID)?.__progress?.(percent, eta, waitingForPlay);
+  // B312: the stages really happening, the server's own among them, in the
+  // message in the middle of the screen and in the panel.
+  const stages = new DubStageTracker({
+    steps: alignedMode ? ALIGNED_DUB_STEPS : PLAIN_DUB_STEPS,
+    voices: sources.length,
+    render: showDubStages,
+    poll: alignedMode ? requestDubProgress : null
+  }).start();
+  const voiceStages = sources.map((_, index) => stages.voice(index));
   screen.renderControlButtons?.();
   let mismatches = 0;
   let lastMismatch = null;
@@ -679,7 +689,8 @@ export async function toggleDubAudio(
             sources[j],
             stillLoading,
             seenVoices,
-            measureJobs
+            measureJobs,
+            voiceStages[j]
           );
         }
         const ready = await firstMeasured(prepared, i, to);
@@ -687,12 +698,13 @@ export async function toggleDubAudio(
         if (ready !== i) {
           [sources[i], sources[ready]] = [sources[ready], sources[i]];
           [prepared[i], prepared[ready]] = [prepared[ready], prepared[i]];
+          [voiceStages[i], voiceStages[ready]] = [voiceStages[ready], voiceStages[i]];
         }
       }
       const source = sources[i];
       const outcome = await tryDubSource(screen, video, source, {
         stillLoading,
-        progress,
+        stage: voiceStages[i],
         onGiveUp,
         testedMovieMode,
         movieAuto,
@@ -712,6 +724,7 @@ export async function toggleDubAudio(
       });
       if (outcome === "done") screen.dubFailed?.delete(brokenStreamKey(source));
       if (outcome === "done" || outcome === "cancelled") return;
+      voiceStages[i].fail();
       // Never offered again while the player is open (B82). Kept apart from the
       // "other cut" list, which a change of picture clears.
       (screen.dubFailed ||= new Set()).add(brokenStreamKey(source));
@@ -732,6 +745,7 @@ export async function toggleDubAudio(
   } finally {
     // A voice is playing, or the search is over: the other measurings stop (B309).
     dropDubMeasures(screen, measureJobs);
+    stages.stop();
     if (screen.dubMeasureJobs === measureJobs) screen.dubMeasureJobs = null;
   }
   if (!stillLoading()) return;
@@ -767,7 +781,7 @@ async function tryDubSource(
   source,
   {
     stillLoading,
-    progress,
+    stage = NO_DUB_STAGE,
     onGiveUp = null,
     testedMovieMode = false,
     movieAuto = false,
@@ -779,13 +793,8 @@ async function tryDubSource(
     onMismatch = null
   }
 ) {
-  // Asking TorBox has no progress of its own: creep from 5% to 30%.
-  let askPercent = 5;
-  progress(askPercent, null);
-  const creep = setInterval(() => {
-    askPercent = Math.min(30, askPercent + 2);
-    progress(askPercent, null);
-  }, 500);
+  // B312: a voice opened alongside the others (aligned mode) is past this step.
+  if (!prepared) stage.set("torbox");
   // Already open from the movie's page: that link, not a new one (B212).
   const ticket = playTicketFor(screen?.params?.itemId);
   const openLink = ticket?.voice === source ? ticket.link : ticketVoiceLink(source);
@@ -799,9 +808,7 @@ async function tryDubSource(
             season: screen?.params?.season ?? null,
             episode: screen?.params?.episode ?? null
           })
-  )
-    .catch(() => null)
-    .finally(() => clearInterval(creep));
+  ).catch(() => null);
   if (!stillLoading()) return "cancelled";
   if (resolved?.status !== "success" || (testedMovieMode && !resolved.confident)) {
     logProblem("Uma dublagem não abriu", resolved?.reason || resolved?.status || "resolve-failed");
@@ -829,13 +836,14 @@ async function tryDubSource(
         episode: screen?.params?.episode
       }),
       stillLoading,
-      progress,
+      stage,
       onGiveUp,
       allowManualFallback,
       mediaElement,
       onError
     });
   }
+  stage.set("load");
   const sync = testedMovieMode ? new MovieDubSync(video) : new DubAudioSync(video);
   screen.dubAudio = sync;
   const pairKey = dubPairKey(screen?.getCurrentStreamCandidate?.(), source, {
@@ -892,8 +900,8 @@ async function tryDubSource(
           });
         }
       },
-      onProgress: ({ percent, etaSeconds, waitingForPlay }) => {
-        if (stillLoading()) progress(percent, etaSeconds, waitingForPlay);
+      onProgress: ({ percent, waitingForPlay }) => {
+        if (stillLoading()) stage.loading({ percent, waitingForPlay });
       }
     });
     if (!stillLoading()) {
@@ -1031,15 +1039,26 @@ export function forgetVoiceFile(screen, dub) {
   if (screen && key) (screen.dubFailedFiles ||= new Set()).add(`${dub.movie || ""}|${key}`);
 }
 
-async function prepareAlignedSource(screen, video, source, stillLoading, seen = null, jobs = null) {
+async function prepareAlignedSource(
+  screen,
+  video,
+  source,
+  stillLoading,
+  seen = null,
+  jobs = null,
+  stage = NO_DUB_STAGE
+) {
+  stage.set("torbox");
   const resolved = await DirectDebridResolver.resolveDubbedAudioSource(source, {
     season: screen?.params?.season ?? null,
     episode: screen?.params?.episode ?? null,
     withFile: true
   }).catch(() => null);
   if (!stillLoading() || resolved?.status !== "success" || !resolved.url) {
+    if (stillLoading()) stage.fail();
     return { resolved, check: null };
   }
+  stage.set("check");
   const movie = await alignedMainSource(screen, video);
   // B304: the server reads the dub's file itself. TorBox's 144p HLS is made on
   // the fly at about the speed of playback: 112 s of it took about as long, so
@@ -1061,6 +1080,7 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
   Object.assign(dub, voiceId);
   const repeated = sameVoice(screen, seen, dub);
   if (repeated) {
+    stage.fail();
     return { resolved, check: { ok: false, detail: repeated }, dub, repeated: true };
   }
   const askCheck = () =>
@@ -1096,9 +1116,14 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
       episode: screen?.params?.episode
     })
   );
+  if (check?.ok === false) stage.fail();
+  else if (known?.server) stage.set("sync", "já medida antes");
   if (stillLoading() && check?.ok !== false && !known?.server) {
     const job = newMeasureJob();
     jobs?.push(job);
+    // B312: the server tells this name what it is doing; the window shows it.
+    stage.job(job);
+    stage.set("sync");
     measure = requestDubOffset(
       {
         mainUrl: main.url,
@@ -1110,7 +1135,12 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
       },
       // A dub of another cut is mapped after the measuring: more time (B310).
       { timeoutMs: 210000, stillWanted: stillLoading, job }
-    ).catch(() => null);
+    )
+      .catch(() => null)
+      .then((measured) => {
+        if (!measured && stillLoading()) stage.fail();
+        return measured;
+      });
   }
   return { resolved, check, measure, dub, main, known: Boolean(known?.server) };
 }
@@ -1127,22 +1157,13 @@ async function alignedDubSource(
     main = null,
     dubDuration = 0,
     stillLoading,
-    progress,
+    stage = NO_DUB_STAGE,
     onGiveUp,
     allowManualFallback,
     mediaElement,
     onError
   }
 ) {
-  let percent = 8;
-  progress(percent, null);
-  let ticks = 0;
-  const creep = setInterval(() => {
-    ticks += 1;
-    // A dub of another cut takes up to about 3 min to map (B310): slower past 60%.
-    if (percent < 60 || ticks % 2 === 0) percent = Math.min(90, percent + 1);
-    progress(percent, null);
-  }, 1200);
   // The same movie and voice were measured before: no need to listen again.
   const remembered = recallDubOffset(pairKey);
   let measured = remembered?.server
@@ -1161,23 +1182,21 @@ async function alignedDubSource(
     kind: linkKind(alignedMainUrl(screen, video))
   };
   const measuringSince = Date.now();
-  try {
-    if (!measured) {
-      measured = await (measure ||
-        requestDubOffset(
-          {
-            mainUrl: movie.url,
-            mainTrack: movie.track,
-            dubUrl: voice.url,
-            dubTrack: voice.track,
-            mainDuration: video.duration || 0,
-            dubDuration
-          },
-          { timeoutMs: 210000 }
-        ).catch(() => null));
-    }
-  } finally {
-    clearInterval(creep);
+  if (!measured) {
+    // B312: what the server is doing shows under this step while it measures.
+    stage.set("sync");
+    measured = await (measure ||
+      requestDubOffset(
+        {
+          mainUrl: movie.url,
+          mainTrack: movie.track,
+          dubUrl: voice.url,
+          dubTrack: voice.track,
+          mainDuration: video.duration || 0,
+          dubDuration
+        },
+        { timeoutMs: 210000 }
+      ).catch(() => null));
   }
   if (!stillLoading()) return "cancelled";
   if (!measured) {
@@ -1198,7 +1217,7 @@ async function alignedDubSource(
       end: measured.end
     });
   const measuredSeconds = ((Date.now() - measuringSince) / 1000).toFixed(0);
-  progress(92, null);
+  stage.set("make");
   const info = {
     source,
     dubUrl: voice.url,
@@ -1218,7 +1237,7 @@ async function alignedDubSource(
   };
   const outcome = await openAlignedStream(screen, video, info, {
     stillLoading,
-    progress,
+    stage,
     onGiveUp,
     allowManualFallback,
     mediaElement,
@@ -1245,7 +1264,7 @@ async function openAlignedStream(
   screen,
   video,
   info,
-  { stillLoading, progress, onGiveUp, allowManualFallback, mediaElement, onError }
+  { stillLoading, stage = NO_DUB_STAGE, onGiveUp, allowManualFallback, mediaElement, onError }
 ) {
   const start = Math.max(0, Math.floor(Number(video.currentTime || 0)) - ALIGNED_BACK_S);
   const made = await requestRemuxStream({
@@ -1270,6 +1289,7 @@ async function openAlignedStream(
   }
   info.start = Number.isFinite(made.videoStart) ? made.videoStart : start;
   info.sessionId = made.sessionId;
+  stage.set("load");
   const sync = new DubAudioSync(video);
   screen.dubAudio = sync;
   try {
@@ -1291,8 +1311,8 @@ async function openAlignedStream(
         document.getElementById(PANEL_ID)?.__update?.(state, sync.offset);
         if (state === "unsure") setTimeout(() => giveUpDub(screen, sync, info.source, onGiveUp), 0);
       },
-      onProgress: ({ percent, etaSeconds, waitingForPlay }) => {
-        if (stillLoading()) progress(Math.max(92, percent), etaSeconds, waitingForPlay);
+      onProgress: ({ percent, waitingForPlay }) => {
+        if (stillLoading()) stage.loading({ percent, waitingForPlay });
       }
     });
   } catch (error) {
@@ -1333,7 +1353,7 @@ function watchAlignedDub(screen, video, info, onGiveUp) {
   screen.dubAudioLoading = token;
   void openAlignedStream(screen, picture, info, {
     stillLoading: () => screen.alignedDub === info && screen.dubAudioLoading === token,
-    progress: () => {},
+    stage: NO_DUB_STAGE,
     onGiveUp,
     allowManualFallback: true,
     mediaElement: element,

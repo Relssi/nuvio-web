@@ -8,6 +8,20 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Botões do player no tablet (B313)
+
+- **O que mudou para quem usa:** no tablet, a barra do player volta a ter o título à esquerda, o Play no meio e os botões à direita. Antes ficava tudo amontoado no meio, com o Play em cima do download.
+- **Como foi feito:** uma regra de estilo feita para o celular também valia no tablet. Agora vale só no celular. Detalhes no B313.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** no tablet de verdade. Foi testado no navegador, nos tamanhos de tablet e de celular.
+
+## 20/12/2026 — A janela da dublagem mostra as etapas de verdade (B312)
+
+- **O que mudou para quem usa:** a janela "Configurando sua dublagem" não fica mais parada em 0%. Ela lista as etapas e marca cada uma quando termina: abrir a dublagem no TorBox, conferir a língua, encaixar a voz no filme, preparar o áudio e carregar. Na etapa mais longa aparece o que o servidor está fazendo naquela hora (por exemplo "conferindo pontos do filme (2 de 4)") e há quantos segundos. Quando uma dublagem não serve, aparece "tentando outra dublagem".
+- **Como foi feito:** o servidor guarda a etapa de cada medida e o site pergunta a cada 1,5 s. As porcentagens que subiam sozinhas, por estimativa, saíram. Detalhes no B312.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** no iPhone de verdade.
+
 ## 20/12/2026 — Dublagem de outra versão em filmes com muito diálogo (B311)
 
 - **O que mudou para quem usa:** a dublagem de outra versão do filme tem bem mais chance de funcionar em filmes com muito diálogo, como o Tigre de Papel, onde o servidor desistia. Onde o corte cai no meio de um diálogo, toca o som original do filme por um trecho, em vez de arriscar a voz fora de lugar.

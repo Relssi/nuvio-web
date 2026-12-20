@@ -2182,7 +2182,7 @@ html[data-layout="mobile"] .addon-avatar {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  width: min(82vw, 360px);
+  width: min(86vw, 380px);
   padding: 22px 24px;
   border-radius: 20px;
   text-align: center;
@@ -2220,13 +2220,89 @@ html[data-layout="mobile"] .addon-avatar {
 .nv-dub-start-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 12px;
 }
-.nv-dub-start-percent {
-  font-size: 30px;
-  line-height: 1;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  min-width: 3.2ch;
+.nv-dub-start-spinner[hidden],
+.nv-dub-start-steps[hidden],
+.nv-dub-start-note[hidden] {
+  display: none;
+}
+
+/* B312: the stages really happening, the one being done with the spinner. */
+.nv-dub-start-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
   text-align: left;
+}
+.nv-dub-start-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.38);
+}
+.nv-dub-start-step.is-done {
+  color: rgba(255, 255, 255, 0.6);
+}
+.nv-dub-start-step.is-now {
+  color: #fff;
+  font-weight: 650;
+}
+.nv-dub-start-mark {
+  position: relative;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+}
+.is-done .nv-dub-start-mark {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.is-done .nv-dub-start-mark::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
+  border: solid rgba(255, 255, 255, 0.85);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.is-now .nv-dub-start-mark {
+  border-color: rgba(255, 255, 255, 0.2);
+  border-top-color: #fff;
+  animation: nv-dub-start-spin 0.9s linear infinite;
+}
+.nv-dub-start-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.nv-dub-start-detail {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+  font-variant-numeric: tabular-nums;
+}
+.nv-dub-start-notice .nv-dub-start-note {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-now .nv-dub-start-mark {
+    animation-duration: 2.4s;
+  }
 }

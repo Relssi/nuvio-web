@@ -2,7 +2,7 @@
 and (experiment, B287) joins picture and dub into one in-sync HLS stream for iPhone.
 
 The paths stay under /gradio_api/remux/ because the site already calls them there.
-/sync and /health are open; /start only answers the site's own addresses.
+/sync, /progress and /health are open; /start only answers the site's own addresses.
 """
 
 import fastapi as _fastapi
@@ -71,6 +71,14 @@ class ApiMiddleware(BaseHTTPMiddleware):
                 body = await request.json()
                 jobs = body.get("jobs") if isinstance(body, dict) else None
                 return _json({"ok": True, "stopped": dubsync.stop_jobs(jobs if isinstance(jobs, list) else [])})
+            except Exception:
+                return _json({"ok": False, "detail": "error"})
+        if sub == "/progress" and request.method == "POST":
+            # What each measuring is doing now, for the site's loading window (B312).
+            try:
+                body = await request.json()
+                jobs = body.get("jobs") if isinstance(body, dict) else None
+                return _json({"ok": True, "jobs": dubsync.progress_of(jobs if isinstance(jobs, list) else [])})
             except Exception:
                 return _json({"ok": False, "detail": "error"})
         if sub.startswith("/status/") and request.method == "GET":

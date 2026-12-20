@@ -289,8 +289,23 @@ class FindOffsetTests(unittest.TestCase):
             return SimpleNamespace(stdout=track[start:start + size].tobytes(), stderr=b"", returncode=0)
 
         run.side_effect = read
-        answer = dubsync.find_offset("film-cut", "dub-cut", case.film_dur, case.dub_dur)
+        # B312: the stages the site's loading window shows, in the order they happen.
+        stages = []
+        tell = dubsync.tell
+
+        def record(job, stage, *args, **kwargs):
+            if job == "corte-1":
+                stages.append(stage)
+            tell(job, stage, *args, **kwargs)
+
+        with patch("dubsync.tell", side_effect=record):
+            answer = dubsync.find_offset("film-cut", "dub-cut", case.film_dur, case.dub_dur, job="corte-1")
         self.assertEqual(answer["status"], "MAPA", answer.get("map"))
+        self.assertEqual(stages[0], "abrindo")
+        order = [s for s in dict.fromkeys(stages) if s != "abrindo"]
+        self.assertEqual(order[:2], ["comparando", "pontos"])
+        self.assertEqual(order[-4:], ["mapa-censo", "mapa-cortes", "mapa-conferindo", "pronto"])
+        self.assertEqual(dubsync.progress_of(["corte-1"])["corte-1"]["stage"], "pronto")
         self.assertEqual(answer["end"], 2400)
         # dub_time = ratio * movie_time + offset in each piece; the truth's delay is the other way.
         pieces = [[p["from"], p["to"], -p["offset"]] for p in answer["pieces"]]

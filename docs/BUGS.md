@@ -11,6 +11,27 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B313 — Tablet: botões do player todos juntos no meio da barra
+
+- **Sintoma:** no tablet (em pé ou deitado), os botões de legenda, download e "Qualidade e idioma" ficavam amontoados no meio da barra do player, e o Play ficava em cima do download.
+- **Causa:** a regra do B273 que centraliza os botões valia para qualquer tela em pé ou com mais de 520 px de altura, e não só para o celular. No celular os botões têm uma fileira só deles, embaixo do Play. No tablet eles dividem a fileira com o Play, e centralizados ali ficavam debaixo dele. Espremidos, ainda ficavam com 26 px, ao lado de um Play de 52 px.
+- **Correção:** `css/zz-responsive-player.css`: a regra do B273 vale só abaixo de 720 px de largura (celular). No tablet, o título fica à esquerda, o Play no meio e os botões à direita, no tamanho normal (44 px).
+- **Como verificar:** **[auto]** `check-regressions` B313. Medido no navegador com o vídeo de teste e um título comprido:
+  - **Tablet em pé (768×1024 e 820×1180) e deitado (1180×820):** nenhum botão fica em cima de outro, e o título termina antes do Play.
+  - **Celular em pé (390×844) e deitado (844×390):** continua igual a antes.
+- **Ainda não testado:** no tablet de verdade.
+
+## B312 — Janela da dublagem parada em 0% enquanto o servidor media (iPhone)
+
+- **Sintoma:** no iPhone, a janela "Configurando sua dublagem" ficava em 0% enquanto o servidor comparava a voz com o filme, de 30 s a mais de 3 min, e depois pulava para o fim. O Tigre de Papel "não saiu de 0%", e não dava para saber se a dublagem estava andando ou travada. Em outros lugares a porcentagem só subia sozinha, por estimativa.
+- **Causa:** a janela não sabia o que o servidor fazia. No iPhone até quatro vozes são medidas ao mesmo tempo (B306), e a janela só recebia notícias depois que uma delas terminava. As porcentagens do TorBox (5→30%) e da medida (8→90%) eram contadores que subiam com o tempo, não com o trabalho. A janela também fechava depois de 2 min, antes de uma medida longa terminar.
+- **Correção:**
+  - **Servidor:** cada medida guarda a etapa em que está: abrindo o filme e a voz, comparando o começo, procurando mais longe (trecho 2 de 3), conferindo pontos (2 de 4) e, numa outra versão do filme, olhando o filme todo, achando os cortes (1 de 2) e conferindo os trechos. O site pergunta em `POST /gradio_api/remux/progress` pelo nome de cada medida (o mesmo do B309).
+  - **App:** a janela no meio da tela virou uma lista de etapas: ligando o servidor (quando ele dormia), abrindo a dublagem no TorBox, conferindo a língua e a duração, encaixando a voz no filme (com o que o servidor diz, a cada 1,5 s), preparando o áudio dublado e carregando o áudio. A etapa feita fica com ✓, a atual com o círculo girando e os segundos que já levou. A janela mostra a voz que foi mais longe. Quando uma voz não serve, diz "tentando outra dublagem (2 de 4)". As porcentagens que subiam sozinhas saíram. A única porcentagem que ficou é a do áudio carregando, que é medida de verdade. A janela fica até a dublagem entrar ou desistir (até 6 min).
+  - **Painel da dublagem:** a linha de status mostra a mesma etapa.
+- **Como verificar:** **[auto]** `check-regressions` B312 e B41; `node --test js/ui/screens/player/dubStages.test.mjs` (as falas do servidor; a voz que foi mais longe; outra voz quando uma falha; a lista na janela); `python -m unittest test_dubsync test_dubmap` (as etapas de uma medida de outra montagem, em ordem: abrindo, comparando, pontos, mapa, pronto; "falhou" e "parou"; o nome que expira em 10 min). **[manual]** No iPhone, ligue a dublagem automática num filme e veja as etapas andarem até "Dublagem ligada".
+- **Ainda não testado:** no iPhone de verdade.
+
 ## B311 — Tigre de Papel: o mapa da outra montagem desistia por "leitura demais"
 
 - **Sintoma (registro do servidor, Tigre de Papel no iPhone):** as duas dublagens de outra versão (116:09 e 107:21, contra 114:25 do filme) chegaram ao mapa do B310. O mapa desistiu nas duas por "leitura demais", depois de 33 s e de 47 s. Foram quase 3 minutos de espera, e o filme ficou no áudio original.

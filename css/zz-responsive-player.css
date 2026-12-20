@@ -422,8 +422,10 @@ html[data-layout="mobile"]
   }
 }
 
-/* Portrait phones: the tools row spans the whole bar, centered (B273). */
-@media (orientation: portrait), (min-height: 521px) {
+/* Portrait phones: the tools row spans the whole bar, centered (B273). Only where the
+   tools have a row of their own (under 720px, B313): on a tablet they share the play
+   button's row, and centered there they sat under it, all bunched in the middle. */
+@media (max-width: 719px) and (orientation: portrait), (max-width: 719px) and (min-height: 521px) {
   html[data-layout="mobile"]
     #player
     #playerUiRoot
@@ -433,6 +435,21 @@ html[data-layout="mobile"]
     justify-self: stretch;
     justify-content: center !important;
     width: 100%;
+  }
+}
+
+/* Tablets (B313): the tools sit right of the play button with room to spare, so they
+   keep their full size (shrunk to fit, they came out at 26px beside a 52px play). */
+@media (min-width: 720px) and (min-height: 521px) {
+  html[data-layout="mobile"] #playerUiRoot #playerControlsOverlay.is-web .player-tools-controls {
+    gap: calc(8 * var(--ctl-u, 2px)) !important;
+  }
+  html[data-layout="mobile"]
+    #playerUiRoot
+    #playerControlsOverlay.is-web
+    .player-tools-controls
+    .player-control-btn {
+    flex: 0 0 calc(44 * var(--ctl-u, 2px)) !important;
   }
 }
 

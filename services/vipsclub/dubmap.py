@@ -182,7 +182,8 @@ class _Held:
 
 
 class Mapper:
-    def __init__(self, read_film, read_dub, film_dur, dub_dur, r, deadline, stop=None, log=None, workers=6):
+    def __init__(self, read_film, read_dub, film_dur, dub_dur, r, deadline, stop=None, log=None, workers=6,
+                 step=None):
         self.read_film, self.read_dub = read_film, read_dub
         self.film_dur, self.dub_dur, self.r = float(film_dur), float(dub_dur), float(r)
         self.deadline = deadline
@@ -191,6 +192,8 @@ class Mapper:
         self.hurry = deadline - 0.3 * max(0.0, deadline - time.time())
         self.stop = stop or (lambda: False)
         self.log = log or (lambda text: None)
+        # B312: step("censo" | "cortes" | "conferindo", part, parts) for the site's window.
+        self.step = step or (lambda name, part=None, parts=None: None)
         self.reads = ThreadPoolExecutor(max_workers=workers)
         self.lock = threading.Lock()
         self.hits = []  # every place whose delay is known
@@ -616,6 +619,7 @@ class Mapper:
         if all(abs(end_delay - a) > MARGIN_S for a in delays):
             delays.append(end_delay)
         asks = [(t, delays, PROBE_S, self._wide(t)) for t in places]
+        self.step("censo")
         answers = self.probe_many(asks)
         if len(places) >= 4 and not any(hit and hit[0] != -1 for hit in answers):
             # B311: no place along the movie has the dub at any delay: another movie,
@@ -647,9 +651,21 @@ class Mapper:
         pairs = [(groups[k][-1], groups[k + 1][0]) for k in range(len(groups) - 1)]
         if len(pairs) > MAX_PIECES:
             raise MapError("too-many-cuts")
+        found_cuts = [0]
+
+        def solve(pair):
+            out = self.solve(*pair)
+            with self.lock:
+                found_cuts[0] += 1
+                done = found_cuts[0]
+            self.step("cortes", done, len(pairs))
+            return out
+
+        self.step("cortes", 0, len(pairs))
         with ThreadPoolExecutor(max_workers=min(4, len(pairs))) as pool:
-            solved = list(pool.map(lambda pair: self.solve(*pair), pairs))
+            solved = list(pool.map(solve, pairs))
         cuts = sorted((c for part in solved for c in part), key=lambda c: c[0])
+        self.step("conferindo")
         pieces = self.verify(self.pieces(groups[0][0].a, cuts))
         if sum(1 for h in self.hits if h.own) < 2:
             raise MapError("unconfirmed")
@@ -720,10 +736,10 @@ class Mapper:
         self.reads.shutdown(wait=False, cancel_futures=True)
 
 
-def build_map(read_film, read_dub, film_dur, dub_dur, r, marks, seconds=80.0, stop=None, log=None):
+def build_map(read_film, read_dub, film_dur, dub_dur, r, marks, seconds=80.0, stop=None, log=None, step=None):
     """(pieces [[movie_from, movie_to, delay], ...] or None for one delay only, probes).
     marks: [(movie_time, delay, z)] places that matched. Raises MapError."""
-    mapper = Mapper(read_film, read_dub, film_dur, dub_dur, r, time.time() + seconds, stop, log)
+    mapper = Mapper(read_film, read_dub, film_dur, dub_dur, r, time.time() + seconds, stop, log, step=step)
     try:
         return mapper.build([Mark(*m) for m in marks]), mapper.probes
     finally:

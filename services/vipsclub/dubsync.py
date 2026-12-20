@@ -80,6 +80,47 @@ def job_stopped(job):
         return job in _stopped
 
 
+# B312: what each measuring is doing now, for the site's loading window. The site
+# shows these stages instead of a percentage it would have to guess.
+_PROGRESS_FOR_S = 600
+_progress = {}
+_progress_lock = threading.Lock()
+
+
+def tell(job, stage, part=None, parts=None, wide=False):
+    """Stage of a measuring: abrindo, comparando (place part of parts), pontos (point
+    part of parts), mapa-censo, mapa-cortes (part of parts found), mapa-conferindo,
+    pronto, falhou, parou. wide: the second search, farther from the first place."""
+    job = _job_id(job)
+    if not job:
+        return
+    now = time.time()
+    with _progress_lock:
+        for old in [j for j, p in _progress.items() if now - p["at"] > _PROGRESS_FOR_S]:
+            del _progress[old]
+        began = _progress.get(job, {}).get("began", now)
+        _progress[job] = {"stage": str(stage), "part": part, "parts": parts, "wide": bool(wide),
+                          "at": now, "began": began}
+
+
+def progress_of(jobs):
+    """{job: {"stage", "seconds"[, "part", "parts", "wide"]}} for the jobs known."""
+    now = time.time()
+    out = {}
+    with _progress_lock:
+        for job in (_job_id(j) for j in list(jobs or [])[:16]):
+            p = _progress.get(job)
+            if not job or not p:
+                continue
+            item = {"stage": p["stage"], "seconds": round(now - p["began"], 1)}
+            if p["part"] is not None and p["parts"]:
+                item["part"], item["parts"] = int(p["part"]), int(p["parts"])
+            if p["wide"]:
+                item["wide"] = True
+            out[job] = item
+    return out
+
+
 def _http_error(stderr):
     match = re.search(r"(?:HTTP (?:error )?|Server returned )(\d{3})\b", stderr, re.I)
     if match:
@@ -403,18 +444,27 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0, main_tra
     check_url(main_url)
     check_url(dub_url)
     if job_stopped(job):
+        tell(job, "parou")
         raise SyncError("cancelled")
     if not _slots.acquire(blocking=False):
+        tell(job, "falhou")
         raise SyncError("busy")
     trace = Trace()
     try:
-        return _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track, dub_track, job)
+        result = _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track, dub_track, job)
+        tell(job, "pronto")
+        return result
     except SyncError as exc:
         exc.reads = trace.text()
         if str(exc) == "cancelled":
+            tell(job, "parou")
             print(f"[dubsync] parou: outra voz já entrou · {exc.reads}", flush=True)
         else:
+            tell(job, "falhou")
             print(f"[dubsync] falhou: {exc} · {exc.reads}", flush=True)
+        raise
+    except Exception:
+        tell(job, "falhou")
         raise
     finally:
         _slots.release()
@@ -423,6 +473,7 @@ def find_offset(main_url, dub_url, main_duration=0.0, dub_duration=0.0, main_tra
 def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_track=0, dub_track=0, job=""):
     began = time.time()
     deadline = began + BUDGET_SECONDS
+    tell(job, "abrindo")
     if not main_duration > 0:
         main_duration, why = probe_duration(main_url, deadline=deadline)
         if not main_duration > 0:
@@ -446,11 +497,16 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
     else:
         passes.append((MAX_OFFSET, 30.0, 20.0, 3, False))
     partials = []
-    for margin, window, point, points, only_first in passes:
+    for wide, (margin, window, point, points, only_first) in enumerate(passes):
         if job_stopped(job):
             raise SyncError("cancelled")
         partial = {}
         partials.append(partial)
+        # B312: the first place is read before the measuring looks at it.
+        tell(job, "comparando", 1, 1 if only_first else 3, wide=bool(wide))
+
+        def stage(name, part, parts, wide=bool(wide)):
+            tell(job, "comparando" if name == "lugar" else "pontos", part, parts, wide=wide)
         main_read, dub_read = _prefetched_readers(
             main_url, dub_url, main_duration, dub_duration, margin, began, window, trace,
             main_track, dub_track, job,
@@ -476,6 +532,7 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
                 so_primeira=only_first,
                 antes_dos_pontos=ahead,
                 parcial=partial,
+                etapa=stage,
             )
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
@@ -533,9 +590,12 @@ def _map_cut(main_url, dub_url, main_duration, dub_duration, base, trace, main_t
     read_dub = pcm_reader(dub_url, began, deadline=deadline, trace=trace, role=f"voz({_kind(dub_url)})",
                           track=dub_track, pace=MIN_READ_PACE, share=True, job=job)
     try:
+        tell(job, "mapa-censo")
         pieces, probes = dubmap.build_map(
             read_film, read_dub, main_duration, dub_duration, r, marks, seconds=seconds,
             stop=lambda: job_stopped(job), log=lambda text: print(f"[dubsync] {text}", flush=True),
+            # B312: where the map is, for the site's loading window.
+            step=lambda name, part=None, parts=None: tell(job, f"mapa-{name}", part, parts),
         )
     except dubmap.MapError as exc:
         if str(exc) == "cancelled":
