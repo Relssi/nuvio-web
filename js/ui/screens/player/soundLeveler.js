@@ -10,8 +10,11 @@ export const SOUND_LEVELS = [
 // threshold/ratio: how hard loud parts are held back. voice/bass: dB.
 // trim: final gain, set from measurements in the browser.
 export const LEVEL_SETTINGS = {
-  soft: { threshold: -24, knee: 12, ratio: 4, release: 0.3, voice: 3, bass: -3, trim: 1 },
-  strong: { threshold: -36, knee: 8, ratio: 12, release: 0.4, voice: 5, bass: -6, trim: 1.4 }
+  // B324: "Nivelado" was too gentle, speech stayed below explosions. It now
+  // holds loud parts much harder, lifts the voice and brings speech back up;
+  // a limiter at the end catches the start of a blast the compressor misses.
+  soft: { threshold: -36, knee: 6, ratio: 10, release: 0.25, voice: 5, bass: -5, trim: 2 },
+  strong: { threshold: -46, knee: 4, ratio: 20, release: 0.3, voice: 7, bass: -8, trim: 2.6 }
 };
 
 const STORE_KEY = "nuvioSoundLevel";
@@ -61,8 +64,14 @@ function buildChain(context) {
     voice: context.createBiquadFilter(),
     compressor: context.createDynamicsCompressor(),
     post: context.createGain(),
-    trim: context.createGain()
+    trim: context.createGain(),
+    limiter: context.createDynamicsCompressor()
   };
+  chain.limiter.threshold.value = -4;
+  chain.limiter.knee.value = 0;
+  chain.limiter.ratio.value = 20;
+  chain.limiter.attack.value = 0.001;
+  chain.limiter.release.value = 0.12;
   chain.bass.type = "lowshelf";
   chain.bass.frequency.value = 160;
   chain.voice.type = "peaking";
@@ -72,7 +81,8 @@ function buildChain(context) {
   chain.bass.connect(chain.voice);
   chain.voice.connect(chain.compressor);
   chain.compressor.connect(chain.trim);
-  chain.trim.connect(chain.post);
+  chain.trim.connect(chain.limiter);
+  chain.limiter.connect(chain.post);
   chain.post.connect(context.destination);
   return chain;
 }

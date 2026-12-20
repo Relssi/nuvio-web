@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B324 — Com "Nivelado" a fala ainda ficava mais baixa que as explosões
+
+- **Sintoma (20/12):** o volume nivelado mudava pouco: diálogo baixo, estrondos altos.
+- **Causa:** o compressor de `soundLeveler.js` era suave demais (Nivelado: limiar -24 dB, razão 4) e não havia nada segurando o começo de uma explosão.
+- **Correção:** Nivelado agora usa limiar -36 dB, razão 10, voz +5 dB e ganho final 2x; Noite usa -46 dB, razão 20, voz +7 dB. Um limitador no fim (-4 dB, ataque 1 ms) segura os picos.
+- **Verificar:** `node --test js/ui/screens/player/soundLeveler.test.mjs`; num filme de ação com Nivelado, a fala deve ficar no mesmo nível ou acima das explosões.
+- **Não testado:** medido só na conta (fala a -30 dB e explosão a -6 dB saem a cerca de -24 e -27 dB); falta ouvir num filme.
+
 ## B323 — Volume nivelado dava "este arquivo não está no seu TorBox"
 
 - **Sintoma (20/12):** ao ligar "Nivelado" (ou "Noite") na engrenagem, o app mostrava "Volume não ajustado: este arquivo não está no seu TorBox".

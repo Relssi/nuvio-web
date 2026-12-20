@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Nivelado mais forte (B324)
+
+- **O que mudou para quem usa:** com "Nivelado", a fala sobe e explosões e estrondos ficam bem mais baixos. "Noite" ficou ainda mais forte.
+- **Como foi feito:** compressor mais forte, mais voz e um limitador no fim. Detalhes no B324.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** ouvido num filme de verdade.
+
 ## 20/12/2026 — Volume nivelado funciona com filmes fora do TorBox (B323)
 
 - **O que mudou para quem usa:** ao ligar "Nivelado" ou "Noite", se o filme não estiver no seu TorBox, o app adiciona ele sozinho e liga o volume. Isso só acontece quando você clica no nível.

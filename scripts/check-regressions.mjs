@@ -1761,6 +1761,16 @@ async function main() {
           return "addToTorbox is missing";
       }
     );
+
+    await check(
+      "B324",
+      "Nivelado holds explosions below speech and ends in a limiter",
+      async () => {
+        const leveler = await source("js/ui/screens/player/soundLeveler.js");
+        if (!leveler.includes("chain.trim.connect(chain.limiter)")) return "the limiter is gone";
+        if (!leveler.includes("soft: { threshold: -36")) return "Nivelado is gentle again";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();
