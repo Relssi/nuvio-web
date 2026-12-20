@@ -1112,6 +1112,7 @@ async function main() {
     "js/ui/screens/player/dubOffsetEstimator.test.mjs",
     "js/ui/screens/player/dubAudioSync.test.mjs",
     "js/ui/screens/player/dubStages.test.mjs",
+    "js/ui/screens/player/dubCutNotice.test.mjs",
     "js/core/streams/dubbedStreamOrdering.test.mjs",
     "js/core/debrid/torboxAudioChoice.test.mjs",
     "js/core/debrid/torboxWebStream.test.mjs",
@@ -1571,6 +1572,21 @@ async function main() {
           return "the phone's tools row is no longer limited to phone widths";
         if (!css.includes("flex: 0 0 calc(44 * var(--ctl-u, 2px)) !important;"))
           return "the tablet's tools shrink to 26px beside the play button";
+      }
+    );
+
+    await check(
+      "B315",
+      "a dub of another cut of the film says a moment of it may fail and comes back",
+      async () => {
+        const notice = await source("js/ui/screens/player/dubCutNotice.js");
+        if (!notice.includes("duração diferente") || !notice.includes("volta ao normal"))
+          return "the notice no longer says the dub and the film differ and that it comes back";
+        const dub = await source("js/ui/screens/player/playerDubAudio.js");
+        if (!dub.includes("if (pieces.length) showDubCutNotice();"))
+          return "a dub of another cut starts without the notice";
+        if (!dub.includes("closeDubCutNotice();"))
+          return "the notice stays after the dub is turned off";
       }
     );
 

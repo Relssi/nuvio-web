@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Aviso na dublagem de outra versão do filme (B315)
+
+- **O que mudou para quem usa:** quando a dublagem é de outra versão do filme (duração diferente), aparece por 10 s no alto da tela um aviso: "A dublagem e o filme têm duração diferente. Em alguma parte do filme a dublagem pode falhar por um momento, mas volta ao normal sozinha."
+- **Como foi feito:** o aviso entra no lugar do "Dublagem ligada" só quando o servidor mediu a dublagem em trechos (outra versão). Detalhes no B315.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** no iPhone de verdade.
+
 ## 20/12/2026 — Janela da dublagem sem pisca, voz mais em cima da boca e medida mais rápida (B314)
 
 - **O que mudou para quem usa:**

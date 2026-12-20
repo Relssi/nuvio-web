@@ -42,6 +42,7 @@ import {
 } from "./remuxDubClient.js";
 import { remuxExperimentApplies } from "./remuxDubExperiment.js";
 import { ALIGNED_DUB_STEPS, DubStageTracker, NO_DUB_STAGE, PLAIN_DUB_STEPS } from "./dubStages.js";
+import { closeDubCutNotice, showDubCutNotice } from "./dubCutNotice.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
 import { saveSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
@@ -501,6 +502,7 @@ function dropDubMeasures(screen, jobs = screen?.dubMeasureJobs) {
 }
 
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
+  closeDubCutNotice();
   endAlignedDub(screen);
   if (screen?.dubAudioLoading) dropDubMeasures(screen);
   if (byPerson && screen) {
@@ -1254,7 +1256,9 @@ async function alignedDubSource(
   document
     .getElementById(PANEL_ID)
     ?.__update?.(screen.dubAudio?.autoStatus, screen.dubAudio?.offset);
-  screen.showAspectToast?.("Dublagem ligada", 2200);
+  // B315: another cut of the film: a moment of it may be heard in the original.
+  if (pieces.length) showDubCutNotice();
+  else screen.showAspectToast?.("Dublagem ligada", 2200);
   screen.renderControlButtons?.();
   return "done";
 }

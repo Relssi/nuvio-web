@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B315 — Dublagem de outra versão: um trecho no som original parecia defeito
+
+- **Sintoma:** numa dublagem de outra versão do filme (o mapa do B310, como o Tigre de Papel), onde a dublagem não tem a parte certa toca o som original por um momento. Quem assiste não sabia disso e achava que a dublagem tinha quebrado.
+- **Causa:** a tela só dizia "Dublagem ligada", igual a uma dublagem da mesma versão.
+- **Correção:** quando a dublagem entra com trechos de outra versão, um aviso aparece no alto da tela por 10 s no lugar do "Dublagem ligada": "A dublagem e o filme têm duração diferente. Em alguma parte do filme a dublagem pode falhar por um momento, mas volta ao normal sozinha." Ele não pega toques, some sozinho e sai junto se a dublagem for desligada. O aviso está em `js/ui/screens/player/dubCutNotice.js`.
+- **Como verificar:** **[auto]** `check-regressions` B315 e `node --test js/ui/screens/player/dubCutNotice.test.mjs` (os textos, um aviso só, some em 10 s, sai quando a dublagem é desligada). Visto no navegador em 375×812, 844×390 e 1920×1080. **[manual]** No iPhone, ligar a dublagem do Tigre de Papel e ver o aviso.
+- **Ainda não testado:** no iPhone de verdade.
+
 ## B314 — Círculo da janela da dublagem piscando, voz 64 ms adiantada e medida lenta de outra versão
 
 - **Sintoma:**
