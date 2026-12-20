@@ -17,6 +17,7 @@ or behind the picture.
 """
 
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -148,6 +149,60 @@ def probe_video(url):
             low = line.lower()
             codec = "hevc" if ("hevc" in low or "h265" in low) else "h264" if "h264" in low else ""
     return codec, begin
+
+
+# B318: a film recorded in a cinema. The room's hum and echo out, the voices up,
+# one level from start to end. Only for the film's own sound (no dub, no pieces).
+CINEMA_AUDIO = (
+    "highpass=f=100,highpass=f=100,lowpass=f=11000,afftdn=nr=14:nf=-30,"
+    "equalizer=f=2600:t=q:w=1.2:g=4,acompressor=threshold=0.08:ratio=3:attack=15:release=250,"
+    "dynaudnorm=f=250:g=15:p=0.9"
+)
+
+
+def find_screen(url, duration=0.0):
+    """B318: where the cinema's screen is in a recorded film: {w, h, x, y, width, height}.
+    Black around it is cut by ffmpeg's cropdetect at a few places of the film; the
+    largest box seen is kept, so a dark scene does not cut the picture itself."""
+    dubsync.check_url(url)
+    duration = float(duration or 0.0)
+    places = [duration * f for f in (0.2, 0.45, 0.7)] if duration > 0 else [120.0, 420.0, 900.0]
+    width = height = 0
+    boxes = []
+    for at in places:
+        try:
+            out = subprocess.run(
+                [FFMPEG, "-hide_banner"] + _input(url, seek=at) +
+                ["-t", "6", "-an", "-sn", "-vf", "fps=2,cropdetect=limit=40:round=2:reset=0", "-f", "null", "-"],
+                capture_output=True, text=True, timeout=60,
+            ).stderr
+        except Exception:
+            continue
+        last = None
+        for line in out.splitlines():
+            if not width and "Video:" in line:
+                size = re.search(r"\b(\d{2,5})x(\d{2,5})\b", line)
+                if size:
+                    width, height = int(size.group(1)), int(size.group(2))
+            if "crop=" in line:
+                last = line.rsplit("crop=", 1)[1].split()[0]
+        if last:
+            try:
+                w, h, x, y = (int(v) for v in last.split(":"))
+                boxes.append((w, h, x, y))
+            except ValueError:
+                pass
+    if not boxes or not width or not height:
+        raise RemuxError("no-screen")
+    x0 = min(b[2] for b in boxes)
+    y0 = min(b[3] for b in boxes)
+    x1 = max(b[2] + b[0] for b in boxes)
+    y1 = max(b[3] + b[1] for b in boxes)
+    w, h = x1 - x0, y1 - y0
+    # A box too small is a dark scene, not the screen.
+    if w < width * 0.4 or h < height * 0.3:
+        raise RemuxError("no-screen")
+    return {"ok": True, "w": w, "h": h, "x": x0, "y": y0, "width": width, "height": height}
 
 
 def first_picture_time(url, seek, begin):
@@ -313,7 +368,7 @@ class _Feeder(threading.Thread):
 
 
 def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?", audio_track=0,
-          pieces=None, fill_url="", fill_track=0, end=0.0):
+          pieces=None, fill_url="", fill_track=0, end=0.0, clean=False):
     """Returns {"session_id", "playlist"} (the playlist path is relative to /hls/).
     pieces (B310, voice only): [{"from", "to", "offset"}] for a dub of another cut;
     fill_url/fill_track: the movie's own sound where the dub lacks the scene; end:
@@ -387,6 +442,8 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?",
         filters.append(f"atempo={ratio:.8f}")
     if audio_only and delay > 0 and not pieces:
         filters.append(f"adelay={int(round(delay * 1000))}:all=1")
+    if clean and audio_only and not pieces:
+        filters.append(CINEMA_AUDIO)
     if filters:
         command += ["-filter:a", ",".join(filters)]
     command += [

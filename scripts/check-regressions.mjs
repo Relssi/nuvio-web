@@ -1113,6 +1113,7 @@ async function main() {
     "js/ui/screens/player/dubAudioSync.test.mjs",
     "js/ui/screens/player/dubStages.test.mjs",
     "js/ui/screens/player/dubCutNotice.test.mjs",
+    "js/ui/screens/player/cinemaEnhance.test.mjs",
     "js/core/streams/dubbedStreamOrdering.test.mjs",
     "js/core/debrid/torboxAudioChoice.test.mjs",
     "js/core/debrid/torboxWebStream.test.mjs",
@@ -1572,6 +1573,31 @@ async function main() {
           return "the phone's tools row is no longer limited to phone widths";
         if (!css.includes("flex: 0 0 calc(44 * var(--ctl-u, 2px)) !important;"))
           return "the tablet's tools shrink to 26px beside the play button";
+      }
+    );
+
+    await check(
+      "B318",
+      "a film recorded in a cinema is framed, brightened and its sound cleaned",
+      async () => {
+        const fix = await source("js/ui/screens/player/cinemaEnhance.js");
+        if (!fix.includes("data-cinema-fix-switch")) return "the gear lost the cinema switch";
+        if (!fix.includes("requestCinemaScreen(") || !fix.includes("startCinemaSound("))
+          return "the cinema fix no longer asks for the screen or the cleaned sound";
+        const life = await source("js/ui/screens/player/playerVideoLifecycleHandlers.js");
+        if (!life.includes("startCinemaFix(this)"))
+          return "the cinema fix no longer starts with the film";
+        const aspect = await source(
+          "js/ui/screens/player/playerScreenMethods-64-move-sources-focus.js"
+        );
+        if (!aspect.includes("video.dataset?.cinemaTransform"))
+          return "the screen zoom is lost when the picture is fitted";
+        const remux = await source("services/vipsclub/remux.py");
+        if (
+          !remux.includes("def find_screen(") ||
+          !remux.includes("if clean and audio_only and not pieces:")
+        )
+          return "the server no longer finds the screen or cleans the sound";
       }
     );
 

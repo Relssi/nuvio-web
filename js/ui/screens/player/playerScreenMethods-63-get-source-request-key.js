@@ -7,6 +7,7 @@ import { bindSourceScrollRail } from "./sourceScrollRail.js";
 import { searchPortuguese } from "./portugueseSearch.js";
 import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { autoDubSwitchFor, startMovieDub, toggleAutoDub, toggleAutoDubAlways } from "./movieAutoDub.js";
+import { cinemaSwitchMarkup, toggleCinemaFix } from "./cinemaEnhance.js";
 import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { autoDubButtonMarkup, autoDubTargetFor, lacksPortuguese, startAutoDub } from "./playerAutoDub.js";
 import { languageLabel, resolutionLabel } from "../../../core/streams/playerQualityMenu.js";
@@ -326,6 +327,7 @@ export function createPlayerScreenMethods63() {
                   more +
                   `</div><div class="player-source-scroll-rail" aria-hidden="true"><span class="player-source-scroll-thumb"></span></div></div></div><div class="player-sound-label">Áudio</div>` +
                   autoDubSwitchFor(this) +
+                  cinemaSwitchMarkup(this) +
                   soundLevelMarkup(this) +
                   audioColumnMarkup(sounds)
                 : ""
@@ -466,6 +468,12 @@ export function createPlayerScreenMethods63() {
         autoDubSwitch.onclick = (event) => {
           event.stopPropagation();
           toggleAutoDub(this);
+        };
+      const cinemaSwitch = panel.querySelector("[data-cinema-fix-switch]");
+      if (cinemaSwitch)
+        cinemaSwitch.onclick = (event) => {
+          event.stopPropagation();
+          toggleCinemaFix(this);
         };
       const autoDubAlways = panel.querySelector("[data-auto-dub-always]");
       if (autoDubAlways)

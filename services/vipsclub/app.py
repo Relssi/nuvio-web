@@ -84,6 +84,17 @@ class ApiMiddleware(BaseHTTPMiddleware):
         if sub.startswith("/status/") and request.method == "GET":
             # How much of an aligned dub the server has made so far (B304).
             return _json(remux.status(sub[len("/status/") :].strip("/")))
+        if sub == "/screen" and request.method == "POST":
+            # Where the cinema's screen is in a recorded film (B318).
+            try:
+                body = await request.json()
+                return _json(await run_in_threadpool(
+                    remux.find_screen, str(body.get("url") or ""), float(body.get("duration") or 0)
+                ))
+            except (dubsync.SyncError, remux.RemuxError) as exc:
+                return _json({"ok": False, "detail": str(exc)})
+            except Exception:
+                return _json({"ok": False, "detail": "error"})
         if sub == "/check" and request.method == "POST":
             try:
                 body = await request.json()
@@ -124,6 +135,8 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     str(body.get("fill_url") or ""),
                     dubsync.track_number(body.get("fill_track")),
                     float(body.get("end") or 0),
+                    # A film recorded in a cinema: its own sound, cleaned (B318).
+                    bool(body.get("clean")),
                 )
                 return _start_json(
                     {"ok": True, "session_id": result["session_id"], "video_start": result["video_start"],

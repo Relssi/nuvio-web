@@ -195,7 +195,8 @@ export async function requestRemuxStream({
   pieces = [],
   fillUrl = "",
   fillTrack = 0,
-  end = 0
+  end = 0,
+  clean = false
 } = {}) {
   const v = String(videoUrl || "").trim();
   const a = String(audioUrl || "").trim();
@@ -217,6 +218,8 @@ export async function requestRemuxStream({
         ratio: Number(ratio || 1),
         start: Math.max(0, Number(start || 0)),
         audio_track: Number(audioTrack) || 0,
+        // A film recorded in a cinema: its own sound, cleaned (B318).
+        ...(clean && !v ? { clean: true } : {}),
         // Another cut (B310): the voice piece by piece, the movie's own sound between.
         ...(cleanDubPieces(pieces).length && !v
           ? {
@@ -242,6 +245,31 @@ export async function requestRemuxStream({
   } catch (error) {
     if (controller.signal.aborted) return { ok: false, error: "timeout" };
     throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// B318: where the cinema's screen is in a recorded film, or null.
+export async function requestCinemaScreen(url, duration = 0, { timeoutMs = 90000 } = {}) {
+  if (!/^https?:\/\//i.test(String(url || ""))) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await globalThis.fetch?.(`${REMUX_BASE_URL}/gradio_api/remux/screen`, {
+      signal: controller.signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: String(url), duration: Number(duration) || 0 })
+    });
+    const data = await response?.json?.().catch(() => null);
+    const box = ["w", "h", "x", "y", "width", "height"].map((key) => Number(data?.[key]));
+    if (!data?.ok || box.some((value) => !Number.isFinite(value)) || !box[4] || !box[5])
+      return null;
+    const [w, h, x, y, width, height] = box;
+    return { w, h, x, y, width, height };
+  } catch (_) {
+    return null;
   } finally {
     clearTimeout(timer);
   }

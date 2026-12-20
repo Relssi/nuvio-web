@@ -203,7 +203,7 @@ export function createPlayerScreenMethods64() {
     soundNavItems() {
       const panel = this.uiRefs?.sourcesPanel;
       const selector =
-        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-auto-dub-always], [data-audio-row], [data-source-more]";
+        "[data-sources-zone], [data-addon-chip], [data-sound-level], [data-auto-dub-switch], [data-cinema-fix-switch], [data-auto-dub-always], [data-audio-row], [data-source-more]";
       return Array.from(panel?.querySelectorAll?.(selector) || []).filter((node) => node.getClientRects?.().length > 0);
     },
     soundNavKeyOf(node) {
@@ -215,6 +215,7 @@ export function createPlayerScreenMethods64() {
       if (d.audioRow !== undefined) return `a:${d.audioRow}`;
       if (d.autoDubSwitch !== undefined) return "s";
       if (d.autoDubAlways !== undefined) return "sa";
+      if (d.cinemaFixSwitch !== undefined) return "cf";
       if (d.sourceMore !== undefined) return "more";
       return "m";
     },
@@ -533,6 +534,9 @@ export function createPlayerScreenMethods64() {
           !canTransformVideo || stretchByObjectFit || usingBrowserVideo || (rect.scaleX === 1 && rect.scaleY === 1)
             ? "none"
             : `scale(${rect.scaleX}, ${rect.scaleY})`;
+        // B318: a cinema recording keeps its zoom on the cinema's screen.
+        const cinema = video.dataset?.cinemaTransform;
+        if (cinema) video.style.transform = video.style.transform === "none" ? cinema : `${video.style.transform} ${cinema}`;
         if (typeof PlayerController.setAvPlayDisplayRect === "function") {
           PlayerController.setAvPlayDisplayRect(rect.displayRect, rect.displayMethod);
         }

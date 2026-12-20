@@ -11,6 +11,18 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B318 — Filme gravado no cinema: tela pequena, imagem apagada e som da sala
+
+- **Sintoma:** em fontes CAM/HDCAM/TS/telesync o filme aparece pequeno no meio de bordas pretas (a parede do cinema), com imagem apagada e com ronco e eco da sala por cima das falas.
+- **Causa:** o player tocava essas gravações como qualquer outro filme.
+- **Correção:** com a chave "Melhorar gravação de cinema" ligada na engrenagem (vem ligada e só aparece nessas fontes), quando o filme começa:
+  - o servidor (`/gradio_api/remux/screen`, `remux.find_screen`) lê 6 s em três lugares do filme com o `cropdetect` do ffmpeg e devolve onde está a tela do cinema; o app aumenta e centraliza o vídeo nessa área (no máximo 1,8×), e o ajuste de tela do player mantém esse zoom;
+  - a imagem ganha um pouco mais de contraste, cor e brilho (filtro CSS no vídeo);
+  - o som do próprio filme passa pelo servidor do mesmo jeito da dublagem, com `clean: true` em `/start`: corta o ronco grave e o chiado, tira ruído, realça as falas e iguala o volume (`remux.CINEMA_AUDIO`). Se a dublagem automática estiver ligada, o som tratado não entra, para não brigar com a voz.
+    O código fica em `js/ui/screens/player/cinemaEnhance.js` e `startCinemaSound` em `playerDubAudio.js`.
+- **Como verificar:** **[auto]** `check-regressions` B318, `node --test js/ui/screens/player/cinemaEnhance.test.mjs` (os nomes das fontes, a chave e o zoom) e `python -m unittest test_cinema` em `services/vipsclub` (acha a tela 480×200 dentro de um filme 640×360 com bordas pretas; o ronco de 50 Hz cai mais de 20 dB perto da voz). **[manual]** Abrir um filme HDCAM e ver o aviso, o zoom e o som.
+- **Ainda não testado:** com um filme gravado de verdade; no iPhone e na TV.
+
 ## B316 — Série: dar play de novo pegava outro addon (inglês ou propaganda) no lugar do Fênix Flix
 
 - **Sintoma:** assistindo Lucifer pelo Fênix Flix, ao dar play de novo o app abria uma fonte em inglês ou um vídeo falso (propaganda de 30 s ou de alguns minutos). Só depois de fechar e abrir o app ele voltava ao Fênix Flix.

@@ -28,6 +28,7 @@ import {
   getDubAudioContext
 } from "./dubAudioSync.js";
 import { PlayerController } from "../../../core/player/playerController.js";
+import { Router } from "../../navigation/routerState.js";
 import {
   requestDubCheck,
   requestDubOffset,
@@ -1263,6 +1264,47 @@ async function alignedDubSource(
   return "done";
 }
 
+// B318: a film recorded in a cinema plays its own sound cleaned by the server
+// (the room's hum and echo out, the voices up), the same way as a dub.
+export async function startCinemaSound(screen, video = PlayerController.video) {
+  if (!screen || !video || screen.dubAudio || screen.dubAudioLoading || screen.alignedDub)
+    return "busy";
+  const url = alignedMainUrl(screen, video);
+  if (!/^https?:\/\//i.test(String(url || ""))) return "failed";
+  const token = {};
+  screen.dubAudioLoading = token;
+  const stillLoading = () => screen.dubAudioLoading === token && Router.getCurrent() === "player";
+  const info = {
+    source: screen.getCurrentStreamCandidate?.() || null,
+    dubUrl: url,
+    dubTrack: 0,
+    dubKind: linkKind(url),
+    offset: 0,
+    ratio: 1,
+    pieces: [],
+    end: 0,
+    fillUrl: "",
+    fillTrack: 0,
+    clean: true,
+    cinema: true,
+    start: 0,
+    sessionId: "",
+    timer: null,
+    busy: false
+  };
+  const outcome = await openAlignedStream(screen, video, info, {
+    stillLoading,
+    allowManualFallback: true,
+    onError: () => {}
+  });
+  if (screen.dubAudioLoading === token) screen.dubAudioLoading = null;
+  if (outcome !== "done") return outcome;
+  screen.alignedDub = info;
+  info.timer = setInterval(() => watchAlignedDub(screen, video, info, null), ALIGNED_WATCH_MS);
+  logProblem("Gravação de cinema: som tratado pelo servidor", `começa em ${info.start}s`);
+  return "done";
+}
+
 // Asks for the dub's sound from where the picture is and plays it.
 async function openAlignedStream(
   screen,
@@ -1280,7 +1322,8 @@ async function openAlignedStream(
     pieces: info.pieces || [],
     fillUrl: info.fillUrl || "",
     fillTrack: info.fillTrack || 0,
-    end: info.end || 0
+    end: info.end || 0,
+    clean: Boolean(info.clean)
   }).catch((error) => ({ ok: false, error: String(error?.message || error) }));
   if (!stillLoading()) {
     stopRemuxSession(made?.sessionId);

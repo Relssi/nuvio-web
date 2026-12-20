@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Melhorar gravações de cinema (B318)
+
+- **O que mudou para quem usa:** filmes gravados no cinema (CAM, HDCAM, TS) agora são tratados sozinhos: a imagem é aumentada para a tela do cinema, fica com mais contraste e cor, e o som da sala (ronco, eco) é limpo com as falas mais altas. Há uma chave "Melhorar gravação de cinema" na engrenagem, que só aparece nesses filmes e vem ligada.
+- **Como foi feito:** o servidor da dublagem acha onde está a tela e limpa o som; o app aplica o zoom e a melhora da imagem. Detalhes no B318.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com um filme gravado de verdade, no iPhone e na TV.
+
 ## 20/12/2026 — Série volta ao addon em que estava sendo assistida (B316)
 
 - **O que mudou para quem usa:** ao dar play de novo numa série, o app espera o addon em que você estava assistindo (por exemplo o Fênix Flix) em vez de pegar outro mais rápido, que podia ser em inglês ou uma propaganda.

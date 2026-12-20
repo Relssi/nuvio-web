@@ -2,6 +2,7 @@ import { AUTO_DUB_ENABLED } from "./autoDubEnabled.js";
 import { startPortugueseSearch } from "./portugueseSearch.js";
 import { startSmartDub } from "./smartPlayDub.js";
 import { startMovieDub } from "./movieAutoDub.js";
+import { startCinemaFix } from "./cinemaEnhance.js";
 import { announceDubDownload, applySeriesChoice, watchDubDownloads } from "./playerAudioMenu.js";
 import { applySoundLevel } from "./playerSoundLevel.js";
 import { addTorboxIntro } from "./torboxExtras.js";
@@ -116,6 +117,8 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       startSmartDub(this);
     }
     void startMovieDub(this);
+    // B318: a film recorded in a cinema gets its picture and sound treated.
+    if (Environment.isBrowser()) void startCinemaFix(this);
     // Follow dubbed downloads asked for, and say when one can be asked (B89).
     if (Environment.isBrowser()) {
       watchDubDownloads(this);
