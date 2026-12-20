@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Carregamento mais rápido (B320)
+
+- **O que mudou para quem usa:** o site abre mais rápido nas visitas seguintes, porque imagens, fontes e bibliotecas de vídeo ficam guardadas no navegador. Depois de uma atualização, a primeira abertura também não espera mais o servidor comprimir o script.
+- **Como foi feito:** cache de 1 h para arquivos de `/assets/` (menos scripts de runtime) e compressão assíncrona com aquecimento na subida do servidor. Detalhes no B320.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** no Render de verdade; as travadas da Home (B270) não foram mexidas, e não achei ganho provado ali.
+
 ## 20/12/2026 — Som das gravações de cinema com chave própria e voz mais clara (B319)
 
 - **O que mudou para quem usa:** na engrenagem, as gravações de cinema agora têm duas chaves: "Melhorar imagem da gravação" (ligada) e "Melhorar som da gravação" (desligada até você ligar). Ligado, o som deixa a voz mais presente e clara, devolve graves e agudos e fica mais aberto.

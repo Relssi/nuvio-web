@@ -1710,6 +1710,22 @@ async function main() {
       const bundle = await readFile(path.join(rootDir, "dist", "app.bundle.js"), "utf8");
       if (!bundle.includes(`"${id}"`)) return "the bundle does not carry the same build id";
     });
+
+    await check(
+      "B320",
+      "assets are cached but the bundle and html still revalidate; compression is async",
+      async () => {
+        const srv = await source("scripts/serve.mjs");
+        if (!srv.includes("function cacheControlFor")) return "cache policy function is gone";
+        if (srv.includes("brotliCompressSync") || srv.includes("gzipSync"))
+          return "compression is synchronous again and blocks the server";
+        if (!/assets\\\/runtime/.test(srv))
+          return "assets/runtime is no longer excluded from the long cache";
+        const m = srv.match(/function cacheControlFor[\s\S]*?\r?\n}\r?\n/);
+        if (!m || /bundle|index\.html|\.css/.test(m[0].replace(/\/\/.*$/gm, "")))
+          return "the bundle, css or html would be cached for a long time";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

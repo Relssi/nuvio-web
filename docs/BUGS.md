@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B320 — Carregamento do site: arquivos revalidavam toda visita e a 1ª compressão travava o servidor
+
+- **Sintoma:** no Render, cada imagem, fonte e biblioteca pedia confirmação ao servidor a cada visita; a primeira pessoa a abrir depois de um deploy esperava o servidor comprimir 4,7 MB de script.
+- **Causa:** todo arquivo saía com `Cache-Control: no-cache` e a compressão brotli era síncrona (parava o servidor inteiro enquanto rodava).
+- **Correção:** imagens, fontes, hls/dash e dados em `/assets/` ficam 1 h no cache do navegador (e aparecem na hora por mais 24 h enquanto ele confere). Bundle, CSS, HTML e `assets/runtime` continuam `no-cache` (o B217 depende disso). A compressão agora é assíncrona e os arquivos grandes são comprimidos na subida do servidor.
+- **Medido local:** primeira pintura 644 ms, carga completa 1,1 s; bundle servido já comprimido em ~25 ms (1,1 MB).
+- **Verificar:** `node scripts/check-regressions.mjs` (B320); `curl -I` num `/assets/libs/hls.min.js` mostra `max-age=3600`.
+
 ## B319 — Gravação de cinema: o som tratado mexia no ruído, mas o problema era a voz abafada
 
 - **Sintoma:** depois do B318, o som das gravações de cinema continuava ruim. O que incomoda não é o barulho da sala, é a voz e os sons do filme saírem abafados, finos e longe.

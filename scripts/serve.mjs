@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { readFile, stat } from "node:fs/promises";
 import zlib from "node:zlib";
+import { promisify } from "node:util";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildRuntimeEnvScript, readEnvProperties } from "./envProperties.mjs";
@@ -27,6 +28,37 @@ let mediaRuntimeProcess = null;
 let cachedMediaServerPort = mediaServerPorts[0];
 
 const compressedFiles = new Map();
+const brotliAsync = promisify(zlib.brotliCompress);
+const gzipAsync = promisify(zlib.gzip);
+
+// B320: arquivos que quase nunca mudam (imagens, fontes, hls/dash, dados) ficam
+// em cache do navegador por 1 h e, depois, ainda aparecem na hora enquanto ele
+// confere se mudou. Antes cada um custava uma ida e volta ao Render a cada visita.
+function cacheControlFor(urlPath, type) {
+  if (
+    /^\/assets\//.test(urlPath) &&
+    !/^\/assets\/runtime\//.test(urlPath) &&
+    /^(image\/|font\/|audio\/)|\.wasm|\/assets\/libs\/|\/assets\/data\//.test(type + urlPath)
+  ) {
+    return "public, max-age=3600, stale-while-revalidate=86400";
+  }
+  return "no-cache";
+}
+
+async function packFile(filePath, etag, encoding) {
+  const cacheKey = `${filePath}|${etag}|${encoding}`;
+  let packed = compressedFiles.get(cacheKey);
+  if (!packed) {
+    const raw = await readFile(filePath);
+    packed =
+      encoding === "br"
+        ? await brotliAsync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+        : await gzipAsync(raw, { level: 6 });
+    if (compressedFiles.size > 200) compressedFiles.clear();
+    compressedFiles.set(cacheKey, packed);
+  }
+  return packed;
+}
 
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -544,7 +576,11 @@ const server = http.createServer(async (request, response) => {
     // compressao e "no-store", 6 MB de script a cada visita.
     const etag = `W/"${fileStat.size}-${Math.round(fileStat.mtimeMs)}"`;
     const type = getContentType(filePath);
-    const baseHeaders = { "Cache-Control": "no-cache", ETag: etag, Vary: "Accept-Encoding" };
+    const baseHeaders = {
+      "Cache-Control": cacheControlFor(requestUrl.pathname, type),
+      ETag: etag,
+      Vary: "Accept-Encoding"
+    };
     if (request.headers["if-none-match"] === etag) {
       response.writeHead(304, baseHeaders);
       response.end();
@@ -565,19 +601,7 @@ const server = http.createServer(async (request, response) => {
       response.end(await readFile(filePath));
       return;
     }
-    const cacheKey = `${filePath}|${etag}|${encoding}`;
-    let packed = compressedFiles.get(cacheKey);
-    if (!packed) {
-      const raw = await readFile(filePath);
-      packed =
-        encoding === "br"
-          ? zlib.brotliCompressSync(raw, {
-              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 }
-            })
-          : zlib.gzipSync(raw, { level: 6 });
-      if (compressedFiles.size > 200) compressedFiles.clear();
-      compressedFiles.set(cacheKey, packed);
-    }
+    const packed = await packFile(filePath, etag, encoding);
     response.writeHead(200, { ...baseHeaders, "Content-Type": type, "Content-Encoding": encoding });
     response.end(packed);
   } catch (error) {
@@ -587,6 +611,20 @@ const server = http.createServer(async (request, response) => {
 });
 
 await ensureLocalMediaRuntime();
+
+// B320: aquece a compressao dos arquivos grandes em segundo plano, para a
+// primeira pessoa a abrir o site nao esperar o servidor comprimir 4,7 MB.
+void (async () => {
+  for (const name of ["app.bundle.js", "core-js.bundle.js", "css/bundle.css", "index.html"]) {
+    try {
+      const filePath = path.join(distDir, name);
+      const fileStat = await stat(filePath);
+      const etag = `W/"${fileStat.size}-${Math.round(fileStat.mtimeMs)}"`;
+      await packFile(filePath, etag, "br");
+      await packFile(filePath, etag, "gzip");
+    } catch {}
+  }
+})();
 
 server.listen(port, host, async () => {
   const localHost = host === "0.0.0.0" ? "127.0.0.1" : host;
