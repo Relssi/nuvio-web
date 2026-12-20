@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-20-q",
+    "date": "20 dez 2026",
+    "title": "Sem propaganda no play",
+    "items": [
+      "Fontes falsas do tipo \"nenhum resultado encontrado\" são ignoradas, então o episódio não toca propaganda nem fica reiniciando."
+    ]
+  },
+  {
     "id": "2026-12-20-p",
     "date": "20 dez 2026",
     "title": "Abertura mais ligeira",

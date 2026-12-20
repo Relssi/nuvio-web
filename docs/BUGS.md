@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B322 — Fonte "No releases were found" tocava propaganda e o episódio reiniciava
+
+- **Sintoma (20/12 20:42, Bake Off Brasil):** ao dar play abria uma propaganda aleatória; o log mostrava "O vídeo deu erro código 4 · fonte: Meteor · No releases were found for this title yet.", seguido de novo "início do vídeo · Meteor". O episódio ficava reiniciando.
+- **Causa:** o Meteor responde "nada encontrado" com uma entrada de fonte falsa (texto + link de um clipe curto). O app a tratava como fonte de verdade, a escolhia, tocava o clipe e, ao falhar, voltava a escolher entradas iguais.
+- **Correção:** `placeholderStream.js` reconhece essas entradas ("no releases/results/streams found", "nenhum resultado encontrado") e `streamRepository.getStreamsFromAddon` as descarta antes de qualquer escolha. Entradas com `infoHash` nunca são descartadas.
+- **Verificar:** `node --test js/core/streams/placeholderStream.test.mjs`; abrir um título que o Meteor não tem: não deve tocar clipe nenhum.
+- **Não testado:** no Render com o Meteor real; se o clipe vier com outro texto, mande o log.
+
 ## B321 — Conexões com fontes, pôsteres e catálogo só abriam na hora de usar
 
 - **Causa:** o navegador só descobria os hosts de fontes, TMDB e Cinemeta depois do script rodar, e cada um pagava DNS + TLS na hora.

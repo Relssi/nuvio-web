@@ -1737,6 +1737,17 @@ async function main() {
             return `preconnect to ${host} is missing`;
       }
     );
+
+    await check(
+      "B322",
+      "addon 'nothing found' placeholder streams are dropped before selection",
+      async () => {
+        const repo = await source("js/data/repository/streamRepository.js");
+        if (!repo.includes(".filter((stream) => !isPlaceholderStream(stream))"))
+          return "streamRepository no longer filters placeholder streams";
+        await source("js/core/streams/placeholderStream.js");
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

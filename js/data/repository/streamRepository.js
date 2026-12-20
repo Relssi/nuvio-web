@@ -1,3 +1,4 @@
+import { isPlaceholderStream } from "../../core/streams/placeholderStream.js";
 import { rememberUncachedDubs } from "../../core/debrid/torboxDubDownload.js";
 import { MediaServerRepository, isMediaServerBase } from "../mediaserver/mediaServerRepository.js";
 import { safeApiCall } from "../../core/network/safeApiCall.js";
@@ -177,7 +178,9 @@ class StreamRepository {
       return result;
     }
 
-    const streams = (result.data?.streams || []).map((stream) => this.mapStream(stream));
+    const streams = (result.data?.streams || [])
+      .map((stream) => this.mapStream(stream))
+      .filter((stream) => !isPlaceholderStream(stream));
     return { status: "success", data: streams };
   }
 

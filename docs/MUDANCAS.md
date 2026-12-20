@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Chega de propaganda no lugar do episódio (B322)
+
+- **O que mudou para quem usa:** quando o Meteor não tem o título, o app não toca mais um clipe aleatório nem fica reiniciando o episódio: ignora essa fonte falsa e vai para a próxima de verdade.
+- **Como foi feito:** o app descarta, antes de escolher, as fontes cujo texto diz "No releases were found" e parecidos. Detalhes no B322.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com o Meteor de verdade no Render.
+
 ## 20/12/2026 — Conexões abertas antes (B321)
 
 - **O que mudou para quem usa:** fontes, pôsteres e catálogo começam a carregar um pouco antes na abertura do site.
