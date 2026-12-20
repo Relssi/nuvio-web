@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B325 — Nivelado ainda dizia "o arquivo não está no TorBox"
+
+- **Sintoma (20/12, depois do B323):** ao ligar Nivelado, continuava "Volume não ajustado: este arquivo não está no seu TorBox".
+- **Causa:** links prontos de addon muitas vezes não trazem o `infoHash` separado, então `addToTorbox` não sabia qual torrent adicionar e devolvia a mesma mensagem.
+- **Correção:** `hashInLink` tira o hash de 40 caracteres do próprio link do addon. Sem hash nenhum, a mensagem agora é outra ("esta fonte não diz qual é o torrent…"), para dar para distinguir.
+- **Verificar:** `node --test js/core/debrid/addToTorbox.test.mjs`.
+- **Não testado:** com o link real do addon; se ainda falhar, a linha "detalhe" embaixo do volume mostra o host da fonte.
+
 ## B324 — Com "Nivelado" a fala ainda ficava mais baixa que as explosões
 
 - **Sintoma (20/12):** o volume nivelado mudava pouco: diálogo baixo, estrondos altos.

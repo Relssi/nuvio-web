@@ -67,6 +67,8 @@ export function soundLevelMarkup(screen, level = getSoundLevel(), available = ca
 export function refusalMessage(screen) {
   const reasons = {
     not_found: "este arquivo não está no seu TorBox",
+    no_torrent:
+      "esta fonte não diz qual é o torrent, escolha uma fonte de torrent ou do seu TorBox",
     not_cached: "o TorBox não tem este arquivo pronto, escolha outra fonte",
     missing_api_key: "o TorBox não está conectado nas configurações do app",
     error: "o TorBox não converteu este arquivo, tente outra qualidade"

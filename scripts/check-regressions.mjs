@@ -1771,6 +1771,11 @@ async function main() {
         if (!leveler.includes("soft: { threshold: -36")) return "Nivelado is gentle again";
       }
     );
+
+    await check("B325", "the torrent hash is read from an add-on's ready link", async () => {
+      const resolver = await source("js/core/debrid/directDebridResolver.js");
+      if (!resolver.includes("hashInLink(stream)")) return "the link's hash is not used";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

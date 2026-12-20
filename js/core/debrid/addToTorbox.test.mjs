@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addToTorbox } from "./directDebridResolver.js";
+import { addToTorbox, hashInLink } from "./directDebridResolver.js";
 
 const files = [
   { id: 7, name: "Show/sample.mkv", short_name: "sample.mkv", size: 10 },
@@ -39,5 +39,12 @@ test("a file TorBox does not have ready is reported, not downloaded", async () =
 
 test("a source without a torrent cannot be added", async () => {
   const result = await addToTorbox("k", { url: "https://x/y.mkv" }, { api: {} });
-  assert.equal(result.status, "not_found");
+  assert.equal(result.status, "no_torrent");
+});
+
+test("the hash in an add-on's ready link is found", () => {
+  const hash = "a".repeat(40);
+  assert.equal(hashInLink({ url: `https://addon/resolve/torbox/key/${hash}/1/Film.mkv` }), hash);
+  assert.equal(hashInLink({ url: `https://addon/play?h=${hash.toUpperCase()}&x=1` }), hash);
+  assert.equal(hashInLink({ url: "https://addon/play/12345/Film.mkv" }), "");
 });

@@ -681,6 +681,15 @@ export async function torboxOriginalLink(
   };
 }
 
+// Add-on ready links often carry the torrent's hash in their path (B325).
+export function hashInLink(stream = {}) {
+  for (const link of [stream.url, stream.externalUrl, stream.raw?.url]) {
+    const match = String(link || "").match(/(?:^|[/=:])([a-f0-9]{40})(?=$|[/?&#.])/i);
+    if (match) return match[1].toLowerCase();
+  }
+  return "";
+}
+
 // Adds the playing torrent to TorBox and finds its file there (B323).
 export async function addToTorbox(
   apiKey,
@@ -694,10 +703,10 @@ export async function addToTorbox(
     torrentMagnetUri(raw) ||
     buildMagnetUri({
       magnetUri: resolve.magnetUri,
-      infoHash: stream.infoHash || raw.infoHash || resolve.infoHash,
+      infoHash: stream.infoHash || raw.infoHash || resolve.infoHash || hashInLink(stream),
       sources: stream.sources || raw.sources || resolve.sources
     });
-  if (!magnet) return failure("not_found");
+  if (!magnet) return failure("no_torrent");
   const create = await api.torboxCreateTorrent(apiKey, magnet).catch(() => null);
   const torrentId = create?.data?.data?.torrent_id ?? create?.data?.data?.id;
   if (!create?.ok || torrentId == null) {

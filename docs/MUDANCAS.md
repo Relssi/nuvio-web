@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Nivelado acha o torrent no link do addon (B325)
+
+- **O que mudou para quem usa:** o volume nivelado funciona em mais fontes de addon que antes davam "não está no seu TorBox".
+- **Como foi feito:** o app lê o código do torrent dentro do link do addon. Detalhes no B325.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com a fonte real que deu o erro.
+
 ## 20/12/2026 — Nivelado mais forte (B324)
 
 - **O que mudou para quem usa:** com "Nivelado", a fala sobe e explosões e estrondos ficam bem mais baixos. "Noite" ficou ainda mais forte.
