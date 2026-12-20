@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Som das gravações de cinema com chave própria e voz mais clara (B319)
+
+- **O que mudou para quem usa:** na engrenagem, as gravações de cinema agora têm duas chaves: "Melhorar imagem da gravação" (ligada) e "Melhorar som da gravação" (desligada até você ligar). Ligado, o som deixa a voz mais presente e clara, devolve graves e agudos e fica mais aberto.
+- **Como foi feito:** o servidor troca a redução de ruído por uma equalização que recupera o timbre do microfone da sala. Detalhes no B319.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com uma gravação de verdade, no iPhone e na TV.
+
 ## 20/12/2026 — Melhorar gravações de cinema (B318)
 
 - **O que mudou para quem usa:** filmes gravados no cinema (CAM, HDCAM, TS) agora são tratados sozinhos: a imagem é aumentada para a tela do cinema, fica com mais contraste e cor, e o som da sala (ronco, eco) é limpo com as falas mais altas. Há uma chave "Melhorar gravação de cinema" na engrenagem, que só aparece nesses filmes e vem ligada.

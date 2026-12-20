@@ -1577,6 +1577,25 @@ async function main() {
     );
 
     await check(
+      "B319",
+      "the sound of a cinema recording brings the voice forward and has its own switch, off at first",
+      async () => {
+        const fix = await source("js/ui/screens/player/cinemaEnhance.js");
+        if (!fix.includes("data-cinema-sound-switch"))
+          return "the gear lost the cinema sound switch";
+        if (!fix.includes('getItem(SOUND_KEY) === "1"'))
+          return "the cinema sound is no longer off until turned on";
+        const remux = await source("services/vipsclub/remux.py");
+        if (
+          remux.includes("afftdn") ||
+          !remux.includes("extrastereo") ||
+          !remux.includes("treble=")
+        )
+          return "the cinema sound went back to taking noise out instead of bringing the voice back";
+      }
+    );
+
+    await check(
       "B318",
       "a film recorded in a cinema is framed, brightened and its sound cleaned",
       async () => {

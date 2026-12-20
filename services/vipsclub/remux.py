@@ -151,12 +151,22 @@ def probe_video(url):
     return codec, begin
 
 
-# B318: a film recorded in a cinema. The room's hum and echo out, the voices up,
-# one level from start to end. Only for the film's own sound (no dub, no pieces).
+# B318/B319: a film recorded in a cinema. Its sound comes from a microphone in the
+# room: muffled, thin, far and in one channel. The voices are brought forward
+# (presence), the highs and lows the microphone lost come back, the boom of the
+# room is cut, the sound is opened out of mono and kept at one level.
 CINEMA_AUDIO = (
-    "highpass=f=100,highpass=f=100,lowpass=f=11000,afftdn=nr=14:nf=-30,"
-    "equalizer=f=2600:t=q:w=1.2:g=4,acompressor=threshold=0.08:ratio=3:attack=15:release=250,"
-    "dynaudnorm=f=250:g=15:p=0.9"
+    "highpass=f=60,"
+    "equalizer=f=220:t=q:w=1.0:g=-4,"
+    "equalizer=f=480:t=q:w=1.2:g=-2,"
+    "equalizer=f=2800:t=q:w=1.3:g=5,"
+    "equalizer=f=5000:t=q:w=1.5:g=3,"
+    "treble=g=7:f=8000,"
+    "bass=g=4:f=100,"
+    "acompressor=threshold=0.12:ratio=2.5:attack=8:release=180:makeup=1.5,"
+    "extrastereo=m=1.8,"
+    "dynaudnorm=f=300:g=15:p=0.85,"
+    "alimiter=limit=0.95"
 )
 
 

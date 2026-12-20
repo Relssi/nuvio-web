@@ -31,10 +31,13 @@ class CinemaTests(unittest.TestCase):
              "-c:v", "libx264", "-preset", "ultrafast", "-g", "10", str(cls.folder / "film.mp4")],
             check=True, timeout=120,
         )
-        t = np.arange(int(30 * SR)) / SR
-        voice = 0.25 * np.sin(2 * np.pi * 900 * t) * (np.sin(2 * np.pi * 0.5 * t) > 0)
-        hum = 0.3 * np.sin(2 * np.pi * 50 * t)
-        cls.room = (voice + hum).astype(np.float32)
+        # A cinema microphone: the sound muffled (nothing above 3 kHz), one channel.
+        rng = np.random.default_rng(7)
+        noise = rng.standard_normal(int(30 * SR))
+        spectrum = np.fft.rfft(noise)
+        freqs = np.fft.rfftfreq(len(noise), 1 / SR)
+        spectrum[freqs > 3000] *= 0.03
+        cls.room = (0.2 * np.fft.irfft(spectrum, len(noise)) / np.std(np.fft.irfft(spectrum, len(noise)))).astype(np.float32)
         write_wav(cls.folder / "room.wav", cls.room)
         handler = lambda *args, **kwargs: RangeHandler(*args, directory=str(cls.folder), **kwargs)
         cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -59,21 +62,23 @@ class CinemaTests(unittest.TestCase):
         self.assertLessEqual(abs(box["w"] - 480), 8)
         self.assertLessEqual(abs(box["h"] - 200), 8)
 
-    def test_the_room_hum_goes_and_the_voice_stays(self):
+    def test_the_muffled_sound_gets_its_highs_back(self):
         result = remux.start("", self.room_url, client="test", clean=True)
         sid = result["session_id"]
         remux._sessions[sid]["proc"].wait(timeout=120)
         got = decode_stream(remux.SESSIONS_DIR / sid)
         remux.cleanup(sid)
-        def voice_over_hum(samples):
-            part = samples[SR * 2: SR * 26]
-            spectrum = np.abs(np.fft.rfft(part))
-            freqs = np.fft.rfftfreq(len(part), 1 / SR)
-            return spectrum[(freqs > 880) & (freqs < 920)].max() / spectrum[(freqs > 45) & (freqs < 55)].max()
+        self.assertGreater(len(got), SR * 25)
 
-        before, after = voice_over_hum(self.room), voice_over_hum(got)
-        # The hum at least 20 dB lower next to the voice.
-        self.assertGreater(after / before, 10, f"before {before:.2f}, after {after:.2f}")
+        def brightness(samples):
+            part = samples[SR * 2: SR * 26]
+            spectrum = np.abs(np.fft.rfft(part)) ** 2
+            freqs = np.fft.rfftfreq(len(part), 1 / SR)
+            return spectrum[(freqs > 4000) & (freqs < 10000)].sum() / spectrum[(freqs > 200) & (freqs < 1000)].sum()
+
+        before, after = brightness(self.room), brightness(got)
+        # The highs next to the body of the sound at least 5 dB up (more brings up hiss).
+        self.assertGreater(after / before, 3, f"before {before:.4f}, after {after:.4f}")
 
 
 if __name__ == "__main__":

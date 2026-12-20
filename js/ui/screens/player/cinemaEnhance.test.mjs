@@ -14,8 +14,15 @@ globalThis.localStorage = {
   }
 };
 
-const { cinemaSwitchMarkup, isCinemaFixOn, isCinemaRecording, screenTransform, setCinemaFixOn } =
-  await import("./cinemaEnhance.js");
+const {
+  cinemaSwitchMarkup,
+  isCinemaFixOn,
+  isCinemaRecording,
+  isCinemaSoundOn,
+  screenTransform,
+  setCinemaFixOn,
+  setCinemaSoundOn
+} = await import("./cinemaEnhance.js");
 
 test("B318: cinema recordings are known by their names, others are not", () => {
   for (const title of [
@@ -40,12 +47,24 @@ test("B318: cinema recordings are known by their names, others are not", () => {
 test("B318: the switch is on by default, kept, and only shown for a recording", () => {
   assert.equal(isCinemaFixOn(), true);
   const screen = { getCurrentStreamCandidate: () => ({ title: "Filme HDCAM" }) };
-  assert.match(cinemaSwitchMarkup(screen), /Melhorar gravação de cinema/);
-  assert.match(cinemaSwitchMarkup(screen), /aria-checked="true"/);
+  const switches = (markup) =>
+    [
+      ...markup.matchAll(
+        /data-cinema-(fix|sound)-switch role="switch" aria-checked="(true|false)"/g
+      )
+    ].map((m) => `${m[1]}:${m[2]}`);
+  assert.match(cinemaSwitchMarkup(screen), /Melhorar imagem da gravação/);
+  assert.match(cinemaSwitchMarkup(screen), /Melhorar som da gravação/);
+  // B319: the picture on, the sound off until the person turns it on.
+  assert.equal(isCinemaSoundOn(), false);
+  assert.deepEqual(switches(cinemaSwitchMarkup(screen)), ["fix:true", "sound:false"]);
   setCinemaFixOn(false);
+  setCinemaSoundOn(true);
   assert.equal(isCinemaFixOn(), false);
-  assert.match(cinemaSwitchMarkup(screen), /aria-checked="false"/);
+  assert.equal(isCinemaSoundOn(), true);
+  assert.deepEqual(switches(cinemaSwitchMarkup(screen)), ["fix:false", "sound:true"]);
   setCinemaFixOn(true);
+  setCinemaSoundOn(false);
   assert.equal(
     cinemaSwitchMarkup({ getCurrentStreamCandidate: () => ({ title: "Filme WEB-DL" }) }),
     ""

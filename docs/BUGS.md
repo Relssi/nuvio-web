@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B319 — Gravação de cinema: o som tratado mexia no ruído, mas o problema era a voz abafada
+
+- **Sintoma:** depois do B318, o som das gravações de cinema continuava ruim. O que incomoda não é o barulho da sala, é a voz e os sons do filme saírem abafados, finos e longe.
+- **Causa:** o tratamento do B318 tirava ruído (filtro forte de graves e redução de ruído) e não recuperava o timbre que o microfone da sala perde. Ele também entrava sozinho, sem a pessoa escolher.
+- **Correção:** `remux.CINEMA_AUDIO` agora corta o "boom" da sala (220 e 480 Hz), dá presença à voz (2,8 e 5 kHz), devolve agudos (acima de 8 kHz) e graves (100 Hz), abre o som mono em estéreo (`extrastereo`) e iguala o volume com um limitador no fim. Não usa mais redução de ruído. O som tem uma chave própria na engrenagem, "Melhorar som da gravação", que vem **desligada**; a imagem ficou em "Melhorar imagem da gravação", que continua ligada.
+- **Como verificar:** **[auto]** `check-regressions` B319, `node --test js/ui/screens/player/cinemaEnhance.test.mjs` (duas chaves, o som desligado de início) e `python -m unittest test_cinema` (um som abafado sem nada acima de 3 kHz sai com os agudos pelo menos 5 dB mais altos em relação ao corpo do som). **[manual]** Ligar a chave do som num filme HDCAM e ouvir.
+- **Ainda não testado:** com uma gravação de verdade, no iPhone e na TV.
+
 ## B318 — Filme gravado no cinema: tela pequena, imagem apagada e som da sala
 
 - **Sintoma:** em fontes CAM/HDCAM/TS/telesync o filme aparece pequeno no meio de bordas pretas (a parede do cinema), com imagem apagada e com ronco e eco da sala por cima das falas.
