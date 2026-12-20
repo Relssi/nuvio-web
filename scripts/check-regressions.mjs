@@ -847,7 +847,8 @@ async function main() {
     const sync = await source("js/ui/screens/player/dubAudioSync.js");
     if (!sync.includes("export function preloadProgress")) return "loading progress missing";
     const panel = await source("js/ui/screens/player/playerDubAudio.js");
-    if (!panel.includes("panel.__progress")) return "panel no longer shows the loading progress";
+    // B312: the panel shows the stage being done (the voice's own loading with its percent).
+    if (!panel.includes("panel.__stage")) return "panel no longer shows the loading progress";
     if (!panel.includes("dubAudioLoading")) return "loading can no longer be cancelled";
     return true;
   });
@@ -1110,6 +1111,7 @@ async function main() {
     "js/ui/screens/player/playerDubAudio.test.mjs",
     "js/ui/screens/player/dubOffsetEstimator.test.mjs",
     "js/ui/screens/player/dubAudioSync.test.mjs",
+    "js/ui/screens/player/dubStages.test.mjs",
     "js/core/streams/dubbedStreamOrdering.test.mjs",
     "js/core/debrid/torboxAudioChoice.test.mjs",
     "js/core/debrid/torboxWebStream.test.mjs",
@@ -1569,6 +1571,34 @@ async function main() {
           return "the phone's tools row is no longer limited to phone widths";
         if (!css.includes("flex: 0 0 calc(44 * var(--ctl-u, 2px)) !important;"))
           return "the tablet's tools shrink to 26px beside the play button";
+      }
+    );
+
+    await check(
+      "B312",
+      "the dub's loading window shows the stages the server reports, not a guessed percent",
+      async () => {
+        const vips = (name) => readFile(path.join(rootDir, "services", "vipsclub", name), "utf8");
+        const sync = await vips("dubsync.py");
+        if (!sync.includes("def tell(job, stage") || !sync.includes("def progress_of(jobs)"))
+          return "the server no longer keeps what each measuring is doing";
+        if (!sync.includes("etapa=stage,")) return "the measuring's places and points are not told";
+        if (!sync.includes('step=lambda name, part=None, parts=None: tell(job, f"mapa-{name}"'))
+          return "the map of another cut is not told";
+        if (!(await vips("app.py")).includes('sub == "/progress"'))
+          return "the server has no /progress for the site";
+        const dub = await source("js/ui/screens/player/playerDubAudio.js");
+        if (!dub.includes("poll: alignedMode ? requestDubProgress : null"))
+          return "the loading window does not ask the server what it is doing";
+        if (dub.includes("askPercent") || dub.includes("const creep = setInterval"))
+          return "a percentage that only creeps is back in the dub's loading";
+        if (!dub.includes("stage.job(job);")) return "the window cannot ask about a measuring";
+        const notice = await source("js/ui/screens/player/dubStartNotice.js");
+        if (!notice.includes("node.__stages = draw"))
+          return "the message in the middle no longer lists the stages";
+        const auto = await source("js/ui/screens/player/movieAutoDub.js");
+        if (!auto.includes("const until = Date.now() + NOTICE_MAX_MS;"))
+          return "the message closes before a long measuring ends";
       }
     );
 
