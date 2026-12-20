@@ -481,6 +481,12 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
             pool.shutdown(wait=False, cancel_futures=True)
         if result is not None:
             break
+    for partial in partials:
+        if partial.get("tabela"):
+            # B311: the speeds the first place was tried at, for the server's log.
+            speeds = " · ".join(f"x{float(t['r']):.4f} z{float(t['z']):.0f}" for t in partial["tabela"])
+            print(f"[dubsync] 1º trecho: {speeds} · usada x{float(partial['r']):.4f} · "
+                  f"bateram {partial.get('n_boas')} de {partial.get('n_total')}", flush=True)
     # B310: places that disagree (another cut), or a first place found and too few
     # others (the cut moved them further than they were looked for): the map.
     base = result if result is not None and result.get("status") == "CORTES" else None

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Dublagem de outra versão em filmes com muito diálogo (B311)
+
+- **O que mudou para quem usa:** a dublagem de outra versão do filme tem bem mais chance de funcionar em filmes com muito diálogo, como o Tigre de Papel, onde o servidor desistia. Onde o corte cai no meio de um diálogo, toca o som original do filme por um trecho, em vez de arriscar a voz fora de lugar.
+- **Como foi feito:** o servidor não lê mais a mesma parte da dublagem duas vezes. Um pedaço só com diálogo não é mais tomado como o lugar do corte. Quando o tempo aperta, o mapa termina com o que achou, em vez de falhar. Detalhes no B311.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** com o Tigre de Papel de verdade, no iPhone de verdade.
+
 ## 20/12/2026 — Dublagem de outra versão do filme (B310)
 
 - **O que mudou para quem usa:** no iPhone e na TV, uma dublagem de outra versão do filme (com uma cena a mais ou a menos) agora pode tocar sincronizada, em vez de ser descartada. Nas cenas que a dublagem não tem, toca o som original do filme.

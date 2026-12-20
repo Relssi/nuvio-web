@@ -181,6 +181,16 @@ class MapTests(unittest.TestCase):
         pieces = self.run_map(case, case.marks(130, 1500))
         assert_map(self, pieces, case.truth, case.film_dur, quiet)
 
+    def test_a_drama_with_two_scenes_only_the_dub_has(self):
+        # B311 (Tigre de Papel): long dialogue scenes, where neither delay is heard,
+        # cover most of the movie; the census and the probes between two cuts often
+        # land in one. The dub is never put out of place, and the map finishes.
+        parts = [("movie", 0, 480), ("extra", 79.0), ("movie", 480, 2000), ("extra", 26.0), ("movie", 2000, 3000)]
+        quiet = [(200, 460), (520, 700), (760, 1150), (1230, 1500), (1580, 1960), (2030, 2300), (2380, 2700)]
+        case = Case(3000, parts, quiet=quiet, seed=71)
+        pieces = self.run_map(case, case.marks(130))
+        assert_map(self, pieces, case.truth, case.film_dur, quiet)
+
     def test_one_delay_is_not_a_map(self):
         parts = [("extra", 2.0), ("movie", 0, 2000)]
         case = Case(2000, parts, seed=41)
@@ -192,6 +202,73 @@ class MapTests(unittest.TestCase):
         case.dub = other.dub
         with self.assertRaises(dubmap.MapError):
             self.run_map(case, [(130, 0.0, 9.0), (900, 37.0, 9.0)])
+
+
+class HeldTests(unittest.TestCase):
+    """B311: the map reads each second of a file once; a look that covers what an
+    earlier one read asks only for the rest, and gets the same samples."""
+
+    def test_a_read_asks_only_for_what_was_not_read(self):
+        sound = np.arange(200 * SR, dtype=np.int64).astype(np.int16)
+        asked = []
+
+        def read(start, length):
+            asked.append((round(start, 3), round(length, 3)))
+            return sound[int(round(start * SR)):int(round((start + length) * SR))]
+
+        mapper = dubmap.Mapper(read, read, 200, 200, 1.0, time.time() + 60)
+        try:
+            first = mapper.held["dub"].get(50.0, 80.0).result()
+            again = mapper.held["dub"].get(40.0, 100.0).result()
+            inside = mapper.held["dub"].get(60.0, 70.0).result()
+        finally:
+            mapper.close()
+        self.assertEqual(sorted(asked), [(40.0, 10.0), (50.0, 30.0), (80.0, 20.0)])
+        self.assertEqual(mapper.read_s["dub"], 60.0)
+        np.testing.assert_array_equal(first, sound[50 * SR:80 * SR])
+        np.testing.assert_array_equal(again, sound[40 * SR:100 * SR])
+        np.testing.assert_array_equal(inside, sound[60 * SR:70 * SR])
+
+    def test_a_read_that_failed_is_tried_again(self):
+        sound = np.ones(100 * SR, np.int16)
+        tries = []
+
+        def read(start, length):
+            tries.append(start)
+            if len(tries) == 1:
+                raise OSError("the link answered 503")
+            return sound[int(start * SR):int((start + length) * SR)]
+
+        mapper = dubmap.Mapper(read, read, 100, 100, 1.0, time.time() + 60)
+        try:
+            self.assertIsNone(mapper.held["film"].get(10.0, 30.0).result())
+            self.assertEqual(len(mapper.held["film"].get(10.0, 30.0).result()), 20 * SR)
+        finally:
+            mapper.close()
+        self.assertEqual(tries, [10.0, 10.0])
+
+
+class SpeedTests(unittest.TestCase):
+    """B311: the measuring prefers the same speed at its first place even when another
+    one scores a little better there. When the points then find nothing at that speed,
+    they are tried at the other one."""
+
+    def test_a_pal_dub_whose_first_minute_fits_both_speeds(self):
+        case = Case(2400, [("movie", 0, 2400)], r=25 / 23.976, seed=81)
+        real = eternal._casar
+
+        def casar(fw, f0, dub_feat, d0, r, taxa=eternal.TAXA_AUDIO):
+            delay, z = real(fw, f0, dub_feat, d0, r, taxa)
+            if fw.shape[1] >= 59 * eternal.TAXA_AUDIO and abs(r - 1.0) < 1e-9:
+                return delay, 40.0  # the music at the start fits the same speed too
+            return delay, z
+
+        with patch.object(eternal, "_casar", casar):
+            result, why = eternal.detectar_rapido(case.read_film, case.read_dub, case.film_dur, case.dub_dur)
+        self.assertIsNotNone(result, why)
+        self.assertEqual(result["status"], "VELOCIDADE")
+        self.assertAlmostEqual(result["r"], 25 / 23.976, places=6)
+        self.assertAlmostEqual(result["atraso"], 0.0, delta=0.08)
 
 
 class FindOffsetTests(unittest.TestCase):

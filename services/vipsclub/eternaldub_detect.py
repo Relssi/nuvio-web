@@ -1183,63 +1183,85 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     if achado is None:
         return None, tr("não encontrei o trecho do filme na dublagem (tentei em %s)") % ", ".join(mmss(t) for t in tentativas)
     tf, esc, tabela = achado
-    r = esc["r"]
-    janelas = [{"t": tf + janela_filme / 2, "offset": esc["offset"], "z": esc["z"]}]
-    prog(0.35)
 
-    # ---- 2) pontos de verificacao espalhados
-    falhas = []
-    # espalha os pontos pela parte do filme que TEM dublagem (uma dublagem de TV pode cobrir so uma parte)
-    fim_cob = min(dur_filme, esc["offset"] + r * dur_dub)
-    if fim_cob < dur_filme - 120:
-        msg(tr("   (a faixa da dublagem só cobre o filme até %s; os pontos de verificação ficam até ali)") % mmss(fim_cob))
-    pontos = [p for p in (fim_cob * f for f in np.linspace(0.2, 0.9, n_pontos))
-              if abs(p - tf) > janela_filme + janela_ponto and p + janela_ponto + 15 < fim_cob
-              and p + janela_ponto + 100 < dur_filme]
-    if antes_dos_pontos and pontos:
-        # VipsClub (B306): a primeira leitura de cada ponto (com o atraso achado e
-        # 3 s a mais de folga para a deriva) e pedida toda de uma vez. A
-        # verificacao abaixo e a mesma; so nao espera uma leitura por vez.
-        pedidos = []
-        for tk in pontos:
-            if tk + janela_ponto <= dur_filme:
-                pedidos.append(("filme", tk, janela_ponto))
-            td = (tk - esc["offset"]) / r
-            a = max(0.0, td - folga_ponto - 3.0)
-            b = min(dur_dub, td + janela_ponto / r + folga_ponto + 3.0)
-            if b - a >= 20:
-                pedidos.append(("dub", a, b - a))
-        antes_dos_pontos(pedidos)
-    for k, tk in enumerate(pontos):
-        msg(tr("Ponto de verificação %d de %d (%s do filme)...") % (k + 1, len(pontos), mmss(tk)))
-        achou = False
-        for desloc in (0.0, 90.0):              # se o ponto nao bater, tenta 1,5 min depois
-            t = tk + desloc
-            fw = ler_f(t, janela_ponto)
-            if fw is None:
-                continue
-            prev = janelas[-1]["offset"]       # usa o ultimo atraso confirmado (acompanha deriva e cortes)
-            for folga in (folga_ponto, 60.0):
-                td = (t - prev) / r
-                db, d0 = ler_d(td - folga, td + janela_ponto / r + folga)
-                if db is None:
+    def verificar(esc):
+        """Os pontos de verificacao com a velocidade `esc` -> (janelas, falhas)."""
+        r = esc["r"]
+        janelas = [{"t": tf + janela_filme / 2, "offset": esc["offset"], "z": esc["z"]}]
+        prog(0.35)
+
+        # ---- 2) pontos de verificacao espalhados
+        falhas = []
+        # espalha os pontos pela parte do filme que TEM dublagem (uma dublagem de TV pode cobrir so uma parte)
+        fim_cob = min(dur_filme, esc["offset"] + r * dur_dub)
+        if fim_cob < dur_filme - 120:
+            msg(tr("   (a faixa da dublagem só cobre o filme até %s; os pontos de verificação ficam até ali)") % mmss(fim_cob))
+        pontos = [p for p in (fim_cob * f for f in np.linspace(0.2, 0.9, n_pontos))
+                  if abs(p - tf) > janela_filme + janela_ponto and p + janela_ponto + 15 < fim_cob
+                  and p + janela_ponto + 100 < dur_filme]
+        if antes_dos_pontos and pontos:
+            # VipsClub (B306): a primeira leitura de cada ponto (com o atraso achado e
+            # 3 s a mais de folga para a deriva) e pedida toda de uma vez. A
+            # verificacao abaixo e a mesma; so nao espera uma leitura por vez.
+            pedidos = []
+            for tk in pontos:
+                if tk + janela_ponto <= dur_filme:
+                    pedidos.append(("filme", tk, janela_ponto))
+                td = (tk - esc["offset"]) / r
+                a = max(0.0, td - folga_ponto - 3.0)
+                b = min(dur_dub, td + janela_ponto / r + folga_ponto + 3.0)
+                if b - a >= 20:
+                    pedidos.append(("dub", a, b - a))
+            antes_dos_pontos(pedidos)
+        for k, tk in enumerate(pontos):
+            msg(tr("Ponto de verificação %d de %d (%s do filme)...") % (k + 1, len(pontos), mmss(tk)))
+            achou = False
+            for desloc in (0.0, 90.0):              # se o ponto nao bater, tenta 1,5 min depois
+                t = tk + desloc
+                fw = ler_f(t, janela_ponto)
+                if fw is None:
                     continue
-                off, z = _casar(fw, t, db, d0, r)
-                if off is not None and z >= Z_MIN_JANELA:
-                    janelas.append({"t": t + janela_ponto / 2, "offset": off, "z": z})
-                    msg(tr("   ponto %d: atraso %s (pontuação %.0f)") % (k + 1, fmt_ms(off), z))
-                    achou = True
+                prev = janelas[-1]["offset"]       # usa o ultimo atraso confirmado (acompanha deriva e cortes)
+                for folga in (folga_ponto, 60.0):
+                    td = (t - prev) / r
+                    db, d0 = ler_d(td - folga, td + janela_ponto / r + folga)
+                    if db is None:
+                        continue
+                    off, z = _casar(fw, t, db, d0, r)
+                    if off is not None and z >= Z_MIN_JANELA:
+                        janelas.append({"t": t + janela_ponto / 2, "offset": off, "z": z})
+                        msg(tr("   ponto %d: atraso %s (pontuação %.0f)") % (k + 1, fmt_ms(off), z))
+                        achou = True
+                        break
+                if achou:
                     break
-            if achou:
+            if not achou:
+                msg(tr("   ponto %d: não achei a dublagem perto de onde deveria estar") % (k + 1))
+                falhas.append(tk)
+            prog(0.35 + 0.65 * (k + 1) / max(1, len(pontos)))
+            # VipsClub (B307): com os pontos que faltam ja nao chega a 3 trechos bons:
+            # o resultado seria o mesmo "poucos trechos bateram"; nao le o resto.
+            if len(janelas) + (len(pontos) - k - 1) < 3:
                 break
-        if not achou:
-            msg(tr("   ponto %d: não achei a dublagem perto de onde deveria estar") % (k + 1))
-            falhas.append(tk)
-        prog(0.35 + 0.65 * (k + 1) / max(1, len(pontos)))
-        # VipsClub (B307): com os pontos que faltam ja nao chega a 3 trechos bons:
-        # o resultado seria o mesmo "poucos trechos bateram"; nao le o resto.
-        if len(janelas) + (len(pontos) - k - 1) < 3:
-            break
+        return janelas, falhas
+
+    janelas, falhas = verificar(esc)
+
+    def n_boas(lista):
+        return sum(1 for j in lista if j["z"] >= Z_MIN_JANELA)
+
+    # VipsClub (B311): a mesma velocidade e preferida no primeiro trecho mesmo com
+    # pontuacao um pouco menor (0,75 da melhor). Se os pontos nao batem com ela e
+    # outra velocidade tambem achou o primeiro trecho, os pontos sao tentados com a
+    # outra (uma dublagem PAL cuja musica do comeco bate quase igual nas duas).
+    if n_boas(janelas) < 3:
+        outra = max((x for x in tabela if abs(x["r"] - esc["r"]) > 1e-6 and x["z"] >= Z_ACHAR),
+                    key=lambda x: x["z"], default=None)
+        if outra is not None:
+            msg(tr("   tentando os pontos com a velocidade x%.4f (pontuação %.0f)") % (outra["r"], outra["z"]))
+            outras, falhas_outras = verificar(outra)
+            if n_boas(outras) > n_boas(janelas):
+                esc, janelas, falhas = outra, outras, falhas_outras
 
     final = _interpretar_pontos(janelas, falhas, esc, tolerancia_ms / 1000.0)
     final.update(metodo="audio", modo="rapido", faixa_dub=0, escolhido=esc, tabela=tabela,

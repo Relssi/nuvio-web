@@ -1534,6 +1534,30 @@ async function main() {
       }
     );
 
+    await check(
+      "B311",
+      "the map of another cut reads each second once and is not misled by dialogue",
+      async () => {
+        const vips = (name) => readFile(path.join(rootDir, "services", "vipsclub", name), "utf8");
+        const map = await vips("dubmap.py");
+        if (!map.includes("class _Held:") || !map.includes('self.held["dub"].get(start, end)'))
+          return "the map reads the same part of the dub again for every look";
+        if (!map.includes("self.dub_budget = max(DUB_BUDGET_S, 1.05 * self.dub_dur)"))
+          return "the map gives up on a long dub before it has read it once";
+        if (map.includes("for n_lo, n_hi in neither:"))
+          return "a probe that heard only dialogue still moves the cut";
+        if (!map.includes("def _two_places("))
+          return "the probes between two cuts stay inside one dialogue scene";
+        if (!map.includes('raise MapError("nothing-heard")'))
+          return "a dub found nowhere along the movie still costs the 40 s looks";
+        const detect = await vips("eternaldub_detect.py");
+        if (!detect.includes("outras, falhas_outras = verificar(outra)"))
+          return "the points are not tried at the other speed the first place found";
+        if (!(await vips("dubsync.py")).includes("[dubsync] 1º trecho:"))
+          return "the server's log does not say which speeds the first place had";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

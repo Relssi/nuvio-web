@@ -11,6 +11,27 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B311 — Tigre de Papel: o mapa da outra montagem desistia por "leitura demais"
+
+- **Sintoma (registro do servidor, Tigre de Papel no iPhone):** as duas dublagens de outra versão (116:09 e 107:21, contra 114:25 do filme) chegaram ao mapa do B310. O mapa desistiu nas duas por "leitura demais", depois de 33 s e de 47 s. Foram quase 3 minutos de espera, e o filme ficou no áudio original.
+- **Causa:**
+  - **Lia a mesma coisa várias vezes:** um lugar que não batia em 20 s era procurado de novo em 40 s, e a busca larga (uns 12 min de voz) era lida inteira outra vez. Na dublagem de 116:09 foram 5.505 s de voz em 33 s, acima do limite de 5.400 s, antes de o mapa começar a procurar os cortes.
+  - **Diálogo confundia o corte:** o Tigre de Papel é um drama. Um pedaço de 20 s só com diálogo não bate com nenhum atraso, e o mapa tomava isso como pista de que o corte estava ali. Errava o lugar, as conferências dos dois lados desmentiam, e na terceira vez ele desistia. As sondas seguintes também caíam logo ao lado da anterior, dentro da mesma cena de diálogo.
+  - **Dublagem de 107:21:** nenhum lugar depois do começo bateu, com nenhum atraso. Pode ser outro filme com o mesmo nome, ou uma dublagem em outra velocidade (PAL) que a medida tomou como sendo a mesma.
+- **Correção (servidor):**
+  - **Cada segundo lido uma vez:** o mapa guarda o que já leu do filme e da voz, e uma leitura pede só o que falta. A voz pode ser lida inteira, uma vez. O filme, até 1.000 s (antes 720 s).
+  - **Diálogo não move o corte:** só os lugares onde a voz bateu dizem onde o corte está. As sondas vão duas de cada vez, no meio do maior trecho ainda não olhado, longe das que caíram em diálogo. Até 4 delas também procuram um terceiro atraso.
+  - **Batida fraca fora do lugar não conta:** uma batida a mais de 0,5 s do atraso esperado, com pontuação fraca, é descartada. Num teste, uma dessas, dentro de uma cena que a voz não tem, punha a voz 27 s adiantada.
+  - **Sem desistir no fim:** quando o tempo aperta (70% do limite) ou as conferências se desmentem 3 vezes, o corte fica numa faixa com o som original do filme, e a voz só onde foi ouvida. Antes, o mapa inteiro falhava.
+  - **Nenhum lugar achado:** se nenhum dos lugares conferidos ao longo do filme achou a voz, o mapa para logo, sem as buscas de 40 s.
+  - **Outra velocidade:** se os pontos não batem na velocidade escolhida e o primeiro trecho também tinha batido em outra (PAL), os pontos são tentados nessa outra.
+  - **Registro do servidor:** mostra as velocidades do primeiro trecho ("1º trecho: …") e o que o mapa ouviu em cada lugar ("mapa: atrasos … · censo …").
+- **Como verificar:** **[auto]** `check-regressions` B311; `python -m unittest test_dubmap`, com testes novos: um drama com duas cenas que só a dublagem tem; uma leitura que pede só o que falta; uma leitura que falhou e é tentada de novo; uma dublagem PAL cujo primeiro minuto bate nas duas velocidades (sem a correção, esse teste falha).
+  - **Reprodução do Tigre de Papel:** filme de 114:25 com cenas longas só de diálogo, dublagem com 79 s e 26 s a mais; e outra com 150 s e 270 s a menos. Antes, as 6 de 6 desistiam por leitura demais. Agora, 12 de 12 são mapeadas, sem nenhuma voz fora de lugar. O som original fica de 45 s a 7 min por filme, onde o corte cai no meio do diálogo.
+  - **Estresse no limite de tempo do servidor:** 32 montagens sorteadas (1 a 4 cortes, PAL, metade delas dramas). 30 foram mapeadas, nenhuma passou do tempo, e no pior caso a voz ficou 0,9 s fora de lugar numa emenda. Nas 2 restantes (dramas), o servidor desistiu sem pôr a voz fora de lugar.
+  - **Testes do servidor:** os 32 passam.
+- **Ainda não testado:** com o Tigre de Papel de verdade, no iPhone de verdade.
+
 ## B310 — Dublagem de outra montagem do filme não sincronizava (iPhone e TV)
 
 - **Sintoma:** com uma dublagem de outra versão do filme (uma cena a mais ou a menos, como no Tigre de Papel: 116 min e 107 min, contra 114 min do filme), o servidor dizia "não achou a sincronia" e a voz era descartada. Quando a medida achava um atraso só, a voz ficava certa até o primeiro corte e fora de lugar depois dele.

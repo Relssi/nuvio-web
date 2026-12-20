@@ -46,12 +46,15 @@ SAME_S = 0.5  # delays this close are the same part of the dub
 EDGE_S = 30.0  # the frame-by-frame look covers this much
 WIDE_EXTRA_S = 300.0  # a third delay may be this far outside the two known ones
 CENSUS_EVERY_S = 1100.0  # one look for any delay this often along the movie
-MAX_PROBES_PER_CUT = 10
+MAX_PROBES_PER_CUT = 14  # B311: in a drama many of them hear only dialogue
+MAX_LOOK_S = 90.0  # the frame-by-frame look covers at most this much of the movie
+MAX_WIDE_PER_CUT = 4  # probes between two delays that also look for a third one
+DIALOGUE_S = 45.0  # how far from a probe that heard nothing the next one goes
 MAX_DEPTH = 3  # cuts found inside one stretch between two known places
 MAX_WIDE_DUB_S = 600.0
 WIDE_PIECE_S = 160.0
 # What one map may read (the measuring before it reads about as much).
-FILM_BUDGET_S = 720.0
+FILM_BUDGET_S = 1000.0  # B311: a drama needs more probes (a 4K movie: the costly reads)
 DUB_BUDGET_S = 5400.0
 HEARD = 0.3  # the old sound over the new one, averaged over 3 s, where a delay is heard
 MIN_PIECE_S = 2.0
@@ -84,6 +87,11 @@ def _clock(seconds):
     return f"{sign}{seconds // 60}:{seconds % 60:02d}"
 
 
+def _reach(reach, lo, hi):
+    """How far from a probe the next one goes: less once the cut is close."""
+    return reach if reach <= PROBE_S / 2 else max(PROBE_S / 2, min(reach, (hi - lo) / 4))
+
+
 def _heard_for(heard, forgive):
     """How many frames from the start `heard` holds, breaks of up to `forgive`
     frames that are followed by more of it forgiven."""
@@ -102,11 +110,85 @@ def _heard_for(heard, forgive):
     return end
 
 
+def _failed(future):
+    return future.done() and future.exception() is None and future.result() is None
+
+
+class _Joined:
+    """The sound of [start, end) cut from the pieces read (or being read) that cover it."""
+
+    def __init__(self, parts, start, end):
+        self.parts, self.start, self.end = parts, start, end
+        self.done = None
+
+    def result(self):
+        if self.done is None:
+            self.done = (self._join(),)
+        return self.done[0]
+
+    def _join(self):
+        out = np.zeros(int(round((self.end - self.start) * SR)), np.int16)
+        filled = 0
+        for at, until, future in self.parts:
+            data = future.result()
+            if data is None:
+                return None
+            a = max(at, self.start)
+            dst = int(round((a - self.start) * SR))
+            src = int(round((a - at) * SR))
+            n = min(len(data) - src, int(round((min(until, self.end) - a) * SR)), len(out) - dst)
+            if n <= 0:
+                continue
+            out[dst:dst + n] = data[src:src + n]
+            filled = max(filled, dst + n)
+        return out[:filled]
+
+
+class _Held:
+    """B311: what was read of one file. A read asks only for what no earlier read
+    has (a 40 s look where a 20 s one was, the wide searches of nearby places);
+    the rest is cut from what was read."""
+
+    def __init__(self, mapper, read, kind, duration):
+        self.mapper, self.read, self.kind, self.duration = mapper, read, kind, duration
+        self.parts = []  # (start, end, future of samples), never overlapping
+
+    def get(self, start, end):
+        mapper = self.mapper
+        with mapper.lock:
+            # A read that failed is tried again by the next one that needs it.
+            self.parts = [p for p in self.parts if not _failed(p[2])]
+            at = start
+            for p_start, p_end, _ in sorted(self.parts, key=lambda p: p[0]):
+                if p_end <= at:
+                    continue
+                if p_start >= end:
+                    break
+                if p_start > at:
+                    self._read(at, p_start)
+                at = max(at, p_end)
+            if at < end:
+                self._read(at, end)
+            parts = sorted((p for p in self.parts if p[0] < end and p[1] > start), key=lambda p: p[0])
+        return _Joined(parts, start, end)
+
+    def _read(self, start, end):
+        if end - start < 0.02:
+            return
+        mapper = self.mapper
+        mapper.read_s[self.kind] += end - start
+        future = mapper.reads.submit(mapper._pcm, self.read, start, end - start)
+        self.parts.append((start, end, future))
+
+
 class Mapper:
     def __init__(self, read_film, read_dub, film_dur, dub_dur, r, deadline, stop=None, log=None, workers=6):
         self.read_film, self.read_dub = read_film, read_dub
         self.film_dur, self.dub_dur, self.r = float(film_dur), float(dub_dur), float(r)
         self.deadline = deadline
+        # B311: past this, a cut not found yet keeps the movie's own sound around it
+        # (the voice where it was heard) instead of the whole map running out of time.
+        self.hurry = deadline - 0.3 * max(0.0, deadline - time.time())
         self.stop = stop or (lambda: False)
         self.log = log or (lambda text: None)
         self.reads = ThreadPoolExecutor(max_workers=workers)
@@ -114,6 +196,10 @@ class Mapper:
         self.hits = []  # every place whose delay is known
         self.probes = 0
         self.read_s = {"film": 0.0, "dub": 0.0}
+        self.held = {"film": _Held(self, read_film, "film", self.film_dur),
+                     "dub": _Held(self, read_dub, "dub", self.dub_dur)}
+        # Each second of the dub is read once at most (B311): all of it, if need be.
+        self.dub_budget = max(DUB_BUDGET_S, 1.05 * self.dub_dur)
 
     # ---------------------------------------------------------------- reads
     def alive(self):
@@ -121,7 +207,7 @@ class Mapper:
             raise MapError("cancelled")
         if time.time() > self.deadline:
             raise MapError("slow")
-        if self.read_s["film"] > FILM_BUDGET_S or self.read_s["dub"] > DUB_BUDGET_S:
+        if self.read_s["film"] > FILM_BUDGET_S or self.read_s["dub"] > self.dub_budget:
             raise MapError("too-much-reading")
 
     def _pcm(self, read, start, length):
@@ -135,17 +221,13 @@ class Mapper:
         start = max(0.0, min(start, self.film_dur - length))
         if start < 0 or length < 4:
             return None
-        with self.lock:
-            self.read_s["film"] += length
-        return self.reads.submit(self._pcm, self.read_film, start, length), start
+        return self.held["film"].get(start, start + length), start
 
     def _dub(self, start, end):
         start, end = max(0.0, start), min(self.dub_dur, end)
         if end - start < 4:
             return None
-        with self.lock:
-            self.read_s["dub"] += end - start
-        return self.reads.submit(self._pcm, self.read_dub, start, end - start), start, end
+        return self.held["dub"].get(start, end), start, end
 
     def _dub_windows(self, f0, length, ranges):
         """One dub read per group of overlapping windows; per range: (read, start, end)."""
@@ -215,6 +297,11 @@ class Mapper:
         hits = self._search(feat, f0, length, ranges, wanted, found, Z_PROBE)
         best = None
         for i, hit in enumerate(hits):
+            # B311: inside one piece the delay is the same. A match seconds away from
+            # it with a weak score is a dialogue scene matching by chance (seen: 3.3 s
+            # off, inside a scene the dub lacks, which put the voice 27 s early).
+            if hit and abs(hit[0] - delays[i]) > SAME_S and hit[1] < Z_FAR:
+                continue
             if hit and (best is None or hit[1] > best[2]):
                 best = (i, hit[0], hit[1])
         if best is None and wide is not None and wide[1] > wide[0]:
@@ -237,18 +324,20 @@ class Mapper:
             return list(pool.map(lambda ask: self.probe(*ask), asks))
 
     # ---------------------------------------------------------------- one cut
-    def _place(self, lo, hi, gap, length, tried):
-        """The probe time whose worst answer leaves the least room for the cut."""
+    def _place(self, lo, hi, gap, length, tried, slack):
+        """The probe time whose worst answer leaves the least room for the cut. An
+        answer of neither leaves all of it (B311: in a long dialogue scene neither
+        delay is heard anywhere, so neither says nothing about the cut); the next
+        probe then goes somewhere not looked at yet."""
         best = None
-        for t in np.linspace(lo - length / 2, hi + gap + length / 2, 61):
+        for t in np.linspace(lo - length / 2, hi + gap + length / 2, 81):
             if not length / 2 <= t <= self.film_dur - length / 2:
                 continue
-            if any(abs(t - d) < length / 2 for d in tried):
+            if any(abs(t - d) < _reach(reach, lo, hi) for d, reach in tried):
                 continue
             left = [
-                hi - max(lo, t),  # this delay: the cut is after t
-                min(hi, t - gap) - lo,  # the next delay: the cut (and the gap) are before t
-                min(hi, t + length / 2) - max(lo, t - length / 2 - gap),  # neither
+                hi - max(lo, t - (length / 2 - slack)),  # this delay: the cut is after t
+                min(hi, t - gap + (length / 2 - slack)) - lo,  # the next delay: before t
             ]
             worst = max((x for x in left if x >= 0), default=0.0)
             if best is None or worst < best[0] - 1e-6:
@@ -256,6 +345,23 @@ class Mapper:
         if best is None or best[0] > (hi - lo) - 1.0:
             return None
         return best[1]
+
+    def _two_places(self, lo, hi, gap, length, tried):
+        """B311: two probes at once, each in the middle of the longest stretch not looked
+        at yet. In a drama half of them hear only dialogue, and a dialogue scene goes
+        on for minutes: the next probes go far from those, not next to them. While
+        they match, this is a plain halving of the stretch."""
+        first = max(length / 2, lo - length / 2)
+        last = min(self.film_dur - length / 2, hi + gap + length / 2)
+        points = sorted([first, last] + [d for d, _ in tried if first < d < last])
+        out = []
+        for _ in range(2):
+            size, a, b = max(((b - a, a, b) for a, b in zip(points, points[1:])), default=(0.0, 0.0, 0.0))
+            if size < 2 * length:
+                break
+            out.append((a + b) / 2)
+            points = sorted(points + out[-1:])
+        return out
 
     def _wide(self, t):
         """Where any delay can be at t. The dub only goes forward, so its place at t is
@@ -283,7 +389,7 @@ class Mapper:
         delta = B.a - A.a
         gap = max(0.0, delta)
         slack = PROBE_S / 4
-        at_a, at_b, neither = [A.t - (A.length / 2 - slack)], [B.t - gap + (B.length / 2 - slack)], []
+        at_a, at_b = [A.t - (A.length / 2 - slack)], [B.t - gap + (B.length / 2 - slack)]
         near = {"a": A, "b": B}
         with self.lock:
             known = [h for h in self.hits if A.t < h.t < B.t]
@@ -294,12 +400,10 @@ class Mapper:
                 at_b.append(h.t - gap + (h.length / 2 - slack))
 
         def bounds():
+            # B311: only the places that matched say where the cut is.
             lo, hi = max(at_a), min(at_b)
             if hi < lo:  # the probes that matched do not fit one cut
                 return min(lo, hi) - slack, max(lo, hi) + slack
-            for n_lo, n_hi in neither:  # hints, dropped when they disagree
-                if max(lo, n_lo) <= min(hi, n_hi):
-                    lo, hi = max(lo, n_lo), min(hi, n_hi)
             return lo, hi
 
         def tell(t, hit, length=PROBE_S):
@@ -311,10 +415,9 @@ class Mapper:
             elif hit[0] == 1:
                 at_b.append(t - gap + (length / 2 - slack))
                 near["b"] = Mark(t, hit[1], hit[2], length=length)
-            elif hit[0] == -1:
-                neither.append((t - length / 2 - gap - slack, t + length / 2 + slack))
 
         tried = []
+        spent = 0  # probes looking for this cut
         wides = 0  # neither: the same sound looked for at any delay (a third one)
 
         def split(t, hit, length=PROBE_S):
@@ -323,22 +426,37 @@ class Mapper:
             return self.solve(A, C, depth + 1) + self.solve(C, B, depth + 1)
 
         for _ in range(3):
-            while len(tried) < MAX_PROBES_PER_CUT:
+            while spent < MAX_PROBES_PER_CUT and time.time() < self.hurry:
                 lo, hi = bounds()
                 if hi - lo <= EDGE_S:
                     break
-                t = self._place(lo, hi, gap, PROBE_S, tried)
-                if t is None:
+                if hi - lo > 4 * EDGE_S and spent + 2 <= MAX_PROBES_PER_CUT:
+                    places = self._two_places(lo, hi, gap, PROBE_S, tried)
+                else:
+                    places = [t for t in [self._place(lo, hi, gap, PROBE_S, tried, slack)] if t is not None]
+                if not places:
                     break
-                tried.append(t)
-                wide = self._wide(t) if depth < MAX_DEPTH and wides < 1 else None
-                hit = self.probe(t, [A.a, B.a], PROBE_S, wide)
-                if hit is not None and hit[0] == -2:
-                    return split(t, hit)
-                if wide is not None and hit is not None and hit[0] == -1:
-                    wides += 1
-                tell(t, hit)
+                spent += len(places)
+                # B311: a third delay can hide between two dialogue scenes; the dub is
+                # read once, so looking for it again costs little.
+                widen = depth < MAX_DEPTH and wides < MAX_WIDE_PER_CUT
+                asks = [(t, [A.a, B.a], PROBE_S, self._wide(t) if widen else None) for t in places]
+                hits = self.probe_many(asks)
+                for (t, _, _, wide), hit in zip(asks, hits):
+                    # B311: a dialogue scene goes on for minutes: after a probe that heard
+                    # neither delay, the next ones look farther from it.
+                    tried.append((t, DIALOGUE_S if hit is None or hit[0] == -1 else PROBE_S / 2))
+                    if hit is not None and hit[0] == -2:
+                        return split(t, hit)
+                    if wide is not None and hit is not None and hit[0] == -1:
+                        wides += 1
+                    tell(t, hit)
             lo, hi = bounds()
+            if hi - lo > MAX_LOOK_S:
+                # B311: the cut is somewhere in a long stretch where nothing was heard
+                # (dialogue). The movie's own sound there; the voice where it was heard.
+                self.log(f"mapa: corte entre {_clock(lo)} e {_clock(hi + gap)}, som do filme ali")
+                return [(lo, hi + gap, A.a, B.a)]
             before = near["a"].a if abs(near["a"].a - A.a) <= SAME_S else A.a
             after = near["b"].a if abs(near["b"].a - B.a) <= SAME_S else B.a
             hard = sorted([max(at_a), min(at_b)])
@@ -351,7 +469,7 @@ class Mapper:
                     asks.append((t, [A.a, B.a]))
             answers = dict(zip([ask[0] for ask in asks], self.probe_many(asks)))
             left, right = answers.get(t_left), answers.get(t_right)
-            tried.extend(answers)
+            tried.extend((t, PROBE_S / 2) for t in answers)
             for t, hit in ((t_left, left), (t_right, right)):
                 if hit is not None and hit[0] == -2:
                     return split(t, hit)
@@ -384,7 +502,11 @@ class Mapper:
                 self.log(f"mapa: corte em {_clock(end_a)} desmentido; procurando de novo")
                 continue
             return [(end_a, max(start_b, end_a), A.a, B.a)]
-        raise MapError("unsure-cut")
+        # B311: three looks were each denied by a probe that matched. Where it is, the
+        # places that matched say no closer than this: the movie's own sound there.
+        lo, hi = bounds()
+        self.log(f"mapa: corte incerto entre {_clock(lo)} e {_clock(hi + gap)}, som do filme ali")
+        return [(lo, max(hi + gap, lo), A.a, B.a)]
 
     def refine(self, lo, hi, before, after, lo_limit=None, hi_limit=None, again=0):
         """Where the old delay stops and the new one starts, around [lo, hi], frame by
@@ -495,6 +617,11 @@ class Mapper:
             delays.append(end_delay)
         asks = [(t, delays, PROBE_S, self._wide(t)) for t in places]
         answers = self.probe_many(asks)
+        if len(places) >= 4 and not any(hit and hit[0] != -1 for hit in answers):
+            # B311: no place along the movie has the dub at any delay: another movie,
+            # or another speed than the measuring found. Not worth 40 s looks.
+            self.log("mapa: nenhum lugar do filme achado na voz")
+            raise MapError("nothing-heard")
         lost = [t for t, hit in zip(places, answers) if hit is not None and hit[0] == -1]
         if lost:  # a stretch of dialogue, a scene the dub lacks, or a delay not found: 40 s
             more = [(t, delays, LONG_PROBE_S, self._wide(t)) for t in lost]
@@ -502,6 +629,12 @@ class Mapper:
             answers += self.probe_many(more)
         found = [Mark(ask[0], hit[1], hit[2], own=True, length=ask[2])
                  for ask, hit in zip(asks, answers) if hit and hit[0] != -1]
+        # B311: what the census heard, for the server's log.
+        said = {}
+        for ask, hit in zip(asks, answers):
+            said[ask[0]] = "sem leitura" if hit is None else "?" if hit[0] == -1 else f"{hit[1]:+.1f}s"
+        self.log("mapa: atrasos " + " ".join(f"{a:+.1f}s" for a in delays) + " · censo "
+                 + " | ".join(f"{_clock(t)} {said[t]}" for t in sorted(said)))
         marks = sorted(marks + found, key=lambda m: m.t)
         groups = [[marks[0]]]
         for m in marks[1:]:
