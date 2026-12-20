@@ -1106,7 +1106,7 @@ def _interpretar_pontos(janelas, falhas, escolhido, tol_s):
 
 def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, tolerancia_ms=80.0,
                     msg=None, prog=None, janela_filme=60.0, janela_ponto=40.0, folga_ponto=12.0, n_pontos=4,
-                    so_primeira=False, antes_dos_pontos=None, parcial=None, etapa=None):
+                    so_primeira=False, antes_dos_pontos=None, parcial=None, etapa=None, folga_corte=180.0):
     """
     Mede o atraso lendo POUCO do filme:
       1) 1 minuto do filme (perto de 2:00) contra a regiao da dublagem onde ele pode estar
@@ -1119,6 +1119,8 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     Devolve (resultado, None) ou (None, motivo).
     VipsClub (B310): `parcial` (dict) recebe o que foi achado mesmo quando poucos
     trechos batem: e o comeco do mapa de uma dublagem de outra montagem.
+    VipsClub (B314): um ponto que nao bate perto e procurado ate `folga_corte` s
+    longe (cenas a mais ou a menos antes dele), com prova maior (Z_LONGE).
     """
     msg = msg or (lambda m: None)
     prog = prog or (lambda f: None)
@@ -1220,24 +1222,32 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
             etapa("pontos", k + 1, len(pontos))
             msg(tr("Ponto de verificação %d de %d (%s do filme)...") % (k + 1, len(pontos), mmss(tk)))
             achou = False
-            for desloc in (0.0, 90.0):              # se o ponto nao bater, tenta 1,5 min depois
+            # se o ponto nao bater, tenta 1,5 min depois; depois (B314) bem mais longe
+            # no lugar do ponto: uma dublagem com cenas a mais (Tigre de Papel: 36 s,
+            # 43 s e 26 s) ja esta 79 s fora no primeiro ponto, e a busca ia ate 60 s.
+            # Sem isso os pontos falhavam e a busca larga repetia tudo antes do mapa.
+            tentativas_ponto = [(0.0, folga_ponto, Z_MIN_JANELA), (0.0, 60.0, Z_MIN_JANELA),
+                                (90.0, folga_ponto, Z_MIN_JANELA), (90.0, 60.0, Z_MIN_JANELA)]
+            if folga_corte > 60.0:
+                tentativas_ponto.append((0.0, folga_corte, Z_LONGE))
+            lidos = {}
+            for desloc, folga, z_min in tentativas_ponto:
                 t = tk + desloc
-                fw = ler_f(t, janela_ponto)
+                if desloc not in lidos:
+                    lidos[desloc] = ler_f(t, janela_ponto)
+                fw = lidos[desloc]
                 if fw is None:
                     continue
                 prev = janelas[-1]["offset"]       # usa o ultimo atraso confirmado (acompanha deriva e cortes)
-                for folga in (folga_ponto, 60.0):
-                    td = (t - prev) / r
-                    db, d0 = ler_d(td - folga, td + janela_ponto / r + folga)
-                    if db is None:
-                        continue
-                    off, z = _casar(fw, t, db, d0, r)
-                    if off is not None and z >= Z_MIN_JANELA:
-                        janelas.append({"t": t + janela_ponto / 2, "offset": off, "z": z})
-                        msg(tr("   ponto %d: atraso %s (pontuação %.0f)") % (k + 1, fmt_ms(off), z))
-                        achou = True
-                        break
-                if achou:
+                td = (t - prev) / r
+                db, d0 = ler_d(td - folga, td + janela_ponto / r + folga)
+                if db is None:
+                    continue
+                off, z = _casar(fw, t, db, d0, r)
+                if off is not None and z >= z_min:
+                    janelas.append({"t": t + janela_ponto / 2, "offset": off, "z": z})
+                    msg(tr("   ponto %d: atraso %s (pontuação %.0f)") % (k + 1, fmt_ms(off), z))
+                    achou = True
                     break
             if not achou:
                 msg(tr("   ponto %d: não achei a dublagem perto de onde deveria estar") % (k + 1))
@@ -1258,8 +1268,11 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     # pontuacao um pouco menor (0,75 da melhor). Se os pontos nao batem com ela e
     # outra velocidade tambem achou o primeiro trecho, os pontos sao tentados com a
     # outra (uma dublagem PAL cuja musica do comeco bate quase igual nas duas).
+    # VipsClub (B314): so uma velocidade que muda onde os pontos ficam mais do que a
+    # folga deles ja cobre (x1.0427 sim; x1.0010 num filme de 2 h e 7 s, dentro dos
+    # 12 s): tentar x1.0010 relia os mesmos lugares e dava o mesmo resultado.
     if n_boas(janelas) < 3:
-        outra = max((x for x in tabela if abs(x["r"] - esc["r"]) > 1e-6 and x["z"] >= Z_ACHAR),
+        outra = max((x for x in tabela if abs(x["r"] - esc["r"]) * dur_filme > folga_ponto and x["z"] >= Z_ACHAR),
                     key=lambda x: x["z"], default=None)
         if outra is not None:
             msg(tr("   tentando os pontos com a velocidade x%.4f (pontuação %.0f)") % (outra["r"], outra["z"]))

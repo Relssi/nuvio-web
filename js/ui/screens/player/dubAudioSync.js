@@ -50,8 +50,10 @@ const PRELOAD_TIMEOUT_MS = 25000;
 const JUMP_THRESHOLD_S = 1;
 // B298: a voice 0.1 s late is seen on the lips; the picture is nudged from
 // 0.07 s (it was 0.12 s) until the voice is within 0.025 s.
-const START_NUDGE_S = 0.07;
-const STOP_NUDGE_S = 0.025;
+// B314: a voice 64 ms ahead of the lips was left there (Tigre de Papel, iPhone):
+// a voice ahead is seen from about 45 ms. Nudged from 0.04 s, down to 0.015 s.
+const START_NUDGE_S = 0.04;
+const STOP_NUDGE_S = 0.015;
 const MAX_NUDGE = 0.03;
 const RATE_CHANGE_GAP_MS = 1000;
 const SETTLE_AFTER_JUMP_MS = 2000;

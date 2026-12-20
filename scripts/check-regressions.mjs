@@ -1575,6 +1575,32 @@ async function main() {
     );
 
     await check(
+      "B314",
+      "the dub window's lines are changed in place, the voice is nudged from 40 ms, cut points are looked for far",
+      async () => {
+        const notice = await source("js/ui/screens/player/dubStartNotice.js");
+        if (notice.includes("replaceChildren"))
+          return "the dub window makes its lines again every second (the circle flickers)";
+        if (!notice.includes("list.insertBefore(line.item"))
+          return "the dub window's lines are not kept";
+        const sync = await source("js/ui/screens/player/dubAudioSync.js");
+        if (
+          !sync.includes("const START_NUDGE_S = 0.04;") ||
+          !sync.includes("const STOP_NUDGE_S = 0.015;")
+        )
+          return "a voice 64 ms ahead of the lips is left there";
+        const detect = await readFile(
+          path.join(rootDir, "services", "vipsclub", "eternaldub_detect.py"),
+          "utf8"
+        );
+        if (!detect.includes("tentativas_ponto.append((0.0, folga_corte, Z_LONGE))"))
+          return "a point of another cut is only looked for 60 s away";
+        if (!detect.includes('abs(x["r"] - esc["r"]) * dur_filme > folga_ponto'))
+          return "the points are tried again at a speed their slack already covers";
+      }
+    );
+
+    await check(
       "B312",
       "the dub's loading window shows the stages the server reports, not a guessed percent",
       async () => {

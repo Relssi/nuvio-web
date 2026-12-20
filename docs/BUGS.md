@@ -11,6 +11,26 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B314 — Círculo da janela da dublagem piscando, voz 64 ms adiantada e medida lenta de outra versão
+
+- **Sintoma:**
+  - O círculo que gira na janela "Configurando sua dublagem" piscava.
+  - No Tigre de Papel (iPhone) a voz ficou 64 ms à frente da boca ("deriva 64ms").
+  - O servidor levou 110 s para medir a dublagem, que é uma versão mais longa do filme.
+- **Causa:**
+  - **Pisca:** a janela é pintada de novo a cada segundo (para os segundos e o que o servidor conta). A lista inteira era refeita, então o círculo da etapa atual nascia de novo e voltava ao começo do giro. Medido no navegador: o tempo da animação voltava a 0 a cada segundo.
+  - **Voz adiantada:** a imagem só era ajustada a partir de 70 ms de diferença, e uma voz adiantada já se nota por volta de 45 ms.
+  - **Medida lenta:** a dublagem tem 3 cenas a mais (36 s, 43 s e 26 s). No primeiro ponto de conferência (23 min) ela já estava 79 s fora, e os pontos só eram procurados até 60 s de distância. Por isso todos falharam, o servidor repetia tudo com a busca larga (que falhava do mesmo jeito) e só então fazia o mapa. Cada falha ainda era conferida de novo na velocidade x1.0010, que num filme de 2 h muda os pontos em 7 s, menos que a folga de 12 s que eles já têm, e dava o mesmo resultado.
+- **Correção:**
+  - **Pisca:** cada linha da lista é feita uma vez e mudada no lugar (estado, texto, detalhe). Só sai do lugar se a ordem mudar.
+  - **Voz adiantada:** a imagem é ajustada a partir de 40 ms, até a voz ficar a 15 ms (eram 70 e 25 ms).
+  - **Medida lenta:**
+    - Um ponto que não bate perto é procurado até 3 min longe, com prova maior (Z_LONGE). Com isso a busca estreita já vê os cortes e vai direto ao mapa.
+    - A outra velocidade só é tentada quando ela muda os pontos mais do que a folga deles.
+    - Nos filmes de teste, uma dublagem de outra versão passou de 131 para 67 a 78 leituras (a metade do áudio lido), com o mesmo atraso achado. A mesma versão, a PAL e a voz errada não mudaram.
+- **Como verificar:** **[auto]** `check-regressions` B314. `node --test js/ui/screens/player/dubStages.test.mjs` (as linhas ficam as mesmas a cada pintura) e `dubAudioSync.test.mjs` (64 ms é ajustado). `python -m unittest test_dubmap` (outra montagem sem a busca larga). **[manual]** No iPhone, a janela da dublagem sem pisca.
+- **Ainda não testado:** no iPhone de verdade e com o Tigre de Papel de verdade.
+
 ## B313 — Tablet: botões do player todos juntos no meio da barra
 
 - **Sintoma:** no tablet (em pé ou deitado), os botões de legenda, download e "Qualidade e idioma" ficavam amontoados no meio da barra do player, e o Play ficava em cima do download.

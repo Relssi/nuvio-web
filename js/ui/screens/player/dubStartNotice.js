@@ -2,9 +2,11 @@
 // B312: it lists the stages really happening, not a percentage it had to guess.
 const ID = "nuvio-dub-start-notice";
 
-function stepNode(doc, step) {
+// One line of the list. It is made once per step and changed in place after
+// that: a line made again every second restarted the spinning circle, which
+// then jumped back to the top (it flickered, B314).
+function stepNode(doc) {
   const item = doc.createElement("li");
-  item.className = `nv-dub-start-step is-${step.state}`;
   const mark = doc.createElement("span");
   mark.className = "nv-dub-start-mark";
   mark.setAttribute("aria-hidden", "true");
@@ -12,16 +14,26 @@ function stepNode(doc, step) {
   text.className = "nv-dub-start-text";
   const label = doc.createElement("span");
   label.className = "nv-dub-start-label";
-  label.textContent = step.label;
   text.append(label);
-  if (step.detail) {
-    const detail = doc.createElement("span");
-    detail.className = "nv-dub-start-detail";
-    detail.textContent = step.detail;
-    text.append(detail);
-  }
   item.append(mark, text);
-  return item;
+  return { item, text, label, detail: null };
+}
+
+function fillStep(doc, line, step) {
+  const className = `nv-dub-start-step is-${step.state}`;
+  if (line.item.className !== className) line.item.className = className;
+  if (line.label.textContent !== step.label) line.label.textContent = step.label;
+  if (step.detail) {
+    if (!line.detail) {
+      line.detail = doc.createElement("span");
+      line.detail.className = "nv-dub-start-detail";
+      line.text.append(line.detail);
+    }
+    if (line.detail.textContent !== step.detail) line.detail.textContent = step.detail;
+  } else if (line.detail) {
+    line.detail.remove();
+    line.detail = null;
+  }
 }
 
 export function showDubStartNotice(text) {
@@ -51,15 +63,32 @@ export function showDubStartNotice(text) {
   // Steps done before the loading itself (waking the server), kept above it.
   let before = [];
   let last = { steps: [], note: "" };
+  const lines = new Map();
   const draw = (view) => {
     last = view || { steps: [], note: "" };
     const steps = [...before, ...(last.steps || [])];
-    list.replaceChildren(...steps.map((step) => stepNode(doc, step)));
-    list.hidden = !steps.length;
+    const wanted = new Set(steps.map((step) => step.key));
+    for (const [key, line] of lines) {
+      if (wanted.has(key)) continue;
+      line.item.remove();
+      lines.delete(key);
+    }
+    steps.forEach((step, index) => {
+      let line = lines.get(step.key);
+      if (!line) lines.set(step.key, (line = stepNode(doc)));
+      fillStep(doc, line, step);
+      // Moved only when the order changes: a moved line restarts its circle.
+      if (list.children[index] !== line.item)
+        list.insertBefore(line.item, list.children[index] || null);
+    });
+    const empty = !steps.length;
+    if (list.hidden !== empty) list.hidden = empty;
     // The spinner moves to the step being done once there is one.
-    spinner.hidden = steps.some((step) => step.state === "now");
-    note.textContent = last.note || "";
-    note.hidden = !last.note;
+    const moved = steps.some((step) => step.state === "now");
+    if (spinner.hidden !== moved) spinner.hidden = moved;
+    const why = last.note || "";
+    if (note.textContent !== why) note.textContent = why;
+    if (note.hidden !== !why) note.hidden = !why;
   };
   node.__stages = draw;
   title.textContent = text;

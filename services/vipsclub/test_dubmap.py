@@ -291,11 +291,13 @@ class FindOffsetTests(unittest.TestCase):
         run.side_effect = read
         # B312: the stages the site's loading window shows, in the order they happen.
         stages = []
+        wide = []
         tell = dubsync.tell
 
         def record(job, stage, *args, **kwargs):
             if job == "corte-1":
                 stages.append(stage)
+                wide.append(bool(kwargs.get("wide")))
             tell(job, stage, *args, **kwargs)
 
         with patch("dubsync.tell", side_effect=record):
@@ -306,6 +308,9 @@ class FindOffsetTests(unittest.TestCase):
         self.assertEqual(order[:2], ["comparando", "pontos"])
         self.assertEqual(order[-4:], ["mapa-censo", "mapa-cortes", "mapa-conferindo", "pronto"])
         self.assertEqual(dubsync.progress_of(["corte-1"])["corte-1"]["stage"], "pronto")
+        # B314: the points 85 s and 205 s away are found where they are (up to 3 min):
+        # the map follows the narrow measuring, without the wide one first.
+        self.assertFalse(any(wide), "the wide measuring ran before the map")
         self.assertEqual(answer["end"], 2400)
         # dub_time = ratio * movie_time + offset in each piece; the truth's delay is the other way.
         pieces = [[p["from"], p["to"], -p["offset"]] for p in answer["pieces"]]

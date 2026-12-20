@@ -14,7 +14,12 @@ test("durationRatio corrects a 25 fps dub against a 23.976 fps movie", () => {
 
 test("planDubCorrection moves the picture gently and never the sound", () => {
   // Small drift: leave everything alone.
-  assert.deepEqual(planDubCorrection({ drift: 0.05 }), { action: "none" });
+  assert.deepEqual(planDubCorrection({ drift: 0.03 }), { action: "none" });
+  // B314: a voice 64 ms ahead of the lips is seen: the picture catches up.
+  const lead = planDubCorrection({ drift: 0.064 });
+  assert.equal(lead.action, "rate");
+  assert.ok(lead.factor > 1);
+  assert.equal(planDubCorrection({ drift: -0.05 }).action, "rate");
   // Dub 0.2 s ahead: the picture speeds up a little (at most 3%).
   const ahead = planDubCorrection({ drift: 0.2 });
   assert.equal(ahead.action, "rate");
@@ -24,7 +29,11 @@ test("planDubCorrection moves the picture gently and never the sound", () => {
   // Not again within a second.
   assert.deepEqual(planDubCorrection({ drift: 0.2, msSinceRateChange: 300 }), { action: "none" });
   // Back near zero while nudging: normal speed.
-  assert.deepEqual(planDubCorrection({ drift: 0.02, currentFactor: 1.02, nudging: true }), {
+  assert.equal(
+    planDubCorrection({ drift: 0.02, currentFactor: 1.02, nudging: true }).factor > 1,
+    true
+  );
+  assert.deepEqual(planDubCorrection({ drift: 0.01, currentFactor: 1.02, nudging: true }), {
     action: "rate",
     factor: 1,
     nudging: false

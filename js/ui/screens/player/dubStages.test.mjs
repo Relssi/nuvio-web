@@ -113,27 +113,39 @@ test("B312: the window in the middle lists the steps, the one being done with it
       hidden: false,
       children: [],
       attributes: {},
-      isConnected: true,
+      parent: null,
+      moves: 0,
+      get isConnected() {
+        return node === body || Boolean(node.parent?.isConnected);
+      },
       setAttribute(name, value) {
         node.attributes[name] = value;
       },
-      append(...items) {
-        node.children.push(...items);
+      insertBefore(item, ref) {
+        if (item.parent) item.remove();
+        const at = ref ? node.children.indexOf(ref) : -1;
+        node.children.splice(at < 0 ? node.children.length : at, 0, item);
+        item.parent = node;
+        item.moves += 1;
+        return item;
       },
-      replaceChildren(...items) {
-        node.children = items;
+      append(...items) {
+        for (const item of items) node.insertBefore(item, null);
       },
       appendChild(item) {
-        node.children.push(item);
+        return node.insertBefore(item, null);
       },
       remove() {
-        node.isConnected = false;
+        if (!node.parent) return;
+        node.parent.children.splice(node.parent.children.indexOf(node), 1);
+        node.parent = null;
       }
     };
     made.push(node);
     return node;
   };
-  const body = element("body");
+  let body = null;
+  body = element("body");
   globalThis.document = {
     body,
     createElement: element,
@@ -193,6 +205,49 @@ test("B312: the window in the middle lists the steps, the one being done with it
     assert.equal(list.children[0].children[1].children[0].textContent, "Servidor ligado");
     assert.equal(note.textContent, "tentando outra dublagem (2 de 4)");
     assert.equal(note.hidden, false);
+    // B314: the window is painted every second; the lines stay the same ones
+    // (a line made again restarted its spinning circle, which flickered).
+    const now = list.children[2];
+    const moves = list.children.map((item) => item.moves);
+    notice.stages({
+      steps: [
+        { key: "torbox", state: "done", label: "Dublagem aberta", detail: "" },
+        {
+          key: "sync",
+          state: "now",
+          label: "Encaixando a voz no filme",
+          detail: "conferindo pontos do filme (2 de 4) · 6s"
+        },
+        { key: "load", state: "todo", label: "Carregando o áudio", detail: "" }
+      ],
+      note: "tentando outra dublagem (2 de 4)"
+    });
+    assert.equal(list.children[2], now);
+    assert.deepEqual(
+      list.children.map((item) => item.moves),
+      moves
+    );
+    assert.equal(
+      now.children[1].children[1].textContent,
+      "conferindo pontos do filme (2 de 4) · 6s"
+    );
+    // The next step starts: the same lines change state, nothing is made again.
+    notice.stages({
+      steps: [
+        { key: "torbox", state: "done", label: "Dublagem aberta", detail: "" },
+        { key: "sync", state: "done", label: "Voz encaixada no filme", detail: "" },
+        { key: "load", state: "now", label: "Carregando o áudio", detail: "50%" }
+      ]
+    });
+    assert.equal(list.children[2], now);
+    assert.equal(now.className, "nv-dub-start-step is-done");
+    assert.equal(now.children[1].children.length, 1);
+    assert.equal(list.children[3].className, "nv-dub-start-step is-now");
+    assert.deepEqual(
+      list.children.map((item) => item.moves),
+      moves
+    );
+    assert.equal(note.hidden, true);
     notice.close();
     assert.equal(root.isConnected, false);
   } finally {

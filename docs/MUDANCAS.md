@@ -8,6 +8,19 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Janela da dublagem sem pisca, voz mais em cima da boca e medida mais rápida (B314)
+
+- **O que mudou para quem usa:**
+  - O círculo da janela da dublagem gira sem piscar.
+  - A voz fica mais em cima da boca: o ajuste começa a partir de 40 ms de diferença (era 70 ms).
+  - Uma dublagem de outra versão do filme (com cenas a mais ou a menos) é medida mais rápido, porque o servidor lê cerca da metade do que lia.
+- **Como foi feito:**
+  - A janela muda as linhas no lugar em vez de refazer a lista.
+  - Os pontos de conferência do filme são procurados até 3 min longe, e a conferência repetida em x1.0010 saiu.
+  - Detalhes no B314.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** no iPhone de verdade e com o Tigre de Papel de verdade.
+
 ## 20/12/2026 — Botões do player no tablet (B313)
 
 - **O que mudou para quem usa:** no tablet, a barra do player volta a ter o título à esquerda, o Play no meio e os botões à direita. Antes ficava tudo amontoado no meio, com o Play em cima do download.
