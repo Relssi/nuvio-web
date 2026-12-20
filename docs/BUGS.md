@@ -11,6 +11,22 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B310 — Dublagem de outra montagem do filme não sincronizava (iPhone e TV)
+
+- **Sintoma:** com uma dublagem de outra versão do filme (uma cena a mais ou a menos, como no Tigre de Papel: 116 min e 107 min, contra 114 min do filme), o servidor dizia "não achou a sincronia" e a voz era descartada. Quando a medida achava um atraso só, a voz ficava certa até o primeiro corte e fora de lugar depois dele.
+- **Causa:** a medida supõe um atraso só para o filme inteiro (com no máximo uma diferença de velocidade). Numa outra montagem, o atraso muda em cada corte, então os trechos conferidos discordam e a medida desiste.
+- **Correção:**
+  - **Mapa dos cortes (servidor, `dubmap.py`):** quando os trechos conferidos discordam, o servidor faz um mapa do filme.
+    - Confere uns 6 a 8 lugares espalhados (e um perto do fim).
+    - Entre dois lugares com atrasos diferentes, acha o corte por busca binária com pedaços de 20 s.
+    - No fim, compara quadro a quadro qual dos dois atrasos se ouve. Onde o som não diz (só diálogo, ou uma cena que só um dos dois tem), o trecho fica com o som original do filme, em vez de arriscar a voz fora de lugar.
+    - Um atraso só é aceito quando confere em pelo menos 2 lugares. O mapa precisa cobrir pelo menos 55% do filme.
+    - O mapa tem limite de tempo (até 100 s, e a resposta inteira até 190 s) e de leitura. Quando não dá, a voz é descartada como antes.
+  - **Voz em trechos (servidor, `remux.py`):** o áudio da dublagem é montado trecho por trecho no tempo do filme, com a voz acelerada ou atrasada conforme o trecho. Entre os trechos toca o som original do filme (no iPhone o vídeo fica mudo, então o buraco seria silêncio). As emendas caem na amostra certa.
+  - **App:** recebe os trechos com a medida, guarda junto com o atraso (para a próxima vez não medir de novo) e manda ao servidor com o link do filme. Espera até 210 s pela medida, em vez de 110 s.
+- **Como verificar:** **[auto]** `check-regressions` B310; testes "B310" em `remuxDubClient.test.mjs` e `dubOffsetMemory.test.mjs`; `python -m unittest test_dubmap` (filmes sintéticos com cenas a mais e a menos, PAL, diálogo no corte, outra dublagem que não é do filme) e `python -m unittest test_remux_pieces` (o áudio montado tem cada trecho no lugar, com erro abaixo de 0,5 ms entre os trechos). Num teste de estresse com 32 montagens sintéticas sorteadas (1 a 4 cortes, diálogo nos cortes, PAL), 27 foram mapeadas, com no máximo 0,7 s de voz fora de lugar numa emenda; nas outras 5 o servidor desistiu (leitura demais) em vez de errar. **[manual]** no registro do servidor aparece "mapa: …" com os trechos, e no sininho "outra montagem: …".
+- **Ainda não testado:** com um filme de verdade de outra montagem, no iPhone de verdade.
+
 ## B309 — Medidas de reserva continuavam no servidor depois de a dublagem entrar
 
 - **Sintoma (registro do servidor, teste do Cara-de-Barro):** a voz que entrou foi medida em 12,4 s. Mas as outras vozes medidas ao mesmo tempo continuaram: uma deu 403 no link do TorBox; outra ficou meio minuto lendo devagar (27,1 s, 14,6 s, 15,8 s, 20,0 s) até desistir por lentidão, com a dublagem já tocando.

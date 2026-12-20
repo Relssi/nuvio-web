@@ -132,5 +132,5 @@ test("B309: once a voice plays, or the person turns the dub off, the measurings 
       dub
     )
   );
-  assert.ok(dub.includes("{ timeoutMs: 110000, stillWanted: stillLoading, job }"));
+  assert.ok(dub.includes("{ timeoutMs: 210000, stillWanted: stillLoading, job }"));
 });

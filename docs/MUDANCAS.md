@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Dublagem de outra versão do filme (B310)
+
+- **O que mudou para quem usa:** no iPhone e na TV, uma dublagem de outra versão do filme (com uma cena a mais ou a menos) agora pode tocar sincronizada, em vez de ser descartada. Nas cenas que a dublagem não tem, toca o som original do filme.
+- **Como foi feito:** o servidor faz um mapa dos cortes: acha onde o atraso muda e monta a voz trecho por trecho no tempo do filme. Onde o som não deixa ter certeza do corte, fica o som original, para a voz nunca ficar fora de lugar. A medida desse tipo de dublagem demora mais (até uns 3 minutos). Detalhes no B310.
+- **O que alguém precisa fazer:** reenviar o servidor ao Space (eu faço).
+- **Ainda não testado:** com um filme de verdade de outra montagem, no iPhone de verdade.
+
 ## 20/12/2026 — Servidor de dublagem para as medidas que sobram (B309)
 
 - **O que mudou para quem usa:** depois que a dublagem entra, o servidor não fica mais medindo as outras vozes de reserva. Ele fica livre para o áudio que está tocando e para a próxima pessoa.

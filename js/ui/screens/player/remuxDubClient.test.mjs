@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  cleanDubPieces,
   newMeasureJob,
   requestDubOffset,
   requestRemuxStream,
@@ -126,4 +127,70 @@ test("B309: each measuring carries a name, and the site can stop the ones left",
   assert.match(sent[1].url, /\/gradio_api\/remux\/cancel$/);
   assert.deepEqual(sent[1].body, { jobs: [job, "other"] });
   assert.equal(sent[1].keepalive, true);
+});
+
+test("B310: a dub of another cut comes in pieces and goes back to the server whole", async (t) => {
+  const sent = [];
+  const pieces = [
+    { from: 0, to: 1296.8, offset: 11.24 },
+    { from: 1331.9, to: 1699, offset: 44.55 },
+    { from: 1785.4, to: 3000, offset: -38.26 }
+  ];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    sent.push({ url, body: JSON.parse(init.body) });
+    return /\/sync$/.test(url)
+      ? {
+          status: 200,
+          json: async () => ({
+            ok: true,
+            offset: 11.24,
+            ratio: 0.959,
+            status: "MAPA",
+            pieces: [pieces[2], pieces[0], pieces[1]],
+            end: 3000,
+            map: "3 trechos"
+          })
+        }
+      : { ok: true, json: async () => ({ ok: true, video_start: 600, hls_url: "/a.m3u8" }) };
+  });
+  const measured = await requestDubOffset({
+    mainUrl: "https://example.com/a",
+    dubUrl: "https://example.com/b"
+  });
+  assert.deepEqual(measured.pieces, pieces);
+  assert.equal(measured.end, 3000);
+  assert.equal(measured.map, "3 trechos");
+  await requestRemuxStream({
+    audioUrl: "https://example.com/b",
+    start: 600,
+    pieces: measured.pieces,
+    fillUrl: "https://example.com/a",
+    fillTrack: 1,
+    end: measured.end
+  });
+  assert.deepEqual(sent[1].body.pieces, pieces);
+  assert.equal(sent[1].body.fill_url, "https://example.com/a");
+  assert.equal(sent[1].body.fill_track, 1);
+  assert.equal(sent[1].body.end, 3000);
+  // One delay: nothing about pieces is sent, as before.
+  await requestRemuxStream({ audioUrl: "https://example.com/b", start: 600 });
+  assert.equal("pieces" in sent[2].body, false);
+});
+
+test("B310: pieces that overlap or make no sense are not used", () => {
+  assert.deepEqual(cleanDubPieces(null), []);
+  assert.deepEqual(cleanDubPieces([{ from: 10, to: 5, offset: 0 }]), []);
+  assert.deepEqual(
+    cleanDubPieces([
+      { from: 0, to: 100, offset: 0 },
+      { from: 90, to: 200, offset: 3 }
+    ]),
+    []
+  );
+  assert.deepEqual(cleanDubPieces([{ from: 0, to: "x", offset: 0 }]), []);
+  assert.equal(
+    cleanDubPieces(Array.from({ length: 33 }, (_, i) => ({ from: i, to: i + 1, offset: 0 })))
+      .length,
+    0
+  );
 });

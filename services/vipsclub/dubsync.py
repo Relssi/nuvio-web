@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 
 import numpy as np
 
+import dubmap
 import eternaldub_detect as eternal
 
 try:
@@ -38,6 +39,10 @@ MAX_OFFSET = 180.0
 NARROW_OFFSET = 30.0
 TOLERANCE_MS = 80.0
 BUDGET_SECONDS = 95
+# B310: a dub of another cut is mapped piece by piece after the measuring.
+MAP_SECONDS = 100
+# The whole answer, measuring and map, within what the app waits for (210 s, B310).
+REQUEST_SECONDS = 190
 
 _slots = threading.BoundedSemaphore(4)
 # Reads of the debrid links at the same time: more than this gets "429 Too Many
@@ -346,7 +351,7 @@ def pcm_reader(url, began, timeout=75, deadline=None, trace=None, role="?", trac
     def read(start, length):
         if job_stopped(job):
             raise SyncError("cancelled")
-        if time.time() - began > BUDGET_SECONDS:
+        if time.time() > (deadline or began + BUDGET_SECONDS):
             raise SyncError("slow-source")
         started = time.time()
         again = False
@@ -440,9 +445,12 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
         passes.append((MAX_OFFSET, 60.0, 40.0, 4, False))
     else:
         passes.append((MAX_OFFSET, 30.0, 20.0, 3, False))
+    partials = []
     for margin, window, point, points, only_first in passes:
         if job_stopped(job):
             raise SyncError("cancelled")
+        partial = {}
+        partials.append(partial)
         main_read, dub_read = _prefetched_readers(
             main_url, dub_url, main_duration, dub_duration, margin, began, window, trace,
             main_track, dub_track, job,
@@ -467,14 +475,32 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
                 n_pontos=points,
                 so_primeira=only_first,
                 antes_dos_pontos=ahead,
+                parcial=partial,
             )
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
         if result is not None:
             break
+    # B310: places that disagree (another cut), or a first place found and too few
+    # others (the cut moved them further than they were looked for): the map.
+    base = result if result is not None and result.get("status") == "CORTES" else None
+    if base is None and result is None:
+        found = [p for p in partials if p.get("janelas")]
+        base = max(found, key=lambda p: len(p["janelas"])) if found else None
+    mapped = None
+    if base is not None:
+        seconds = min(MAP_SECONDS, REQUEST_SECONDS - (time.time() - began))
+        mapped = (
+            _map_cut(main_url, dub_url, main_duration, dub_duration, base, trace, main_track, dub_track, job, seconds)
+            if seconds >= 30
+            else {"why": "no-time"}
+        )
+        if mapped.get("pieces"):
+            return {**mapped, "seconds": round(time.time() - began, 1), "reads": trace.text()}
     if result is None:
         # The lengths tell a wrong film or another cut apart from a bad read (B304).
-        raise SyncError(f"no-match: {why} · filme {_short(main_duration)} · voz {_short(dub_duration)}")
+        extra = f" · mapa: {mapped['why']}" if mapped and mapped.get("why") else ""
+        raise SyncError(f"no-match: {why} · filme {_short(main_duration)} · voz {_short(dub_duration)}{extra}")
     answer = to_site(result)
     return {
         "ok": True,
@@ -485,6 +511,51 @@ def _find_offset(main_url, dub_url, main_duration, dub_duration, trace, main_tra
         "seconds": round(time.time() - began, 1),
         "engine": "eternaldub",
         "reads": trace.text(),
+        **({"map": mapped["why"]} if mapped and mapped.get("why") else {}),
+    }
+
+
+def _map_cut(main_url, dub_url, main_duration, dub_duration, base, trace, main_track, dub_track, job,
+             seconds=MAP_SECONDS):
+    """{"pieces": [...], ...} in the site's terms, or {"why": reason} (B310)."""
+    began = time.time()
+    deadline = began + seconds
+    r = float(base.get("r") or 1.0)
+    marks = [(j["t"], j["offset"], j["z"]) for j in base.get("janelas", []) if j.get("z", 0) >= eternal.Z_MIN_JANELA]
+    read_film = pcm_reader(main_url, began, deadline=deadline, trace=trace, role=f"filme({_kind(main_url)})",
+                           track=main_track, pace=MIN_READ_PACE, share=True, job=job)
+    read_dub = pcm_reader(dub_url, began, deadline=deadline, trace=trace, role=f"voz({_kind(dub_url)})",
+                          track=dub_track, pace=MIN_READ_PACE, share=True, job=job)
+    try:
+        pieces, probes = dubmap.build_map(
+            read_film, read_dub, main_duration, dub_duration, r, marks, seconds=seconds,
+            stop=lambda: job_stopped(job), log=lambda text: print(f"[dubsync] {text}", flush=True),
+        )
+    except dubmap.MapError as exc:
+        if str(exc) == "cancelled":
+            raise SyncError("cancelled")
+        print(f"[dubsync] mapa falhou: {exc} ({time.time() - began:.0f}s)", flush=True)
+        return {"why": str(exc)}
+    if not pieces:
+        return {"why": "one-delay"}
+    print(f"[dubsync] mapa: {dubmap.describe(pieces)} · {probes} sondas · {time.time() - began:.0f}s", flush=True)
+    longest = max(pieces, key=lambda p: p[1] - p[0])
+    return {
+        "ok": True,
+        "offset": round(float(-longest[2] / r), 3),
+        "ratio": 1.0 / r,
+        # dub_time = ratio * movie_time + offset, piece by piece; no dub between pieces.
+        "pieces": [
+            {"from": round(float(p[0]), 3), "to": round(float(p[1]), 3), "offset": round(float(-p[2] / r), 3)}
+            for p in pieces
+        ],
+        "map": dubmap.describe(pieces),
+        "map_seconds": round(time.time() - began, 1),
+        # Where the movie ends: the voice is made up to there and no further.
+        "end": round(float(main_duration), 3),
+        "confidence": "MEDIA",
+        "status": "MAPA",
+        "engine": "eternaldub",
     }
 
 

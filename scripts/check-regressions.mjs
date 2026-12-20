@@ -1496,6 +1496,44 @@ async function main() {
       }
     );
 
+    await check(
+      "B310",
+      "a dub of another cut plays piece by piece, with the movie's own sound between",
+      async () => {
+        const vips = (name) => readFile(path.join(rootDir, "services", "vipsclub", name), "utf8");
+        const map = await vips("dubmap.py");
+        if (!map.includes("def build_map(")) return "the server has no map of another cut";
+        if (!map.includes("MIN_COVER"))
+          return "a map that covers little of the movie is still used";
+        if (!(await vips("enviar-para-o-space.ps1")).includes('"dubmap.py"'))
+          return "the map is not sent to the server, which then does not start";
+        const server = await vips("dubsync.py");
+        if (!server.includes("_map_cut(")) return "the measuring no longer maps another cut";
+        if (!server.includes('"end": round(float(main_duration), 3)'))
+          return "the map does not say where the movie ends";
+        const remux = await vips("remux.py");
+        if (!remux.includes("class _Feeder(") || !remux.includes("def plan("))
+          return "the server no longer makes the voice piece by piece";
+        const app = await vips("app.py");
+        if (!app.includes('body.get("fill_url")'))
+          return "the server is not told the movie's sound";
+        const client = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "remuxDubClient.js"),
+          "utf8"
+        );
+        if (!client.includes("export function cleanDubPieces(") || !client.includes("fill_url:"))
+          return "the site no longer passes the pieces to the server";
+        const dub = await readFile(
+          path.join(rootDir, "js", "ui", "screens", "player", "playerDubAudio.js"),
+          "utf8"
+        );
+        if (!dub.includes('fillUrl: pieces.length ? movie.url : ""'))
+          return "the scenes the dub lacks are silent instead of the movie's own sound";
+        if (!dub.includes("{ timeoutMs: 210000, stillWanted: stillLoading, job }"))
+          return "the site stops waiting before the map can be made";
+      }
+    );
+
     await check("B217", "the website reloads itself when a newer build is online", async () => {
       const id = JSON.parse(await readFile(path.join(rootDir, "dist", "build-id.json"), "utf8")).id;
       if (!/^\d{10,}$/.test(String(id))) return "dist/build-id.json has no build id";

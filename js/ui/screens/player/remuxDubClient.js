@@ -58,6 +58,25 @@ export async function waitForRemuxServer({
 
 const RESTART_RETRY_MS = 6000;
 
+// A dub from another cut of the movie comes in pieces (B310): the movie's stretches
+// where the dub has the scene, each with its own delay. [] when there are none or
+// they make no sense.
+export function cleanDubPieces(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 32) return [];
+  const pieces = [];
+  for (const item of list) {
+    const from = Number(item?.from);
+    const to = Number(item?.to);
+    const offset = Number(item?.offset);
+    if (![from, to, offset].every(Number.isFinite) || from < 0 || to <= from) return [];
+    pieces.push({ from, to, offset });
+  }
+  pieces.sort((a, b) => a.from - b.from);
+  for (let i = 1; i < pieces.length; i += 1)
+    if (pieces[i].from < pieces[i - 1].to - 0.01) return [];
+  return pieces;
+}
+
 // Where the browser cannot listen to the sound (iPhone), the server compares
 // the two soundtracks and answers with the delay (B204). Null: no answer.
 export async function requestDubOffset(
@@ -110,11 +129,16 @@ export async function requestDubOffset(
         );
       return null;
     }
+    const pieces = cleanDubPieces(data?.pieces);
     return {
       offset,
       ratio,
       seconds: Number(data?.seconds) || null,
-      reads: typeof data?.reads === "string" ? data.reads : ""
+      reads: typeof data?.reads === "string" ? data.reads : "",
+      // Another cut (B310): the pieces, where the movie ends, and the map for the log.
+      pieces,
+      end: pieces.length ? Number(data?.end) || pieces[pieces.length - 1].to : 0,
+      map: typeof data?.map === "string" ? data.map : ""
     };
   } catch (error) {
     logProblem(
@@ -167,7 +191,11 @@ export async function requestRemuxStream({
   offset = 0,
   ratio = 1,
   start = 0,
-  audioTrack = 0
+  audioTrack = 0,
+  pieces = [],
+  fillUrl = "",
+  fillTrack = 0,
+  end = 0
 } = {}) {
   const v = String(videoUrl || "").trim();
   const a = String(audioUrl || "").trim();
@@ -188,7 +216,16 @@ export async function requestRemuxStream({
         offset: Number(offset || 0),
         ratio: Number(ratio || 1),
         start: Math.max(0, Number(start || 0)),
-        audio_track: Number(audioTrack) || 0
+        audio_track: Number(audioTrack) || 0,
+        // Another cut (B310): the voice piece by piece, the movie's own sound between.
+        ...(cleanDubPieces(pieces).length && !v
+          ? {
+              pieces: cleanDubPieces(pieces),
+              fill_url: /^https?:\/\//i.test(String(fillUrl || "")) ? String(fillUrl) : "",
+              fill_track: Number(fillTrack) || 0,
+              end: Number(end) || 0
+            }
+          : {})
       })
     });
     const data = await response?.json?.().catch(() => null);

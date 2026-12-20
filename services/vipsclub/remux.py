@@ -8,6 +8,12 @@ It is an experiment for iPhone/iPad. Unlike the first version it is not open:
 - only the site's own addresses may start a session (Origin check);
 - the two links must be public addresses (dubsync.check_url);
 - few sessions at once, a short life, and a small limit of starts per client.
+
+A dub from another cut of the movie (B310) comes with pieces: the movie's stretches
+where the dub has the scene, each with its own delay. The voice is then made step by
+step, one ffmpeg reading each stretch, into one encoder: where the dub lacks the
+scene, the movie's own sound fills it (or silence), so the voice never runs ahead
+or behind the picture.
 """
 
 import os
@@ -34,6 +40,8 @@ MAX_LIFE_SECONDS = 4 * 60 * 60
 MAX_SESSIONS = 3
 STARTS_PER_MINUTE = 10
 WAIT_FOR_SEGMENTS_SECONDS = 25
+RATE_OUT = 48000  # samples a second of the voice the pieces are made of
+MAX_PIECES = 32
 
 ALLOWED_ORIGINS = {
     origin.strip()
@@ -78,6 +86,8 @@ def cleanup(sid):
     with _lock:
         info = _sessions.pop(sid, None)
     if info:
+        if info.get("feeder"):
+            info["feeder"].stop()
         proc = info["proc"]
         if proc.poll() is None:
             try:
@@ -172,8 +182,142 @@ def first_picture_time(url, seek, begin):
     return seek
 
 
-def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?", audio_track=0):
-    """Returns {"session_id", "playlist"} (the playlist path is relative to /hls/)."""
+def clean_pieces(pieces, ratio):
+    """[(movie_from, movie_to, offset)] in order, without overlaps; [] when unusable.
+    Each piece: dub = movie * ratio + offset."""
+    out = []
+    if not isinstance(pieces, list):
+        return out
+    for piece in pieces[:MAX_PIECES]:
+        try:
+            a, b, offset = float(piece["from"]), float(piece["to"]), float(piece["offset"])
+        except (KeyError, TypeError, ValueError):
+            return []
+        if not (0 <= a < b and abs(offset) <= 3600):
+            return []
+        out.append((a, b, offset))
+    out.sort()
+    for (a0, b0, _), (a1, _, _) in zip(out, out[1:]):
+        if a1 < b0 - 0.01:
+            return []
+    return out
+
+
+def plan(pieces, start_at, end, ratio):
+    """Steps from start_at: ("dub", from, to, offset) or ("fill", from, to)."""
+    steps, t = [], start_at
+    for a, b, offset in pieces:
+        if b <= t:
+            continue
+        a = max(a, t, -offset / ratio)  # not before the dub begins
+        if a >= b:
+            continue
+        if a > t + 0.001:
+            steps.append(("fill", t, a))
+        steps.append(("dub", a, b, offset))
+        t = b
+    if end and end > t + 0.001:
+        steps.append(("fill", t, end))
+    return steps
+
+
+class _Feeder(threading.Thread):
+    """Reads each step with its own ffmpeg and writes it, sample exact, to the encoder."""
+
+    def __init__(self, encoder, steps, start_at, audio_url, audio_track, ratio, fill_url, fill_track, directory):
+        super().__init__(daemon=True)
+        self.encoder, self.steps, self.start_at = encoder, steps, start_at
+        self.audio_url, self.audio_track, self.ratio = audio_url, audio_track, ratio
+        self.fill_url, self.fill_track = fill_url, fill_track
+        self.directory = directory
+        self.stopped = False
+        self.current = None
+        self.lock = threading.Lock()
+
+    def stop(self):
+        self.stopped = True
+        with self.lock:
+            current = self.current
+        if current is not None and current.poll() is None:
+            try:
+                current.kill()
+            except Exception:
+                pass
+
+    def _samples(self, movie_time):
+        return int(round((movie_time - self.start_at) * RATE_OUT))
+
+    def _reader(self, step):
+        a, b = step[1], step[2]
+        if step[0] == "dub":
+            url, track, seek, tempo = self.audio_url, self.audio_track, a * self.ratio + step[3], self.ratio
+        elif self.fill_url:
+            url, track, seek, tempo = self.fill_url, self.fill_track, a, 1.0
+        else:
+            return None
+        command = [FFMPEG, "-hide_banner", "-loglevel", "error"] + _input(url, seek=max(0.0, seek))
+        command += ["-map", f"0:a:{track}", "-vn", "-sn", "-dn"]
+        if abs(tempo - 1.0) > 0.000001:
+            command += ["-filter:a", f"atempo={tempo:.8f}"]
+        command += ["-t", f"{b - a + 1.0:.3f}", "-f", "s16le", "-ar", str(RATE_OUT), "-ac", "2", "pipe:1"]
+        log = open(self.directory / "pieces.log", "ab")
+        try:
+            return subprocess.Popen(command, stdout=subprocess.PIPE, stderr=log)
+        finally:
+            log.close()
+
+    def _write(self, step):
+        wanted = (self._samples(step[2]) - self._samples(step[1])) * 4  # s16 stereo
+        reader = self._reader(step)
+        with self.lock:
+            self.current = reader
+        sink = self.encoder.stdin
+        try:
+            if reader is not None:
+                while wanted > 0 and not self.stopped:
+                    data = reader.stdout.read(min(65536, wanted))
+                    if not data:
+                        break
+                    sink.write(data)
+                    wanted -= len(data)
+            silence = bytes(65536)
+            while wanted > 0 and not self.stopped:  # what the reader did not give
+                sink.write(silence[: min(len(silence), wanted)])
+                wanted -= min(len(silence), wanted)
+        finally:
+            if reader is not None:
+                if reader.poll() is None:
+                    try:
+                        reader.kill()
+                    except Exception:
+                        pass
+                try:
+                    reader.wait(timeout=3)
+                except Exception:
+                    pass
+                reader.stdout.close()
+
+    def run(self):
+        try:
+            for step in self.steps:
+                if self.stopped:
+                    break
+                self._write(step)
+        except (BrokenPipeError, OSError, ValueError):
+            pass
+        finally:
+            try:
+                self.encoder.stdin.close()
+            except Exception:
+                pass
+
+
+def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?", audio_track=0,
+          pieces=None, fill_url="", fill_track=0, end=0.0):
+    """Returns {"session_id", "playlist"} (the playlist path is relative to /hls/).
+    pieces (B310, voice only): [{"from", "to", "offset"}] for a dub of another cut;
+    fill_url/fill_track: the movie's own sound where the dub lacks the scene; end:
+    where the movie ends."""
     # No picture link: only the dub, moved to the movie's time (B294).
     audio_only = not str(video_url or "").strip()
     if not audio_only:
@@ -186,6 +330,15 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?",
     if not 0.5 <= ratio <= 2.0:
         ratio = 1.0
     start_at = max(0.0, float(start_at or 0.0))
+    pieces = clean_pieces(pieces, ratio) if audio_only else []
+    if pieces:
+        fill_url = str(fill_url or "").strip()
+        if fill_url:
+            dubsync.check_url(fill_url)
+        end = max(0.0, float(end or 0.0)) or pieces[-1][1]
+        if start_at >= end:
+            raise RemuxError("past-the-end")
+        steps = plan(pieces, start_at, end, ratio)
     if audio_only:
         codec, picture_at = "", start_at
     else:
@@ -212,7 +365,11 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?",
     directory.mkdir(parents=True, exist_ok=True)
     playlist = directory / "index.m3u8"
     command = [FFMPEG, "-hide_banner", "-loglevel", "warning", "-y"]
-    if audio_only:
+    if pieces:
+        # The voice is fed step by step; this ffmpeg only makes the stream.
+        command += ["-f", "s16le", "-ar", str(RATE_OUT), "-ac", "2", "-i", "pipe:0"]
+        command += ["-c:a", "aac", "-b:a", "160k", "-ac", "2"]
+    elif audio_only:
         # Without a picture to hold the start, the gap is real silence.
         command += _input(audio_url, seek=audio_at)
         # The dub's own language track when the site sends the file itself (B304).
@@ -226,9 +383,9 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?",
     if codec == "hevc":
         command += ["-tag:v", "hvc1"]
     filters = []
-    if abs(ratio - 1.0) > 0.000001:
+    if abs(ratio - 1.0) > 0.000001 and not pieces:
         filters.append(f"atempo={ratio:.8f}")
-    if audio_only and delay > 0:
+    if audio_only and delay > 0 and not pieces:
         filters.append(f"adelay={int(round(delay * 1000))}:all=1")
     if filters:
         command += ["-filter:a", ",".join(filters)]
@@ -243,12 +400,18 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?",
     # stops ffmpeg in the middle of the movie, and the dub with it (B304).
     log = open(directory / "ffmpeg.log", "wb")
     try:
-        proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, cwd=str(directory))
+        proc = subprocess.Popen(command, stdin=subprocess.PIPE if pieces else subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=log, cwd=str(directory))
     finally:
         log.close()
+    feeder = None
+    if pieces:
+        feeder = _Feeder(proc, steps, start_at, audio_url, dubsync.track_number(audio_track), ratio,
+                         fill_url, dubsync.track_number(fill_track), directory)
+        feeder.start()
     now = time.time()
     with _lock:
-        _sessions[sid] = {"proc": proc, "last_access": now, "born": now, "start": start_at}
+        _sessions[sid] = {"proc": proc, "last_access": now, "born": now, "start": start_at, "feeder": feeder}
 
     deadline = time.time() + WAIT_FOR_SEGMENTS_SECONDS
     while time.time() < deadline:
@@ -265,9 +428,13 @@ def start(video_url, audio_url, offset=0.0, ratio=1.0, start_at=0.0, client="?",
 
 def _problem(directory):
     """A short reason from ffmpeg's messages, without any address (they carry keys)."""
-    try:
-        text = (directory / "ffmpeg.log").read_bytes()[-4000:].decode("utf-8", errors="ignore")
-    except OSError:
+    text = ""
+    for name in ("ffmpeg.log", "pieces.log"):
+        try:
+            text += (directory / name).read_bytes()[-4000:].decode("utf-8", errors="ignore")
+        except OSError:
+            pass
+    if not text:
         return ""
     error = dubsync._http_error(text)
     if error:

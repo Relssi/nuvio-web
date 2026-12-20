@@ -1106,7 +1106,7 @@ def _interpretar_pontos(janelas, falhas, escolhido, tol_s):
 
 def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, tolerancia_ms=80.0,
                     msg=None, prog=None, janela_filme=60.0, janela_ponto=40.0, folga_ponto=12.0, n_pontos=4,
-                    so_primeira=False, antes_dos_pontos=None):
+                    so_primeira=False, antes_dos_pontos=None, parcial=None):
     """
     Mede o atraso lendo POUCO do filme:
       1) 1 minuto do filme (perto de 2:00) contra a regiao da dublagem onde ele pode estar
@@ -1117,6 +1117,8 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     Num filme de 1h25 le ~3,7 min do filme (o resto e da dublagem).
     ler_filme(t0, dur) / ler_dub(t0, dur) -> audio mono 8 kHz int16.
     Devolve (resultado, None) ou (None, motivo).
+    VipsClub (B310): `parcial` (dict) recebe o que foi achado mesmo quando poucos
+    trechos batem: e o comeco do mapa de uma dublagem de outra montagem.
     """
     msg = msg or (lambda m: None)
     prog = prog or (lambda f: None)
@@ -1242,6 +1244,8 @@ def detectar_rapido(ler_filme, ler_dub, dur_filme, dur_dub, max_offset=180.0, to
     final = _interpretar_pontos(janelas, falhas, esc, tolerancia_ms / 1000.0)
     final.update(metodo="audio", modo="rapido", faixa_dub=0, escolhido=esc, tabela=tabela,
                  lido_filme_s=lido["filme"], lido_dub_s=lido["dub"])
+    if parcial is not None:
+        parcial.update(final)
     if final["status"] == "BAIXA_CONFIANCA":
         return None, tr("poucos trechos bateram (%d de %d)") % (final["n_boas"], final["n_total"])
     if final["status"] == "CORTES" or falhas or final["z_mediano"] < 10:

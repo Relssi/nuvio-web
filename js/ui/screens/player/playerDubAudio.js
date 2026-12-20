@@ -34,6 +34,7 @@ import {
   requestRemuxStatus,
   newMeasureJob,
   requestRemuxStream,
+  cleanDubPieces,
   stopDubMeasures,
   stopRemuxSession,
   wakeRemuxServer
@@ -1107,7 +1108,8 @@ async function prepareAlignedSource(screen, video, source, stillLoading, seen = 
         mainDuration: video.duration || 0,
         dubDuration: check?.duration || 0
       },
-      { timeoutMs: 110000, stillWanted: stillLoading, job }
+      // A dub of another cut is mapped after the measuring: more time (B310).
+      { timeoutMs: 210000, stillWanted: stillLoading, job }
     ).catch(() => null);
   }
   return { resolved, check, measure, dub, main, known: Boolean(known?.server) };
@@ -1134,13 +1136,23 @@ async function alignedDubSource(
 ) {
   let percent = 8;
   progress(percent, null);
+  let ticks = 0;
   const creep = setInterval(() => {
-    percent = Math.min(90, percent + 1);
+    ticks += 1;
+    // A dub of another cut takes up to about 3 min to map (B310): slower past 60%.
+    if (percent < 60 || ticks % 2 === 0) percent = Math.min(90, percent + 1);
     progress(percent, null);
   }, 1200);
   // The same movie and voice were measured before: no need to listen again.
   const remembered = recallDubOffset(pairKey);
-  let measured = remembered?.server ? { offset: remembered.offset, ratio: remembered.ratio } : null;
+  let measured = remembered?.server
+    ? {
+        offset: remembered.offset,
+        ratio: remembered.ratio,
+        pieces: cleanDubPieces(remembered.pieces),
+        end: Number(remembered.end) || 0
+      }
+    : null;
   // What the server reads (B304): the files themselves when TorBox gave them.
   const voice = dub || { url: dubUrl, track: 0, kind: linkKind(dubUrl) };
   const movie = main || {
@@ -1161,7 +1173,7 @@ async function alignedDubSource(
             mainDuration: video.duration || 0,
             dubDuration
           },
-          { timeoutMs: 110000 }
+          { timeoutMs: 210000 }
         ).catch(() => null));
     }
   } finally {
@@ -1175,12 +1187,15 @@ async function alignedDubSource(
     onError?.("sem medida de atraso");
     return "failed";
   }
+  const pieces = cleanDubPieces(measured.pieces);
   if (!remembered?.server)
     rememberDubOffset(pairKey, {
       offset: measured.offset,
       ratio: measured.ratio,
       manual: false,
-      server: true
+      server: true,
+      pieces,
+      end: measured.end
     });
   const measuredSeconds = ((Date.now() - measuringSince) / 1000).toFixed(0);
   progress(92, null);
@@ -1191,6 +1206,11 @@ async function alignedDubSource(
     dubKind: voice.kind,
     offset: measured.offset,
     ratio: measured.ratio,
+    // Another cut (B310): the voice piece by piece, the movie's own sound between.
+    pieces,
+    end: Number(measured.end) || 0,
+    fillUrl: pieces.length ? movie.url : "",
+    fillTrack: pieces.length ? movie.track || 0 : 0,
     start: 0,
     sessionId: "",
     timer: null,
@@ -1208,7 +1228,7 @@ async function alignedDubSource(
   screen.alignedDub = info;
   logProblem(
     "Dublagem pelo servidor: atraso medido",
-    `atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s)`} · filme ${movie.kind} · voz ${voice.kind}${trackText(voice)}${measured.reads ? ` · leituras: ${measured.reads}` : ""}`
+    `${pieces.length ? `outra montagem: ${measured.map || `${pieces.length} trechos`} · ` : ""}atraso ${info.offset.toFixed(2)}s · velocidade ${info.ratio.toFixed(4)} · começa em ${info.start}s · ${remembered?.server ? "já medido antes" : `medido em ${measuredSeconds}s (servidor ${measured.seconds ?? "?"}s)`} · filme ${movie.kind} · voz ${voice.kind}${trackText(voice)}${measured.reads ? ` · leituras: ${measured.reads}` : ""}`
   );
   info.timer = setInterval(() => watchAlignedDub(screen, video, info, onGiveUp), ALIGNED_WATCH_MS);
   screen.dubAudioLoading = null;
@@ -1233,7 +1253,11 @@ async function openAlignedStream(
     audioTrack: info.dubTrack || 0,
     offset: info.offset,
     ratio: info.ratio,
-    start
+    start,
+    pieces: info.pieces || [],
+    fillUrl: info.fillUrl || "",
+    fillTrack: info.fillTrack || 0,
+    end: info.end || 0
   }).catch((error) => ({ ok: false, error: String(error?.message || error) }));
   if (!stillLoading()) {
     stopRemuxSession(made?.sessionId);

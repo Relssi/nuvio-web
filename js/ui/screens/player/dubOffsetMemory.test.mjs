@@ -28,3 +28,16 @@ test("a big change needs two checks that agree", () => {
   assert.equal(judgeDubEstimate({ offset: -3, ratio: 1 }, current, first.pending).accept, false);
   assert.equal(judgeDubEstimate({ offset: 8.05, ratio: 1 }, current, first.pending).accept, true);
 });
+
+test("B310: a dub of another cut is remembered with its pieces", () => {
+  const key = dubPairKey({ infoHash: "ccc" }, { infoHash: "ddd" });
+  const pieces = [
+    { from: 0, to: 600, offset: 5 },
+    { from: 690, to: 1500, offset: -85 }
+  ];
+  rememberDubOffset(key, { offset: 5, ratio: 1, server: true, pieces, end: 1500 });
+  assert.deepEqual(recallDubOffset(key).pieces, pieces);
+  assert.equal(recallDubOffset(key).end, 1500);
+  rememberDubOffset(key, { offset: 5, ratio: 1, server: true });
+  assert.equal("pieces" in recallDubOffset(key), false);
+});

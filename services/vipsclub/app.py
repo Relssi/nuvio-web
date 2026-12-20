@@ -111,6 +111,11 @@ class ApiMiddleware(BaseHTTPMiddleware):
                     float(body.get("start") or 0),
                     client,
                     dubsync.track_number(body.get("audio_track")),
+                    # A dub of another cut: its pieces, and the movie's own sound between them (B310).
+                    body.get("pieces") if isinstance(body.get("pieces"), list) else None,
+                    str(body.get("fill_url") or ""),
+                    dubsync.track_number(body.get("fill_track")),
+                    float(body.get("end") or 0),
                 )
                 return _start_json(
                     {"ok": True, "session_id": result["session_id"], "video_start": result["video_start"],

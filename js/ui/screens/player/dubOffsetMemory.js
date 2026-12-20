@@ -33,12 +33,18 @@ export function recallDubOffset(key) {
   return entry && Number.isFinite(entry.offset) && entry.ratio > 0 ? entry : null;
 }
 
-export function rememberDubOffset(key, { offset, ratio, manual = false, server = false }) {
+// A dub from another cut is remembered with its pieces (B310), so the next time it
+// plays the same way without measuring again.
+export function rememberDubOffset(
+  key,
+  { offset, ratio, manual = false, server = false, pieces = null, end = 0 }
+) {
   if (!key || !Number.isFinite(offset) || !(ratio > 0)) return;
+  const cut = Array.isArray(pieces) && pieces.length ? { pieces, end: Number(end) || 0 } : {};
   try {
     const entries = {
       ...load(),
-      [key]: { offset, ratio, manual, ...(server ? { server } : {}), at: Date.now() }
+      [key]: { offset, ratio, manual, ...(server ? { server } : {}), ...cut, at: Date.now() }
     };
     const newest = Object.entries(entries)
       .sort((a, b) => b[1].at - a[1].at)
