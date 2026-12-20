@@ -1,4 +1,5 @@
 import { PlayerController } from "../../../core/player/playerController.js";
+import { freshNativeFile, stalledNativeFile } from "./nativeFileRecovery.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
 import { Environment } from "../../../platform/environment.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
@@ -19,7 +20,7 @@ import {
   sourceFallbackAddonKey,
   sourceFallbackKey
 } from "../../../core/player/sourceFallback.js";
-/* eslint-disable no-unused-vars */
+
 import * as internals from "./playerScreenContext.js";
 import { stopDubAudio } from "./playerDubAudio.js";
 
@@ -643,16 +644,13 @@ export function createPlayerScreenMethods35() {
       let handedOver = false;
       void (async () => {
         try {
-          // Joins the source search, so results already found are reused.
+          // Search in parallel with selection: a ready fallback need not wait for every add-on.
           if (this.completedSourceRequestKey !== this.getSourceRequestKey?.()) {
-            await this.reloadSources({ forceRefresh: false });
+            const reload = this.reloadSources({ forceRefresh: false });
+            if (!Environment.isBrowser()) await reload;
+            else void Promise.resolve(reload).catch(() => {});
           }
-          for (let polls = 0; this.sourcesLoading && polls < SOURCE_FALLBACK_POLL_COUNT; polls += 1) {
-            await new Promise((resolve) => setTimeout(resolve, SOURCE_FALLBACK_POLL_INTERVAL_MS));
-          }
-          if (!isCurrent()) {
-            return;
-          }
+          let polls = 0;
           const installedAddonNames = new Set(
             ((await addonRepository.getInstalledAddons().catch(() => [])) || [])
               .map((addon) => String(addon?.displayName || addon?.name || "").trim())
@@ -675,6 +673,12 @@ export function createPlayerScreenMethods35() {
             const next = preferNewAddons
               ? nextPreferredSourceFallbackCandidate(selection, triedAddonKeys)
               : nextSourceFallbackCandidate(selection);
+            if (!next && this.sourcesLoading && polls < SOURCE_FALLBACK_POLL_COUNT) {
+              polls += 1;
+              await new Promise((resolve) => setTimeout(resolve, SOURCE_FALLBACK_POLL_INTERVAL_MS));
+              if (!isCurrent()) return;
+              continue;
+            }
             if (!next) {
               break;
             }
@@ -844,7 +848,68 @@ export function createPlayerScreenMethods35() {
       void reason;
       return false;
     },
+    async recoverNativeFile(stallPosition = null) {
+      const url = this.activePlaybackUrl;
+      const mount = this.playerMountToken;
+      const token = this.sourceSwitchToken;
+      const candidate = this.getCurrentStreamCandidate?.();
+      const video = PlayerController.video;
+      const stalled = stallPosition !== null;
+      if (
+        !Environment.isBrowser() ||
+        PlayerController.playbackEngine !== "native-file" ||
+        this.isLivePlayback?.() ||
+        this.currentEngineFsStream ||
+        this.dubAudio?.active ||
+        !candidate?.url ||
+        candidate.debridResolved ||
+        candidate.serverPlayback ||
+        !/^https?:\/\/stream\.fenixhub\.online\//i.test(candidate.url) ||
+        (stalled && !stalledNativeFile(this, video, stallPosition))
+      )
+        return false;
+      // One lookup per episode, shared by the watchdog and a subsequent media error.
+      if (!this.nativeRefresh || this.nativeRefresh.mount !== mount) {
+        this.nativeRefresh = {
+          mount,
+          token,
+          url,
+          lookup: freshNativeFile(
+            candidate,
+            this.params,
+            (id, options) => streamRepository.getStreamsFromAllAddons(normalizeItemType(this.params.itemType || "movie"), id, options),
+            flattenStreamGroups
+          )
+        };
+      }
+      const request = this.nativeRefresh;
+      if (request.token !== token || request.url !== url || request.used) return false;
+      const fresh = await request.lookup;
+      if (!this.isActiveMountToken(mount) || this.sourceSwitchToken !== token || this.activePlaybackUrl !== url) return true;
+      if (request.used) return true;
+      if (stalled && !stalledNativeFile(this, video, stallPosition)) {
+        this.nativeRefresh = null;
+        return false;
+      }
+      request.used = true;
+      this.linkRefreshAttemptedUrl = candidate.url;
+      if (!fresh) return false;
+      const position = Number(video?.currentTime) || Number(this.lastGoodPlaybackSeconds);
+      if (this.hasPresentedPlaybackFrame && position > 1) {
+        this.pendingPlaybackRestore = { timeSeconds: position, paused: Boolean(this.paused), attempts: 0, lastAttemptAt: 0 };
+      }
+      this.clearPlaybackStallGuard();
+      StreamLinkCacheStore.remove(this.params.streamRouteParams || this.params);
+      this.linkRefreshAttemptedUrl = fresh.url;
+      if (this.autoSelectedSourceKey === sourceFallbackKey(candidate)) this.autoSelectedSourceKey = sourceFallbackKey(fresh);
+      this.streamCandidates = [...this.streamCandidates.filter((item) => item.url !== fresh.url && item.url !== candidate.url), fresh];
+      this.currentStreamIndex = this.streamCandidates.length - 1;
+      await this.playStreamCandidate(fresh, { preservePendingRestore: true, mountToken: mount, raceDone: true });
+      return true;
+    },
     clearPlaybackStallGuard() {
+      clearTimeout(this.nativeRefreshTimer);
+      this.nativeRefreshTimer = null;
       if (this.playbackStallTimer) {
         clearTimeout(this.playbackStallTimer);
         this.playbackStallTimer = null;

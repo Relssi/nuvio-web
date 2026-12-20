@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods30() {
@@ -143,7 +142,7 @@ export function createPlayerScreenMethods30() {
       this.finishStartupTiming?.([
         this.getCurrentStreamCandidate?.()?.addonName,
         String(PlayerController.playbackEngine || ""),
-        this.describeHlsStartup?.(PlayerController.hlsStartupStats)
+        PlayerController.playbackEngine === "hls.js" ? this.describeHlsStartup?.(PlayerController.hlsStartupStats) : ""
       ]);
       // Android clears the dismissal on each stream's first frame.
       this.resetNextEpisodeCardDismissal();

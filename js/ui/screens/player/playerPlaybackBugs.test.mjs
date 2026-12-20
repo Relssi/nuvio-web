@@ -310,3 +310,62 @@ test("timeupdate with a frozen clock does not count as progress for the spinner"
     mock.timers.reset();
   }
 });
+
+test("B317 refreshes a stalled direct file early without resetting the final deadline", async () => {
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000000 });
+  try {
+    await withController({ playbackEngine: "native-file" }, () => {
+      const calls = [];
+      const screen = make({
+        activePlaybackUrl: "https://stream.fenixhub.online/a",
+        bufferingActive: true,
+        isExternalFrameMode: () => false,
+        recoverNativeFile: (position) => calls.push(position)
+      });
+      screen.schedulePlaybackStallGuard();
+      const original = screen.playbackStallTimer;
+      mock.timers.tick(13999);
+      assert.deepEqual(calls, []);
+      mock.timers.tick(1);
+      assert.deepEqual(calls, [600]);
+      assert.equal(screen.playbackStallTimer, original);
+      screen.schedulePlaybackStallGuard();
+      screen.clearPlaybackStallGuard();
+      mock.timers.tick(15000);
+      assert.deepEqual(calls, [600]);
+    });
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("B317 carries the stalled position to the replacement, ignoring stale requests", async () => {
+  const old = { addonName: "FenixFlix", url: "https://stream.fenixhub.online/a" };
+  const fresh = { ...old, url: "https://stream.fenixhub.online/b" };
+  const video = { currentTime: 2462, readyState: 2 };
+  await withController({ playbackEngine: "native-file", video }, async () => {
+    const starts = [];
+    const screen = make({
+      params: { videoId: "tt1:2:3" },
+      activePlaybackUrl: old.url,
+      streamCandidates: [old],
+      sourceSwitchToken: 3,
+      isActiveMountToken: () => true,
+      isLivePlayback: () => false,
+      bufferingActive: true,
+      getCurrentStreamCandidate: () => old,
+      nativeRefresh: { mount: 1, token: 3, url: old.url, lookup: Promise.resolve(fresh) },
+      playStreamCandidate: (next, options) => starts.push({ next, options })
+    });
+    const stale = screen.recoverNativeFile(2462);
+    screen.sourceSwitchToken = 4;
+    await stale;
+    assert.equal(starts.length, 0);
+    screen.sourceSwitchToken = 3;
+    await screen.recoverNativeFile(2462);
+    assert.equal(starts.length, 1);
+    assert.equal(starts[0].next, fresh);
+    assert.equal(starts[0].options.preservePendingRestore, true);
+    assert.equal(screen.pendingPlaybackRestore.timeSeconds, 2462);
+  });
+});

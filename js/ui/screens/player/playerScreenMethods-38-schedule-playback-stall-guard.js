@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { logProblem, setProblemTitle } from "../../../core/diagnostics/problemLog.js";
 
@@ -63,6 +62,14 @@ export function createPlayerScreenMethods38() {
         Number.isFinite(Number(timeoutOverrideMs)) && Number(timeoutOverrideMs) > 0
           ? Number(timeoutOverrideMs)
           : this.getPlaybackStallTimeoutMs({ startup });
+      if (!startup && timeoutMs > 14000 && PlayerController.playbackEngine === "native-file" && Environment.isBrowser?.()) {
+        this.nativeRefreshTimer = setTimeout(() => {
+          this.nativeRefreshTimer = null;
+          if (this.activePlaybackUrl === playbackUrl && this.playerMountToken === mountToken) {
+            void this.recoverNativeFile?.(startSeconds);
+          }
+        }, 14000);
+      }
       this.playbackStallTimer = setTimeout(async () => {
         this.playbackStallTimer = null;
         if (
