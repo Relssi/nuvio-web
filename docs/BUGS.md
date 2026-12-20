@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B323 — Volume nivelado dava "este arquivo não está no seu TorBox"
+
+- **Sintoma (20/12):** ao ligar "Nivelado" (ou "Noite") na engrenagem, o app mostrava "Volume não ajustado: este arquivo não está no seu TorBox".
+- **Causa:** para mexer no som o app troca o vídeo pela versão convertida do TorBox, mas só procurava o arquivo na lista do TorBox da pessoa. Filme aberto por addon que não estava nessa lista fazia o nivelado desistir.
+- **Correção:** só quando a pessoa clica num nível, `listenablePicture(..., { addIfMissing: true })` pede a `adoptTorboxStream` que adicione o torrent ao TorBox (`addToTorbox`, apenas se o TorBox já tiver o arquivo pronto, sem baixar nada) e siga com a versão convertida. Ao abrir o filme com o nível já salvo, nada é adicionado. Sem o arquivo pronto, a mensagem diz "o TorBox não tem este arquivo pronto, escolha outra fonte".
+- **Verificar:** `node --test js/core/debrid/addToTorbox.test.mjs`; ligar Nivelado num filme de addon que não está no TorBox.
+- **Não testado:** com o TorBox real no Render.
+
 ## B322 — Fonte "No releases were found" tocava propaganda e o episódio reiniciava
 
 - **Sintoma (20/12 20:42, Bake Off Brasil):** ao dar play abria uma propaganda aleatória; o log mostrava "O vídeo deu erro código 4 · fonte: Meteor · No releases were found for this title yet.", seguido de novo "início do vídeo · Meteor". O episódio ficava reiniciando.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-20-r",
+    "date": "20 dez 2026",
+    "title": "Volume nivelado em mais filmes",
+    "items": [
+      "Ao ligar o volume Nivelado ou Noite, um filme que não está no seu TorBox é adicionado sozinho, em vez de dar erro."
+    ]
+  },
+  {
     "id": "2026-12-20-q",
     "date": "20 dez 2026",
     "title": "Sem propaganda no play",

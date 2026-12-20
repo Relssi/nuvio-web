@@ -457,7 +457,7 @@ export function planPicture({ intent, choices = [], borrowed = null, findVoice =
 // The dub syncs by listening to the picture's sound, which the page may only
 // read when it comes through TorBox's converted stream (B87). A direct TorBox
 // file is switched to that stream first, at the same moment.
-export async function listenablePicture(screen, video) {
+export async function listenablePicture(screen, video, { addIfMissing = false } = {}) {
   if (canAnalyse(video)) return video;
   const candidate = screen.getCurrentStreamCandidate?.() || null;
   const meta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;
@@ -466,7 +466,11 @@ export async function listenablePicture(screen, video) {
   const result = await (
     meta
       ? DirectDebridResolver.switchTorboxAudioTrack(meta, Number(meta.selectedAudioIndex) || 0)
-      : DirectDebridResolver.adoptTorboxStream(candidate)
+      : DirectDebridResolver.adoptTorboxStream(candidate, {
+          addIfMissing,
+          season: screen.params?.season ?? null,
+          episode: screen.params?.episode ?? null
+        })
   ).catch(() => null);
   screen.convertFailure = result?.status === "success" ? "" : result?.status || "error";
   if (result?.status !== "success" || !result.url) return video;

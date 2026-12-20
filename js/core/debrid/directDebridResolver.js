@@ -681,6 +681,42 @@ export async function torboxOriginalLink(
   };
 }
 
+// Adds the playing torrent to TorBox and finds its file there (B323).
+export async function addToTorbox(
+  apiKey,
+  stream = {},
+  { season = null, episode = null, api = DebridApi } = {}
+) {
+  const raw = stream.raw || {};
+  const resolve = stream.clientResolve || raw.clientResolve || {};
+  const magnet =
+    torrentMagnetUri(stream) ||
+    torrentMagnetUri(raw) ||
+    buildMagnetUri({
+      magnetUri: resolve.magnetUri,
+      infoHash: stream.infoHash || raw.infoHash || resolve.infoHash,
+      sources: stream.sources || raw.sources || resolve.sources
+    });
+  if (!magnet) return failure("not_found");
+  const create = await api.torboxCreateTorrent(apiKey, magnet).catch(() => null);
+  const torrentId = create?.data?.data?.torrent_id ?? create?.data?.data?.id;
+  if (!create?.ok || torrentId == null) {
+    return failure(create?.status === 409 ? "not_cached" : "error");
+  }
+  const torrent = await api.torboxGetTorrent(apiKey, torrentId).catch(() => null);
+  const files = torrent?.data?.data?.files || [];
+  if (!torrent?.ok || !Array.isArray(files) || !files.length) return failure("not_cached");
+  const byName = findTorboxFile([{ id: torrentId, files }], stream);
+  if (byName) return byName;
+  const hints = stream.behaviorHints || raw.behaviorHints || {};
+  const file = selectDebridFile(
+    files,
+    { fileIdx: stream.fileIdx ?? raw.fileIdx ?? resolve.fileIdx, filename: hints.filename },
+    { season, episode, kind: "torbox" }
+  );
+  return file ? { torrentId, fileId: file.id } : failure("not_cached");
+}
+
 function torboxApiKey() {
   const settings = DebridSettingsStore.get();
   if (!settings.enabled) return "";
@@ -689,7 +725,12 @@ function torboxApiKey() {
 
 export const DirectDebridResolver = {
   // Gets TorBox's converted stream for a link Nuvio did not open itself.
-  async adoptTorboxStream(stream = {}) {
+  // addIfMissing: only when the person turned something on that needs it
+  // (B323), the file is added to their TorBox instead of giving up.
+  async adoptTorboxStream(
+    stream = {},
+    { addIfMissing = false, season = null, episode = null } = {}
+  ) {
     const settings = DebridSettingsStore.get();
     const apiKey = DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX);
     if (!apiKey) return failure("missing_api_key");
@@ -698,7 +739,12 @@ export const DirectDebridResolver = {
       "v1/api/torrents/mylist?bypass_cache=true"
     ).catch(() => null);
     if (!list?.ok) return failure("error");
-    const found = findTorboxFile(list.data?.data, stream);
+    let found = findTorboxFile(list.data?.data, stream);
+    if (!found && addIfMissing) {
+      const added = await addToTorbox(apiKey, stream, { season, episode });
+      if (added.status) return added;
+      found = added;
+    }
     if (!found) return failure("not_found");
     const response = await DebridApi.torboxCreateStream(apiKey, {
       id: found.torrentId,

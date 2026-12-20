@@ -633,7 +633,7 @@ async function main() {
 
   await check("B93", "a ready link from an add-on can be converted too", async () => {
     const menu = await source("js/ui/screens/player/playerAudioMenu.js");
-    if (!menu.includes("adoptTorboxStream(candidate)"))
+    if (!menu.includes("adoptTorboxStream(candidate, {"))
       return "a link Nuvio did not open is refused again";
     return true;
   });
@@ -1746,6 +1746,19 @@ async function main() {
         if (!repo.includes(".filter((stream) => !isPlaceholderStream(stream))"))
           return "streamRepository no longer filters placeholder streams";
         await source("js/core/streams/placeholderStream.js");
+      }
+    );
+
+    await check(
+      "B323",
+      "sound leveling adds a missing file to TorBox only after a click",
+      async () => {
+        const level = await source("js/ui/screens/player/playerSoundLevel.js");
+        if (!level.includes("listenablePicture(screen, video, { addIfMissing: true })"))
+          return "sound leveling no longer adds a missing file to TorBox";
+        const resolver = await source("js/core/debrid/directDebridResolver.js");
+        if (!resolver.includes("export async function addToTorbox("))
+          return "addToTorbox is missing";
       }
     );
   } finally {

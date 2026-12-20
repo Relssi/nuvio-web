@@ -67,6 +67,7 @@ export function soundLevelMarkup(screen, level = getSoundLevel(), available = ca
 export function refusalMessage(screen) {
   const reasons = {
     not_found: "este arquivo não está no seu TorBox",
+    not_cached: "o TorBox não tem este arquivo pronto, escolha outra fonte",
     missing_api_key: "o TorBox não está conectado nas configurações do app",
     error: "o TorBox não converteu este arquivo, tente outra qualidade"
   };
@@ -98,7 +99,9 @@ export async function applySoundLevel(screen, { allowReload = false } = {}) {
     if (!canAnalyse(video)) {
       if (!allowReload) return;
       if (screen.soundLevelRefused === source) return;
-      video = await listenablePicture(screen, video);
+      // Only after a click on a level: then a file missing from TorBox is added.
+      screen.showAspectToast?.("Preparando o volume…", 4000);
+      video = await listenablePicture(screen, video, { addIfMissing: true });
     }
     if (!canAnalyse(video)) {
       screen.soundLevelRefused = source;

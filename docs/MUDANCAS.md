@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Volume nivelado funciona com filmes fora do TorBox (B323)
+
+- **O que mudou para quem usa:** ao ligar "Nivelado" ou "Noite", se o filme não estiver no seu TorBox, o app adiciona ele sozinho e liga o volume. Isso só acontece quando você clica no nível.
+- **Como foi feito:** o app adiciona o torrent ao TorBox apenas se ele já estiver pronto lá, sem baixar nada novo. Detalhes no B323.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** com o TorBox real no Render.
+
 ## 20/12/2026 — Chega de propaganda no lugar do episódio (B322)
 
 - **O que mudou para quem usa:** quando o Meteor não tem o título, o app não toca mais um clipe aleatório nem fica reiniciando o episódio: ignora essa fonte falsa e vai para a próxima de verdade.
