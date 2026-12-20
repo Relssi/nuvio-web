@@ -11,6 +11,12 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B321 — Conexões com fontes, pôsteres e catálogo só abriam na hora de usar
+
+- **Causa:** o navegador só descobria os hosts de fontes, TMDB e Cinemeta depois do script rodar, e cada um pagava DNS + TLS na hora.
+- **Correção:** `<link rel="preconnect">` no `index.html` para esses hosts (pôster sem `crossorigin`, fontes e catálogo com).
+- **Verificar:** `grep preconnect dist/index.html`; Network no navegador mostra a conexão aberta antes do primeiro pôster.
+
 ## B320 — Carregamento do site: arquivos revalidavam toda visita e a 1ª compressão travava o servidor
 
 - **Sintoma:** no Render, cada imagem, fonte e biblioteca pedia confirmação ao servidor a cada visita; a primeira pessoa a abrir depois de um deploy esperava o servidor comprimir 4,7 MB de script.

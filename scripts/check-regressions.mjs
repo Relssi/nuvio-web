@@ -1726,6 +1726,17 @@ async function main() {
           return "the bundle, css or html would be cached for a long time";
       }
     );
+
+    await check(
+      "B321",
+      "index.html opens connections to fonts, posters and catalog early",
+      async () => {
+        const html = await source("index.html");
+        for (const host of ["fonts.googleapis.com", "fonts.gstatic.com", "image.tmdb.org"])
+          if (!html.includes(`rel="preconnect" href="https://${host}"`))
+            return `preconnect to ${host} is missing`;
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

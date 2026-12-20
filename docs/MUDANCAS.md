@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 20/12/2026 — Conexões abertas antes (B321)
+
+- **O que mudou para quem usa:** fontes, pôsteres e catálogo começam a carregar um pouco antes na abertura do site.
+- **Como foi feito:** dicas `preconnect` no `index.html`. Detalhes no B321.
+- **O que alguém precisa fazer:** nada.
+- **Ainda não testado:** ganho medido no Render; localmente não aparece porque o ruído é maior que o ganho.
+
 ## 20/12/2026 — Carregamento mais rápido (B320)
 
 - **O que mudou para quem usa:** o site abre mais rápido nas visitas seguintes, porque imagens, fontes e bibliotecas de vídeo ficam guardadas no navegador. Depois de uma atualização, a primeira abertura também não espera mais o servidor comprimir o script.
