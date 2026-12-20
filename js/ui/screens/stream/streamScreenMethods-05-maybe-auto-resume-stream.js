@@ -1,6 +1,6 @@
 import { playSettings } from "../../../core/streams/oneClickPlay.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
-import { loadSeriesChoice, orderForSeries } from "../../../core/streams/seriesPreference.js";
+import { loadSeriesChoice, orderForSeries, rememberedAddonMissing } from "../../../core/streams/seriesPreference.js";
 import { Environment } from "../../../platform/environment.js";
 import { presentStreamCategories, sortStreamsByCategory, streamCategoryId } from "../../../core/streams/streamCategories.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
@@ -37,6 +37,8 @@ function isOtherQuality(stream, params = {}) {
 }
 // How long the chosen quality is waited for while add-ons are still answering.
 const CHOSEN_QUALITY_WAIT_MS = 1500;
+// B316: how long the add-on a series was watched on is waited for.
+const REMEMBERED_ADDON_WAIT_MS = 8000;
 
 export function createStreamScreenMethods05() {
   const {
@@ -195,6 +197,24 @@ export function createStreamScreenMethods05() {
       const wanted = isSmartPlayOn() ? activeQuality() : 0;
       // Only what can start now counts: a source TorBox does not have is skipped later.
       const ready = playable.filter(isReadySource);
+      // B316: a series waits for the add-on it was watched on.
+      const choice = Environment.isBrowser() ? loadSeriesChoice(this.params?.itemId) : null;
+      if (
+        rememberedAddonMissing(choice, ready, installedAddonNames) &&
+        !allLoaded &&
+        !this.streamSearchCompleted &&
+        this.rememberedAddonWaited !== this.loadToken
+      ) {
+        if (!this.autoPlaySelectionWaitTimer) {
+          const token = this.loadToken;
+          this.autoPlaySelectionWaitTimer = setTimeout(() => {
+            this.autoPlaySelectionWaitTimer = null;
+            this.rememberedAddonWaited = token;
+            this.maybeAutoPlayStream();
+          }, REMEMBERED_ADDON_WAIT_MS);
+        }
+        return;
+      }
       const missingWantedQuality = Boolean(wanted && !ready.some((stream) => qualityOf(stream) === wanted));
       const missingPortuguese = Boolean(isSmartPlayOn() && prefersPortugueseAudio() && !ready.some((stream) => dubRank(stream) <= 2));
       if (
@@ -215,7 +235,6 @@ export function createStreamScreenMethods05() {
         return;
       }
       // A series keeps what was chosen on earlier episodes (B91).
-      const choice = Environment.isBrowser() ? loadSeriesChoice(this.params?.itemId) : null;
       const selected = selectAutoPlayStream(choice ? orderForSeries(playable, choice) : orderStreamsForAutoPlay(playable), {
         mode: settings.streamAutoPlayMode,
         source: settings.streamAutoPlaySource,

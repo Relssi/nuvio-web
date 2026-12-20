@@ -12,6 +12,7 @@ import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.
 import { dubRank } from "../../../core/streams/streamOrdering.js";
 import { qualityOf } from "../../../core/streams/smartPlay.js";
 import { isReadyOnDebrid } from "./playableSources.js";
+import { loadSeriesChoice } from "../../../core/streams/seriesPreference.js";
 
 const KEY = "nuvioSourceRace";
 const MAX_RUNNERS = 3;
@@ -274,12 +275,21 @@ export function pickLaterRunners(streams = [], tried = new Set()) {
   return runners;
 }
 
+export function keepsRememberedAddon(screen, primary, load = loadSeriesChoice) {
+  if (screen?.params?.season == null) return false;
+  const addon = String(load(screen.params.itemId)?.addon || "").trim();
+  return Boolean(addon) && String(primary?.addonName || "").trim() === addon;
+}
+
 // Called by the player before an automatic source starts. Returns the source
 // that should play: the winner, or the same one when nothing better came. When
 // a whole round fails to open, the next sources the choice would take race in
 // a new round, so a file this browser cannot play is never started (B264).
 export async function startWithRace(screen, primary, { context, isCurrent }) {
   if (!isSourceRaceOn() || typeof document === "undefined") return primary;
+  // B316: a series source from the add-on it was watched on is not raced, so
+  // another add-on (English, or an advert) cannot win in its place.
+  if (keepsRememberedAddon(screen, primary)) return primary;
   const streams = screen.streamCandidates || [];
   let runners = pickRunners(primary, streams, {
     skip: (stream) => screen.isSourceKnownFailed?.(stream) === true

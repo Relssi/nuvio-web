@@ -64,3 +64,12 @@ export function orderForSeries(streams = [], choice = null) {
     .sort((left, right) => right.score - left.score || left.index - right.index)
     .map((entry) => entry.stream);
 }
+
+// B316: the add-on the series was being watched on has not answered yet (it is
+// slower than the others): the automatic choice waits for it a little, so a
+// faster add-on (an English source, a short advert) does not take its place.
+export function rememberedAddonMissing(choice, ready = [], installedNames = new Set()) {
+  const addon = String(choice?.addon || "").trim();
+  if (!addon || !installedNames.has(addon)) return "";
+  return ready.some((stream) => String(stream?.addonName || "").trim() === addon) ? "" : addon;
+}
