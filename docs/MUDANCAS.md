@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 21/12/2026 — Baixar sem abrir o filme e painel novo (B327)
+
+- **O que mudou para quem usa:** o **Baixar** da página do filme ou série agora procura as fontes, confere os links e mostra a lista de downloads sem abrir o player. O painel ficou como o dos apps de streaming: lateral no computador, tablet e TV, e uma folha embaixo no celular, com filtros (4K, 1080p, 720p, PT-BR), espaço livre no aparelho e **Gerenciar downloads**. Corrigido o arquivo que saía como `.bin` no iPhone: agora sai `.mp4` ou `.mkv` de verdade.
+- **Como foi feito:** o app lê o início do arquivo para saber o formato. Detalhes no B327.
+- **O que alguém precisa fazer:** nada. Downloads já salvos como `.bin` podem ser renomeados para `.mp4`.
+- **Ainda não testado:** no iPhone depois da correção, e a busca de fontes da página com o TorBox de verdade. Download com o app minimizado não é garantido: o navegador pode pausar (veja o B327).
+
 ## 21/12/2026 — Downloads com fila, progresso e retomada (B326)
 
 - **O que mudou para quem usa:** ao tocar num download, ele entra numa fila com barra de progresso, velocidade e tempo que falta. Dá para pausar, continuar e cancelar. Se a conexão cair ou você fechar a página, ele continua de onde parou. Quando termina, toque em **Salvar no aparelho**. O botão **Downloads** aparece no canto quando há algo na lista. O "Mais leve" agora foge de Remux, áudio sem perda e HDR, e prefere HEVC.

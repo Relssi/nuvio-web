@@ -697,7 +697,7 @@ async function main() {
     if (!resolver.includes("await torboxOriginalLink(stream)"))
       return "the converted stream cannot be downloaded again";
     const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
-    if (!player.includes("showDownloadLink(this, "))
+    if (!player.includes("openDownloadChooser("))
       return "the download is opened by code again, which the browser blocks";
     return true;
   });
@@ -726,8 +726,9 @@ async function main() {
     }
   });
   await check("B106", "Baixar takes a light version", async () => {
-    const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
-    if (!player.includes("pickLightDownload(")) return "the heavy playing file is downloaded again";
+    const options = await source("js/ui/screens/player/downloadOptions.js");
+    if (!options.includes("pickLightDownload("))
+      return "the heavy playing file is downloaded again";
   });
   await check("B109", "the website opens the details page before anything plays", async () => {
     const detail = await source(
@@ -1777,11 +1778,20 @@ async function main() {
       if (!resolver.includes("hashInLink(stream)")) return "the link's hash is not used";
     });
 
+    await check("B327", "saved downloads get a real video ending", async () => {
+      const kind = await source("js/core/downloads/fileKind.js");
+      if (!kind.includes("export function sniffContainer"))
+        return "the file type is not read any more";
+      const manager = await source("js/core/downloads/downloadManager.js");
+      if (!manager.includes("nameWithExtension(")) return "downloads can be saved as .bin again";
+    });
+
     await check("B326", "downloads go through the resumable queue", async () => {
-      const link = await source("js/ui/screens/player/playerDownloadLink.js");
-      if (!link.includes("onPick(item)")) return "the download list no longer adds to the queue";
-      const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
-      if (!player.includes("queueDownload(picked, context)")) return "queueDownload is not called";
+      const phone = await source("js/ui/screens/detail/detailPhone.js");
+      if (!phone.includes("startDownloadChooser()"))
+        return "Baixar on the title page opens the player again";
+      const panel = await source("js/ui/components/downloadsPanel.js");
+      if (!panel.includes("manager.enqueue(")) return "the sheet no longer adds to the queue";
       const app = await source("js/app.js");
       if (!app.includes("startDownloadsService()")) return "the downloads service is not started";
       const engine = await source("js/core/downloads/downloadEngine.js");

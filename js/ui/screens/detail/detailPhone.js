@@ -2,7 +2,6 @@ import { handleCastDetailClick } from "../../components/castOverlay.js";
 // Title page on phones and tablets: trailer picture on top, name and facts,
 // "Baixar", progress, credits and "Compartilhar". Drawn always, shown only by
 // css/phone-detail.css, so the computer and TV page stays as it was.
-import { requestDownload } from "../player/pendingDownload.js";
 
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -108,8 +107,11 @@ export function installDetailPhone(screen) {
       screen.playTrailer({ muted: false, restart: true, initiatedByUser: true });
       return;
     }
-    // The player owns the download: it starts as soon as the video opens.
-    requestDownload();
+    if (button.dataset.phoneAction === "download") {
+      // The sheet finds the sources itself; the player is not opened (B327).
+      void screen.startDownloadChooser();
+      return;
+    }
     void screen.playDefaultFromHero();
   });
 }

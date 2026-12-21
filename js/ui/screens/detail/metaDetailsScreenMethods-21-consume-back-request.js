@@ -196,6 +196,11 @@ export function createMetaDetailsScreenMethods21() {
         this.getStreamNavigationOptions()
       );
     },
+    // "Baixar" on the title page: no player needed (B327).
+    async startDownloadChooser() {
+      const { startDetailDownload } = await import("./detailDownload.js");
+      startDetailDownload(this);
+    },
     navigateToStreamScreenForMovie(extraParams = {}) {
       const releaseYear = String(this.meta?.releaseInfo || "").match(/\b(19|20)\d{2}\b/)?.[0] || "";
       const streamBackdrop = this.meta?.background || this.meta?.landscapePoster || this.meta?.poster || null;

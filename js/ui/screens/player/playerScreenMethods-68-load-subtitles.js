@@ -2,10 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { togglePictureInPicture } from "./playerPictureInPicture.js";
-import { showDownloadLink } from "./playerDownloadLink.js";
-import { offeredSources } from "./playableSources.js";
-import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
-import { dubRank, getStreamSizeBytes, isStreamPtBrAvailable, streamResolutionScore } from "../../../core/streams/streamOrdering.js";
+import { buildDownloadOptions } from "./downloadOptions.js";
 import { toggleDubAudio, toggleDubPanel } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 import { openStreamWindow } from "./playerStreamWindow.js";
@@ -348,145 +345,54 @@ export function createPlayerScreenMethods68() {
         return;
       }
     },
-    // Adds a chosen download to the queue and opens the downloads window (B326).
-    async queueDownload(picked, context) {
-      try {
-        const [{ getDownloadManager }, panel] = await Promise.all([
-          import("../../../core/downloads/downloadsService.js"),
-          import("../../components/downloadsPanel.js")
-        ]);
-        const episode = context.season != null && context.episode != null ? `T${context.season} E${context.episode}` : "";
-        const { existed } = getDownloadManager().enqueue({
-          title: this.getPostPlayCurrentTitle?.() || "Download",
-          subtitle: [episode, picked.quality, picked.size].filter(Boolean).join(" · "),
-          poster: this.params?.playerPosterUrl || this.params?.poster || "",
-          filename: picked.filename,
-          source: picked.source,
-          context,
-          sizeBytes: getStreamSizeBytes(picked.source) || 0
-        });
-        panel.installDownloadsPill();
-        panel.openDownloadsPanel();
-        this.showAspectToast?.(existed ? "Já está na lista de downloads" : "Adicionado aos downloads", 2200);
-      } catch (_) {
-        this.showAspectToast?.("Não consegui adicionar à fila", 2400);
-      }
-    },
+    // Opens the downloads sheet for what is playing (B326/B327). The tap on a
+    // download is the user's own, so the browser never blocks it.
     async downloadCurrentStream() {
       const candidate = this.getCurrentStreamCandidate?.() || (this.activePlaybackUrl ? { url: this.activePlaybackUrl } : null);
       if (!candidate) {
         this.showAspectToast?.("Nenhuma fonte ativa para download", 2200);
         return;
       }
-
+      const context = {
+        season: this.params?.season == null ? null : Number(this.params.season),
+        episode: this.params?.episode == null ? null : Number(this.params.episode)
+      };
+      const streams = this.streamCandidates || [];
+      const pool = streams.includes(candidate) ? streams : [candidate, ...streams];
+      const load = ({ setStatus }) => buildDownloadOptions({ streams: pool, playing: candidate, context, onStatus: setStatus });
       try {
-        const context = {
-          season: this.params?.season == null ? null : Number(this.params.season),
-          episode: this.params?.episode == null ? null : Number(this.params.episode)
-        };
-        const pool = offeredSources(this.streamCandidates || [], candidate);
-        const allCandidates = pool.includes(candidate) ? pool : [candidate, ...pool];
-        const lightChoice = Environment.isBrowser()
-          ? pickLightDownload(allCandidates, candidate, { isSeries: context.season != null })
-          : null;
-
-        const ordered = [];
-        const pushUnique = (entry) => {
-          if (entry && !ordered.includes(entry)) ordered.push(entry);
-        };
-        pushUnique(lightChoice);
-        pushUnique(candidate);
-        const remaining = allCandidates
-          .filter((entry) => entry && entry !== lightChoice && entry !== candidate)
-          .slice()
-          .sort(
-            (left, right) => (getStreamSizeBytes(left) ?? Number.MAX_SAFE_INTEGER) - (getStreamSizeBytes(right) ?? Number.MAX_SAFE_INTEGER)
-          );
-        for (const entry of remaining) {
-          pushUnique(entry);
-        }
-        const toCheck = ordered.slice(0, 10);
-
         if (Environment.isBrowser()) {
-          showDownloadLink(this, { loading: true, total: toCheck.length });
-        } else {
-          this.showAspectToast?.("Verificando downloads disponíveis...", 1800);
-        }
-
-        const resolvedResults = await Promise.allSettled(
-          toCheck.map(async (source) => {
-            const res = await DirectDebridResolver.resolveDownloadUrl(source, context);
-            return { source, res };
-          })
-        );
-
-        const seenUrls = new Set();
-        const availableItems = [];
-        let sawUnsupportedHls = false;
-        for (const settled of resolvedResults) {
-          if (settled.status !== "fulfilled") continue;
-          const { source, res } = settled.value || {};
-          if (res?.status === "unsupported_hls") {
-            sawUnsupportedHls = true;
-            continue;
-          }
-          if (res?.status !== "success" || !res.url || seenUrls.has(res.url)) {
-            continue;
-          }
-          seenUrls.add(res.url);
-          const resolution = streamResolutionScore(source);
-          const resKey = resolution >= 2160 ? "4K" : resolution >= 1080 ? "1080p" : resolution >= 720 ? "720p" : "";
-          const rank = dubRank(source);
-          const isPtBr = rank === 0 || isStreamPtBrAvailable(source);
-          const langLabel = rank === 0 ? "PT-BR" : isPtBr ? "Dual / PT-BR" : "Original";
-          const size = formatDownloadSize(getStreamSizeBytes(source));
-          const addon = String(source.addonName || source.pluginSourceName || "")
-            .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "")
-            .trim();
-          const labelParts = [resKey, langLabel, size, addon].filter(Boolean);
-          const badge = source === lightChoice ? "Mais leve" : source === candidate ? "Stream atual" : "";
-          const rawFilename = String(res.filename || source.behaviorHints?.filename || source.filename || "").trim();
-          const cleanFilename = /\.m3u8$/i.test(rawFilename) ? rawFilename.replace(/\.m3u8$/i, ".mp4") : rawFilename;
-          availableItems.push({
-            url: res.url,
-            filename: cleanFilename,
-            size,
-            quality: resKey,
-            isPtBr,
-            label: labelParts.join(" • ") || "Baixar arquivo",
-            badge,
-            source
+          const panel = await import("../../components/downloadsPanel.js");
+          panel.installDownloadsPill();
+          panel.openDownloadChooser({
+            title: this.getPostPlayCurrentTitle?.() || "Download",
+            subtitle: context.season != null && context.episode != null ? `T${context.season} E${context.episode}` : "",
+            poster: this.params?.playerPosterUrl || this.params?.poster || "",
+            context,
+            load
           });
-        }
-
-        if (availableItems.length > 0) {
-          const onPick = (picked) => void this.queueDownload?.(picked, context);
-          if (Environment.isBrowser() && showDownloadLink(this, { items: availableItems, onPick })) {
-            return;
-          }
-          const first = availableItems[0];
-          const anchor = document.createElement("a");
-          anchor.href = first.url;
-          anchor.target = "_blank";
-          anchor.rel = "noopener noreferrer";
-          if (first.filename) {
-            anchor.download = first.filename;
-          }
-          document.body.appendChild(anchor);
-          anchor.click();
-          anchor.remove();
-          this.showAspectToast?.("Download iniciado", 2000);
           return;
         }
-
-        this.uiRefs?.aspectToast?.parentElement?.querySelector(".player-download-box")?.remove();
-        if (sawUnsupportedHls) {
-          this.showAspectToast?.("Nenhuma fonte possui download direto (apenas HLS)", 2600);
+        this.showAspectToast?.("Verificando downloads disponíveis...", 1800);
+        const { items, sawUnsupportedHls } = await load({ setStatus() {} });
+        const first = items[0];
+        if (!first) {
+          this.showAspectToast?.(
+            sawUnsupportedHls ? "Nenhuma fonte possui download direto (apenas HLS)" : "Nenhum download disponível encontrado",
+            2600
+          );
           return;
         }
-        this.showAspectToast?.("Nenhum download disponível encontrado", 2400);
+        const anchor = document.createElement("a");
+        anchor.href = first.url;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        if (first.filename) anchor.download = first.filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        this.showAspectToast?.("Download iniciado", 2000);
       } catch (_) {
-        this.uiRefs?.aspectToast?.parentElement?.querySelector(".player-download-box")?.remove();
         this.showAspectToast?.("Erro ao verificar downloads", 2400);
       }
     }

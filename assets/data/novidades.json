@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-21-b",
+    "date": "21 dez 2026",
+    "title": "Baixar sem abrir o filme",
+    "items": [
+      "O botão Baixar da página do filme agora mostra as opções de download na hora, sem abrir o player.",
+      "Painel de downloads novo, com filtros e espaço livre, no celular, tablet e computador.",
+      "Corrigido o arquivo que saía como .bin no iPhone."
+    ]
+  },
+  {
     "id": "2026-12-21-a",
     "date": "21 dez 2026",
     "title": "Downloads com fila e retomada",

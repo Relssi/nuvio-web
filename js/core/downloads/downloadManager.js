@@ -11,6 +11,7 @@ import {
   sanitizeFilename,
   saveItems
 } from "./downloadQueueStore.js";
+import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { DEFAULT_CHUNK_SIZE, alignDown } from "./rangePlan.js";
 import { createSpeedMeter, formatBytes, secondsLeft } from "./transferStats.js";
 
@@ -326,7 +327,14 @@ export function createDownloadManager({
       const item = find(id);
       if (!item || !["done", "saved"].includes(item.status)) return null;
       if (files.has(id)) return files.get(id);
-      const file = await readFile(item.fileId);
+      let file = await readFile(item.fileId);
+      // Name it by what it really is, so the phone knows how to open it (B327).
+      if (typeof Blob !== "undefined" && file instanceof Blob && typeof File !== "undefined") {
+        const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+        const ext = sniffContainer(head);
+        const name = nameWithExtension(item.filename || item.title, ext);
+        file = new File([file], name, { type: mimeFor(ext) });
+      }
       files.set(id, file);
       return file;
     },

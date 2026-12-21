@@ -9,6 +9,7 @@ import {
 import { createDownloadManager } from "./downloadManager.js";
 import { itemKey, loadItems, saveItems } from "./downloadQueueStore.js";
 import { ChunkTracker, alignDown } from "./rangePlan.js";
+import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { createSpeedMeter, formatBytes, formatDuration, secondsLeft } from "./transferStats.js";
 
 const KB = 1024;
@@ -324,7 +325,8 @@ function managerWith(data, overrides = {}) {
     removeFile: async (name) => {
       removed.push(name);
     },
-    readFile: async (name) => sinks.get(name).state.bytes,
+    readFile: async (name) =>
+      overrides.asBlob ? new Blob([sinks.get(name).state.bytes]) : sinks.get(name).state.bytes,
     storageRoom: overrides.storageRoom,
     chunkSize: 16 * KB,
     concurrency: 2,
@@ -496,4 +498,33 @@ test("manager: a finished file can be read for saving to the device", async () =
 
 test("DownloadError carries a code", () => {
   assert.equal(new DownloadError("expired", "x").code, "expired");
+});
+
+test("file kind: reads the container and fixes the ending", () => {
+  const mp4 = Uint8Array.from([
+    0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0
+  ]);
+  const mkv = Uint8Array.from([
+    0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01, 0x42, 0xf7, 0x81
+  ]);
+  assert.equal(sniffContainer(mp4), "mp4");
+  assert.equal(sniffContainer(mkv), "mkv");
+  assert.equal(sniffContainer(new Uint8Array(20)), null);
+  assert.equal(mimeFor("mp4"), "video/mp4");
+  assert.equal(nameWithExtension("Homem_Aranha_720p_H264", "mp4"), "Homem_Aranha_720p_H264.mp4");
+  assert.equal(nameWithExtension("Filme.bin", "mkv"), "Filme.mkv");
+  assert.equal(nameWithExtension("Filme.mkv", "mp4"), "Filme.mp4");
+});
+
+test("manager: the saved file is a File named by its real container", async () => {
+  const mp4Head = Uint8Array.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+  const data = makeData(32 * KB);
+  data.set(mp4Head, 0);
+  const { manager } = managerWith(data, { asBlob: true });
+  const { item } = manager.enqueue(request({ filename: "Homem_Aranha_720p_H264.bin" }));
+  await waitFor(() => item.status === "done", "done");
+  const file = await manager.loadFile(item.id);
+  assert.equal(file.name, "Homem_Aranha_720p_H264.mp4");
+  assert.equal(file.type, "video/mp4");
+  assert.equal(file.size, data.length);
 });

@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B327 — Download salvo como .bin no iPhone, e Baixar só funcionava com o player aberto
+
+- **Sintoma (21/12, iPhone):** o arquivo baixado apareceu em Arquivos como `Homem_Aranha_…4.bin` e dava "The operation couldn’t be completed. Inappropriate file type or format". Além disso o Baixar da página do filme abria o player e só depois baixava.
+- **Causa:** o nome do arquivo vinha do TorBox/addon sem extensão de vídeo (terminava em "H264", por exemplo), então o iOS usou ".bin". E o fluxo de download morava dentro do player.
+- **Correção:** `fileKind.js` lê os primeiros bytes (MP4, MKV, WebM, MOV, AVI, TS) e dá ao arquivo a extensão e o tipo certos antes de salvar. O Baixar da página do filme agora busca as fontes e confere os links sozinho (`downloadOptions.js`, `detailDownload.js`), sem abrir o player. Painel novo: lateral no computador/tablet/TV e folha de baixo no celular, com filtros, espaço livre e aviso de MKV no iPhone.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`.
+- **Não testado:** no iPhone de verdade depois da correção; um MKV continua sem abrir no iPhone sem um app como o VLC.
+
 ## B326 — Baixar era só um link: sem fila, sem progresso, sem retomar
 
 - **Sintoma (21/12, celular):** o Baixar abria um link do TorBox no navegador. Não tinha fila, nem barra de progresso, nem como continuar um download que caiu; no iPhone, trocar de app ou bloquear a tela perdia tudo.
