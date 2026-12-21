@@ -4,6 +4,7 @@ import {
   shouldSendNuvioUserAgentHeader,
   withNuvioUserAgentFallback
 } from "./nuvioClientHeaders.js";
+import { fetchWithBrowserCorsFallback } from "./browserProxy.js";
 
 test("the custom header carries the Nuvio user agent", async () => {
   const calls = [];
@@ -58,4 +59,29 @@ test("non-CORS errors are not retried", async () => {
     /HTTP 500/
   );
   assert.equal(calls.length, 1);
+});
+
+test("ElfHosted requests stay on the device connection without a CORS preflight", async (t) => {
+  const originalProxy = globalThis.__NUVIO_WEB_PROXY__;
+  globalThis.__NUVIO_WEB_PROXY__ = "/__nuvio_proxy";
+  t.after(() => {
+    globalThis.__NUVIO_WEB_PROXY__ = originalProxy;
+  });
+  const url = "https://aiostreams.elfhosted.com/stremio/config/stream/movie/tt1.json";
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (address, init) => {
+    calls.push({ address, headers: init.headers });
+    return { ok: true };
+  });
+  await withNuvioUserAgentFallback(url, undefined, (headers) =>
+    fetchWithBrowserCorsFallback(url, { headers })
+  );
+  assert.deepEqual(calls, [{ address: url, headers: {} }]);
+  globalThis.fetch.mock.mockImplementation(async (address) => {
+    calls.push({ address });
+    throw new TypeError("Failed to fetch");
+  });
+  await assert.rejects(fetchWithBrowserCorsFallback(url), TypeError);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].address, url);
 });

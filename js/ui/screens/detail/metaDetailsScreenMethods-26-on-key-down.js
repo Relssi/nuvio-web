@@ -227,6 +227,11 @@ export function createMetaDetailsScreenMethods26() {
         return;
       }
 
+      if (action === "playManually") {
+        await this.playDefaultFromHero({ manualSelection: true });
+        return;
+      }
+
       if (action === "toggleTrailer") {
         this.playTrailer({ muted: false, restart: true, initiatedByUser: true });
         return;

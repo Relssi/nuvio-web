@@ -2367,6 +2367,7 @@
     <string name="detail.resume">Retomar</string>
     <string name="detail.resumeEpisodeShort">Retomar T{{season}}E{{episode}}</string>
     <string name="detail.playFromBeginning">Reproduzir desde o início</string>
+    <string name="detail.chooseSource">Escolher fonte</string>
     <string name="detail.resumeAvailable">Retomada disponível</string>
     <string name="detail.currentEpisode">Episódio {{episode}}</string>
     <string name="detail.timeLeftDuration">{{time}} restantes</string>

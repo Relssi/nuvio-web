@@ -513,6 +513,8 @@ test("7. hls.js: recuperacao saudavel cancela reinicio de rede e devolve a recup
 
 test("8. video falso e gravado como quebrado sem segunda chance", async () => {
   const marks = [];
+  const problems = [];
+  let cleared = false;
   const candidate = { id: "f", url: "https://x/fake.mp4" };
   const make = await load(
     P + "playerScreenMethods-35-play-stream-candidate.js",
@@ -521,6 +523,13 @@ test("8. video falso e gravado como quebrado sem segunda chance", async () => {
       PlayerController: {},
       Environment: browser,
       isFakeVideo: () => true,
+      logProblem: (...args) => problems.push(args),
+      describePlayingSource: () => "AIOStreams",
+      StreamLinkCacheStore: {
+        remove: () => {
+          cleared = true;
+        }
+      },
       markBrokenStream: (stream, options) =>
         marks.push({ id: stream.id, sure: options?.sure === true }),
       sourceFallbackKey: (c) => c.url,
@@ -535,4 +544,6 @@ test("8. video falso e gravado como quebrado sem segunda chance", async () => {
   });
   assert.equal(screen.rejectFakeVideo(30), true);
   assert.deepEqual(marks.at(-1), { id: "f", sure: true });
+  assert.match(problems[0][1], /30s · AIOStreams/);
+  assert.equal(cleared, true);
 });

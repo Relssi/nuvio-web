@@ -1,6 +1,8 @@
 import { PlayerController } from "../../../core/player/playerController.js";
 import { freshNativeFile, stalledNativeFile } from "./nativeFileRecovery.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
+import { describePlayingSource } from "../../../core/diagnostics/playingSource.js";
 import { Environment } from "../../../platform/environment.js";
 import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.js";
 import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
@@ -537,6 +539,8 @@ export function createPlayerScreenMethods35() {
         return false;
       }
       const candidate = this.getCurrentStreamCandidate?.();
+      logProblem("A fonte devolveu um vídeo de erro ou aviso", `${Math.round(Number(duration))}s · ${describePlayingSource(candidate)}`);
+      StreamLinkCacheStore.remove(this.params?.streamRouteParams || this.params || {});
       this.markPlaybackSourceFailed(url, candidate);
       markBrokenStream(candidate, { sure: true });
       this.hasPresentedPlaybackFrame = false;

@@ -1,5 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
+import { describePlayingSource } from "../../../core/diagnostics/playingSource.js";
 
 export function createPlayerScreenMethods17() {
   const { PlayerController, Environment, t, cleanPlaybackDiagnosticValue, pushPlaybackDiagnosticLine, extractPlaybackHttpStatus } =
@@ -193,6 +195,19 @@ export function createPlayerScreenMethods17() {
       ) {
         return;
       }
+      const failedSource = streamCandidate || this.getCurrentStreamCandidate?.();
+      logProblem(
+        "Erro de reprodução exibido",
+        [
+          reason,
+          resolverStatus,
+          mediaErrorCode || "",
+          detail || resolverDetail || error?.message || message,
+          describePlayingSource(failedSource, PlayerController.playbackEngine)
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      );
       this.closeStreamInfo?.({ restore: false }); // nao fica por cima do erro (B192)
       // The website shows a plain sentence, never addresses or error codes (B71).
       const plain = Environment.isBrowser();

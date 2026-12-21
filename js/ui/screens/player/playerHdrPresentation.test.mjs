@@ -38,6 +38,7 @@ const { initializePlayerMountState } = await import("./playerMountStateInitializ
 const { saveReusableStreamLink, cachedStreamLinkCandidate } =
   await import("../../../core/streams/streamLinkReuse.js");
 const { StreamLinkCacheStore } = await import("../../../data/local/streamLinkCacheStore.js");
+const { LocalStore } = await import("../../../core/storage/localStore.js");
 const { PlayerSettingsStore } = await import("../../../data/local/playerSettingsStore.js");
 
 function createFakeEventTarget() {
@@ -2642,6 +2643,32 @@ test("(w) StreamLinkCacheStore retains HDR metadata across saveReusableStreamLin
     StreamLinkCacheStore.remove(params, "1");
     PlayerSettingsStore.get = originalGet;
   }
+});
+
+test("ElfHosted URLs are never reused from a previous connection", () => {
+  const params = { itemType: "movie", itemId: "tt-elfhosted" };
+  const cached = {
+    version: 1,
+    key: "movie|tt-elfhosted",
+    streamName: "HD",
+    cachedAtMs: Date.now(),
+    url: "https://aiostreams.elfhosted.com/api/v1/playback/file"
+  };
+  LocalStore.set("streamLinkCache", { 1: [cached] });
+  assert.equal(StreamLinkCacheStore.getValid(params, 3600_000, "1"), null);
+  assert.equal(StreamLinkCacheStore.save(params, cached, "1"), false);
+  assert.equal(
+    StreamLinkCacheStore.save(
+      params,
+      {
+        ...cached,
+        url: "https://cdn.example.invalid/file.mp4",
+        addonBaseUrl: "https://aiostreams.elfhosted.com/stremio/config"
+      },
+      "1"
+    ),
+    false
+  );
 });
 
 test("(x) unlabeled HEVC stream keeps currentPlaybackIsHdr undefined, arms pre-play curtain + early 150ms probe, and resolves HDR or SDR cleanly", () => {

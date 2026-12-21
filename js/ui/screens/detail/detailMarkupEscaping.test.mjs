@@ -179,6 +179,16 @@ test("renderHeroSection keeps an addon logo URL inside the src attribute", () =>
   assert.equal(logo.length, 1);
   assert.equal(logo.attr("src"), ADDON_URL_PAYLOAD);
   assert.equal(logo.attr("onerror"), undefined);
+  assert.equal($(".series-detail-actions [data-action='playManually'].focusable").length, 1);
+  ctx.getActiveResumeProgress = () => ({ progressPercent: 5 });
+  const resumed = cheerio.load(
+    methods.renderHeroSection.call(ctx, {
+      meta: { id: "tt1", type: "series", name: "Demo" },
+      playLabel: "Resume S1E1"
+    })
+  );
+  assert.equal(resumed("[data-action='playFromBeginning']").length, 1);
+  assert.equal(resumed("[data-action='playManually'].focusable").length, 1);
 });
 
 test("renderCompanyLogosSection keeps an addon company logo URL inside the src attribute", () => {

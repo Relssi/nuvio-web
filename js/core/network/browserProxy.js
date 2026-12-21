@@ -27,6 +27,13 @@ function parseUrl(url) {
   }
 }
 
+// Public ElfHosted addons bind playback links to the connection that requested
+// them. A remote CORS proxy changes that connection and returns unusable links.
+export function isElfHostedUrl(url) {
+  const hostname = parseUrl(url)?.hostname.toLowerCase() || "";
+  return hostname === "elfhosted.com" || hostname.endsWith(".elfhosted.com");
+}
+
 export function isBrowserProxyable(url) {
   if (!getBrowserProxyPath()) {
     return false;
@@ -35,7 +42,7 @@ export function isBrowserProxyable(url) {
   if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
     return false;
   }
-  return parsed.origin !== currentOrigin();
+  return parsed.origin !== currentOrigin() && !isElfHostedUrl(url);
 }
 
 function headersToObject(headers) {

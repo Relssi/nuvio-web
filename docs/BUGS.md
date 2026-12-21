@@ -11,6 +11,13 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B332 — ElfHosted recusa o link aberto em uma conexão diferente
+
+- **Sintoma:** no AIOStreams | ElfHosted, o player abre um vídeo curto com o aviso "Opened on a different connection" e informa erro de reprodução. O registro de problemas podia mostrar o início do vídeo curto sem registrar a falha apresentada.
+- **Causa:** o ElfHosted vincula o link ao IP da consulta. Seu CORS permite `Content-Type, Range`, mas não `X-User-Agent`. A consulta com o cabeçalho opcional falhava e o proxy do Render a repetia pelo IP do servidor, enquanto o vídeo era aberto pelo aparelho.
+- **Correção:** o cliente consulta o ElfHosted diretamente, sem esse cabeçalho. O proxy remoto não participa das solicitações desse domínio. O cache de reprodução descarta links vinculados à conexão; falhas temporárias não desqualificam novas URLs por três dias. Um novo registro explica o vídeo de aviso descartado. O botão **Escolher fonte** usa a rota de seleção manual com a posição de retomada.
+- **Como verificar:** **[auto]** `nuvioClientHeaders.test.mjs`, `brokenStreamStore.test.mjs`, `playerHdrPresentation.test.mjs`, `playerCicloReproducao.test.mjs`, `detailMarkupEscaping.test.mjs`. Conferido também o CORS do manifesto público do ElfHosted. **[manual]** Abrir um episódio pelo AIOStreams, usar Escolher fonte e conferir a reprodução e a retomada.
+- **Ainda não testado:** reprodução com a configuração particular do usuário e nos aparelhos reais.
 ## B331 — Busca mostrava filmes parecidos e sem relação primeiro, e o filtro "Nº de críticas" esvaziava a tela
 
 - **Sintoma (21/12):** buscando "duna", depois dos filmes Duna vinham "A House of Dynamite", "The Danube", um "Duna" obscuro de 2021 e "Dunav most". Buscando "o rei leão", vinham filmes indianos sem relação. No Descobrir, "Nº de críticas 20+" deixava a tela em "Procurando títulos…" para sempre. O usuário pediu também filtro por serviço (Netflix, Apple, Prime…) e um "Ver mais" no fim da lista.

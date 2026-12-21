@@ -8,6 +8,12 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 21/12/2026 — AIOStreams no ElfHosted e botão Escolher fonte (B332)
+
+- **O que mudou para quem usa:** as consultas do ElfHosted saem pela conexão do próprio aparelho. Ao abrir um filme ou episódio, há um botão **Escolher fonte** que abre a lista de addons e arquivos, inclusive ao retomar. Os avisos em vídeo enviados pelo addon aparecem no registro de problemas quando impedirem a reprodução.
+- **Como foi feito:** retirado o cabeçalho opcional que o ElfHosted não aceita; consultas e links desse domínio ficam fora do proxy remoto. Links vinculados à conexão são renovados ao reabrir o título e a lista de fontes rejeitadas é limpa uma vez. Detalhes no B332.
+- **O que alguém precisa fazer:** reabrir o app depois que a atualização chegar.
+- **Ainda não testado:** reprodução com a configuração particular do AIOStreams no app publicado e nos aparelhos reais.
 ## 21/12/2026 — Busca melhor, filtro por serviço, Ver mais e mais opções de download (B329, B330, B331)
 
 - **O que mudou para quem usa:**

@@ -35,6 +35,19 @@ test("a source that failed leaves the list until it plays again", () => {
   assert.equal(hideBrokenStreams([torrent, direct, other]).length, 3);
 });
 
+test("a failed connection-bound ElfHosted link does not hide a fresh version", () => {
+  classic();
+  const source = {
+    addonName: "AIOStreams | ElfHosted",
+    infoHash: "abc",
+    fileIdx: 0,
+    url: "https://aiostreams.elfhosted.com/api/v1/playback/old"
+  };
+  markBrokenStream(source, { sure: true });
+  const fresh = { ...source, url: "https://aiostreams.elfhosted.com/api/v1/playback/new" };
+  assert.deepEqual(hideBrokenStreams([fresh, other]), [fresh, other]);
+});
+
 test("a direct link is still recognised after its address changes", () => {
   classic();
   markBrokenStream(direct);

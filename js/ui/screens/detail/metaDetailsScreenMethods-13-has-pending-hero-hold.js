@@ -170,7 +170,7 @@ export function createMetaDetailsScreenMethods13() {
         return;
       try {
         if (isSeriesDetailMeta(this.meta, this.episodes)) {
-          if (detailShuffleSettings(this).enabled && !this.nextEpisodeToWatch) {
+          if (!manualSelection && detailShuffleSettings(this).enabled && !this.nextEpisodeToWatch) {
             openDetailShuffle(this);
             return;
           }

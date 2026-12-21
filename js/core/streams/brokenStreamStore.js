@@ -4,6 +4,7 @@
 // source of a title failed, all of them are shown again.
 
 import { isSmartPlayOn, setSmartPlayTitle } from "./smartPlay.js";
+import { isElfHostedUrl } from "../network/browserProxy.js";
 
 const STORAGE_KEY = "nuvioBrokenStreams";
 // Play automático (B196, em teste): a falha vale só para o filme ou episódio
@@ -97,6 +98,9 @@ export function brokenStreamKey(stream = {}) {
 export function markBrokenStream(stream, { sure = false } = {}) {
   // Without internet every source "fails": remember nothing then.
   if (globalThis.navigator?.onLine === false) return;
+  // A public ElfHosted link can fail because it was requested from another
+  // connection or expired. A freshly requested copy may work immediately.
+  if (isElfHostedUrl(stream?.url) || isElfHostedUrl(stream?.raw?.url)) return;
   const key = brokenStreamKey(stream);
   if (!key) return;
   if (isSmartPlayOn()) {
@@ -170,7 +174,7 @@ export function clearBrokenStreamsForScope(scopeParams = null, streams = []) {
 }
 
 const EPOCH_KEY = "nuvioBrokenStreamsEpoch";
-const EPOCH_VERSION = "2";
+const EPOCH_VERSION = "3";
 function resetPreFixBrokenStreamsOnce() {
   try {
     const storage = globalThis.localStorage;

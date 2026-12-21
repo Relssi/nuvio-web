@@ -1,6 +1,7 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { isExpiredStreamUrl } from "../../core/player/hlsNetworkErrorPolicy.js";
+import { isElfHostedUrl } from "../../core/network/browserProxy.js";
 
 const KEY = "streamLinkCache";
 const MAX_ENTRIES = 500;
@@ -57,7 +58,11 @@ function validPayload(value, maxAgeMs) {
     age >= 0 &&
     Number(value.cachedAtMs) > 0 &&
     age <= maxAgeMs &&
-    ((isReusableHttpUrl(value.url) && !isExpiredStreamUrl(value.url)) ||
+    ((isReusableHttpUrl(value.url) &&
+      !isExpiredStreamUrl(value.url) &&
+      !isElfHostedUrl(value.url) &&
+      !isElfHostedUrl(value.addonBaseUrl) &&
+      !/elfhosted/i.test(value.addonName || "")) ||
       (!value.url && /^[0-9a-f]{40}$/i.test(value.infoHash || "")))
   );
 }
