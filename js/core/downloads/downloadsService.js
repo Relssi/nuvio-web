@@ -3,6 +3,14 @@
 import { DirectDebridResolver } from "../debrid/directDebridResolver.js";
 import { createKeepAlive } from "./backgroundKeepAlive.js";
 import { createDownloadManager } from "./downloadManager.js";
+import {
+  isWatched,
+  looksLikeSubtitle,
+  pickPlannedOption,
+  pickPtBrSubtitle,
+  subtitleLanguageRank
+} from "./downloadExtras.js";
+import { cloneSource, sanitizeFilename } from "./downloadQueueStore.js";
 import { formatSpeed } from "./transferStats.js";
 import {
   isOpfsSupported,
@@ -51,15 +59,182 @@ let manager = null;
 export function getDownloadManager() {
   if (manager) return manager;
   manager = createDownloadManager({
-    resolveUrl: (item) => DirectDebridResolver.resolveDownloadUrl(item.source, item.context),
+    resolveUrl: async (item, { signal } = {}) => {
+      if (!item.source && item.plan) await planSource(item, signal);
+      return DirectDebridResolver.resolveDownloadUrl(item.source, item.context);
+    },
     openSink: openOpfsSink,
     removeFile: removeOpfsFile,
     readFile: readOpfsFile,
     storageRoom,
     isSupported: isOpfsSupported,
-    keepAwake: createScreenKeepAwake()
+    keepAwake: createScreenKeepAwake(),
+    // B329: a link that fails is swapped for another source of the same kind,
+    // and anything under 5 MB is not a video.
+    findAlternative,
+    minBytes: 5 * 1024 * 1024
   });
   return manager;
+}
+
+// An episode of a season download: its sources are looked up only now, so
+// the links are fresh, and the lightest one matching the choice is taken (B329).
+async function planSource(item, signal) {
+  const { buildDownloadOptions, fetchTitleSources } =
+    await import("../../ui/screens/player/downloadOptions.js");
+  const media = item.media || {};
+  const context = item.context || {};
+  const streams = await fetchTitleSources({
+    itemType: media.itemType,
+    itemId: media.itemId,
+    videoId: media.videoId,
+    season: context.season ?? null,
+    episode: context.episode ?? null,
+    signal
+  });
+  const { items } = await buildDownloadOptions({
+    streams,
+    playing: null,
+    context,
+    prefer: item.plan,
+    maxChecks: 3
+  });
+  const choice = pickPlannedOption(items, item.plan);
+  if (!choice) throw new Error("no download for this episode");
+  const episode = context.season != null ? `T${context.season} E${context.episode}` : "";
+  getDownloadManager().update(item.id, {
+    source: cloneSource(choice.source),
+    filename: item.filename || sanitizeFilename(choice.filename),
+    sizeBytes: choice.sizeBytes || 0,
+    subtitle: [episode, media.episodeTitle, choice.quality, choice.size].filter(Boolean).join(" · ")
+  });
+}
+
+async function findAlternative(item, { tried = [] } = {}) {
+  const { findAlternativeSource } = await import("../../ui/screens/player/downloadOptions.js");
+  return findAlternativeSource({
+    media: item.media || {},
+    context: item.context || {},
+    current: item.source,
+    plan: item.plan,
+    tried
+  });
+}
+
+// The Portuguese subtitle of a finished download, kept next to it (B329).
+const captionJobs = new Set();
+
+async function fetchCaptions(item) {
+  const downloads = getDownloadManager();
+  captionJobs.add(item.id);
+  downloads.update(item.id, { captions: { state: "loading" } });
+  const none = () => downloads.update(item.id, { captions: { state: "none" } });
+  try {
+    const media = item.media;
+    const { subtitleRepository } = await import("../../data/repository/subtitleRepository.js");
+    const list = await subtitleRepository.getSubtitles(
+      media.itemType,
+      media.itemId,
+      media.videoId || null,
+      {
+        season: item.context?.season ?? null,
+        episode: item.context?.episode ?? null,
+        title: media.title || item.title,
+        year: media.year || "",
+        filename: item.filename || null
+      }
+    );
+    const choice = pickPtBrSubtitle(list);
+    if (!choice) return none();
+    const response = await fetch(choice.url);
+    const text = response.ok ? await response.text() : "";
+    if (!looksLikeSubtitle(text)) return none();
+    const fileId = `${item.id}.srt`;
+    const sink = await openOpfsSink(fileId, { truncateTo: 0 });
+    await sink.write(0, new TextEncoder().encode(text));
+    await sink.close();
+    if (!downloads.get(item.id)) return void removeOpfsFile(fileId).catch(() => {});
+    downloads.update(item.id, {
+      captions: {
+        state: "ready",
+        fileId,
+        label: subtitleLanguageRank(choice) === 0 ? "Português (Brasil)" : "Português"
+      }
+    });
+  } catch (_) {
+    if (downloads.get(item.id)) none();
+  } finally {
+    captionJobs.delete(item.id);
+  }
+}
+
+function followCaptions(downloads) {
+  downloads.subscribe((items) => {
+    for (const item of items) {
+      if (!["done", "saved"].includes(item.status) || !item.media?.itemId) continue;
+      const stale = item.captions?.state === "loading" && !captionJobs.has(item.id);
+      if (!item.captions || stale) void fetchCaptions(item);
+    }
+  });
+}
+
+// "Apagar sozinho o que já assisti" (B329): off unless turned on.
+export const AUTO_CLEAN_KEY = "nuvio.downloads.autoclean";
+
+export function autoCleanEnabled() {
+  try {
+    return localStorage.getItem(AUTO_CLEAN_KEY) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+export function setAutoClean(value) {
+  try {
+    localStorage.setItem(AUTO_CLEAN_KEY, value ? "1" : "0");
+  } catch (_) {}
+  if (value) void sweepWatched();
+}
+
+async function watchHistory() {
+  const [{ WatchProgressStore }, { WatchedItemsStore }, { ProfileManager }] = await Promise.all([
+    import("../../data/local/watchProgressStore.js"),
+    import("../../data/local/watchedItemsStore.js"),
+    import("../profile/profileManager.js")
+  ]);
+  const profileId = ProfileManager.getActiveProfileId?.() ?? 1;
+  return {
+    progress: WatchProgressStore.listForProfile(profileId),
+    watched: WatchedItemsStore.listForProfile(profileId)
+  };
+}
+
+// The finished downloads that were already watched.
+export async function listWatchedDownloads() {
+  const items = getDownloadManager()
+    .list()
+    .filter((item) => ["done", "saved"].includes(item.status));
+  if (!items.length) return [];
+  let history = { progress: [], watched: [] };
+  try {
+    history = await watchHistory();
+  } catch (_) {}
+  return items.filter((item) => isWatched(item, history));
+}
+
+// A download open in the downloads player is never deleted under it.
+const inUse = new Set();
+
+export function markInUse(id, value) {
+  if (value) inUse.add(id);
+  else inUse.delete(id);
+}
+
+export async function sweepWatched({ force = false } = {}) {
+  if (!force && !autoCleanEnabled()) return [];
+  const watched = (await listWatchedDownloads()).filter((item) => !inUse.has(item.id));
+  for (const item of watched) getDownloadManager().removeCopy(item.id);
+  return watched;
 }
 
 let keepAlive = null;
@@ -141,9 +316,24 @@ export function startDownloadsService() {
     void navigator.storage?.persist?.();
   } catch (_) {}
   followKeepAlive(downloads);
-  setTimeout(() => downloads.resumeInterrupted(), 2500);
+  followCaptions(downloads);
+  // After the app is opened again the sound can only start from a tap, so any
+  // tap brings it back while something downloads.
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      if (downloads.hasWork()) getKeepAlive().ensure();
+    },
+    { capture: true, passive: true }
+  );
+  setTimeout(() => {
+    downloads.resumeInterrupted();
+    void sweepWatched();
+  }, 2500);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") downloads.resumeInterrupted();
+    if (document.visibilityState !== "visible") return;
+    downloads.resumeInterrupted();
+    void sweepWatched();
   });
   return downloads;
 }

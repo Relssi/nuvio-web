@@ -1,7 +1,11 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./searchScreen.js";
-import { renderRtPosterBadge } from "../../../core/rt/rtScores.js";
+import { getRtScore, isRtScoresLoaded, loadRtScores, renderRtPosterBadge } from "../../../core/rt/rtScores.js";
+import { rankSearchResults } from "../../../core/search/searchRanking.js";
+import { fetchTmdbPopularity, lookupPopularity } from "../../../core/search/tmdbSearchPopularity.js";
+import { TMDB_API_KEY } from "../../../config.js";
+import { TmdbSettingsStore } from "../../../data/local/tmdbSettingsStore.js";
 
 export function createSearchScreenMethods02() {
   const {
@@ -138,6 +142,30 @@ export function createSearchScreenMethods02() {
     async searchRows(query, { token = this.loadToken, onFirstResults = null } = {}) {
       const addons = await addonRepository.getInstalledAddons({ includeMediaServers: true });
       if (token !== this.loadToken) return [];
+      // B331: what people mean comes first. TMDB's own search says how popular
+      // each title is (and knows Portuguese names); asked at the same time as the
+      // addons, and never waited for more than 2.5 s.
+      const settle = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
+      let popularity = null;
+      const popularityReady = settle(
+        fetchTmdbPopularity(query, {
+          apiKey: String(TMDB_API_KEY || "").trim(),
+          language: TmdbSettingsStore.get().language || "pt-BR"
+        })
+          .then((map) => {
+            popularity = map;
+          })
+          .catch(() => null),
+        2500
+      );
+      if (!isRtScoresLoaded()) {
+        await settle(
+          loadRtScores().catch(() => null),
+          1500
+        );
+        if (token !== this.loadToken) return [];
+      }
+      const getPopularity = (item) => lookupPopularity(popularity, item);
       const searchableCatalogs = buildSearchTargets(addons);
       const scheduleIndices = buildSearchScheduleIndices(searchableCatalogs);
       const batchSize = getSearchCatalogBatchSize();
@@ -184,7 +212,8 @@ export function createSearchScreenMethods02() {
         responses
           .filter(({ result } = {}) => result?.status === "success" && result?.data?.items?.length)
           .map(({ catalog, result }) => {
-            const rawItems = result?.data?.items || [];
+            // Matching, well-known titles first; unrelated look-alikes last (B331).
+            const rawItems = rankSearchResults(result?.data?.items || [], query, { getScore: getRtScore, getPopularity });
             const items = this.layoutPrefs?.hideUnreleasedContent ? filterReleasedItems(rawItems) : rawItems;
             return {
               title: formatCatalogRowTitle(
@@ -211,10 +240,13 @@ export function createSearchScreenMethods02() {
           })
           .filter((row) => row.items.length);
 
-      const publishFirstResults = () => {
+      const publishFirstResults = async () => {
         if (publishedFirstResults || token !== this.loadToken || typeof onFirstResults !== "function") {
           return;
         }
+        // The first rows already in their final order.
+        await popularityReady;
+        if (publishedFirstResults || token !== this.loadToken) return;
         const rows = buildRows();
         if (!rows.length) return;
         publishedFirstResults = true;
@@ -227,11 +259,12 @@ export function createSearchScreenMethods02() {
           nextScheduleIndex += 1;
           if (typeof index !== "number") return;
           responses[index] = await runCatalogSearch(searchableCatalogs[index]);
-          publishFirstResults();
+          void publishFirstResults();
         }
       };
       const workerCount = Math.min(batchSize > 0 ? batchSize : searchableCatalogs.length, searchableCatalogs.length);
       await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+      await popularityReady;
 
       return buildRows();
     },

@@ -38,9 +38,15 @@ test("minimum critics score", () => {
   assert.deepEqual(run({ minCritics: 90 }), ["a"]);
 });
 
-test("minimum number of critic reviews drops titles without a count", () => {
-  assert.deepEqual(run({ minReviews: 20 }), ["a", "b"]);
-  assert.deepEqual(run({ minReviews: 300 }), ["a"]);
+test("B331: minimum number of reviews drops low counts and puts unknown counts last", () => {
+  // Most of the table has no count: dropping them emptied Discover.
+  assert.deepEqual(run({ minReviews: 20 }), ["a", "b", "c"]);
+  assert.deepEqual(run({ minReviews: 300 }), ["a", "c"]);
+  assert.deepEqual(
+    ids(applyRtFilters([ITEMS[2], ITEMS[1], ITEMS[0]], { minReviews: 20 }, { getScore })),
+    ["b", "a", "c"],
+    "counted titles first"
+  );
 });
 
 test("minimum audience score", () => {

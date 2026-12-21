@@ -2,7 +2,17 @@
 // sheet on phones. It lists what can be downloaded for a title (choose view)
 // and the queue with progress (queue view). A small "Downloads" button shows up
 // when the queue is not empty.
-import { getDownloadManager, getKeepAlive } from "../../core/downloads/downloadsService.js";
+import {
+  autoCleanEnabled,
+  getDownloadManager,
+  getKeepAlive,
+  listWatchedDownloads,
+  markInUse,
+  setAutoClean,
+  sweepWatched
+} from "../../core/downloads/downloadsService.js";
+import { seasonEpisodes, srtToVtt, subtitleNameFor } from "../../core/downloads/downloadExtras.js";
+import { readOpfsFile } from "../../core/downloads/opfsSink.js";
 import { isAppleMobile, isMobileDevice } from "../../core/downloads/backgroundKeepAlive.js";
 import { itemKey } from "../../core/downloads/downloadQueueStore.js";
 import { formatBytes, formatDuration, formatSpeed } from "../../core/downloads/transferStats.js";
@@ -41,7 +51,7 @@ export function describeItem(item) {
     case "queued":
       return { text: "Na fila", percent };
     case "preparing":
-      return { text: "Preparando o link…", percent };
+      return { text: item.note || "Preparando o link…", percent };
     case "downloading": {
       const parts = [`${formatBytes(done)} de ${formatBytes(total)}`];
       const speed = formatSpeed(item.speed);
@@ -56,11 +66,11 @@ export function describeItem(item) {
       return { text: item.error?.message || "O download falhou", percent };
     case "done":
       return {
-        text: `Pronto · ${formatBytes(item.total)}. Falta salvar no aparelho`,
+        text: withCaptions(`Pronto · ${formatBytes(item.total)}. Falta salvar no aparelho`, item),
         percent: 100
       };
     case "saved":
-      return { text: "Salvo no aparelho", percent: 100 };
+      return { text: withCaptions("Salvo no aparelho", item), percent: 100 };
     case "native":
       return {
         text: "Este servidor não deixa baixar em partes. Baixe pelo navegador:",
@@ -69,6 +79,14 @@ export function describeItem(item) {
     default:
       return { text: "", percent };
   }
+}
+
+function withCaptions(text, item) {
+  const state = item.captions?.state;
+  if (state === "ready") return `${text} · Legenda em português ✓`;
+  if (state === "loading") return `${text} · Buscando legenda…`;
+  if (state === "none") return `${text} · Sem legenda em português`;
+  return text;
 }
 
 function actionsFor(item) {
@@ -93,11 +111,9 @@ function actionsFor(item) {
     case "done":
     case "saved":
       return [
-        {
-          id: "save",
-          label: item.status === "done" ? "Salvar no aparelho" : "Salvar de novo",
-          primary: item.status === "done"
-        },
+        { id: "watch", label: "▶ Assistir", primary: true },
+        { id: "save", label: item.status === "done" ? "Salvar no aparelho" : "Salvar de novo" },
+        ...(item.captions?.state === "ready" ? [{ id: "captions", label: "Salvar legenda" }] : []),
         { id: "free", label: item.status === "done" ? "Apagar" : "Liberar espaço" }
       ];
     case "native":
@@ -131,12 +147,14 @@ function buildRow(item) {
 function patchRow(parts, item) {
   const { text, percent } = describeItem(item);
   parts.title.textContent = item.title;
-  parts.sub.textContent = [item.subtitle, item.filename].filter(Boolean).join(" · ");
+  parts.sub.textContent = [item.subtitle, item.filename, item.switchNote]
+    .filter(Boolean)
+    .join(" · ");
   parts.fill.style.width = `${percent}%`;
   parts.row.dataset.status = item.status;
   parts.status.textContent = text;
   // Buttons are rebuilt only when the state changes, so a tap is never lost.
-  const shape = `${item.status}|${item.nativeUrl || ""}`;
+  const shape = `${item.status}|${item.nativeUrl || ""}|${item.captions?.state || ""}`;
   if (parts.shape === shape) return;
   parts.shape = shape;
   parts.buttons.replaceChildren();
@@ -194,9 +212,160 @@ function saveToDevice(item) {
   );
 }
 
+async function saveCaptions(item) {
+  try {
+    const file = await readOpfsFile(item.captions.fileId);
+    const name = subtitleNameFor(getDownloadManager().fileFor(item.id)?.name || item.filename);
+    const url = URL.createObjectURL(new File([file], name, { type: "application/x-subrip" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
+  } catch (_) {
+    getDownloadManager().update(item.id, { captions: { state: "none" } });
+  }
+}
+
+// ---- watching a download inside the app (B329) ----------------------------
+
+let watching = null;
+
+function closeWatch() {
+  if (!watching) return;
+  const { overlay, video, urls, item, savePosition } = watching;
+  savePosition();
+  watching = null;
+  markInUse(item.id, false);
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  overlay.remove();
+  urls.forEach((url) => URL.revokeObjectURL(url));
+  document.removeEventListener("keydown", onWatchKey, true);
+  if (getDownloadManager().hasWork()) getKeepAlive().resumeAfterPlayer();
+  void refreshWatched();
+}
+
+function onWatchKey(event) {
+  if (event.key !== "Escape") return;
+  event.stopPropagation();
+  closeWatch();
+}
+
+async function watchDownload(item) {
+  const manager = getDownloadManager();
+  const file = manager.fileFor(item.id) || (await manager.loadFile(item.id));
+  if (!file) return;
+  closeWatch();
+  stopPreview();
+  const overlay = el("div", "dl-watch");
+  overlay.setAttribute("data-native-click", "");
+  const bar = el("div", "dl-watch-bar");
+  bar.append(el("div", "dl-watch-title", [item.title, item.subtitle].filter(Boolean).join(" · ")));
+  const close = el("button", "dl-x", "✕");
+  close.type = "button";
+  close.setAttribute("aria-label", "Fechar");
+  bar.append(close);
+  const video = document.createElement("video");
+  video.className = "dl-watch-video";
+  video.controls = true;
+  video.playsInline = true;
+  video.setAttribute("playsinline", "");
+  const note = el("div", "dl-watch-note");
+  note.hidden = true;
+  overlay.append(bar, video, note);
+  const url = URL.createObjectURL(file);
+  video.src = url;
+  let lastSaved = 0;
+  const savePosition = () => {
+    const current = manager.get(item.id);
+    if (!current || !(video.duration > 0)) return;
+    const fields = { position: Math.floor(video.currentTime) };
+    if (!current.watchedAt && video.currentTime / video.duration >= 0.9)
+      fields.watchedAt = Date.now();
+    manager.update(item.id, fields);
+  };
+  watching = { overlay, video, urls: [url], item, savePosition };
+  markInUse(item.id, true);
+  video.addEventListener("loadedmetadata", () => {
+    const at = Number(item.position) || 0;
+    if (at > 30 && at < video.duration * 0.95) video.currentTime = at;
+  });
+  video.addEventListener("timeupdate", () => {
+    if (Date.now() - lastSaved < 5000) return;
+    lastSaved = Date.now();
+    savePosition();
+  });
+  video.addEventListener("pause", savePosition);
+  video.addEventListener("error", () => {
+    note.hidden = false;
+    note.textContent =
+      "Este aparelho não toca este formato aqui (comum com MKV no iPhone). Toque em Salvar no aparelho e abra no VLC.";
+  });
+  close.addEventListener("click", closeWatch);
+  document.addEventListener("keydown", onWatchKey, true);
+  document.body.appendChild(overlay);
+  void video.play().catch(() => {});
+  if (item.captions?.state === "ready") {
+    try {
+      const text = await (await readOpfsFile(item.captions.fileId)).text();
+      if (watching?.video !== video) return;
+      const trackUrl = URL.createObjectURL(new Blob([srtToVtt(text)], { type: "text/vtt" }));
+      watching.urls.push(trackUrl);
+      const track = document.createElement("track");
+      track.kind = "subtitles";
+      track.srclang = "pt";
+      track.label = item.captions.label || "Português";
+      track.src = trackUrl;
+      track.default = true;
+      video.append(track);
+      track.track.mode = "showing";
+    } catch (_) {}
+  }
+}
+
+// ---- "already watched" ------------------------------------------------------
+
+async function refreshWatched() {
+  if (!ui || ui.view !== "queue") return;
+  const watched = await listWatchedDownloads();
+  if (!ui) return;
+  const bytes = watched.reduce((sum, item) => sum + (item.total || 0), 0);
+  const button = ui.parts.cleanButton;
+  button.hidden = !watched.length;
+  button.textContent = `Apagar os já assistidos (${watched.length} · ${formatBytes(bytes)})`;
+}
+
+async function cleanWatched() {
+  const watched = await listWatchedDownloads();
+  if (!watched.length) return;
+  if (!confirm(`Apagar ${watched.length} download(s) que você já assistiu?`)) return;
+  await sweepWatched({ force: true });
+  void refreshWatched();
+}
+
+// One tap for every finished download (B329). Each still goes through the
+// browser: on Android to Downloads, on iPhone to the place Safari asks.
+function readyToSave() {
+  const manager = getDownloadManager();
+  return manager.list().filter((item) => item.status === "done" && manager.fileFor(item.id));
+}
+
+function saveAll() {
+  readyToSave().forEach((item, index) => {
+    if (index === 0) saveToDevice(item);
+    else setTimeout(() => saveToDevice(item), index * 800);
+  });
+}
+
 function onQueueClick(event) {
   const button = event.target.closest?.("[data-action]");
   const row = event.target.closest?.(".dl-row");
+  if (button?.dataset.action === "clean") return void cleanWatched();
+  if (button?.dataset.action === "save-all") return saveAll();
   if (!button || !row) return;
   const manager = getDownloadManager();
   const item = manager.get(row.dataset.id);
@@ -208,6 +377,8 @@ function onQueueClick(event) {
     manager.resume(item.id);
   } else if (action === "cancel") manager.cancel(item.id);
   else if (action === "save") saveToDevice(item);
+  else if (action === "watch") void watchDownload(item);
+  else if (action === "captions") void saveCaptions(item);
   else if (action === "native") manager.markSaved(item.id);
   else if (action === "free") {
     if (item.status === "done" && !confirm("Apagar este download sem salvar no aparelho?")) return;
@@ -216,6 +387,169 @@ function onQueueClick(event) {
 }
 
 // ---- choose view ----------------------------------------------------------
+
+// ---- trying a version before downloading (B329) ----------------------------
+
+function pauseOtherVideos(except) {
+  for (const media of document.querySelectorAll("video")) {
+    if (media !== except && !media.paused) media.pause();
+  }
+}
+
+function stopPreview() {
+  const preview = ui?.preview;
+  if (!preview) return;
+  ui.preview = null;
+  preview.video.pause();
+  preview.video.removeAttribute("src");
+  preview.video.load();
+  preview.node.remove();
+  if (getDownloadManager().hasWork()) getKeepAlive().resumeAfterPlayer();
+}
+
+function describePreview(video) {
+  const parts = [];
+  if (video.videoWidth) parts.push(`${video.videoWidth}×${video.videoHeight}`);
+  if (video.duration > 0 && Number.isFinite(video.duration))
+    parts.push(`duração ${formatDuration(Math.round(video.duration))}`);
+  return parts.join(" · ");
+}
+
+function startPreview(option) {
+  stopPreview();
+  const node = el("div", "dl-preview");
+  const video = document.createElement("video");
+  video.className = "dl-preview-video";
+  video.controls = true;
+  video.playsInline = true;
+  video.setAttribute("playsinline", "");
+  video.preload = "auto";
+  const info = el("div", "dl-preview-info", "Carregando o vídeo…");
+  node.append(video, info);
+  ui.preview = { url: option.url, node, video, info };
+  const say = (text, bad = false) => {
+    info.textContent = text;
+    info.classList.toggle("is-bad", bad);
+  };
+  video.addEventListener("loadedmetadata", () => {
+    say(
+      `${describePreview(video)}. Confira imagem, som e idioma; arraste a barra para ver outras partes.`
+    );
+  });
+  video.addEventListener("playing", () => {
+    if (!video.videoWidth) {
+      say(
+        "Só o som toca aqui: este aparelho não mostra a imagem deste formato (HEVC). O arquivo pode estar bom; confira no VLC depois de baixar.",
+        true
+      );
+    }
+  });
+  video.addEventListener("error", () => {
+    const code = video.error?.code;
+    say(
+      code === 4
+        ? "Este aparelho não toca este formato aqui (comum com MKV no iPhone). Não quer dizer que o arquivo tem problema."
+        : "O link não respondeu. Feche o painel e abra de novo para pegar um link novo.",
+      true
+    );
+  });
+  setTimeout(() => {
+    if (ui?.preview?.video === video && video.readyState < 2 && !video.error)
+      say(
+        "Está demorando para carregar. Pode ser a conexão, ou o arquivo está lento no TorBox.",
+        true
+      );
+  }, 20000);
+  video.src = option.url;
+  pauseOtherVideos(video);
+  void video.play().catch(() => {});
+}
+
+function seasonState() {
+  const chooser = ui.chooser;
+  const season = chooser.season;
+  if (!season || !chooser.items?.length) return null;
+  const episodes = seasonEpisodes(season.episodes, season.number);
+  if (episodes.length < 2) return null;
+  const ids = new Set(
+    getDownloadManager()
+      .list()
+      .map((item) => item.media?.videoId)
+      .filter(Boolean)
+  );
+  const queued = episodes.filter((episode) => ids.has(episode.id)).length;
+  return { episodes, queued, number: season.number };
+}
+
+function seasonPreference() {
+  const filter = ui.chooser.filter;
+  return {
+    ptBr: filter === "pt-br",
+    quality: ["4K", "1080p", "720p"].includes(filter) ? filter : null
+  };
+}
+
+function pickSeason() {
+  const state = seasonState();
+  if (!state) return;
+  getKeepAlive().ensure();
+  const chooser = ui.chooser;
+  const plan = seasonPreference();
+  const manager = getDownloadManager();
+  for (const episode of state.episodes) {
+    manager.enqueue({
+      title: chooser.title || "Download",
+      subtitle: [`T${episode.season} E${episode.episode}`, episode.title]
+        .filter(Boolean)
+        .join(" · "),
+      poster: chooser.poster || "",
+      context: { season: episode.season, episode: episode.episode },
+      media: {
+        ...(chooser.media || {}),
+        videoId: episode.id,
+        episodeTitle: episode.title || ""
+      },
+      plan
+    });
+  }
+}
+
+function renderSeasonCard(box) {
+  const state = seasonState();
+  if (!state) return "";
+  const plan = seasonPreference();
+  const card = el("div", "dl-season");
+  card.append(el("div", "dl-opt-title", `Temporada ${state.number} inteira`));
+  const what = [
+    "na versão mais leve",
+    plan.ptBr ? "em PT-BR" : "",
+    plan.quality ? `em ${plan.quality}` : ""
+  ]
+    .filter(Boolean)
+    .join(" ");
+  card.append(
+    el(
+      "div",
+      "dl-opt-file",
+      `${state.episodes.length} episódios, um por vez, ${what} de cada um. Use os filtros para escolher PT-BR ou a qualidade.`
+    )
+  );
+  const all = state.queued >= state.episodes.length;
+  const button = el(
+    "button",
+    `dl-opt-btn dl-season-btn${all ? " is-done" : ""}`,
+    all
+      ? `${CHECK} Temporada na lista de downloads`
+      : state.queued
+        ? `Baixar os outros ${state.episodes.length - state.queued} episódios`
+        : `Baixar os ${state.episodes.length} episódios`
+  );
+  button.type = "button";
+  button.disabled = all;
+  card.append(button);
+  box.append(card);
+  return `${state.queued}/${state.episodes.length}`;
+}
 
 function queuedFor(option) {
   const key = itemKey(option.source, ui?.chooser?.context || {});
@@ -270,7 +604,9 @@ function renderOptions() {
     chooser.filter,
     (chooser.items || [])
       .map((option) => `${option.url}:${optionButtonState(option).label}`)
-      .join("|")
+      .join("|"),
+    ui.preview?.url || "",
+    seasonState() ? `${seasonState().queued}` : ""
   ].join("~");
   if (ui.optionsShape === shape) return;
   ui.optionsShape = shape;
@@ -310,6 +646,7 @@ function renderOptions() {
       )
     );
   }
+  renderSeasonCard(box);
   visible.forEach((option, index) => {
     const state = optionButtonState(option);
     const card = el("div", `dl-opt${index === 0 && chooser.filter === "all" ? " is-first" : ""}`);
@@ -327,7 +664,23 @@ function renderOptions() {
     button.disabled = state.disabled;
     button.dataset.index = String(chooser.items.indexOf(option));
     if (state.resume) button.dataset.resume = state.resume;
-    card.append(button);
+    const row = el("div", "dl-opt-actions");
+    const previewing = ui.preview?.url === option.url;
+    const test = el(
+      "button",
+      `dl-opt-test${previewing ? " is-on" : ""}`,
+      previewing ? "■ Fechar" : "▶ Testar"
+    );
+    test.type = "button";
+    test.dataset.test = String(chooser.items.indexOf(option));
+    test.setAttribute(
+      "aria-label",
+      previewing ? "Fechar o teste" : "Testar este vídeo antes de baixar"
+    );
+    row.append(test, button);
+    card.append(row);
+    // The same player is moved into the new card, so it keeps playing.
+    if (previewing) card.append(ui.preview.node);
     if (apple && option.url && !state.done) {
       const safari = el("a", "dl-opt-alt", "Baixar pelo Safari (segue com o app fechado) ↗");
       safari.href = option.url;
@@ -338,6 +691,7 @@ function renderOptions() {
     }
     box.append(card);
   });
+  if (ui.preview && !ui.preview.node.isConnected) stopPreview();
 }
 
 function pick(option, resumeId) {
@@ -357,7 +711,8 @@ function pick(option, resumeId) {
     filename: option.filename,
     source: option.source,
     context: chooser.context || {},
-    sizeBytes: option.sizeBytes || 0
+    sizeBytes: option.sizeBytes || 0,
+    media: chooser.media || null
   });
 }
 
@@ -365,12 +720,23 @@ function onChooseClick(event) {
   const chip = event.target.closest?.(".dl-chip");
   if (chip) {
     ui.chooser.filter = chip.dataset.filter;
+    ui.optionsShape = "";
     renderChips();
+    renderOptions();
+    return;
+  }
+  const test = event.target.closest?.(".dl-opt-test");
+  if (test) {
+    const option = ui.chooser.items[Number(test.dataset.test)];
+    if (ui.preview?.url === option?.url) stopPreview();
+    else if (option) startPreview(option);
+    ui.optionsShape = "";
     renderOptions();
     return;
   }
   const button = event.target.closest?.(".dl-opt-btn");
   if (!button || button.disabled) return;
+  if (button.classList.contains("dl-season-btn")) return pickSeason();
   const option = ui.chooser.items[Number(button.dataset.index)];
   if (option) pick(option, button.dataset.resume);
 }
@@ -399,12 +765,14 @@ async function renderStorage() {
 
 function setView(view) {
   if (!ui) return;
+  if (view !== "choose") stopPreview();
   ui.view = view;
   ui.optionsShape = "";
   ui.root.dataset.view = view;
   ui.parts.chooseView.hidden = view !== "choose";
   ui.parts.queueView.hidden = view !== "queue";
   render();
+  void refreshWatched();
 }
 
 function render() {
@@ -458,6 +826,9 @@ function render() {
     }
   }
   parts.queueEmpty.hidden = count > 0;
+  const ready = readyToSave().length;
+  parts.saveAll.hidden = ready < 2;
+  parts.saveAll.textContent = `Salvar todos no aparelho (${ready})`;
 }
 
 function build() {
@@ -492,13 +863,41 @@ function build() {
     "dl-note",
     "Deixe esta página aberta enquanto baixa. Se a conexão cair, o download continua de onde parou."
   );
+  const saveAllButton = el("button", "dl-btn dl-btn-primary dl-saveall", "");
+  saveAllButton.type = "button";
+  saveAllButton.dataset.action = "save-all";
+  saveAllButton.hidden = true;
   const queueList = el("div", "dl-list");
   const queueEmpty = el(
     "div",
     "dl-empty",
     "Nenhum download ainda. Toque em Baixar num filme ou episódio."
   );
-  queueView.append(note, queueList, queueEmpty);
+  const clean = el("div", "dl-clean");
+  const cleanLabel = el("label", "dl-bg");
+  const cleanToggle = el("input", "dl-bg-input");
+  cleanToggle.type = "checkbox";
+  cleanToggle.checked = autoCleanEnabled();
+  const cleanText = el("span", "dl-bg-text");
+  cleanText.append(
+    el("strong", "", "Apagar sozinho o que já assisti"),
+    el(
+      "span",
+      "dl-bg-hint",
+      "Apaga a cópia do app depois que você assiste (aqui ou no player). O que já salvou no aparelho fica."
+    )
+  );
+  cleanLabel.append(cleanToggle, cleanText);
+  cleanToggle.addEventListener("change", () => {
+    setAutoClean(cleanToggle.checked);
+    setTimeout(() => void refreshWatched(), 400);
+  });
+  const cleanButton = el("button", "dl-btn", "");
+  cleanButton.type = "button";
+  cleanButton.dataset.action = "clean";
+  cleanButton.hidden = true;
+  clean.append(cleanLabel, cleanButton);
+  queueView.append(note, saveAllButton, queueList, queueEmpty, clean);
   body.append(chooseView, queueView);
 
   const foot = el("div", "dl-foot");
@@ -561,7 +960,9 @@ function build() {
       storage,
       storageText,
       storageFill,
-      manage
+      manage,
+      cleanButton,
+      saveAll: saveAllButton
     }
   };
 }
@@ -593,9 +994,12 @@ export function openDownloadChooser({
   subtitle = "",
   poster = "",
   context = {},
+  media = null,
+  season = null,
   load
 }) {
   mount();
+  stopPreview();
   ui.chooser?.controller?.abort();
   const controller = new AbortController();
   const chooser = {
@@ -603,6 +1007,8 @@ export function openDownloadChooser({
     subtitle,
     poster,
     context,
+    media,
+    season,
     items: [],
     filter: "all",
     loading: true,
@@ -641,6 +1047,7 @@ export function openDownloadChooser({
 
 export function closeDownloadsPanel() {
   if (!ui) return;
+  stopPreview();
   ui.chooser?.controller?.abort();
   const closing = ui;
   ui = null;

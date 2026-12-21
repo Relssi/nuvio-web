@@ -96,6 +96,10 @@ export function createDiscoverScreenMethods06() {
           return;
         }
 
+        if (event.target?.closest?.(".discover-more")) {
+          this.loadMoreFromButton();
+          return;
+        }
         const cardNode = event.target?.closest?.(".discover-card");
         if (cardNode) {
           this.openDetailFromNode(cardNode);
@@ -295,6 +299,10 @@ export function createDiscoverScreenMethods06() {
 
       if (action === "discoverFilterRtClear") {
         this.clearRtFilters();
+        return;
+      }
+      if (action === "discoverLoadMore") {
+        this.loadMoreFromButton();
         return;
       }
       const enterKind = pickerKindFromAction(action);

@@ -1,0 +1,28 @@
+/* B331: Ver mais at the end of Discover. */
+.discover-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0 48px;
+}
+
+.discover-more {
+  min-width: 220px;
+  min-height: 52px;
+  padding: 0 32px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.discover-more:hover,
+.discover-more.focused,
+.discover-more:focus-visible {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  outline: none;
+}

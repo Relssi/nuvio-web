@@ -3,6 +3,7 @@
 // each. A source that does not give a link is left out, so the list only has
 // downloads that work (B327).
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
+import { rankAlternatives, sourceKey } from "../../../core/downloads/alternatives.js";
 import { LocalDebridAvailabilityService } from "../../../core/debrid/localDebridAvailabilityService.js";
 import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
 import {
@@ -40,12 +41,16 @@ const stripFlags = (name) =>
     .replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "")
     .trim();
 
-function toItem(source, res, { lightChoice, playing }) {
+export function describeSource(source) {
   const resolution = streamResolutionScore(source);
   const quality =
     resolution >= 2160 ? "4K" : resolution >= 1080 ? "1080p" : resolution >= 720 ? "720p" : "";
   const rank = dubRank(source);
-  const isPtBr = rank === 0 || isStreamPtBrAvailable(source);
+  return { quality, rank, isPtBr: rank === 0 || isStreamPtBrAvailable(source) };
+}
+
+function toItem(source, res, { lightChoice, playing }) {
+  const { quality, rank, isPtBr } = describeSource(source);
   const language = rank === 0 ? "PT-BR" : isPtBr ? "Dual / PT-BR" : "Original";
   const sizeBytes = getStreamSizeBytes(source) || 0;
   const size = formatDownloadSize(sizeBytes);
@@ -73,10 +78,21 @@ export async function buildDownloadOptions({
   streams = [],
   playing = null,
   context = {},
-  onStatus = () => {}
+  onStatus = () => {},
+  // A season download (B329): what the user asked for, and fewer links to check.
+  prefer = null,
+  maxChecks = MAX_CHECKS
 }) {
   const ready = streams.filter((stream) => stream === playing || isReadyOnDebrid(stream));
-  const pool = ready.length ? ready : streams;
+  let pool = ready.length ? ready : streams;
+  if (prefer?.ptBr) {
+    const dubbed = pool.filter((stream) => describeSource(stream).isPtBr);
+    if (dubbed.length) pool = dubbed;
+  }
+  if (prefer?.quality) {
+    const same = pool.filter((stream) => describeSource(stream).quality === prefer.quality);
+    if (same.length) pool = same;
+  }
   const lightChoice = pickLightDownload(pool, playing, { isSeries: context.season != null });
 
   const ordered = [];
@@ -92,7 +108,7 @@ export async function buildDownloadOptions({
         (getStreamSizeBytes(b) ?? Number.MAX_SAFE_INTEGER)
     )
     .forEach(push);
-  const toCheck = ordered.slice(0, MAX_CHECKS);
+  const toCheck = ordered.slice(0, maxChecks);
 
   let checked = 0;
   onStatus(`Conferindo ${toCheck.length} fontes…`);
@@ -122,4 +138,54 @@ export async function buildDownloadOptions({
     items.push(toItem(source, res, { lightChoice, playing }));
   }
   return { items, sawUnsupportedHls, checked: toCheck.length };
+}
+
+// A download whose link failed (B329): the next source that gives a link, from
+// the same add-on first, then another one; same resolution, dubbed when the
+// first one was. `skipped` are sources that did not give a link either.
+export async function findAlternativeSource({
+  media = {},
+  context = {},
+  current = null,
+  plan = null,
+  tried = [],
+  signal = null,
+  maxTries = 4
+}) {
+  const streams = await fetchTitleSources({
+    itemType: media.itemType,
+    itemId: media.itemId,
+    videoId: media.videoId,
+    season: context.season ?? null,
+    episode: context.episode ?? null,
+    signal
+  });
+  const { ordered, sameCount } = rankAlternatives(streams, {
+    current,
+    plan,
+    tried,
+    describe: describeSource,
+    sizeOf: getStreamSizeBytes,
+    isReady: isReadyOnDebrid
+  });
+  const skipped = [];
+  for (const [index, source] of ordered.slice(0, maxTries).entries()) {
+    let res = null;
+    try {
+      res = await DirectDebridResolver.resolveDownloadUrl(source, context);
+    } catch (_) {}
+    if (res?.status === "success" && res.url) {
+      const option = toItem(source, res, {});
+      return {
+        source,
+        link: res,
+        filename: option.filename,
+        sizeBytes: option.sizeBytes,
+        sameAddon: index < sameCount,
+        skipped
+      };
+    }
+    skipped.push(sourceKey(source));
+  }
+  return { source: null, skipped };
 }

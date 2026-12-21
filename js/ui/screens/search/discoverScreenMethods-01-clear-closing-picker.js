@@ -3,6 +3,7 @@ import { customPosterForItem, posterFallbackAttributes } from "../../../core/pos
 import * as internals from "./discoverScreen.js";
 import { applyRtFilters, countActiveRtFilters } from "../../../core/rt/rtFilters.js";
 import { onRtScoresReady, renderRtPosterBadge } from "../../../core/rt/rtScores.js";
+import { serviceFor } from "../../../core/discover/streamingServices.js";
 
 export function createDiscoverScreenMethods01() {
   const {
@@ -132,6 +133,7 @@ export function createDiscoverScreenMethods01() {
         catalogs: Array.isArray(this.catalogs) ? [...this.catalogs] : [],
         selectedCatalogKey: String(this.selectedCatalogKey || ""),
         selectedGenre: String(this.selectedGenre || "Default"),
+        selectedService: String(this.selectedService || ""),
         rtFilters: { ...this.getRtFilters() },
         items: Array.isArray(this.items) ? [...this.items] : [],
         renderedItemsLimit: Number(this.renderedItemsLimit || DISCOVER_ITEM_WINDOW_SIZE),
@@ -159,6 +161,7 @@ export function createDiscoverScreenMethods01() {
       this.selectedCatalogKey = String(snapshot.selectedCatalogKey || "");
       this.selectedGenre = String(snapshot.selectedGenre || "Default");
       if (snapshot.rtFilters) this.rtFilters = { ...snapshot.rtFilters };
+      this.selectedService = String(snapshot.selectedService || "");
       this.items = Array.isArray(snapshot.items) ? [...snapshot.items] : [];
       const restoredItemsLimit = Number(snapshot.renderedItemsLimit);
       this.renderedItemsLimit = Number.isFinite(restoredItemsLimit)
@@ -217,6 +220,7 @@ export function createDiscoverScreenMethods01() {
       this.selectedCatalogKey = "";
       this.genreOptions = ["Default"];
       this.selectedGenre = "Default";
+      this.selectedService = "";
       this.items = [];
       this.renderedItemsLimit = DISCOVER_ITEM_WINDOW_SIZE;
       this.loading = true;
@@ -376,12 +380,20 @@ export function createDiscoverScreenMethods01() {
       return this.catalogOptions.find((entry) => entry.key === this.selectedCatalogKey) || null;
     },
     getDiscoverContextLabel(selectedCatalog = null) {
+      const service = serviceFor(this.selectedService);
+      if (service)
+        return `${service.label} (Brasil) • populares primeiro • ${formatAddonTypeLabel(this.selectedType === "series" ? "series" : "movie")}`;
       return selectedCatalog
         ? `${selectedCatalog.addonName || "Addon"} • ${formatAddonTypeLabel(selectedCatalog.type)}`
         : "Choose a catalog to start browsing";
     },
     getVisibleDiscoverItems() {
-      const genreFiltered = filterItemsByGenre(this.items, this.selectedGenre, this.selectedCatalogSupportsGenre);
+      // A service list is already filtered by genre on TMDB (B331).
+      const genreFiltered = filterItemsByGenre(
+        this.items,
+        this.selectedGenre,
+        this.selectedService ? true : this.selectedCatalogSupportsGenre
+      );
       return applyRtFilters(genreFiltered, this.rtFilters);
     },
     renderDiscoverCards(selectedCatalog = null) {
@@ -461,9 +473,12 @@ export function createDiscoverScreenMethods01() {
     },
     getDiscoverEmptyText() {
       const total = Array.isArray(this.items) ? this.items.length : 0;
+      if (this.serviceError) return this.serviceError;
       if (countActiveRtFilters(this.rtFilters) && total > 0) {
-        return this.loading || this.hasMore
-          ? "Procurando títulos que passam nos filtros..."
+        // The search stops after some pages; Ver mais reads further (B331).
+        if (this.loading) return "Procurando títulos que passam nos filtros...";
+        return this.hasMore
+          ? `Nada passou nos filtros entre os ${total} títulos lidos. Toque em Ver mais para procurar mais.`
           : "Nenhum título passa nesses filtros. Use Limpar.";
       }
       return t("catalog_see_all_empty_title", {}, "No items available");
@@ -489,6 +504,10 @@ export function createDiscoverScreenMethods01() {
       return true;
     },
     renderDiscoverLoadingMarkup() {
+      // Ver mais at the end loads the next page, whatever the filters (B331).
+      if (!this.loading && this.hasMore && Array.isArray(this.items) && this.items.length) {
+        return `<div class="discover-more-wrap"><button type="button" class="discover-more focusable" data-action="discoverLoadMore">Ver mais</button></div>`;
+      }
       return this.loading
         ? `
             <div class="seeall-loading">

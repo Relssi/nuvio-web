@@ -11,6 +11,42 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B331 — Busca mostrava filmes parecidos e sem relação primeiro, e o filtro "Nº de críticas" esvaziava a tela
+
+- **Sintoma (21/12):** buscando "duna", depois dos filmes Duna vinham "A House of Dynamite", "The Danube", um "Duna" obscuro de 2021 e "Dunav most". Buscando "o rei leão", vinham filmes indianos sem relação. No Descobrir, "Nº de críticas 20+" deixava a tela em "Procurando títulos…" para sempre. O usuário pediu também filtro por serviço (Netflix, Apple, Prime…) e um "Ver mais" no fim da lista.
+- **Causa:** a busca mostrava os resultados na ordem que o addon devolve, que mistura nomes parecidos sem olhar se o filme é conhecido. A tabela de notas só tem a contagem de críticas de 1.529 dos 10.832 títulos, e o filtro jogava fora todo título sem contagem. Não havia filtro por serviço nem botão para carregar mais.
+- **Correção:**
+  - `js/core/search/searchRanking.js` reordena cada linha da busca: primeiro o que o TMDB acha para a mesma busca (ele conhece os nomes em português), ou que tem o nome bem parecido, ou que o addon pôs entre os 3 primeiros; depois pela popularidade no TMDB (`tmdbSearchPopularity.js`, pedido junto com os addons e esperado no máximo 2,5 s), por estar na tabela de notas, pelo nome e pela posição original.
+  - "Nº de críticas" agora tira só quem tem contagem conhecida abaixo do mínimo, e põe os com contagem primeiro.
+  - Novo filtro **Serviço** no Descobrir (`js/core/discover/streamingServices.js`): lista do TMDB para o Brasil, mais populares primeiro, com gênero e ano pedidos ao próprio TMDB.
+  - Botão **Ver mais** no fim da grade: carrega a próxima página com qualquer filtro (com filtros de nota, lê até 8 páginas por toque).
+  - O filtro de ano também passou a buscar mais páginas quando sobram poucos títulos.
+- **Verificar:** `node --test js/core/search/searchRanking.test.mjs js/core/rt/rtFilters.test.mjs`; no app, buscar "duna" (Duna 2021, Parte Dois e 1984 primeiro) e "o rei leão" (os três Rei Leão primeiro); no Descobrir, Serviço Netflix + Terror + Crítica 90%+ e tocar em Ver mais.
+- **Não testado:** com os addons do usuário (o teste teve só o Cinemeta). Uma linha sem nenhum título com aquele nome (as séries de "o rei leão") fica na ordem do addon. O filtro por serviço usa a lista do TMDB, que pode atrasar uns dias em relação ao catálogo de verdade.
+
+## B330 — Janela de fontes não abria na página do addon que está tocando
+
+- **Sintoma (21/12):** ao abrir a janela de fontes ou trocar de fonte para outro addon, a janela não ficava na página daquele addon e a fonte tocando não aparecia destacada.
+- **Causa:** a janela abria sempre na página "Todos" e só mostrava as 4 primeiras fontes, então a que tocava podia ficar de fora. Ao escolher uma fonte de outro addon, a página continuava a antiga, e o nome do addon era comparado com espaços e maiúsculas diferentes.
+- **Correção:** `sourcesPanelPage.js` monta a página do addon e garante que a fonte tocando (ou a que está trocando) apareça. A janela abre na página do addon que toca e rola até a fonte destacada. Escolher uma fonte de outro addon muda para a página dele.
+- **Verificar:** `node --test js/ui/screens/player/sourcesPanelPage.test.mjs`.
+- **Não testado:** com os addons do usuário de verdade (testado no navegador com fontes falsas).
+
+## B329 — Downloads: testar antes, assistir no app, temporada inteira, legenda, troca de fonte e nome do arquivo
+
+- **Pedido (21/12):** dar play no vídeo antes de baixar; assistir no app; baixar a temporada; salvar a legenda PT-BR; apagar o que já foi assistido; testar o link e, se falhar, trocar por outra fonte do mesmo addon e depois de outro addon (dublado e na mesma resolução); salvar todos de uma vez; e o arquivo sair com o nome do filme.
+- **Correção:**
+  - **▶ Testar** em cada opção abre um preview antes de baixar.
+  - **Assistir** no item baixado abre o vídeo com a legenda PT-BR.
+  - **Temporada inteira** enfileira todos os episódios.
+  - A legenda PT-BR é baixada junto (`downloadExtras.js`).
+  - **Apagar sozinho o que já assisti** vem desligado; há também o botão "Apagar os já assistidos".
+  - Antes de baixar, `checkFileStart` lê o começo do arquivo. Se o link falhar, `alternatives.js` troca a fonte: primeiro o mesmo addon, depois outro, sempre dublado e na mesma resolução.
+  - **Salvar todos no aparelho (N)** salva todos de uma vez.
+  - O arquivo é salvo como "Filme (2002)" ou "Série - S01E02 - Episódio" (`friendlyName`).
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`.
+- **Não testado:** com o TorBox e no iPhone/Android de verdade. O iPhone não salva sozinho numa pasta: use "Baixar pelo Safari" com a pasta escolhida em Ajustes > Safari > Downloads.
+
 ## B328 — Download parava com o app minimizado no iPhone, e o título do painel ficava por cima dos filtros
 
 - **Sintoma (21/12, iPhone):** ao minimizar o site ou bloquear a tela, o download parava. Na aba de downloads, o nome do filme aparecia por cima dos botões Todos/4K (foto do usuário).

@@ -5,6 +5,7 @@ import { availableResolutions, chosenResolution, isDubbedChoice, resolutionId } 
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
+import { playingAddon, visibleSources } from "./sourcesPanelPage.js";
 
 export function createPlayerScreenMethods62() {
   const {
@@ -264,16 +265,12 @@ export function createPlayerScreenMethods62() {
       const ready = all.filter((stream) => working.has(stream) && isReadyOnDebrid(stream));
       const readySet = new Set(ready);
       const ranked = [...ready, ...all.filter((stream) => !readySet.has(stream))];
-      const addon = this.soundAddon || "";
-      if (addon) {
-        return ranked.filter((stream) => String(stream.addonName || "") === addon).slice(0, this.sourceVisibleLimit || 4);
-      }
-      const seen = new Set();
-      return ranked.filter((stream) => {
-        const name = String(stream.addonName || "");
-        if (seen.has(name)) return false;
-        seen.add(name);
-        return true;
+      // The source in use (and the one being switched to) stays on the page,
+      // highlighted, even past the first four (B330).
+      return visibleSources(ranked, {
+        addon: this.soundAddon || "",
+        keep: [this.streamCandidates?.[this.currentStreamIndex], this.sourceSwitchStream],
+        limit: this.sourceVisibleLimit || 4
       });
     },
     focusPlayingSourceIfUntouched({ allowFirstResult = false } = {}) {
@@ -365,6 +362,16 @@ export function createPlayerScreenMethods62() {
       this.sourcePanelRenderFrameType = "timeout";
       this.sourcePanelRenderFrame = setTimeout(render, 0);
     },
+    // Scroll the highlighted source into sight after the window opens (B330).
+    revealPlayingSource() {
+      const reveal = () => {
+        const panel = this.uiRefs?.sourcesPanel;
+        const card = panel?.querySelector?.('[data-sources-zone="list"][aria-current="true"], [data-sources-zone="list"].selected');
+        if (card && this.sourcesPanelVisible) this.scrollSourcesCardIntoView?.(card, 24);
+      };
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(reveal);
+      else reveal();
+    },
     checkListedSources() {
       if (!this.sourcesPanelVisible) return;
       void probeSources(this.getFilteredSources(), {
@@ -383,7 +390,8 @@ export function createPlayerScreenMethods62() {
       this.speedDialogVisible = false;
       this.moreActionsVisible = false;
 
-      this.soundAddon = String(this.getCurrentStreamCandidate()?.addonName || this.activePlaybackSourceContext?.addonName || "").trim();
+      // Opens on the page of the add-on in use, with its source highlighted (B330).
+      this.soundAddon = playingAddon(this.getCurrentStreamCandidate(), this.activePlaybackSourceContext?.addonName);
       this.sourceVisibleLimit = 4;
       this.sourceFilter = "all";
       const filters = this.getSourceFilters();
@@ -401,6 +409,7 @@ export function createPlayerScreenMethods62() {
       this.renderSpeedDialog();
       this.renderSourcesPanel();
       this.updateModalBackdrop();
+      this.revealPlayingSource();
       void this.preloadPlayerSourceLogos();
       this.checkListedSources();
 

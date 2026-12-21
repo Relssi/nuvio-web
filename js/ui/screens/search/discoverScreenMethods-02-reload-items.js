@@ -10,6 +10,9 @@ import {
   rtFilterLabel
 } from "../../../core/rt/rtFilters.js";
 import { isRtScoresLoaded, loadRtScores } from "../../../core/rt/rtScores.js";
+import { STREAMING_SERVICES, fetchServicePage, serviceFor, serviceLabel } from "../../../core/discover/streamingServices.js";
+import { TMDB_API_KEY } from "../../../config.js";
+import { TmdbSettingsStore } from "../../../data/local/tmdbSettingsStore.js";
 
 export function createDiscoverScreenMethods02() {
   const { Router, ScreenUtils, catalogRepository, focusWithoutAutoScroll, formatAddonTypeLabel, formatGenreLabel, t, RT_PICKER_KEYS } =
@@ -40,8 +43,24 @@ export function createDiscoverScreenMethods02() {
       this.lastFocusedAction = "discoverFilterRtCritics";
       this.onRtFiltersChanged();
     },
+    // Ver mais: the next page of the catalog, with or without filters (B331).
+    loadMoreFromButton() {
+      if (this.loading || !this.hasMore) return;
+      const visible = Array.isArray(this.visibleItems) ? this.visibleItems.length : 0;
+      this.rtFillPages = 0;
+      this.rtFillTarget = visible + RT_FILL_MIN_VISIBLE;
+      this.renderedItemsLimit = Math.max(Number(this.renderedItemsLimit) || 40, visible + 200);
+      this.lastFocusedAction = "discoverLoadMore";
+      void this.loadNextPage({ restoreFocusToGrid: false, preserveViewport: true });
+    },
     onRtFiltersChanged() {
       this.rtFillPages = 0;
+      this.rtFillTarget = 0;
+      if (this.selectedService && this.getRtFilters().decade !== this.serviceDecade) {
+        // The service list asks TMDB for the year itself.
+        this.reloadItems({ suppressLoadingRender: true, preserveExistingItems: true, partialRender: true });
+        return;
+      }
       this.lastFocusedKey = null;
       this.lastFocusedDiscoverItemId = "";
       this.savedScrollTop = 0;
@@ -52,11 +71,21 @@ export function createDiscoverScreenMethods02() {
       this.requestRender();
       this.maybeFillRtFilteredItems();
     },
+    // Filters that hide titles on the screen (scores, year, a genre the catalog
+    // cannot ask for) read more pages until enough titles show (B331: the year too).
+    needsFilteredFill() {
+      const filters = this.getRtFilters();
+      return (
+        hasRtScoreFilter(filters) ||
+        Boolean(filters.decade && !this.selectedService) ||
+        Boolean(!this.selectedService && !this.selectedCatalogSupportsGenre && this.selectedGenre && this.selectedGenre !== "Default")
+      );
+    },
     maybeFillRtFilteredItems() {
-      if (!hasRtScoreFilter(this.getRtFilters()) || this.loading || !this.hasMore) return;
+      if (!this.needsFilteredFill() || this.loading || !this.hasMore) return;
       if ((this.rtFillPages || 0) >= RT_FILL_MAX_PAGES) return;
       const visible = Array.isArray(this.visibleItems) ? this.visibleItems.length : 0;
-      if (visible >= RT_FILL_MIN_VISIBLE) return;
+      if (visible >= (this.rtFillTarget || RT_FILL_MIN_VISIBLE)) return;
       this.rtFillPages = (this.rtFillPages || 0) + 1;
       void this.loadNextPage({ restoreFocusToGrid: false, preserveViewport: true, suppressLoadingRender: true });
     },
@@ -66,6 +95,9 @@ export function createDiscoverScreenMethods02() {
       // discard responses still in flight for the previous selection.
       this.discoverRequestToken = (this.discoverRequestToken || 0) + 1;
       this.captureViewState();
+      this.serviceError = "";
+      this.rtFillPages = 0;
+      this.rtFillTarget = 0;
       this.nextSkip = 0;
       this.hasMore = true;
       this.renderedItemsLimit = 40;
@@ -80,7 +112,7 @@ export function createDiscoverScreenMethods02() {
       if (!suppressLoadingRender && !this.suppressInitialLoadingRenders) {
         this.requestRender();
       }
-      if (!selectedCatalog) {
+      if (!selectedCatalog && !this.selectedService) {
         this.loading = false;
         this.hasMore = false;
         this.suppressInitialLoadingRenders = false;
@@ -111,6 +143,16 @@ export function createDiscoverScreenMethods02() {
         return;
       }
 
+      if (this.selectedService) {
+        await this.loadNextServicePage({
+          restoreFocusToGrid,
+          preserveViewport,
+          suppressLoadingRender,
+          replaceExistingItems,
+          partialRender
+        });
+        return;
+      }
       const token = this.loadToken;
       const requestToken = this.discoverRequestToken;
       const selectedCatalog = this.getSelectedCatalog();
@@ -207,10 +249,80 @@ export function createDiscoverScreenMethods02() {
       } else {
         this.requestRender();
       }
-      if (
-        hasRtScoreFilter(this.getRtFilters()) ||
-        (!this.selectedCatalogSupportsGenre && this.selectedGenre && this.selectedGenre !== "Default")
-      ) {
+      if (this.needsFilteredFill()) {
+        this.visibleItems = this.getVisibleDiscoverItems();
+        this.maybeFillRtFilteredItems();
+      }
+    },
+    // One page of a streaming service, most popular first (B331).
+    async loadNextServicePage({
+      restoreFocusToGrid = true,
+      preserveViewport = false,
+      suppressLoadingRender = false,
+      replaceExistingItems = false,
+      partialRender = false
+    } = {}) {
+      const token = this.loadToken;
+      const requestToken = this.discoverRequestToken;
+      const page = Math.max(0, Number(this.nextSkip || 0)) + 1;
+      const decade = this.getRtFilters().decade;
+      this.loading = true;
+      this.captureViewState();
+      this.pendingRestoreFocus = Boolean(restoreFocusToGrid);
+      this.preserveViewportOnNextRender = Boolean(preserveViewport);
+      if (!suppressLoadingRender && !preserveViewport && !this.suppressInitialLoadingRenders) this.requestRender();
+      let result;
+      try {
+        result = await fetchServicePage({
+          service: this.selectedService,
+          type: this.selectedType === "series" ? "series" : "movie",
+          genre: this.selectedGenre,
+          decade,
+          page,
+          language: TmdbSettingsStore.get().language || "pt-BR",
+          apiKey: String(TMDB_API_KEY || "").trim()
+        });
+      } catch (error) {
+        result = { status: "error", message: String(error?.message || error) };
+      }
+      if (token !== this.loadToken || requestToken !== this.discoverRequestToken) return;
+      this.loading = false;
+      this.suppressInitialLoadingRenders = false;
+      if (result.status !== "success") {
+        this.hasMore = false;
+        this.preserveViewportOnNextRender = false;
+        this.serviceError =
+          result.message === "no_tmdb"
+            ? "O filtro por serviço precisa do TMDB, que não está configurado neste app."
+            : `Não consegui abrir a lista de ${serviceLabel(this.selectedService)}. Tente de novo.`;
+        if (partialRender) this.updateRenderedDiscoverResults();
+        else this.requestRender();
+        return;
+      }
+      this.serviceDecade = decade;
+      if (replaceExistingItems || page === 1) this.items = [];
+      const seen = new Set(this.items.map((item) => item.id));
+      let addedCount = 0;
+      result.items.forEach((item) => {
+        if (!item?.id || seen.has(item.id)) return;
+        seen.add(item.id);
+        this.items.push(item);
+        addedCount += 1;
+      });
+      this.nextSkip = page;
+      this.hasMore = result.hasMore;
+      if (!this.lastFocusedKey && this.items[0]?.id) {
+        this.lastFocusedKey = `item:${this.items[0].id}`;
+        this.lastFocusedDiscoverItemId = String(this.items[0].id);
+      }
+      this.pendingRestoreFocus = Boolean(restoreFocusToGrid);
+      this.preserveViewportOnNextRender = Boolean(preserveViewport && addedCount > 0);
+      void this.refreshWatchedTitleIds(this.items).then(() => {
+        if (token === this.loadToken && Router.getCurrent() === "discover") this.requestRender();
+      });
+      if (partialRender) this.updateRenderedDiscoverResults();
+      else this.requestRender();
+      if (this.needsFilteredFill()) {
         this.visibleItems = this.getVisibleDiscoverItems();
         this.maybeFillRtFilteredItems();
       }
@@ -243,6 +355,9 @@ export function createDiscoverScreenMethods02() {
           label: entry.catalogName || t("discover_select_catalog", {}, "Select")
         }));
       }
+      if (kind === "service") {
+        return STREAMING_SERVICES.map((entry) => ({ value: entry.value, label: entry.label }));
+      }
       if (kind === "genre") {
         return this.genreOptions.map((value) => ({
           value,
@@ -259,6 +374,7 @@ export function createDiscoverScreenMethods02() {
       if (kind === "type") return this.selectedType;
       if (kind === "catalog") return this.selectedCatalogKey;
       if (kind === "genre") return this.selectedGenre || "Default";
+      if (kind === "service") return this.selectedService || "";
       if (RT_PICKER_KEYS[kind]) return this.getRtFilters()[RT_PICKER_KEYS[kind]];
       return "";
     },
@@ -269,6 +385,13 @@ export function createDiscoverScreenMethods02() {
         if (current[rtKey] === value) return;
         this.rtFilters = normalizeRtFilters({ ...current, [rtKey]: value });
         this.onRtFiltersChanged();
+        return;
+      }
+      if (kind === "service") {
+        const next = serviceFor(value) ? value : "";
+        if (next === (this.selectedService || "")) return;
+        this.selectedService = next;
+        this.reloadItems({ suppressLoadingRender: true, preserveExistingItems: true, partialRender: true });
         return;
       }
       if (kind === "type") {
@@ -283,7 +406,9 @@ export function createDiscoverScreenMethods02() {
         return;
       }
       if (kind === "catalog") {
-        if (!value || value === this.selectedCatalogKey) return;
+        if (!value || (value === this.selectedCatalogKey && !this.selectedService)) return;
+        // Picking a catalog leaves the service list (B331).
+        this.selectedService = "";
         this.selectedCatalogKey = value;
         this.updateGenreOptions();
         this.reloadItems({
@@ -297,7 +422,7 @@ export function createDiscoverScreenMethods02() {
         const safeValue = value || "Default";
         if (safeValue === this.selectedGenre) return;
         this.selectedGenre = safeValue;
-        if (!this.selectedCatalogSupportsGenre) {
+        if (!this.selectedCatalogSupportsGenre && !this.selectedService) {
           this.syncRenderedFilterValues();
           this.onRtFiltersChanged();
           return;
@@ -313,7 +438,8 @@ export function createDiscoverScreenMethods02() {
       const valueByKind = {
         type: formatAddonTypeLabel(this.selectedType),
         catalog: this.getSelectedCatalog()?.catalogName || t("discover_select_catalog", {}, "Select"),
-        genre: formatGenreLabel(this.selectedGenre || "Default")
+        genre: formatGenreLabel(this.selectedGenre || "Default"),
+        service: serviceLabel(this.selectedService)
       };
       Object.keys(RT_PICKER_KEYS).forEach((kind) => {
         valueByKind[kind] = this.getRtPickerValueLabel(kind);

@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./discoverScreen.js";
+import { serviceLabel } from "../../../core/discover/streamingServices.js";
 
 export function createDiscoverScreenMethods05() {
   const {
@@ -139,7 +140,7 @@ export function createDiscoverScreenMethods05() {
     },
     renderPickerRowMarkup() {
       return (
-        ["type", "catalog", "genre", ...Object.keys(RT_PICKER_KEYS)].map((kind) => this.renderPickerMarkup(kind)).join("") +
+        ["type", "service", "catalog", "genre", ...Object.keys(RT_PICKER_KEYS)].map((kind) => this.renderPickerMarkup(kind)).join("") +
         this.renderRtClearMarkup()
       );
     },
@@ -167,6 +168,9 @@ export function createDiscoverScreenMethods05() {
           t("discover_filter_catalog", {}, "Catalog"),
           this.getSelectedCatalog()?.catalogName || t("discover_select_catalog", {}, "Select")
         );
+      }
+      if (kind === "service") {
+        return this.renderFilterPicker("service", "Serviço", serviceLabel(this.selectedService));
       }
       if (kind === "genre") {
         return this.renderFilterPicker("genre", t("discover_filter_genre", {}, "Genre"), formatGenreLabel(this.selectedGenre || "Default"));

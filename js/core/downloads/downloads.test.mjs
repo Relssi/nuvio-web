@@ -521,10 +521,17 @@ test("manager: the saved file is a File named by its real container", async () =
   const data = makeData(32 * KB);
   data.set(mp4Head, 0);
   const { manager } = managerWith(data, { asBlob: true });
-  const { item } = manager.enqueue(request({ filename: "Homem_Aranha_720p_H264.bin" }));
+  const { item } = manager.enqueue(
+    request({ title: "Download", filename: "Homem_Aranha_720p_H264.bin" })
+  );
   await waitFor(() => item.status === "done", "done");
   const file = await manager.loadFile(item.id);
+  // Without a known title the release name stays, with its real ending (B327).
   assert.equal(file.name, "Homem_Aranha_720p_H264.mp4");
+  const titled = managerWith(data, { asBlob: true }).manager;
+  const named = titled.enqueue(request({ title: "Homem-Aranha", filename: "x.bin" })).item;
+  await waitFor(() => named.status === "done", "titled done");
+  assert.equal((await titled.loadFile(named.id)).name, "Homem-Aranha.mp4", "B329: the title wins");
   assert.equal(file.type, "video/mp4");
   assert.equal(file.size, data.length);
 });
@@ -626,4 +633,354 @@ test("keep-alive: stays quiet while the player is open and comes back after", ()
   assert.equal(audio.paused, true);
   alive.resumeAfterPlayer();
   assert.equal(audio.paused, false);
+});
+
+import {
+  isWatched,
+  looksLikeSubtitle,
+  pickPlannedOption,
+  pickPtBrSubtitle,
+  seasonEpisodes,
+  srtToVtt,
+  subtitleNameFor
+} from "./downloadExtras.js";
+
+test("extras: the Brazilian subtitle wins over other Portuguese and other languages", () => {
+  const list = [
+    { id: "1", lang: "eng", url: "https://s/en" },
+    { id: "2", lang: "por", url: "https://s/pt" },
+    { id: "3", lang: "pob", url: "https://s/br" },
+    { id: "4", lang: "pob" }
+  ];
+  assert.equal(pickPtBrSubtitle(list).url, "https://s/br");
+  assert.equal(pickPtBrSubtitle(list.slice(0, 2)).url, "https://s/pt");
+  assert.equal(pickPtBrSubtitle([{ lang: "spa", url: "x" }]), null);
+  assert.equal(pickPtBrSubtitle([{ label: "Português (Brasil)", url: "y" }]).url, "y");
+});
+
+test("extras: SRT becomes WebVTT and keeps a name players find", () => {
+  const srt = "\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\nOlá\r\n";
+  assert.equal(looksLikeSubtitle(srt), true);
+  assert.equal(looksLikeSubtitle("<html>erro</html>"), false);
+  const vtt = srtToVtt(srt);
+  assert.ok(vtt.startsWith("WEBVTT\n\n1\n00:00:01.500 --> 00:00:03.000\nOlá"));
+  assert.equal(srtToVtt("WEBVTT\n\nx"), "WEBVTT\n\nx");
+  assert.equal(subtitleNameFor("Serie.S01E02.1080p.mkv"), "Serie.S01E02.1080p.pt-BR.srt");
+});
+
+test("extras: watched means marked, played to 90%, or watched in the downloads player", () => {
+  const episode = { media: { itemId: "tt1" }, context: { season: 1, episode: 2 } };
+  const movie = { media: { itemId: "tt9" }, context: {} };
+  assert.equal(isWatched(episode, {}), false);
+  assert.equal(
+    isWatched(episode, { watched: [{ contentId: "tt1", season: 1, episode: 2 }] }),
+    true
+  );
+  assert.equal(
+    isWatched(episode, { watched: [{ contentId: "tt1", season: 1, episode: 3 }] }),
+    false,
+    "another episode does not count"
+  );
+  assert.equal(
+    isWatched(episode, { watched: [{ contentId: "tt1", season: null, episode: null }] }),
+    false,
+    "the series entry is not this episode"
+  );
+  const progress = (positionMs) => [
+    { contentId: "tt9", season: null, episode: null, positionMs, durationMs: 100000 }
+  ];
+  assert.equal(isWatched(movie, { progress: progress(50000) }), false);
+  assert.equal(isWatched(movie, { progress: progress(92000) }), true);
+  assert.equal(isWatched({ ...movie, watchedAt: 1 }, {}), true);
+});
+
+test("extras: a season lists its released episodes in order, and picks follow the filters", () => {
+  const episodes = [
+    { id: "e3", season: 1, episode: 3, released: "2999-01-01" },
+    { id: "e2", season: 1, episode: 2 },
+    { id: "e1", season: 1, episode: 1 },
+    { id: "x1", season: 2, episode: 1 }
+  ];
+  assert.deepEqual(
+    seasonEpisodes(episodes, 1, Date.parse("2026-12-21")).map((e) => e.id),
+    ["e1", "e2"]
+  );
+  const options = [
+    { url: "a", quality: "720p", isPtBr: false },
+    { url: "b", quality: "1080p", isPtBr: true },
+    { url: "c", quality: "720p", isPtBr: true }
+  ];
+  assert.equal(pickPlannedOption(options, {}).url, "a");
+  assert.equal(pickPlannedOption(options, { ptBr: true }).url, "b");
+  assert.equal(pickPlannedOption(options, { ptBr: true, quality: "720p" }).url, "c");
+  assert.equal(pickPlannedOption(options, { quality: "4K" }).url, "a", "falls back to lightest");
+  assert.equal(pickPlannedOption([], {}), null);
+});
+
+test("queue: a season episode is planned once, gets its version later, and frees its subtitle", async () => {
+  let planned = null;
+  const { manager, removed } = managerWith(new Uint8Array(20 * KB), {
+    resolveUrl: async (item) => {
+      if (!item.source) {
+        planned = item.plan;
+        manager.update(item.id, { source: { infoHash: "picked" }, filename: "Serie.S01E02.mkv" });
+      }
+      return { status: "success", url: "https://cdn/s1e2.mkv" };
+    }
+  });
+  const ask = () =>
+    manager.enqueue({
+      title: "Série",
+      context: { season: 1, episode: 2 },
+      media: { itemId: "tt1", videoId: "tt1:1:2" },
+      plan: { ptBr: true, quality: null }
+    });
+  const { item } = ask();
+  assert.equal(ask().existed, true, "the same episode is not added twice");
+  await waitFor(() => item.status === "done", "planned episode done");
+  assert.deepEqual(planned, { ptBr: true, quality: null });
+  assert.equal(item.source.infoHash, "picked");
+  assert.equal(item.filename, "Serie.S01E02.mkv");
+  manager.update(item.id, { captions: { state: "ready", fileId: `${item.id}.srt` } });
+  manager.removeCopy(item.id);
+  assert.deepEqual(removed.sort(), [`${item.id}.bin`, `${item.id}.srt`].sort());
+});
+
+import { rankAlternatives, sourceKey } from "./alternatives.js";
+
+const describeFake = (source) => ({ quality: source.q, isPtBr: Boolean(source.dub) });
+
+test("alternatives: same add-on first, same resolution, dubbed when the first was dubbed", () => {
+  const current = { infoHash: "a1", addonName: "Torrentio", q: "1080p", dub: true };
+  const streams = [
+    current,
+    { infoHash: "b1", addonName: "Comet", q: "1080p", dub: true, size: 1 },
+    { infoHash: "a2", addonName: "Torrentio", q: "1080p", dub: true, size: 5 },
+    { infoHash: "a3", addonName: "Torrentio", q: "720p", dub: true, size: 1 },
+    { infoHash: "a4", addonName: "Torrentio", q: "1080p", dub: false, size: 1 },
+    { infoHash: "a5", addonName: "Torrentio", q: "1080p", dub: true, size: 2 },
+    { infoHash: "c1", addonName: "Comet", q: "1080p", dub: true, size: 3, notReady: true }
+  ];
+  const { ordered, sameCount } = rankAlternatives(streams, {
+    current,
+    tried: [sourceKey({ infoHash: "a5" })],
+    describe: describeFake,
+    sizeOf: (source) => source.size,
+    isReady: (source) => !source.notReady
+  });
+  assert.deepEqual(
+    ordered.map((source) => source.infoHash),
+    ["a2", "b1"],
+    "a5 was tried, a3 is 720p, a4 is not dubbed, c1 is not on TorBox"
+  );
+  assert.equal(sameCount, 1);
+  const planned = rankAlternatives(streams, {
+    plan: { ptBr: true, quality: "720p" },
+    describe: describeFake
+  });
+  assert.deepEqual(
+    planned.ordered.map((source) => source.infoHash),
+    ["a3"]
+  );
+});
+
+function brokenLinkServer(data, broken) {
+  return fakeServer(data, { fail: (url) => broken(url) });
+}
+
+const episodeRequest = (n) => ({
+  title: "Série",
+  source: { infoHash: `ep${n}`, addonName: "Torrentio" },
+  context: { season: 1, episode: n },
+  media: { itemId: "tt1", videoId: `tt1:1:${n}` }
+});
+
+test("switching: an episode in the middle with a dead link takes another source and the season goes on", async () => {
+  const data = makeData(64 * KB);
+  const server = brokenLinkServer(data, (url) => (url.endsWith("/ep2.mkv") ? 404 : null));
+  const asked = [];
+  const sinks = new Map();
+  const swapped = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: server.fetchImpl,
+    resolveUrl: async (item) => ({
+      status: "success",
+      url: `https://cdn/${item.source.infoHash}.mkv`
+    }),
+    openSink: async (name, { truncateTo }) => {
+      const made = sinks.get(name) || memorySink();
+      sinks.set(name, made);
+      made.state.truncateTo = truncateTo;
+      return made.sink;
+    },
+    removeFile: async () => {},
+    readFile: async (name) => sinks.get(name).state.bytes,
+    chunkSize: 16 * KB,
+    concurrency: 2,
+    retryDelayMs: 1,
+    findAlternative: async (item, { tried }) => {
+      asked.push({ episode: item.context.episode, tried });
+      return {
+        source: { infoHash: `ep${item.context.episode}b`, addonName: "Torrentio" },
+        filename: `Serie.S01E0${item.context.episode}.alt.mkv`,
+        sameAddon: true,
+        skipped: []
+      };
+    }
+  });
+  const items = [1, 2, 3].map((n) => swapped.enqueue(episodeRequest(n)).item);
+  await waitFor(() => items.every((item) => ["done", "failed"].includes(item.status)), "season");
+  assert.deepEqual(
+    items.map((item) => item.status),
+    ["done", "done", "done"]
+  );
+  assert.equal(asked.length, 1, "only the broken episode looked for another source");
+  assert.equal(asked[0].episode, 2);
+  assert.deepEqual(asked[0].tried, [sourceKey({ infoHash: "ep2", addonName: "Torrentio" })]);
+  const second = items[1];
+  assert.equal(second.source.infoHash, "ep2b");
+  assert.equal(second.filename, "Serie.S01E02.alt.mkv");
+  assert.match(second.switchNote, /mesmo addon/);
+  assert.deepEqual(
+    sinks.get(second.fileId).state.bytes,
+    data,
+    "the file came whole from the new source"
+  );
+});
+
+function switchingManager(data, { broken, alternative }) {
+  const server = brokenLinkServer(data, broken);
+  const sinks = new Map();
+  const manager = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: server.fetchImpl,
+    resolveUrl: async (item) => ({
+      status: "success",
+      url: `https://cdn/${item.source.infoHash}.mkv`
+    }),
+    openSink: async (name) => {
+      const made = sinks.get(name) || memorySink();
+      sinks.set(name, made);
+      return made.sink;
+    },
+    removeFile: async () => {},
+    readFile: async (name) => sinks.get(name).state.bytes,
+    chunkSize: 16 * KB,
+    concurrency: 2,
+    retryDelayMs: 1,
+    findAlternative: alternative
+  });
+  return { manager, sinks, server };
+}
+
+test("switching: a link that answers with an error page is not downloaded", async () => {
+  const data = makeData(32 * KB);
+  const page = new TextEncoder().encode("<!DOCTYPE html><html>Erro 500</html>");
+  const good = fakeServer(data);
+  const fetchImpl = async (url, options = {}) => {
+    if (!url.endsWith("/page.mkv")) return good.fetchImpl(url, options);
+    const range = options.headers?.Range || "";
+    const end = Number(/bytes=\d+-(\d+)/.exec(range)?.[1] ?? page.length - 1);
+    return new Response(page.slice(0, Math.min(end, page.length - 1) + 1), {
+      status: 206,
+      headers: {
+        "content-type": "text/html",
+        "content-range": `bytes 0-${Math.min(end, page.length - 1)}/${page.length}`
+      }
+    });
+  };
+  const sinks = new Map();
+  const manager = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl,
+    resolveUrl: async (item) => ({
+      status: "success",
+      url: `https://cdn/${item.source.infoHash}.mkv`
+    }),
+    openSink: async (name) => {
+      const made = sinks.get(name) || memorySink();
+      sinks.set(name, made);
+      return made.sink;
+    },
+    removeFile: async () => {},
+    readFile: async (name) => sinks.get(name).state.bytes,
+    chunkSize: 16 * KB,
+    retryDelayMs: 1,
+    findAlternative: async () => ({ source: { infoHash: "good" }, sameAddon: false, skipped: [] })
+  });
+  const { item } = manager.enqueue({ ...episodeRequest(1), source: { infoHash: "page" } });
+  await waitFor(() => ["done", "failed"].includes(item.status), "finished");
+  assert.equal(item.status, "done", JSON.stringify(item.error));
+  assert.equal(item.source.infoHash, "good");
+  assert.match(item.switchNote, /outro addon/);
+  assert.deepEqual(sinks.get(item.fileId).state.bytes, data, "the video, not the page");
+});
+
+test("switching: a file too small to be a video counts as broken", async () => {
+  const data = makeData(8 * KB);
+  const strict = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: fakeServer(data).fetchImpl,
+    resolveUrl: async () => ({ status: "success", url: "https://cdn/tiny.mkv" }),
+    openSink: async () => memorySink().sink,
+    removeFile: async () => {},
+    readFile: async () => data,
+    minBytes: 1024 * 1024,
+    findAlternative: async () => ({ source: null, skipped: [] })
+  });
+  const { item } = strict.enqueue(episodeRequest(4));
+  await waitFor(() => item.status === "failed", "failed");
+  assert.equal(item.error.code, "bad_file");
+});
+
+test("switching: when no other dubbed source works, it fails and says so", async () => {
+  const data = makeData(32 * KB);
+  const { manager } = switchingManager(data, {
+    broken: () => 404,
+    alternative: async () => ({ source: null, skipped: ["x|"] })
+  });
+  const { item } = manager.enqueue(episodeRequest(1));
+  await waitFor(() => item.status === "failed", "failed");
+  assert.equal(item.error.code, "missing");
+  assert.match(item.error.message, /Não achei outra fonte/);
+  assert.ok(item.tried.includes("x|"));
+});
+
+import { friendlyName } from "./downloadExtras.js";
+
+test("names: saved files get the title, not the release name", async () => {
+  assert.equal(
+    friendlyName({ media: { title: "Homem-Aranha", year: "2002" }, context: {} }),
+    "Homem-Aranha (2002)"
+  );
+  assert.equal(
+    friendlyName({
+      media: { title: "Star Wars: Andor", episodeTitle: "Kassa / Part 1?" },
+      context: { season: 1, episode: 2 }
+    }),
+    "Star Wars - Andor - S01E02 - Kassa Part 1"
+  );
+  assert.equal(friendlyName({ title: "Download" }), "", "nothing better than the release name");
+  const data = new Uint8Array(64);
+  data.set([0x1a, 0x45, 0xdf, 0xa3]);
+  const { manager } = managerWith(data, { asBlob: true });
+  const { item } = manager.enqueue({
+    title: "Série",
+    source: { infoHash: "named" },
+    filename: "Serie.S01E03.1080p.WEB.x265-GRUPO.mkv",
+    context: { season: 1, episode: 3 },
+    media: { itemId: "tt1", title: "Série", episodeTitle: "O Fim" }
+  });
+  await waitFor(() => item.status === "done", "done");
+  const file = await manager.loadFile(item.id);
+  assert.equal(file.name, "Série - S01E03 - O Fim.mkv");
+  assert.equal(
+    item.filename,
+    "Serie.S01E03.1080p.WEB.x265-GRUPO.mkv",
+    "the release name is kept to show"
+  );
 });

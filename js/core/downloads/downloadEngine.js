@@ -223,3 +223,32 @@ export async function downloadInChunks({
   await sink.flush?.();
   return { total, offset: tracker.offset, startedAt: alignDown(offset, chunkSize) };
 }
+
+// The link test before a download starts (B329): the first bytes must be a
+// video, not an error page. A link that is gone or refused says so here.
+export async function checkFileStart(url, { headers = {}, fetchImpl = fetch, signal } = {}) {
+  let response;
+  try {
+    response = await fetchImpl(url, { headers: { ...headers, Range: "bytes=0-4095" }, signal });
+  } catch (_error) {
+    if (signal?.aborted) throw abortError();
+    return;
+  }
+  if (response.status === 404 || response.status === 410) throw new DownloadError("missing");
+  if (response.status === 401 || response.status === 403) throw new DownloadError("expired");
+  if (!response.ok) return;
+  const type = String(response.headers?.get?.("content-type") || "").toLowerCase();
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const start = new TextDecoder()
+    .decode(bytes.slice(0, 64))
+    .replace(/^[\s\uFEFF]+/, "")
+    .toLowerCase();
+  if (
+    type.includes("text/html") ||
+    type.includes("application/json") ||
+    start.startsWith("<") ||
+    start.startsWith("{")
+  ) {
+    throw new DownloadError("bad_file", "O link não entrega um vídeo");
+  }
+}

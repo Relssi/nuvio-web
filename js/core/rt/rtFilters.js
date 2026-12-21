@@ -85,7 +85,9 @@ export function applyRtFilters(
       if (!score) return false;
       if (f.minCritics && !(score.tomatometer != null && score.tomatometer >= f.minCritics))
         return false;
-      if (f.minReviews && !(score.criticsCount != null && score.criticsCount >= f.minReviews))
+      // Most titles have no review count in the table: only a known count that is
+      // too low leaves them out, or the filter would empty the screen (B331).
+      if (f.minReviews && score.criticsCount != null && score.criticsCount < f.minReviews)
         return false;
       if (f.minAudience && !(score.audience != null && score.audience >= f.minAudience))
         return false;
@@ -93,7 +95,12 @@ export function applyRtFilters(
     if (f.decade && !matchesDecade(getYear(item), f.decade)) return false;
     return true;
   });
-  if (f.sort === "default") return list;
+  if (f.sort === "default") {
+    if (!f.minReviews) return list;
+    // Titles with a known review count first, then the ones without (B331).
+    const counted = list.filter((item) => getScore(item)?.criticsCount != null);
+    return [...counted, ...list.filter((item) => getScore(item)?.criticsCount == null)];
+  }
   const indexed = list.map((item, index) => ({ item, index }));
   const scoreValue = (item, key) => {
     const value = getScore(item)?.[key];

@@ -1,5 +1,6 @@
 import { isAudioMenuOn } from "./playerAudioMenu.js";
 /* eslint-disable no-unused-vars */
+import { playingAddon } from "./sourcesPanelPage.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods64() {
@@ -140,12 +141,20 @@ export function createPlayerScreenMethods64() {
         const switchKey = streamMergeKey(selectedStream);
         if (this.sourceSwitchKey === switchKey) return;
         this.sourceSwitchKey = switchKey;
+        // Picking a source of another add-on moves the window to that add-on page,
+        // with the new source highlighted (B330).
+        this.sourceSwitchStream = selectedStream;
+        this.soundAddon = playingAddon(selectedStream) || this.soundAddon;
+        this.sourcesFocus = { zone: "list", index: 0, key: switchKey };
         this.renderSourcesPanel();
         try {
           this.rearmSourceFallback?.(selectedStream);
           await this.playStreamCandidate(selectedStream, { preservePlaybackState: true });
         } finally {
-          if (this.sourceSwitchKey === switchKey) this.sourceSwitchKey = null;
+          if (this.sourceSwitchKey === switchKey) {
+            this.sourceSwitchKey = null;
+            this.sourceSwitchStream = null;
+          }
           if (this.sourcesPanelVisible) this.renderSourcesPanel();
         }
       }

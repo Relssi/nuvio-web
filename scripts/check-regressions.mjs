@@ -1778,6 +1778,64 @@ async function main() {
       if (!resolver.includes("hashInLink(stream)")) return "the link's hash is not used";
     });
 
+    await check(
+      "B331",
+      "search ranks well-known matches first; Discover has services and Ver mais",
+      async () => {
+        const search = await source(
+          "js/ui/screens/search/searchScreenMethods-02-load-discover-rows.js"
+        );
+        if (!search.includes("rankSearchResults("))
+          return "search rows keep the add-on's raw order";
+        if (!search.includes("fetchTmdbPopularity("))
+          return "search no longer asks TMDB which titles are popular";
+        const reload = await source(
+          "js/ui/screens/search/discoverScreenMethods-02-reload-items.js"
+        );
+        if (!reload.includes("fetchServicePage("))
+          return "the Serviço filter no longer loads the service list";
+        if (!reload.includes("loadMoreFromButton()")) return "Ver mais is gone";
+        const events = await source(
+          "js/ui/screens/search/discoverScreenMethods-06-bind-card-events.js"
+        );
+        if (!events.includes('"discoverLoadMore"')) return "Ver mais does not answer Enter";
+        const rt = await source("js/core/rt/rtFilters.js");
+        if (!rt.includes("score.criticsCount != null && score.criticsCount < f.minReviews"))
+          return "Nº de críticas drops titles without a count again (the screen goes empty)";
+      }
+    );
+
+    await check("B330", "the sources window stays on the add-on that is playing", async () => {
+      const render = await source(
+        "js/ui/screens/player/playerScreenMethods-62-render-audio-control-item.js"
+      );
+      if (!render.includes("visibleSources("))
+        return "the sources list is not built per add-on page";
+      if (!render.includes("revealPlayingSource()"))
+        return "the playing source is not scrolled into view";
+      const move = await source(
+        "js/ui/screens/player/playerScreenMethods-64-move-sources-focus.js"
+      );
+      if (!move.includes("this.sourceSwitchStream = selectedStream"))
+        return "switching a source no longer moves to its add-on page";
+    });
+
+    await check(
+      "B329",
+      "downloads: preview, watch, season, subtitle, switching, friendly names",
+      async () => {
+        const manager = await source("js/core/downloads/downloadManager.js");
+        for (const needle of ["trySwitch(", "checkFileStart(", "friendlyName("])
+          if (!manager.includes(needle)) return `downloadManager.js lost ${needle}`;
+        const panel = await source("js/ui/components/downloadsPanel.js");
+        for (const needle of ["startPreview(", "watchDownload(", "pickSeason(", "saveAll("])
+          if (!panel.includes(needle)) return `the downloads panel lost ${needle}`;
+        const service = await source("js/core/downloads/downloadsService.js");
+        for (const needle of ["fetchCaptions(", "sweepWatched("])
+          if (!service.includes(needle)) return `the downloads service lost ${needle}`;
+      }
+    );
+
     await check("B328", "downloads keep going with the site minimized", async () => {
       const service = await source("js/core/downloads/downloadsService.js");
       if (!service.includes("followKeepAlive(downloads)"))

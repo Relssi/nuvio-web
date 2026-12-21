@@ -8,6 +8,30 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 21/12/2026 — Busca melhor, filtro por serviço, Ver mais e mais opções de download (B329, B330, B331)
+
+- **O que mudou para quem usa:**
+  - **Busca:** mostra primeiro o que você quis dizer. "duna" traz os filmes Duna antes de títulos parecidos sem relação, e "o rei leão" traz os Rei Leão primeiro.
+  - **Descobrir:**
+    - Novo filtro **Serviço** (Netflix, Prime Video, Disney+, HBO Max, Apple TV+, Globoplay, Paramount+, Crunchyroll, MUBI, Claro video), com o que está no Brasil e os mais populares primeiro.
+    - Botão **Ver mais** no fim da lista.
+    - "Nº de críticas" não deixa mais a tela vazia.
+  - **Janela de fontes:** abre na página do addon que está tocando, com a fonte destacada; trocar para outro addon muda a página.
+  - **Downloads:**
+    - ▶ Testar antes de baixar.
+    - Assistir no app com legenda PT-BR.
+    - Temporada inteira.
+    - Legenda salva junto.
+    - Apagar os já assistidos: botão, ou sozinho se ligar a chave, que vem desligada.
+    - Troca automática de fonte se o link falhar.
+    - Salvar todos no aparelho.
+    - Arquivo com o nome do filme ou do episódio.
+- **Como foi feito:** a busca pergunta ao TMDB quais títulos são populares. O filtro de serviço usa a lista do TMDB para o Brasil. Detalhes no B329, B330 e B331.
+- **O que alguém precisa fazer:** nada; recarregar o site depois do deploy.
+- **Ainda não testado:**
+  - Com os addons de vocês (o teste teve só o Cinemeta).
+  - Com o TorBox e num iPhone/Android de verdade.
+
 ## 21/12/2026 — Download com o app minimizado no iPhone (B328)
 
 - **O que mudou para quem usa:** no iPhone o download continua com o site minimizado ou a tela bloqueada; a tela de bloqueio mostra "Baixando … %" com botão de pausar. Dá para desligar em "Continuar com o app minimizado", no rodapé do painel. Cada opção tem também "Baixar pelo Safari", que usa o download do próprio iPhone e vai direto para Arquivos. Corrigido o nome do filme que ficava por cima dos filtros no painel.

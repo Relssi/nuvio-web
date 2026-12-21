@@ -1,7 +1,8 @@
 // The download queue: one file at a time, in parts, with pause and resume.
 // Links are asked for just before each download (and again if one expires), so
 // a long queue never holds links that have gone stale.
-import { DownloadError, downloadInChunks, probeUrl } from "./downloadEngine.js";
+import { sourceKey } from "./alternatives.js";
+import { DownloadError, checkFileStart, downloadInChunks, probeUrl } from "./downloadEngine.js";
 import {
   ACTIVE_STATUSES,
   cloneSource,
@@ -11,6 +12,7 @@ import {
   sanitizeFilename,
   saveItems
 } from "./downloadQueueStore.js";
+import { friendlyName } from "./downloadExtras.js";
 import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { DEFAULT_CHUNK_SIZE, alignDown } from "./rangePlan.js";
 import { createSpeedMeter, formatBytes, secondsLeft } from "./transferStats.js";
@@ -23,8 +25,12 @@ const MESSAGES = {
   missing: "O arquivo não está mais no TorBox",
   network: "A conexão caiu. Toque em Tentar de novo",
   resolve: "Não consegui o link deste download",
-  no_space: "Sem espaço no aparelho"
+  no_space: "Sem espaço no aparelho",
+  bad_file: "O link não entrega um vídeo"
 };
+
+// Errors that mean this source is broken, so another one is tried (B329).
+const SWITCHABLE = new Set(["resolve", "missing", "expired", "bad_file"]);
 
 export function describeError(error) {
   if (error?.code === "no_space") return error.message;
@@ -45,8 +51,13 @@ export function createDownloadManager({
   concurrency = 4,
   chunkSize = DEFAULT_CHUNK_SIZE,
   retries = 4,
-  retryDelayMs = 800
+  retryDelayMs = 800,
+  // (item, { tried }) => { source, link, filename, sizeBytes, sameAddon, skipped }
+  findAlternative = null,
+  maxSwitches = 4,
+  minBytes = 0
 } = {}) {
+  const prepared = new Map();
   let items = loadItems(storage);
   let active = null;
   const listeners = new Set();
@@ -82,15 +93,60 @@ export function createDownloadManager({
     emit(options);
   };
 
-  const fail = (item, error) => {
+  const fail = (item, error, extra = "") => {
     patch(item, {
       status: "failed",
-      error: { code: error?.code || "network", message: describeError(error) },
+      note: null,
+      error: { code: error?.code || "network", message: describeError(error) + extra },
       interrupted: false
     });
   };
 
+  const canSwitch = (item, error) =>
+    Boolean(findAlternative && item.media?.itemId && SWITCHABLE.has(error?.code));
+
+  // The source failed: take the next one and start over from zero.
+  async function trySwitch(item, error, session) {
+    if (!canSwitch(item, error) || (item.switches || 0) >= maxSwitches) return false;
+    const tried = [...(item.tried || [])];
+    if (item.source) tried.push(sourceKey(item.source));
+    patch(item, { status: "preparing", note: "O link falhou. Procurando outra fonte…" });
+    let alt = null;
+    try {
+      alt = await findAlternative(item, { tried });
+    } catch (_) {}
+    if (session.reason === "cancel" || !find(item.id)) return true;
+    tried.push(...(alt?.skipped || []));
+    if (!alt?.source) {
+      item.tried = tried;
+      return false;
+    }
+    if (alt.link?.url) prepared.set(item.id, alt.link);
+    patch(item, {
+      status: session.reason ? "paused" : "queued",
+      source: cloneSource(alt.source),
+      filename: alt.filename ? sanitizeFilename(alt.filename) : "",
+      sizeBytes: alt.sizeBytes || item.sizeBytes || 0,
+      tried,
+      switches: (item.switches || 0) + 1,
+      switchNote: alt.sameAddon
+        ? "Fonte trocada por outra do mesmo addon: a anterior falhou"
+        : "Fonte trocada por outro addon: a anterior falhou",
+      note: null,
+      offset: 0,
+      total: 0,
+      loaded: 0,
+      error: null
+    });
+    return true;
+  }
+
   async function freshLink(item, signal) {
+    const ready = prepared.get(item.id);
+    if (ready) {
+      prepared.delete(item.id);
+      return ready;
+    }
     let result;
     try {
       result = await resolveUrl(item, { signal });
@@ -137,6 +193,17 @@ export function createDownloadManager({
 
       if (item.total && item.total !== probe.total) item.offset = 0;
       item.total = probe.total;
+      // The link test (B329): a real video, not an error page or a tiny file.
+      if (minBytes && probe.total < minBytes) throw new DownloadError("bad_file");
+      if (!(item.offset > 0)) {
+        try {
+          await checkFileStart(link.url, { fetchImpl, signal: controller.signal });
+        } catch (error) {
+          if (error.code !== "expired") throw error;
+          link = await freshLink(item, controller.signal);
+          await checkFileStart(link.url, { fetchImpl, signal: controller.signal });
+        }
+      }
       const room = await storageRoom();
       const missing = item.total - (item.offset || 0);
       if (room != null && room < missing + SAFETY_ROOM) {
@@ -206,13 +273,23 @@ export function createDownloadManager({
           left: null,
           interrupted: session.reason === "system"
         });
-      } else {
-        fail(item, error);
+      } else if (!(await trySwitch(item, error, session))) {
+        fail(
+          item,
+          error,
+          canSwitch(item, error) ? ". Não achei outra fonte que funcione nessa resolução." : ""
+        );
       }
     } finally {
       active = null;
       keepAwake.release();
       queueMicrotask(pump);
+    }
+  }
+
+  function removeAll(item) {
+    for (const name of [item.fileId, item.captions?.fileId]) {
+      if (name) void removeFile?.(name)?.catch?.(() => {});
     }
   }
 
@@ -233,17 +310,27 @@ export function createDownloadManager({
     hasWork: () => items.some((item) => ["queued", ...ACTIVE_STATUSES].includes(item.status)),
 
     // Adds a download. The same title from the same release is not added twice.
+    // `media` says which title and episode it is (for the subtitle and for
+    // "already watched"). `plan` is an episode of a season download: its
+    // version is picked just before it downloads (B329).
     enqueue({
       title,
       subtitle = "",
       poster = "",
       filename = "",
-      source,
+      source = null,
       context = {},
-      sizeBytes = 0
+      sizeBytes = 0,
+      media = null,
+      plan = null
     }) {
-      const key = itemKey(source, context);
-      const existing = items.find((item) => item.key === key);
+      const key = plan
+        ? ["plan", media?.videoId || "", context.season ?? "", context.episode ?? ""].join("|")
+        : itemKey(source, context);
+      const existing = items.find(
+        (item) =>
+          item.key === key || (plan && media?.videoId && item.media?.videoId === media.videoId)
+      );
       if (existing) {
         if (["failed", "paused"].includes(existing.status)) this.resume(existing.id);
         return { item: existing, existed: true };
@@ -257,8 +344,10 @@ export function createDownloadManager({
         subtitle,
         poster,
         filename: filename ? sanitizeFilename(filename) : "",
-        source: cloneSource(source),
+        source: source ? cloneSource(source) : null,
         context: cloneSource(context),
+        media: media ? cloneSource(media) : null,
+        plan: plan ? cloneSource(plan) : null,
         sizeBytes,
         total: 0,
         offset: 0,
@@ -305,7 +394,7 @@ export function createDownloadManager({
       persist();
       emit();
       // The writer closes its handle before the file can be removed.
-      setTimeout(() => void removeFile?.(item.fileId).catch?.(() => {}), wasActive ? 300 : 0);
+      setTimeout(() => removeAll(item), wasActive ? 300 : 0);
       pump();
     },
 
@@ -332,7 +421,8 @@ export function createDownloadManager({
       if (typeof Blob !== "undefined" && file instanceof Blob && typeof File !== "undefined") {
         const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
         const ext = sniffContainer(head);
-        const name = nameWithExtension(item.filename || item.title, ext);
+        // A clean name when the title is known (B329); the release name otherwise.
+        const name = nameWithExtension(friendlyName(item) || item.filename || item.title, ext);
         file = new File([file], name, { type: mimeFor(ext) });
       }
       files.set(id, file);
@@ -354,7 +444,14 @@ export function createDownloadManager({
       items = items.filter((entry) => entry.id !== id);
       persist();
       emit();
-      void removeFile?.(item.fileId)?.catch?.(() => {});
+      removeAll(item);
+    },
+
+    // Fields kept with a download: its subtitle, where it was left when
+    // watched in the app, the version picked for a season episode.
+    update(id, fields) {
+      const item = find(id);
+      if (item && fields) patch(item, fields);
     },
 
     snapshot() {

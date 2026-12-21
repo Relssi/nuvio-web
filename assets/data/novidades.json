@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-21-d",
+    "date": "21 dez 2026",
+    "title": "Busca melhor e filtro por serviço",
+    "items": [
+      "A busca mostra primeiro os títulos conhecidos que você quis dizer, sem nomes parecidos sem relação na frente.",
+      "No Descobrir, novo filtro Serviço (Netflix, Prime Video, Disney+, Apple TV+ e outros) e botão Ver mais no fim da lista.",
+      "Downloads: testar antes de baixar, assistir no app com legenda, temporada inteira, troca de fonte se o link falhar e arquivo com o nome do filme.",
+      "A janela de fontes abre na página do addon que está tocando."
+    ]
+  },
+  {
     "id": "2026-12-21-c",
     "date": "21 dez 2026",
     "title": "Download com o app minimizado",

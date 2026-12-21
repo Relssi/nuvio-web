@@ -14,6 +14,7 @@ import { languageLabel, resolutionLabel } from "../../../core/streams/playerQual
 import { clearBrokenStreamsForScope } from "../../../core/streams/brokenStreamStore.js";
 import { resetSourceVerdicts } from "./playableSources.js";
 /* eslint-disable no-unused-vars */
+import { sameAddon } from "./sourcesPanelPage.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods63() {
@@ -223,13 +224,13 @@ export function createPlayerScreenMethods63() {
       const orderedSources = this.getOrderedStreamCandidates({ includeBroken: true });
       const filters = this.getSourceFilters(orderedSources);
       const resolutionSources = this.getResolutionSources(orderedSources);
-      if (this.soundAddon && !resolutionSources.some((stream) => stream.addonName === this.soundAddon)) {
+      if (this.soundAddon && !resolutionSources.some((stream) => sameAddon(stream, this.soundAddon))) {
         // The chosen add-on has nothing in this picture quality: back to all.
         this.soundAddon = "";
       }
       const filtered = this.getFilteredSources(orderedSources);
       const total = this.soundAddon
-        ? resolutionSources.filter((stream) => stream.addonName === this.soundAddon).length
+        ? resolutionSources.filter((stream) => sameAddon(stream, this.soundAddon)).length
         : resolutionSources.length;
       const more =
         this.soundAddon && filtered.length < total

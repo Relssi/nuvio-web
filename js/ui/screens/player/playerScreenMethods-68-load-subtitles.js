@@ -369,6 +369,18 @@ export function createPlayerScreenMethods68() {
             subtitle: context.season != null && context.episode != null ? `T${context.season} E${context.episode}` : "",
             poster: this.params?.playerPosterUrl || this.params?.poster || "",
             context,
+            media: {
+              itemType: this.params?.itemType || (context.season != null ? "series" : "movie"),
+              itemId: this.params?.itemId || "",
+              videoId: this.params?.videoId || this.params?.itemId || "",
+              title: this.params?.playerTitle || "",
+              year: this.params?.playerReleaseYear || "",
+              episodeTitle: this.params?.playerEpisodeTitle || ""
+            },
+            season:
+              context.season != null && Array.isArray(this.params?.episodes)
+                ? { number: context.season, episodes: this.params.episodes }
+                : null,
             load
           });
           return;

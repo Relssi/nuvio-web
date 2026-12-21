@@ -183,7 +183,14 @@ const RT_PICKER_KEYS = {
   rtDecade: "decade",
   rtSort: "sort"
 };
-const DISCOVER_PICKER_KINDS = ["type", "catalog", "genre", ...Object.keys(RT_PICKER_KEYS)];
+// "service" (Netflix, Prime Video…) comes after the type (B331).
+const DISCOVER_PICKER_KINDS = [
+  "type",
+  "service",
+  "catalog",
+  "genre",
+  ...Object.keys(RT_PICKER_KEYS)
+];
 
 function actionForPickerKind(kind) {
   if (!DISCOVER_PICKER_KINDS.includes(kind)) return "discoverFilterType";

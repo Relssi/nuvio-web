@@ -27,12 +27,23 @@ export function startDetailDownload(screen) {
   const subtitle = episode
     ? [`T${episode.season} E${episode.episode}`, episode.title].filter(Boolean).join(" · ")
     : String(screen.meta?.releaseInfo || "").match(/\d{4}/)?.[0] || "";
+  const title = screen.meta?.name || screen.params?.fallbackTitle || "Download";
   installDownloadsPill();
   openDownloadChooser({
-    title: screen.meta?.name || screen.params?.fallbackTitle || "Download",
+    title,
     subtitle,
     poster: screen.meta?.poster || "",
     context,
+    // For the subtitle, "already watched" and the whole season (B329).
+    media: {
+      itemType,
+      itemId: identity.itemId,
+      videoId: identity.videoId,
+      title,
+      year: String(screen.meta?.releaseInfo || "").match(/\d{4}/)?.[0] || "",
+      episodeTitle: episode?.title || ""
+    },
+    season: series ? { number: episode.season, episodes: screen.episodes || [] } : null,
     load: async ({ signal, setStatus }) => {
       setStatus("Buscando fontes…");
       const streams = await fetchTitleSources({ itemType, ...identity, ...context, signal });
