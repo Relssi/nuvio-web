@@ -1778,6 +1778,18 @@ async function main() {
       if (!resolver.includes("hashInLink(stream)")) return "the link's hash is not used";
     });
 
+    await check("B328", "downloads keep going with the site minimized", async () => {
+      const service = await source("js/core/downloads/downloadsService.js");
+      if (!service.includes("followKeepAlive(downloads)"))
+        return "the silent keep-alive sound is not started";
+      const panel = await source("js/ui/components/downloadsPanel.js");
+      if (!panel.includes("getKeepAlive().ensure()"))
+        return "a tap on Baixar no longer starts the keep-alive sound";
+      const css = await source("css/zz-downloads.css");
+      if (!/\.dl-header \{[^}]*flex: none/.test(css))
+        return "the sheet header can be squeezed over the filters again";
+    });
+
     await check("B327", "saved downloads get a real video ending", async () => {
       const kind = await source("js/core/downloads/fileKind.js");
       if (!kind.includes("export function sniffContainer"))

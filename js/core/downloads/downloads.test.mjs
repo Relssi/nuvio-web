@@ -528,3 +528,102 @@ test("manager: the saved file is a File named by its real container", async () =
   assert.equal(file.type, "video/mp4");
   assert.equal(file.size, data.length);
 });
+
+import { createKeepAlive, isAppleMobile, silentWav } from "./backgroundKeepAlive.js";
+
+function fakeAudioEnv({
+  agent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
+  onPlayer = false
+} = {}) {
+  const memory = new Map();
+  const storage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) };
+  const handlers = {};
+  const media = {
+    metadata: undefined,
+    playbackState: "none",
+    setActionHandler: (a, f) => (handlers[a] = f)
+  };
+  const audio = {
+    paused: true,
+    plays: 0,
+    setAttribute() {},
+    play() {
+      this.plays += 1;
+      this.paused = false;
+      return Promise.resolve();
+    },
+    pause() {
+      this.paused = true;
+    }
+  };
+  const env = { onPlayer };
+  const alive = createKeepAlive({
+    nav: { userAgent: agent, maxTouchPoints: 5, mediaSession: media },
+    storage,
+    createAudio: () => audio,
+    makeUrl: () => "blob:silence",
+    isOnPlayer: () => env.onPlayer
+  });
+  return { alive, audio, media, handlers, env, memory };
+}
+
+test("keep-alive: the silence is a valid WAV", () => {
+  const wav = silentWav(1, 8000);
+  assert.equal(String.fromCharCode(...wav.slice(0, 4)), "RIFF");
+  assert.equal(String.fromCharCode(...wav.slice(8, 12)), "WAVE");
+  assert.equal(wav.length, 44 + 16000);
+  assert.ok(wav.slice(44).every((byte) => byte === 0));
+});
+
+test("keep-alive: on by default on iPhone, off on a computer, and the choice is kept", () => {
+  assert.equal(fakeAudioEnv().alive.enabled(), true);
+  assert.equal(fakeAudioEnv({ agent: "Mozilla/5.0 (Windows NT 10.0)" }).alive.enabled(), false);
+  assert.equal(isAppleMobile({ userAgent: "Mozilla/5.0 (Macintosh)", maxTouchPoints: 5 }), true);
+  const { alive, memory } = fakeAudioEnv();
+  alive.setEnabled(false);
+  assert.equal(memory.get("nuvio.downloads.background"), "0");
+  assert.equal(alive.enabled(), false);
+  assert.equal(alive.ensure(), false);
+});
+
+test("keep-alive: plays in a loop, shows progress on the lock screen, and stops clean", () => {
+  const { alive, audio, media } = fakeAudioEnv();
+  alive.show({ title: "nada" });
+  assert.equal(media.metadata, undefined, "nothing shown before the sound plays");
+  assert.equal(alive.ensure(), true);
+  assert.equal(audio.loop, true);
+  assert.equal(audio.src, "blob:silence");
+  assert.equal(audio.paused, false);
+  alive.ensure();
+  assert.equal(audio.plays, 1, "not started twice");
+  alive.show({ title: "Baixando Filme · 40%", artist: "8 MB/s" });
+  assert.equal(media.metadata.title, "Baixando Filme · 40%");
+  alive.stop();
+  assert.equal(audio.paused, true);
+  assert.equal(media.metadata, null);
+});
+
+test("keep-alive: the lock screen pause and play buttons reach the downloads", () => {
+  const { alive, handlers, audio } = fakeAudioEnv();
+  const calls = [];
+  alive.ensure();
+  alive.show(
+    { title: "x" },
+    { onPause: () => calls.push("pause"), onPlay: () => calls.push("play") }
+  );
+  handlers.pause();
+  assert.equal(audio.paused, true);
+  handlers.play();
+  assert.deepEqual(calls, ["pause", "play"]);
+});
+
+test("keep-alive: stays quiet while the player is open and comes back after", () => {
+  const { alive, audio, env } = fakeAudioEnv({ onPlayer: true });
+  assert.equal(alive.ensure(), false);
+  env.onPlayer = false;
+  alive.ensure();
+  alive.pauseForPlayer();
+  assert.equal(audio.paused, true);
+  alive.resumeAfterPlayer();
+  assert.equal(audio.paused, false);
+});

@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B328 — Download parava com o app minimizado no iPhone, e o título do painel ficava por cima dos filtros
+
+- **Sintoma (21/12, iPhone):** ao minimizar o site ou bloquear a tela, o download parava. Na aba de downloads, o nome do filme aparecia por cima dos botões Todos/4K (foto do usuário).
+- **Causa:** o iPhone suspende uma página que sai da tela, a não ser que ela esteja tocando som. O cabeçalho do painel podia ser espremido quando a lista era longa (faltava `flex: none`).
+- **Correção:** `backgroundKeepAlive.js` toca um som mudo em loop enquanto algo baixa (ligado por padrão no iPhone/iPad, chave "Continuar com o app minimizado" no rodapé), mostra o progresso na tela de bloqueio e aceita pausar/continuar por lá. Ele cede o som ao player quando o player abre. Cada opção ganhou "Baixar pelo Safari", que usa o download do próprio iPhone (segue com o app fechado). O cabeçalho e a alça do painel não encolhem mais, e a lista só é redesenhada quando algo muda.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs` (testes keep-alive).
+- **Não testado:** num iPhone de verdade com a tela bloqueada. O iOS pode encerrar a página mesmo assim se ficar sem memória, e o som mudo pode pausar a música de outro app.
+
 ## B327 — Download salvo como .bin no iPhone, e Baixar só funcionava com o player aberto
 
 - **Sintoma (21/12, iPhone):** o arquivo baixado apareceu em Arquivos como `Homem_Aranha_…4.bin` e dava "The operation couldn’t be completed. Inappropriate file type or format". Além disso o Baixar da página do filme abria o player e só depois baixava.

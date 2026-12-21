@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 21/12/2026 — Download com o app minimizado no iPhone (B328)
+
+- **O que mudou para quem usa:** no iPhone o download continua com o site minimizado ou a tela bloqueada; a tela de bloqueio mostra "Baixando … %" com botão de pausar. Dá para desligar em "Continuar com o app minimizado", no rodapé do painel. Cada opção tem também "Baixar pelo Safari", que usa o download do próprio iPhone e vai direto para Arquivos. Corrigido o nome do filme que ficava por cima dos filtros no painel.
+- **Como foi feito:** um som mudo toca enquanto algo baixa, para o iPhone não pausar a página. Detalhes no B328.
+- **O que alguém precisa fazer:** nada. Se a música de outro app parar ao baixar, é esse som; dá para desligar na chave.
+- **Ainda não testado:** num iPhone de verdade com a tela bloqueada.
+
 ## 21/12/2026 — Baixar sem abrir o filme e painel novo (B327)
 
 - **O que mudou para quem usa:** o **Baixar** da página do filme ou série agora procura as fontes, confere os links e mostra a lista de downloads sem abrir o player. O painel ficou como o dos apps de streaming: lateral no computador, tablet e TV, e uma folha embaixo no celular, com filtros (4K, 1080p, 720p, PT-BR), espaço livre no aparelho e **Gerenciar downloads**. Corrigido o arquivo que saía como `.bin` no iPhone: agora sai `.mp4` ou `.mkv` de verdade.

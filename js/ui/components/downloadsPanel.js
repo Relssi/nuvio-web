@@ -2,7 +2,8 @@
 // sheet on phones. It lists what can be downloaded for a title (choose view)
 // and the queue with progress (queue view). A small "Downloads" button shows up
 // when the queue is not empty.
-import { getDownloadManager } from "../../core/downloads/downloadsService.js";
+import { getDownloadManager, getKeepAlive } from "../../core/downloads/downloadsService.js";
+import { isAppleMobile, isMobileDevice } from "../../core/downloads/backgroundKeepAlive.js";
 import { itemKey } from "../../core/downloads/downloadQueueStore.js";
 import { formatBytes, formatDuration, formatSpeed } from "../../core/downloads/transferStats.js";
 
@@ -202,8 +203,10 @@ function onQueueClick(event) {
   if (!item) return;
   const action = button.dataset.action;
   if (action === "pause") manager.pause(item.id);
-  else if (action === "resume") manager.resume(item.id);
-  else if (action === "cancel") manager.cancel(item.id);
+  else if (action === "resume") {
+    getKeepAlive().ensure();
+    manager.resume(item.id);
+  } else if (action === "cancel") manager.cancel(item.id);
   else if (action === "save") saveToDevice(item);
   else if (action === "native") manager.markSaved(item.id);
   else if (action === "free") {
@@ -258,6 +261,19 @@ function renderChips() {
 function renderOptions() {
   const chooser = ui.chooser;
   const box = ui.parts.options;
+  // Rebuilt only when something on it changes, so a tap is never lost while a
+  // download runs in the background (B328).
+  const shape = [
+    chooser.loading,
+    chooser.status,
+    chooser.error,
+    chooser.filter,
+    (chooser.items || [])
+      .map((option) => `${option.url}:${optionButtonState(option).label}`)
+      .join("|")
+  ].join("~");
+  if (ui.optionsShape === shape) return;
+  ui.optionsShape = shape;
   box.replaceChildren();
   if (chooser.loading || chooser.error || !(chooser.items || []).length) {
     const state = el("div", "dl-state");
@@ -284,6 +300,16 @@ function renderOptions() {
     if (chooser.filter === "pt-br") return item.isPtBr;
     return item.quality === chooser.filter;
   });
+  const apple = isAppleMobile();
+  if (apple) {
+    box.append(
+      el(
+        "div",
+        "dl-tip",
+        "Baixar: fica aqui com progresso, pausar e retomar. Pelo Safari: usa o download do próprio iPhone, que segue com o app fechado e vai direto para Arquivos. Se o vídeo abrir em vez de baixar, toque e segure o link e escolha Baixar Arquivo Vinculado."
+      )
+    );
+  }
   visible.forEach((option, index) => {
     const state = optionButtonState(option);
     const card = el("div", `dl-opt${index === 0 && chooser.filter === "all" ? " is-first" : ""}`);
@@ -291,7 +317,6 @@ function renderOptions() {
     const title = el("div", "dl-opt-title", option.label);
     card.append(title);
     if (option.filename) card.append(el("div", "dl-opt-file", option.filename));
-    const apple = /iPhone|iPad/.test(deviceName(undefined, navigator.maxTouchPoints));
     if (apple && /\.mkv$/i.test(option.filename || "")) {
       card.append(
         el("div", "dl-opt-warn", "MKV: no iPhone/iPad só abre em app como o VLC. Prefira MP4.")
@@ -303,12 +328,22 @@ function renderOptions() {
     button.dataset.index = String(chooser.items.indexOf(option));
     if (state.resume) button.dataset.resume = state.resume;
     card.append(button);
+    if (apple && option.url && !state.done) {
+      const safari = el("a", "dl-opt-alt", "Baixar pelo Safari (segue com o app fechado) ↗");
+      safari.href = option.url;
+      safari.target = "_blank";
+      safari.rel = "noopener noreferrer";
+      if (option.filename) safari.download = option.filename;
+      card.append(safari);
+    }
     box.append(card);
   });
 }
 
 function pick(option, resumeId) {
   const manager = getDownloadManager();
+  // Inside the tap: the only moment a phone lets the keep-alive sound start.
+  getKeepAlive().ensure();
   if (resumeId) return manager.resume(resumeId);
   const chooser = ui.chooser;
   const episode =
@@ -365,6 +400,7 @@ async function renderStorage() {
 function setView(view) {
   if (!ui) return;
   ui.view = view;
+  ui.optionsShape = "";
   ui.root.dataset.view = view;
   ui.parts.chooseView.hidden = view !== "choose";
   ui.parts.queueView.hidden = view !== "queue";
@@ -475,7 +511,26 @@ function build() {
   storage.append(storageText, storageBar);
   const manage = el("button", "dl-manage");
   manage.type = "button";
-  foot.append(storage, manage);
+  const background = el("label", "dl-bg");
+  background.hidden = !isMobileDevice();
+  const toggle = el("input", "dl-bg-input");
+  toggle.type = "checkbox";
+  toggle.checked = getKeepAlive().enabled();
+  const toggleText = el("span", "dl-bg-text");
+  toggleText.append(
+    el("strong", "", "Continuar com o app minimizado"),
+    el(
+      "span",
+      "dl-bg-hint",
+      "Um som mudo impede o celular de pausar. Pode pausar músicas de outros apps."
+    )
+  );
+  background.append(toggle, toggleText);
+  toggle.addEventListener("change", () => {
+    getKeepAlive().setEnabled(toggle.checked);
+    if (toggle.checked && getDownloadManager().hasWork()) getKeepAlive().ensure();
+  });
+  foot.append(storage, background, manage);
 
   root.append(grab, header, body, foot);
   backdrop.append(root);
@@ -556,6 +611,7 @@ export function openDownloadChooser({
     controller
   };
   ui.chooser = chooser;
+  ui.optionsShape = "";
   setView("choose");
   renderChips();
   const setStatus = (status) => {
@@ -618,7 +674,11 @@ export function installDownloadsPill() {
   const bar = el("span", "dl-pill-bar");
   bar.append(el("span", "dl-pill-fill"));
   pill.append(bar);
-  pill.addEventListener("click", () => (ui ? closeDownloadsPanel() : openDownloadsPanel()));
+  pill.addEventListener("click", () => {
+    if (getDownloadManager().hasWork()) getKeepAlive().ensure();
+    if (ui) closeDownloadsPanel();
+    else openDownloadsPanel();
+  });
   document.body.appendChild(pill);
   unsubscribe?.();
   unsubscribe = getDownloadManager().subscribe(render);
