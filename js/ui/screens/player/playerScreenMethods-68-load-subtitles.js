@@ -348,6 +348,30 @@ export function createPlayerScreenMethods68() {
         return;
       }
     },
+    // Adds a chosen download to the queue and opens the downloads window (B326).
+    async queueDownload(picked, context) {
+      try {
+        const [{ getDownloadManager }, panel] = await Promise.all([
+          import("../../../core/downloads/downloadsService.js"),
+          import("../../components/downloadsPanel.js")
+        ]);
+        const episode = context.season != null && context.episode != null ? `T${context.season} E${context.episode}` : "";
+        const { existed } = getDownloadManager().enqueue({
+          title: this.getPostPlayCurrentTitle?.() || "Download",
+          subtitle: [episode, picked.quality, picked.size].filter(Boolean).join(" · "),
+          poster: this.params?.playerPosterUrl || this.params?.poster || "",
+          filename: picked.filename,
+          source: picked.source,
+          context,
+          sizeBytes: getStreamSizeBytes(picked.source) || 0
+        });
+        panel.installDownloadsPill();
+        panel.openDownloadsPanel();
+        this.showAspectToast?.(existed ? "Já está na lista de downloads" : "Adicionado aos downloads", 2200);
+      } catch (_) {
+        this.showAspectToast?.("Não consegui adicionar à fila", 2400);
+      }
+    },
     async downloadCurrentStream() {
       const candidate = this.getCurrentStreamCandidate?.() || (this.activePlaybackUrl ? { url: this.activePlaybackUrl } : null);
       if (!candidate) {
@@ -430,12 +454,14 @@ export function createPlayerScreenMethods68() {
             quality: resKey,
             isPtBr,
             label: labelParts.join(" • ") || "Baixar arquivo",
-            badge
+            badge,
+            source
           });
         }
 
         if (availableItems.length > 0) {
-          if (Environment.isBrowser() && showDownloadLink(this, { items: availableItems })) {
+          const onPick = (picked) => void this.queueDownload?.(picked, context);
+          if (Environment.isBrowser() && showDownloadLink(this, { items: availableItems, onPick })) {
             return;
           }
           const first = availableItems[0];

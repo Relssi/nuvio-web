@@ -26,6 +26,25 @@ test("keeps the playing source when nothing is lighter", () => {
   assert.equal(pickLightDownload([heavy, english], heavy), null);
 });
 
+test("avoids remux, lossless sound and HDR when a plain release exists", () => {
+  const remux = file("Filme 1080p Dublado REMUX TrueHD.mkv", 1.1);
+  const hdr = file("Filme 1080p Dublado HDR10.mkv", 1.0);
+  const plain = file("Filme 1080p Dublado.mkv", 1.4);
+  assert.equal(pickLightDownload([heavy, remux, hdr, plain], heavy), plain);
+  // Only heavy ones left: still returns the smallest.
+  assert.equal(pickLightDownload([heavy, remux, hdr], heavy), hdr);
+});
+
+test("prefers a modern codec when it costs little extra", () => {
+  const x264 = file("Filme 1080p Dublado x264.mkv", 2.0);
+  const x265 = file("Filme 1080p Dublado x265 HEVC.mkv", 2.3);
+  const huge265 = file("Filme 1080p Dublado x265.mkv", 3.5);
+  assert.equal(pickLightDownload([heavy, x264, x265, huge265], heavy), x265);
+  const hevcMp4 = file("Filme 1080p Dublado HEVC.mp4", 2.6);
+  assert.equal(pickLightDownload([heavy, x264, x265, hevcMp4], heavy), hevcMp4);
+  assert.equal(pickLightDownload([heavy, x264, huge265], heavy), x264);
+});
+
 test("shows the size in Portuguese", () => {
   assert.equal(formatDownloadSize(1.5 * GB), "1,5 GB");
   assert.equal(formatDownloadSize(700 * 1024 ** 2), "700 MB");

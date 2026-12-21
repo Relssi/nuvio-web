@@ -1104,6 +1104,14 @@ async function bootstrapApp() {
     void import("./ui/screens/player/dubAudioSync.js").then((module) => {
       audioEngineModule = module;
     });
+    // Fila de downloads em partes (B326): so no navegador.
+    void Promise.all([
+      import("./core/downloads/downloadsService.js"),
+      import("./ui/components/downloadsPanel.js")
+    ]).then(([service, panel]) => {
+      service.startDownloadsService();
+      panel.installDownloadsPill();
+    });
     installWebMotion();
     // Animacoes estilo Netflix (B151): uma que falhar nao derruba as outras.
     for (const installMotion of [

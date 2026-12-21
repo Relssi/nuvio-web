@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-21-a",
+    "date": "21 dez 2026",
+    "title": "Downloads com fila e retomada",
+    "items": [
+      "Os downloads agora têm fila, barra de progresso, pausar e continuar, e voltam de onde pararam se a conexão cair.",
+      "O download \"Mais leve\" evita Remux e HDR e prefere arquivos HEVC, que são menores."
+    ]
+  },
+  {
     "id": "2026-12-20-s",
     "date": "20 dez 2026",
     "title": "Volume nivelado mais forte",

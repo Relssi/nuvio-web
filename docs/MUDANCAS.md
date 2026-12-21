@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 21/12/2026 — Downloads com fila, progresso e retomada (B326)
+
+- **O que mudou para quem usa:** ao tocar num download, ele entra numa fila com barra de progresso, velocidade e tempo que falta. Dá para pausar, continuar e cancelar. Se a conexão cair ou você fechar a página, ele continua de onde parou. Quando termina, toque em **Salvar no aparelho**. O botão **Downloads** aparece no canto quando há algo na lista. O "Mais leve" agora foge de Remux, áudio sem perda e HDR, e prefere HEVC.
+- **Como foi feito:** o app baixa em pedaços (4 ao mesmo tempo) para o armazenamento privado do navegador e depois entrega o arquivo. Detalhes no B326.
+- **O que alguém precisa fazer:** nada; recarregar o site depois do deploy. Deixe a página aberta enquanto baixa (no iPhone, a tela fica ligada sozinha).
+- **Ainda não testado:** com o TorBox de verdade e no iPhone/Android. Se o TorBox não deixar o app ler o arquivo, o item mostra "Baixar pelo navegador" (o jeito antigo).
+
 ## 20/12/2026 — Nivelado acha o torrent no link do addon (B325)
 
 - **O que mudou para quem usa:** o volume nivelado funciona em mais fontes de addon que antes davam "não está no seu TorBox".

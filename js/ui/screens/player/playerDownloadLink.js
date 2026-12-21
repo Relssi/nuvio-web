@@ -2,7 +2,15 @@
 // after waiting for TorBox is blocked as a popup by the browser, silently.
 export function showDownloadLink(
   screen,
-  { url = "", filename = "", size = "", loading = false, total = 0, items = null } = {}
+  {
+    url = "",
+    filename = "",
+    size = "",
+    loading = false,
+    total = 0,
+    items = null,
+    onPick = null
+  } = {}
 ) {
   const host = screen.uiRefs?.aspectToast?.parentElement;
   if (!host) return false;
@@ -95,7 +103,15 @@ export function showDownloadLink(
           link.append(sub);
         }
 
-        link.onclick = () => setTimeout(remove, 500);
+        // The tap adds it to the download queue (B326); the link stays as a
+        // fallback when the queue is not available.
+        link.onclick = (event) => {
+          if (typeof onPick === "function" && item.source) {
+            event.preventDefault();
+            onPick(item);
+          }
+          setTimeout(remove, 500);
+        };
         list.append(link);
       }
       filtersBar.querySelectorAll(".player-download-filter-btn").forEach((btn) => {

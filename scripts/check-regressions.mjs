@@ -1776,6 +1776,17 @@ async function main() {
       const resolver = await source("js/core/debrid/directDebridResolver.js");
       if (!resolver.includes("hashInLink(stream)")) return "the link's hash is not used";
     });
+
+    await check("B326", "downloads go through the resumable queue", async () => {
+      const link = await source("js/ui/screens/player/playerDownloadLink.js");
+      if (!link.includes("onPick(item)")) return "the download list no longer adds to the queue";
+      const player = await source("js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
+      if (!player.includes("queueDownload(picked, context)")) return "queueDownload is not called";
+      const app = await source("js/app.js");
+      if (!app.includes("startDownloadsService()")) return "the downloads service is not started";
+      const engine = await source("js/core/downloads/downloadEngine.js");
+      if (!engine.includes("Range: `bytes=")) return "the engine no longer asks for byte ranges";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

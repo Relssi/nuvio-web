@@ -12,6 +12,13 @@ const text = (stream) =>
     .map((value) => String(value || ""))
     .join(" ");
 
+// What makes a Blu-ray rip big: lossless sound, HDR layers, 3D, raw remuxes.
+const HEAVY =
+  /\b(remux|truehd|dts[-. ]?hd|dts[-. ]?x|atmos|hdr10?\+?|dolby[ .-]?vision|dv|3d|hybrid)\b/i;
+// Codecs that keep the same picture in fewer bytes.
+const EFFICIENT = /\b(hevc|x265|h[ .]?265|av1)\b/i;
+const isHeavy = (stream) => HEAVY.test(text(stream));
+const isEfficient = (stream) => EFFICIENT.test(text(stream));
 const isMp4 = (stream) => /\.mp4\b/i.test(text(stream));
 const isDubbed = (stream) => dubRank(stream) <= 2;
 
@@ -41,7 +48,18 @@ export function pickLightDownload(streams = [], playing = null, { isSeries = fal
     )
     .sort((left, right) => left.size - right.size);
   if (!options.length) return null;
-  const mp4 = options.find(({ stream }) => isMp4(stream));
-  const best = mp4 && mp4.size <= options[0].size * 2 ? mp4 : options[0];
+  // Same idea as the streaming apps: no lossless sound, HDR or remux when a
+  // plain release exists, and a modern codec when it costs little extra.
+  const plain = options.filter(({ stream }) => !isHeavy(stream));
+  const pool = plain.length ? plain : options;
+  const smallest = pool[0];
+  const mp4 = pool.find(({ stream }) => isMp4(stream));
+  const efficientMp4 = pool.find(
+    ({ stream, size }) => isMp4(stream) && isEfficient(stream) && size <= smallest.size * 1.5
+  );
+  const efficient = pool.find(
+    ({ stream, size }) => isEfficient(stream) && size <= smallest.size * 1.25
+  );
+  const best = efficientMp4 || efficient || (mp4 && mp4.size <= smallest.size * 2 ? mp4 : smallest);
   return playingSize && best.size >= playingSize ? null : best.stream;
 }

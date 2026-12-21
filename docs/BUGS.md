@@ -11,6 +11,14 @@ O script cobre automaticamente os itens marcados com **[auto]**. Os itens **[man
 
 ---
 
+## B326 — Baixar era só um link: sem fila, sem progresso, sem retomar
+
+- **Sintoma (21/12, celular):** o Baixar abria um link do TorBox no navegador. Não tinha fila, nem barra de progresso, nem como continuar um download que caiu; no iPhone, trocar de app ou bloquear a tela perdia tudo.
+- **Causa:** o download era só um `<a href>`; o app não controlava nada depois do clique.
+- **Correção:** fila de downloads (`js/core/downloads/`): baixa em partes de 8 MB, 4 ao mesmo tempo, guarda no armazenamento privado do navegador (OPFS), pede o link só na hora de cada download e renova se vencer, continua de onde parou depois de queda ou de fechar a página, mantém a tela ligada e avisa se não há espaço. Painel e botão "Downloads" em `downloadsPanel.js`. Se o servidor não deixar o app ler o arquivo (CORS), o item cai no download normal do navegador. O "Mais leve" agora evita Remux, áudio sem perda e HDR e prefere HEVC quando custa pouco mais (`lightDownload.js`).
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs js/core/streams/lightDownload.test.mjs`.
+- **Não testado:** com o TorBox de verdade (o CDN precisa liberar CORS; senão cai no modo navegador) e no iPhone/Android de verdade. Testado no navegador com um servidor falso: 240 MB idênticos byte a byte, inclusive pausando, recarregando a página e retomando.
+
 ## B325 — Nivelado ainda dizia "o arquivo não está no TorBox"
 
 - **Sintoma (20/12, depois do B323):** ao ligar Nivelado, continuava "Volume não ajustado: este arquivo não está no seu TorBox".
