@@ -103,6 +103,7 @@ const DEFAULTS = {
   // MANUAL, pressing play auto-selects a stream and plays it after a countdown.
   // One click: Play starts the best source by itself (B65).
   streamAutoPlayMode: "FIRST_STREAM",
+  streamPreserveAddonOrder: false,
   streamAutoPlaySource: "ALL_SOURCES",
   streamAutoPlaySelectedAddons: [],
   streamAutoPlaySelectedPlugins: [],
@@ -388,6 +389,7 @@ export function normalizePlayerSettings(settings = {}) {
     streamAutoPlayMode: normalizeStreamAutoPlayMode(
       persistentSettings.streamAutoPlayMode ?? DEFAULTS.streamAutoPlayMode
     ),
+    streamPreserveAddonOrder: persistentSettings.streamPreserveAddonOrder === true,
     streamAutoPlaySource: normalizeStreamAutoPlaySource(
       persistentSettings.streamAutoPlaySource ?? DEFAULTS.streamAutoPlaySource
     ),

@@ -1,7 +1,7 @@
 // Optional password gate for `npm run serve` when the app is exposed online.
 //
 // Enabled only when the NUVIO_PASSWORD environment variable is set. Every
-// route (app files, the CORS proxy, /settings, /tracks) then requires a
+// private route (app files, the CORS proxy, /settings, /tracks) then requires a
 // session cookie obtained through the login page. Without NUVIO_PASSWORD the
 // server behaves exactly as before.
 
@@ -14,6 +14,20 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 10;
 const FAILED_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_BODY_BYTES = 4096;
+const PUBLIC_PWA_ASSETS = new Set([
+  "/manifest.webmanifest",
+  "/assets/brand/vips-club-icon-180.png",
+  "/assets/brand/vips-club-icon-192.png",
+  "/assets/brand/vips-club-icon-512.png",
+  "/assets/brand/vips-club-icon.svg",
+  "/pwa-sw.js",
+  "/offline-downloads.html",
+  "/offline-downloads.js",
+  "/js/core/downloads/downloadQueueStore.js",
+  "/js/core/downloads/opfsSink.js",
+  "/js/core/downloads/downloadFile.js",
+  "/js/core/downloads/fileKind.js"
+]);
 
 const password = String(process.env.NUVIO_PASSWORD || "");
 const enabled = password.length > 0;
@@ -111,6 +125,12 @@ function renderLoginPage(message = "") {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vip's Club">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/brand/vips-club-icon-180.png">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/vips-club-icon.svg">
 <title>Entrar</title>
 <style>
   :root { color-scheme: dark; }
@@ -192,6 +212,9 @@ export async function handleAuth(request, response, requestUrl) {
   const pathname = requestUrl.pathname;
   const preview = requestUrl.searchParams.get("playerTeste") === "1" ? "?playerTeste=1" : "";
   const method = String(request.method || "GET").toUpperCase();
+
+  // Browsers can read the public installation metadata even when the session has expired.
+  if ((method === "GET" || method === "HEAD") && PUBLIC_PWA_ASSETS.has(pathname)) return false;
 
   if (pathname === "/healthz") {
     response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });

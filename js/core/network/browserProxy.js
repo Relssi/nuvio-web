@@ -27,8 +27,8 @@ function parseUrl(url) {
   }
 }
 
-// Public ElfHosted addons bind playback links to the connection that requested
-// them. A remote CORS proxy changes that connection and returns unusable links.
+// ElfHosted playback links belong to the connection that requested them. The
+// ordinary video must use the device; server audio requests a separate link.
 export function isElfHostedUrl(url) {
   const hostname = parseUrl(url)?.hostname.toLowerCase() || "";
   return hostname === "elfhosted.com" || hostname.endsWith(".elfhosted.com");

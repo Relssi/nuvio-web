@@ -79,6 +79,9 @@ export function registerPlaybackActionsPart01(model) {
       streamReuseLastLinkEnabled: !PlayerSettingsStore.get().streamReuseLastLinkEnabled
     });
   });
+  this.actionMap.set("playback:preserveAddonOrder", () => {
+    PlayerSettingsStore.set({ streamPreserveAddonOrder: !PlayerSettingsStore.get().streamPreserveAddonOrder });
+  });
   this.actionMap.set("playback:reuseLastLinkCache", () => {
     this.openOptionDialog({
       title: t("autoplay_last_link_cache", {}, "Last Link Cache Duration"),

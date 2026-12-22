@@ -1181,6 +1181,34 @@ async function main() {
       const response = await fetch(proxyUrl(echoUrl));
       if (response.status !== 401) return `expected 401, got ${response.status}`;
     });
+    await check(
+      "B334",
+      "PWA metadata is installable while private app files remain behind login",
+      async () => {
+        const loginPage = await fetch(`${app.base}/__login`);
+        if (!(await loginPage.text()).includes('href="/manifest.webmanifest"'))
+          return "login has no manifest";
+        for (const resource of [
+          "/manifest.webmanifest",
+          "/assets/brand/vips-club-icon-192.png",
+          "/assets/brand/vips-club-icon-512.png",
+          "/pwa-sw.js",
+          "/offline-downloads.html",
+          "/offline-downloads.js",
+          "/js/core/downloads/downloadQueueStore.js",
+          "/js/core/downloads/opfsSink.js",
+          "/js/core/downloads/downloadFile.js",
+          "/js/core/downloads/fileKind.js"
+        ]) {
+          const response = await fetch(app.base + resource, { redirect: "manual" });
+          if (response.status !== 200) return `${resource} returned ${response.status}`;
+        }
+        for (const resource of ["/app.bundle.js", "/nuvio.env.js", "/build-id.json"]) {
+          const response = await fetch(app.base + resource, { redirect: "manual" });
+          if (response.status !== 401) return `${resource} escaped the login gate`;
+        }
+      }
+    );
     await check("B06", "wrong password is rejected", async () => {
       const response = await fetch(`${app.base}/__login`, {
         method: "POST",
@@ -1825,8 +1853,10 @@ async function main() {
       "downloads: preview, watch, season, subtitle, switching, friendly names",
       async () => {
         const manager = await source("js/core/downloads/downloadManager.js");
-        for (const needle of ["trySwitch(", "checkFileStart(", "friendlyName("])
+        for (const needle of ["trySwitch(", "checkFileStart(", "namedDownloadFile("])
           if (!manager.includes(needle)) return `downloadManager.js lost ${needle}`;
+        const file = await source("js/core/downloads/downloadFile.js");
+        if (!file.includes("friendlyName(item)")) return "downloads no longer use friendly titles";
         const panel = await source("js/ui/components/downloadsPanel.js");
         for (const needle of ["startPreview(", "watchDownload(", "pickSeason(", "saveAll("])
           if (!panel.includes(needle)) return `the downloads panel lost ${needle}`;
@@ -1852,8 +1882,9 @@ async function main() {
       const kind = await source("js/core/downloads/fileKind.js");
       if (!kind.includes("export function sniffContainer"))
         return "the file type is not read any more";
-      const manager = await source("js/core/downloads/downloadManager.js");
-      if (!manager.includes("nameWithExtension(")) return "downloads can be saved as .bin again";
+      const file = await source("js/core/downloads/downloadFile.js");
+      if (!file.includes("nameWithExtension(") || !file.includes("sniffContainer(head)"))
+        return "downloads can be saved with the wrong ending again";
     });
 
     await check("B326", "downloads go through the resumable queue", async () => {

@@ -1,7 +1,7 @@
 // What the person chose while watching a series, repeated on the next episodes
 // (B91): the quality, the kind of sound ("pt", "original" or "borrowed") and
 // the add-on. Kept on this device, per title.
-import { dubRank } from "./streamOrdering.js";
+import { dubRank, preservesAddonOrder } from "./streamOrdering.js";
 import { resolutionId } from "./playerQualityMenu.js";
 import { orderStreamsForAutoPlay } from "./streamCategories.js";
 import { ProfileManager } from "../profile/profileManager.js";
@@ -50,7 +50,7 @@ export function saveSeriesChoice(itemId, patch = {}) {
 // the same add-on first, then sound, then quality (B105).
 export function orderForSeries(streams = [], choice = null) {
   const ordered = orderStreamsForAutoPlay(streams);
-  if (!choice) return ordered;
+  if (!choice || preservesAddonOrder()) return ordered;
   const score = (stream) => {
     const dubbed = dubRank(stream) <= 2;
     // With no sound chosen yet, dubbed still beats the remembered add-on.

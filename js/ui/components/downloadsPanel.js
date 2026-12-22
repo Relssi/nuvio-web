@@ -11,8 +11,15 @@ import {
   setAutoClean,
   sweepWatched
 } from "../../core/downloads/downloadsService.js";
-import { seasonEpisodes, srtToVtt, subtitleNameFor } from "../../core/downloads/downloadExtras.js";
-import { readOpfsFile } from "../../core/downloads/opfsSink.js";
+import {
+  DOWNLOAD_QUALITIES,
+  matchesSeasonDownload,
+  seasonEpisodes,
+  srtToVtt,
+  subtitleNameFor
+} from "../../core/downloads/downloadExtras.js";
+import { readOpfsFile, requestStoragePersistence } from "../../core/downloads/opfsSink.js";
+import { downloadFilename } from "../../core/downloads/downloadFile.js";
 import { isAppleMobile, isMobileDevice } from "../../core/downloads/backgroundKeepAlive.js";
 import { itemKey } from "../../core/downloads/downloadQueueStore.js";
 import { formatBytes, formatDuration, formatSpeed } from "../../core/downloads/transferStats.js";
@@ -66,11 +73,19 @@ export function describeItem(item) {
       return { text: item.error?.message || "O download falhou", percent };
     case "done":
       return {
-        text: withCaptions(`Pronto · ${formatBytes(item.total)}. Falta salvar no aparelho`, item),
+        text: withCaptions(`Disponível offline · ${formatBytes(item.total)}`, item),
         percent: 100
       };
     case "saved":
-      return { text: withCaptions("Salvo no aparelho", item), percent: 100 };
+      return {
+        text: withCaptions(
+          item.storedLocally === false
+            ? "Enviado ao navegador"
+            : "Disponível offline · Salvo no aparelho",
+          item
+        ),
+        percent: 100
+      };
     case "native":
       return {
         text: "Este servidor não deixa baixar em partes. Baixe pelo navegador:",
@@ -110,6 +125,7 @@ function actionsFor(item) {
       ];
     case "done":
     case "saved":
+      if (item.storedLocally === false) return [{ id: "cancel", label: "Remover" }];
       return [
         { id: "watch", label: "▶ Assistir", primary: true },
         { id: "save", label: item.status === "done" ? "Salvar no aparelho" : "Salvar de novo" },
@@ -147,7 +163,7 @@ function buildRow(item) {
 function patchRow(parts, item) {
   const { text, percent } = describeItem(item);
   parts.title.textContent = item.title;
-  parts.sub.textContent = [item.subtitle, item.filename, item.switchNote]
+  parts.sub.textContent = [item.subtitle, downloadFilename(item), item.switchNote]
     .filter(Boolean)
     .join(" · ");
   parts.fill.style.width = `${percent}%`;
@@ -164,7 +180,7 @@ function patchRow(parts, item) {
       link.href = item.nativeUrl || "#";
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      if (item.filename) link.download = item.filename;
+      link.download = downloadFilename(item);
       link.dataset.action = "native";
       parts.buttons.append(link);
       continue;
@@ -197,7 +213,7 @@ function saveToDevice(item) {
   objectUrls.push(url);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = file.name || item.filename || `${item.title}.mp4`;
+  anchor.download = file.name || downloadFilename(item);
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -215,7 +231,9 @@ function saveToDevice(item) {
 async function saveCaptions(item) {
   try {
     const file = await readOpfsFile(item.captions.fileId);
-    const name = subtitleNameFor(getDownloadManager().fileFor(item.id)?.name || item.filename);
+    const name = subtitleNameFor(
+      getDownloadManager().fileFor(item.id)?.name || downloadFilename(item)
+    );
     const url = URL.createObjectURL(new File([file], name, { type: "application/x-subrip" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -468,38 +486,40 @@ function startPreview(option) {
 function seasonState() {
   const chooser = ui.chooser;
   const season = chooser.season;
-  if (!season || !chooser.items?.length) return null;
+  if (!season || (!chooser.seasonOnly && !chooser.items?.length)) return null;
   const episodes = seasonEpisodes(season.episodes, season.number);
-  if (episodes.length < 2) return null;
-  const ids = new Set(
-    getDownloadManager()
-      .list()
-      .map((item) => item.media?.videoId)
-      .filter(Boolean)
-  );
-  const queued = episodes.filter((episode) => ids.has(episode.id)).length;
+  if (!episodes.length || (!chooser.seasonOnly && episodes.length < 2)) return null;
+  const downloads = getDownloadManager().list();
+  const plan = seasonPreference();
+  const queued = episodes.filter((episode) =>
+    downloads.some((item) => matchesSeasonDownload(item, episode.id, plan))
+  ).length;
   return { episodes, queued, number: season.number };
 }
 
 function seasonPreference() {
-  const filter = ui.chooser.filter;
+  const { filter, seasonQuality } = ui.chooser;
+  const quality = seasonQuality || (DOWNLOAD_QUALITIES.includes(filter) ? filter : null);
   return {
     ptBr: filter === "pt-br",
-    quality: ["4K", "1080p", "720p"].includes(filter) ? filter : null
+    quality,
+    strictQuality: Boolean(quality)
   };
 }
 
 function pickSeason() {
   const state = seasonState();
   if (!state) return;
-  getKeepAlive().ensure();
   const chooser = ui.chooser;
   const plan = seasonPreference();
+  if (!plan.quality) return;
+  void requestStoragePersistence();
+  getKeepAlive().ensure();
   const manager = getDownloadManager();
   for (const episode of state.episodes) {
     manager.enqueue({
       title: chooser.title || "Download",
-      subtitle: [`T${episode.season} E${episode.episode}`, episode.title]
+      subtitle: [`T${episode.season} E${episode.episode}`, episode.title, plan.quality]
         .filter(Boolean)
         .join(" · "),
       poster: chooser.poster || "",
@@ -512,6 +532,7 @@ function pickSeason() {
       plan
     });
   }
+  if (chooser.seasonOnly) setView("queue");
 }
 
 function renderSeasonCard(box) {
@@ -520,32 +541,36 @@ function renderSeasonCard(box) {
   const plan = seasonPreference();
   const card = el("div", "dl-season");
   card.append(el("div", "dl-opt-title", `Temporada ${state.number} inteira`));
-  const what = [
-    "na versão mais leve",
-    plan.ptBr ? "em PT-BR" : "",
-    plan.quality ? `em ${plan.quality}` : ""
-  ]
-    .filter(Boolean)
-    .join(" ");
   card.append(
     el(
       "div",
       "dl-opt-file",
-      `${state.episodes.length} episódios, um por vez, ${what} de cada um. Use os filtros para escolher PT-BR ou a qualidade.`
+      `${state.episodes.length} episódios disponíveis. Escolha a qualidade para todos. Se faltar uma versão, o episódio ficará pendente na fila. `
     )
   );
-  const all = state.queued >= state.episodes.length;
+  const qualities = el("div", "dl-season-qualities");
+  for (const quality of DOWNLOAD_QUALITIES) {
+    const chip = el("button", `dl-chip${plan.quality === quality ? " is-on" : ""}`, quality);
+    chip.type = "button";
+    chip.dataset.seasonQuality = quality;
+    chip.setAttribute("aria-pressed", String(plan.quality === quality));
+    qualities.append(chip);
+  }
+  card.append(qualities);
+  const all = Boolean(plan.quality) && state.queued >= state.episodes.length;
   const button = el(
     "button",
     `dl-opt-btn dl-season-btn${all ? " is-done" : ""}`,
     all
       ? `${CHECK} Temporada na lista de downloads`
-      : state.queued
-        ? `Baixar os outros ${state.episodes.length - state.queued} episódios`
-        : `Baixar os ${state.episodes.length} episódios`
+      : !plan.quality
+        ? "Escolha a qualidade"
+        : state.queued
+          ? `Baixar os outros ${state.episodes.length - state.queued} episódios`
+          : `Baixar ${state.episodes.length} episódios em ${plan.quality}`
   );
   button.type = "button";
-  button.disabled = all;
+  button.disabled = all || !plan.quality;
   card.append(button);
   box.append(card);
   return `${state.queued}/${state.episodes.length}`;
@@ -579,7 +604,7 @@ function renderChips() {
   chips.replaceChildren();
   const items = chooser.items || [];
   const defs = [{ id: "all", label: "Todos" }];
-  for (const quality of ["4K", "1080p", "720p"]) {
+  for (const quality of DOWNLOAD_QUALITIES) {
     if (items.some((item) => item.quality === quality)) defs.push({ id: quality, label: quality });
   }
   if (items.some((item) => item.isPtBr)) defs.push({ id: "pt-br", label: "PT-BR" });
@@ -602,6 +627,7 @@ function renderOptions() {
     chooser.status,
     chooser.error,
     chooser.filter,
+    chooser.seasonQuality,
     (chooser.items || [])
       .map((option) => `${option.url}:${optionButtonState(option).label}`)
       .join("|"),
@@ -611,6 +637,12 @@ function renderOptions() {
   if (ui.optionsShape === shape) return;
   ui.optionsShape = shape;
   box.replaceChildren();
+  if (chooser.seasonOnly) {
+    if (!seasonState())
+      box.append(el("div", "dl-state-text", "Nenhum episódio disponível nesta temporada."));
+    else renderSeasonCard(box);
+    return;
+  }
   if (chooser.loading || chooser.error || !(chooser.items || []).length) {
     const state = el("div", "dl-state");
     if (chooser.loading) {
@@ -682,11 +714,11 @@ function renderOptions() {
     // The same player is moved into the new card, so it keeps playing.
     if (previewing) card.append(ui.preview.node);
     if (apple && option.url && !state.done) {
-      const safari = el("a", "dl-opt-alt", "Baixar pelo Safari (segue com o app fechado) ↗");
+      const safari = el("a", "dl-opt-alt", "Baixar em Arquivos pelo Safari (fora do app) ↗");
       safari.href = option.url;
       safari.target = "_blank";
       safari.rel = "noopener noreferrer";
-      if (option.filename) safari.download = option.filename;
+      safari.download = downloadFilename({ ...chooser, filename: option.filename });
       card.append(safari);
     }
     box.append(card);
@@ -697,6 +729,7 @@ function renderOptions() {
 function pick(option, resumeId) {
   const manager = getDownloadManager();
   // Inside the tap: the only moment a phone lets the keep-alive sound start.
+  void requestStoragePersistence();
   getKeepAlive().ensure();
   if (resumeId) return manager.resume(resumeId);
   const chooser = ui.chooser;
@@ -719,6 +752,12 @@ function pick(option, resumeId) {
 function onChooseClick(event) {
   const chip = event.target.closest?.(".dl-chip");
   if (chip) {
+    if (chip.dataset.seasonQuality) {
+      ui.chooser.seasonQuality = chip.dataset.seasonQuality;
+      ui.optionsShape = "";
+      renderOptions();
+      return;
+    }
     ui.chooser.filter = chip.dataset.filter;
     ui.optionsShape = "";
     renderChips();
@@ -897,7 +936,11 @@ function build() {
   cleanButton.dataset.action = "clean";
   cleanButton.hidden = true;
   clean.append(cleanLabel, cleanButton);
-  queueView.append(note, saveAllButton, queueList, queueEmpty, clean);
+  const offlineLibrary = el("a", "dl-btn", "Abrir downloads offline");
+  offlineLibrary.href = "./offline-downloads.html";
+  offlineLibrary.target = "_blank";
+  offlineLibrary.rel = "noopener";
+  queueView.append(note, offlineLibrary, saveAllButton, queueList, queueEmpty, clean);
   body.append(chooseView, queueView);
 
   const foot = el("div", "dl-foot");
@@ -996,6 +1039,7 @@ export function openDownloadChooser({
   context = {},
   media = null,
   season = null,
+  seasonOnly = false,
   load
 }) {
   mount();
@@ -1009,9 +1053,11 @@ export function openDownloadChooser({
     context,
     media,
     season,
+    seasonOnly,
+    seasonQuality: null,
     items: [],
     filter: "all",
-    loading: true,
+    loading: !seasonOnly,
     status: "Buscando fontes…",
     error: "",
     controller
@@ -1020,6 +1066,7 @@ export function openDownloadChooser({
   ui.optionsShape = "";
   setView("choose");
   renderChips();
+  if (seasonOnly) return;
   const setStatus = (status) => {
     if (ui?.chooser !== chooser) return;
     chooser.status = status;

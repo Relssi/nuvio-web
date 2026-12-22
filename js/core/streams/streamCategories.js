@@ -2,7 +2,12 @@ import { isAnimeContext } from "./audioDefault.js";
 import { isSmartPlayOn, orderSmart } from "./smartPlay.js";
 // The source screen is organised by what the person wants to watch (4K,
 // 1080p, dubbed or not) instead of by add-on (B61).
-import { dubRank, isForeignOnly, streamResolutionScore } from "./streamOrdering.js";
+import {
+  dubRank,
+  isForeignOnly,
+  preservesAddonOrder,
+  streamResolutionScore
+} from "./streamOrdering.js";
 
 // In the order they are shown (B145): everything dubbed first, best picture
 // first; then the original/English versions, best picture first; then the
@@ -35,6 +40,7 @@ export function streamCategoryLabel(id) {
 
 // Stable: inside a category the previous order is kept.
 export function sortStreamsByCategory(streams = []) {
+  if (preservesAddonOrder()) return streams.slice();
   const position = (stream) =>
     CATEGORIES.findIndex((category) => category.id === streamCategoryId(stream));
   // Inside a category the best picture comes first; ties keep the old order.
@@ -52,6 +58,7 @@ export function presentStreamCategories(streams = []) {
 
 // Title above a card: only where a new category starts.
 export function streamCategoryHeader(stream, previous = null) {
+  if (preservesAddonOrder()) return "";
   const id = streamCategoryId(stream);
   return previous && streamCategoryId(previous) === id ? "" : streamCategoryLabel(id);
 }
@@ -73,6 +80,7 @@ const AUTO_PLAY_ORDER = [
 export { isForeignOnly };
 
 export function orderStreamsForAutoPlay(streams = []) {
+  if (preservesAddonOrder()) return streams.slice();
   if (isSmartPlayOn()) return orderSmart(streams);
   // Anime: the versions without dubbing first (B83).
   const order = isAnimeContext()

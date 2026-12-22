@@ -15,6 +15,7 @@ import {
 } from "./householdSession.mjs";
 import { handleStatusRequest } from "./statusPage.mjs";
 import { handleCastRequest } from "./castServer.mjs";
+import { handle as handleTranscodedMedia, prepareMedia } from "../transcoder/server.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -257,6 +258,9 @@ async function proxyLocalMediaRequest(request, response, pathname) {
 // ---------------------------------------------------------------------------
 const WEB_PROXY_PATH = "/__nuvio_proxy";
 const WEB_PROXY_ENABLED = process.env.NUVIO_WEB_PROXY !== "0";
+const SERVER_MEDIA_ENABLED =
+  process.env.NUVIO_SERVER_MEDIA === "1" ||
+  (process.env.RENDER === "true" && process.env.NUVIO_SERVER_MEDIA !== "0");
 const WEB_PROXY_HEADERS_HEADER = "x-nuvio-proxy-headers";
 const WEB_PROXY_TIMEOUT_MS = 60_000;
 const WEB_PROXY_DEFAULT_USER_AGENT =
@@ -495,6 +499,7 @@ function buildWebDevFlagsScript() {
 (function enableNuvioWebDevMode() {
   var root = typeof globalThis !== "undefined" ? globalThis : window;
   root.__NUVIO_WEB_PROXY__ = ${JSON.stringify(WEB_PROXY_PATH)};
+  root.__NUVIO_SERVER_MEDIA__ = ${JSON.stringify(SERVER_MEDIA_ENABLED)};
   root.__NUVIO_ALLOW_BROWSER_PLUGIN_RUNTIME__ = true;
 }());
 `;
@@ -521,6 +526,14 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (await handleCastRequest(request, response, requestUrl)) {
+      return;
+    }
+    if (SERVER_MEDIA_ENABLED && requestUrl.pathname === "/__nuvio_media/start") {
+      await prepareMedia(request, response);
+      return;
+    }
+    if (SERVER_MEDIA_ENABLED && requestUrl.pathname.startsWith("/t/")) {
+      await handleTranscodedMedia(request, response);
       return;
     }
     if (requestUrl.pathname === "/nuvio.env.js") {

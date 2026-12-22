@@ -1,0 +1,139 @@
+import { readDownloadRecords } from "./js/core/downloads/downloadQueueStore.js";
+import { readOpfsFile } from "./js/core/downloads/opfsSink.js";
+import {
+  downloadFilename,
+  namedDownloadFile,
+  subtitleNameFor,
+  srtToVtt
+} from "./js/core/downloads/downloadFile.js";
+
+export async function localDownloads(records = readDownloadRecords(), readFile = readOpfsFile) {
+  const available = await Promise.all(
+    records.map(async (item) => {
+      if (!item.fileId || item.storedLocally === false || !["done", "saved"].includes(item.status))
+        return null;
+      try {
+        const file = await readFile(item.fileId);
+        if (!file?.size || (item.total > 0 && file.size !== item.total)) return null;
+        return { item, file };
+      } catch (_) {
+        return null;
+      }
+    })
+  );
+  return available.filter(Boolean);
+}
+
+async function start() {
+  const list = document.querySelector("#downloads");
+  const status = document.querySelector("#status");
+  const player = document.querySelector("#player");
+  const video = player.querySelector("video");
+  const error = document.querySelector("#play-error");
+  let playUrls = [];
+  let active = null;
+  function closePlayer() {
+    active = null;
+    video.pause();
+    video.removeAttribute("src");
+    video.replaceChildren();
+    video.load();
+    for (const url of playUrls) URL.revokeObjectURL(url);
+    playUrls = [];
+    player.hidden = true;
+  }
+  function save(file, name) {
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30 * 60 * 1000);
+  }
+  const button = (text, action, primary = false) => {
+    const el = document.createElement("button");
+    el.textContent = text;
+    if (primary) el.className = "primary";
+    el.addEventListener("click", async () => {
+      try {
+        await action();
+      } catch (_) {
+        status.textContent = "Não foi possível abrir este arquivo local.";
+      }
+    });
+    return el;
+  };
+  document.querySelector("#close-player").addEventListener("click", closePlayer);
+  video.addEventListener("error", () => {
+    if (active)
+      error.textContent =
+        "O leitor deste aparelho não suporta este vídeo. Use Salvar no aparelho para abrir com outro leitor.";
+  });
+  const downloads = await localDownloads();
+  status.textContent = downloads.length
+    ? `${downloads.length} vídeo(s) disponíveis offline`
+    : "Nenhum vídeo concluído no armazenamento deste app.";
+  for (const { item, file } of downloads) {
+    const prepared = await namedDownloadFile(file, item);
+    const name = prepared.name || downloadFilename(item);
+    const card = document.createElement("article");
+    const title = document.createElement("h2");
+    title.textContent = name;
+    const detail = document.createElement("p");
+    detail.textContent = `${(file.size / 1048576).toFixed(1)} MB`;
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const caption = item.captions?.state === "ready" && item.captions.fileId;
+    actions.append(
+      button(
+        "▶ Assistir",
+        async () => {
+          closePlayer();
+          active = item.id;
+          const named = prepared;
+          if (active !== item.id) return;
+          const url = URL.createObjectURL(named);
+          playUrls.push(url);
+          document.querySelector("#playing").textContent = named.name;
+          error.textContent = "";
+          player.hidden = false;
+          video.src = url;
+          if (caption) {
+            try {
+              const text = await (await readOpfsFile(caption)).text();
+              if (active !== item.id) return;
+              const track = document.createElement("track");
+              track.kind = "subtitles";
+              track.label = "Português";
+              track.srclang = "pt-BR";
+              track.default = true;
+              track.src = URL.createObjectURL(new Blob([srtToVtt(text)], { type: "text/vtt" }));
+              playUrls.push(track.src);
+              video.append(track);
+            } catch (_) {}
+          }
+          if (active !== item.id) return;
+          player.scrollIntoView({ block: "start" });
+          await video.play().catch(() => {});
+        },
+        true
+      ),
+      button("Salvar no aparelho", async () => {
+        const named = prepared;
+        save(named, named.name);
+      })
+    );
+    if (caption)
+      actions.append(
+        button("Salvar legenda", async () =>
+          save(await readOpfsFile(caption), subtitleNameFor(name))
+        )
+      );
+    card.append(title, detail, actions);
+    list.append(card);
+  }
+}
+
+if (typeof document !== "undefined") void start();

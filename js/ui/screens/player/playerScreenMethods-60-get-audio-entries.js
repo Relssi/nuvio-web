@@ -15,6 +15,30 @@ export function createPlayerScreenMethods60() {
 
   return {
     getAudioEntries() {
+      const server = this.serverMediaAudio;
+      if (server?.url === this.activePlaybackUrl && server.tracks?.length) {
+        return server.tracks.map((audio, index) => {
+          const track = {
+            language: audio.language || "",
+            title: audio.title || "",
+            codec: audio.codec,
+            channelCount: audio.channels,
+            supported: true
+          };
+          const display = formatAudioTrackDisplay(track, index);
+          return {
+            id: `audio-server-${audio.audioIndex}`,
+            label: display.label,
+            secondary: audio.conflict ? "Etiqueta de idioma conflitante" : display.secondary,
+            languageText: audio.untagged ? "Idioma não identificado" : display.languageText,
+            metadata: display.metadata,
+            selected: audio.audioIndex === server.selectedIndex,
+            supported: true,
+            serverAudioIndex: audio.audioIndex,
+            track
+          };
+        });
+      }
       const cachedEntries = this.trackDialogCache?.audioEntries;
       if (cachedEntries) {
         return cachedEntries;

@@ -13,6 +13,8 @@ services:
       # The local media helper is only useful on a desktop; skip it online.
       - key: NUVIO_DISABLE_MEDIA_RUNTIME
         value: "1"
+      - key: NUVIO_SERVER_MEDIA
+        value: "1"
       # Set this in the Render dashboard to require a password to open the site.
       - key: NUVIO_PASSWORD
         sync: false

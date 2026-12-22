@@ -159,9 +159,17 @@ export function createMetaDetailsScreenMethods24() {
         return true;
       }
 
-      const episodeIndex = episodes.indexOf(current);
+      const downloadCard = current.dataset?.action === "downloadEpisode" ? current.closest?.(".series-episode-card") : null;
+      const episodeCard = downloadCard || current;
+      const episodeIndex = episodes.indexOf(episodeCard);
       if (episodeIndex >= 0) {
-        const absoluteEpisodeIndex = Number(current.dataset.episodeIndex || episodeIndex);
+        const absoluteEpisodeIndex = Number(episodeCard.dataset.episodeIndex || episodeIndex);
+        if (downloadCard && direction === "up")
+          return this.focusEpisodeByIndex(absoluteEpisodeIndex, { preserveVerticalScroll: true }) || true;
+        if (!downloadCard && direction === "down") {
+          const button = episodeCard.querySelector?.(".series-episode-download");
+          if (button) return this.focusInList([button], 0, { preserveVerticalScroll: true }) || true;
+        }
         if (direction === "left") return this.focusEpisodeByIndex(absoluteEpisodeIndex - 1, { preserveVerticalScroll: true }) || true;
         if (direction === "right") return this.focusEpisodeByIndex(absoluteEpisodeIndex + 1, { preserveVerticalScroll: true }) || true;
         if (direction === "up") {

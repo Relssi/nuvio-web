@@ -45,12 +45,42 @@ const { createMetaDetailsScreenMethods08 } =
   await import("./metaDetailsScreenMethods-08-render-external-ratings-row.js");
 const { createMetaDetailsScreenMethods09 } =
   await import("./metaDetailsScreenMethods-09-render-series-insight-section.js");
+const { createMetaDetailsScreenMethods10 } =
+  await import("./metaDetailsScreenMethods-10-get-episode-card-presentation.js");
 const { createMetaDetailsScreenMethods16 } =
   await import("./metaDetailsScreenMethods-16-render-comments-section.js");
 const { createMetaDetailsScreenMethods20 } =
   await import("./metaDetailsScreenMethods-20-stop-trailer-playback.js");
 
 const XSS = "<script>alert(1)</script>";
+
+test("each available episode has its own download action and the season has a batch action", () => {
+  const methods = createMetaDetailsScreenMethods10();
+  const episode = { id: "tt1:2:3", episode: 3 };
+  const card = (isUnavailable) =>
+    methods.renderEpisodeCard.call(
+      {
+        getEpisodeCardPresentation: () => ({
+          isUnavailable,
+          title: "Episode",
+          overview: "",
+          thumbnail: ""
+        })
+      },
+      episode,
+      2
+    );
+  const $ = cheerio.load(card(false));
+  assert.equal($("button[data-action='downloadEpisode']").attr("data-video-id"), episode.id);
+  assert.equal(cheerio.load(card(true))("button[data-action='downloadEpisode']").length, 0);
+  const seasons = createMetaDetailsScreenMethods09().renderSeasonButtons.call({
+    episodes: [episode],
+    selectedSeason: 2,
+    getAvailableSeasons: () => [1, 2],
+    getSeasonPoster: () => ""
+  });
+  assert.equal(cheerio.load(seasons)("button[data-action='downloadSeason']").length, 1);
+});
 
 function createContainer() {
   return { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };

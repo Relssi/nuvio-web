@@ -137,3 +137,11 @@ export async function storageRoom() {
     return null;
   }
 }
+
+export async function requestStoragePersistence() {
+  try {
+    return Boolean(await navigator.storage?.persist?.());
+  } catch (_) {
+    return false;
+  }
+}

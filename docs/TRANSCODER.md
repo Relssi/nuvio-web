@@ -1,5 +1,25 @@
 # Conversor de áudio (som em qualquer aparelho)
 
+## B336 — áudio no Render, imagem diretamente da fonte
+
+O player começa a abrir a URL original imediatamente. Em paralelo, chama `/__nuvio_media/start` no Render. Se a fonte estiver vinculada ao IP do dispositivo, a consulta do addon é repetida pelo servidor e o mesmo arquivo é identificado pelo hash/índice ou pelo nome exato do arquivo. A URL da imagem original continua sendo usada pelo player.
+
+O servidor usa um pedido HTTP Range de um byte para verificar se o arquivo aceita sondagem parcial. O `ffprobe` recebe um limite de análise de 4 MiB, 3 segundos de mídia e 10 segundos de tempo de execução. Métodos, headers e resultados ficam em `transcoder/server.mjs` e `transcoder/audioProbe.mjs`. O cache em memória usa o hash do torrent e a identidade do arquivo, com validade de 24 horas. Sondagens simultâneas compartilham a mesma promessa. Sem identificação do arquivo, usa-se a URL e os headers.
+
+A resposta contém todas as trilhas de áudio, seus índices absolutos e relativos, codecs, canais, perfil AAC e idioma etiquetado. Uma etiqueta `pt-BR`/`pob` tem prioridade, seguida do português genérico. Etiquetas ausentes, contraditórias ou sondagens incompletas aparecem como idioma não confirmado. Uma etiqueta pode estar errada e o `ffprobe` não identifica o idioma da fala. Por isso a propriedade `languageVerified` permanece falsa. O player permite selecionar manualmente as faixas encontradas. Uma verificação semântica futura exigiria reconhecimento de fala de amostras.
+
+Quando a faixa escolhida já está disponível em AAC-LC estéreo no player, nenhuma sessão de conversão é iniciada. Se for Dolby ou outra faixa que o aparelho não consegue selecionar diretamente, o Render extrai só essa trilha e entrega HLS de áudio AAC, com fragmentos de aproximadamente dois segundos. A sincronização usa a posição, pausa e velocidade do vídeo original. O player conserva o som disponível enquanto a preparação ocorre. A imagem não aguarda a sondagem.
+
+Em arquivos intercalados, o FFmpeg ainda precisa ler os dados da fonte para extrair a trilha. A saída do streaming de áudio é de 192 kb/s (cerca de 86 MB por hora, mais overhead de HLS). A opção de downloads compatíveis usa MP4 fragmentado, vídeo em stream copy e áudio AAC, preservando as faixas. Esse download recebe a imagem pelo servidor porque o arquivo final precisa conter ambos; a conversão sequencial não permite retomar um arquivo parcial por intervalo.
+
+### Medições locais e implantação
+
+Com um vídeo sintético de 12 segundos 720p contendo E-AC-3 5.1, a sondagem HTTP local levou 134 ms, a primeira mídia HLS de áudio ficou disponível em 415 ms e a conversão de toda a faixa levou 446 ms. Os hashes dos pacotes H.264 do arquivo exportado em MP4 foram idênticos aos da fonte. O teste `node --test transcoder/audioIntegration.test.mjs` valida o fluxo real FFmpeg/ffprobe e imprime as medições. A latência, CPU e tráfego com fontes reais e a instância Render ainda precisam ser medidos.
+
+Em produção o Render habilita esse fluxo com `NUVIO_SERVER_MEDIA=1` e usa FFmpeg e ffprobe disponíveis no runtime nativo. Em teste local, a mesma variável habilita o fluxo no servidor web. `NUVIO_SERVER_MEDIA=0` desliga a integração. O endpoint usa a autenticação existente do site e as sessões saem automaticamente após inatividade.
+
+## Projeto anterior de conversão de vídeo completo
+
 ## Por que existe
 
 Quase todo filme do TorBox vem com áudio Dolby (AC-3/E-AC-3), DTS ou TrueHD.

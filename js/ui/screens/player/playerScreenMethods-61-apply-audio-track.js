@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { applyTizenConvertibleAudioTrack } from "./tizenDtsAudioEntries.js";
 import { stopDubAudio } from "./playerDubAudio.js";
+import { refreshServerAudio } from "./playerServerAudio.js";
 
 export function createPlayerScreenMethods61() {
   const {
@@ -27,6 +28,8 @@ export function createPlayerScreenMethods61() {
       if (this.isAudioEntryPending(selectedEntry)) {
         return;
       }
+      if (Number.isFinite(selectedEntry.serverAudioIndex) && selectedEntry.serverAudioIndex === this.serverMediaAudio?.selectedIndex)
+        return;
       if (!automaticFallback) {
         this.failedAutomaticAudioFallbackEntryId = "";
       }
@@ -45,6 +48,13 @@ export function createPlayerScreenMethods61() {
         return;
       }
 
+      if (Number.isFinite(selectedEntry.serverAudioIndex)) {
+        const source = this.serverMediaAudio;
+        this.showAspectToast?.("Trocando faixa de áudio no servidor...", 2200);
+        this.closeAudioDialog?.();
+        void refreshServerAudio(this, source.url, source.context, source.candidate, { audioIndex: selectedEntry.serverAudioIndex });
+        return;
+      }
       if (Number.isFinite(selectedEntry.torboxAudioIndex)) {
         const candidate = this.getCurrentStreamCandidate?.() || null;
         const torboxMeta = candidate?.torboxStreamMeta || candidate?.raw?.torboxStreamMeta || null;

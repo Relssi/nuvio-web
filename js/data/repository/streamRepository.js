@@ -1,4 +1,5 @@
 import { isPlaceholderStream } from "../../core/streams/placeholderStream.js";
+import { preservesAddonOrder } from "../../core/streams/streamOrdering.js";
 import { rememberUncachedDubs } from "../../core/debrid/torboxDubDownload.js";
 import { MediaServerRepository, isMediaServerBase } from "../mediaserver/mediaServerRepository.js";
 import { safeApiCall } from "../../core/network/safeApiCall.js";
@@ -61,6 +62,7 @@ function buildStreamSourceConfiguration(installedAddons) {
     sourceConfigurationValue({
       activeProfileId,
       effectiveProfileId,
+      preserveAddonOrder: preservesAddonOrder(),
       addons: installedAddons.map((addon, index) => ({
         index,
         id: addon?.id,

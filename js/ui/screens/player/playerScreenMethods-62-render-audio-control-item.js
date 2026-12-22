@@ -4,7 +4,7 @@ import { hideBrokenStreams } from "../../../core/streams/brokenStreamStore.js";
 import { availableResolutions, chosenResolution, isDubbedChoice, resolutionId } from "../../../core/streams/playerQualityMenu.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
-import { preferDubbedStreams } from "../../../core/streams/streamOrdering.js";
+import { preferDubbedStreams, preservesAddonOrder } from "../../../core/streams/streamOrdering.js";
 import { playingAddon, visibleSources } from "./sourcesPanelPage.js";
 
 export function createPlayerScreenMethods62() {
@@ -245,6 +245,7 @@ export function createPlayerScreenMethods62() {
       // Pending probes and uncached sources are still valid manual choices.
       const candidates = this.streamCandidates || [];
       const usable = includeBroken ? candidates : hideBrokenStreams(candidates, this.params);
+      if (preservesAddonOrder()) return orderStreamsByAddonOrder(usable);
       return preferDubbedStreams(
         sortStreamsBySizeAscending(
           orderStreamsByAddonOrder(usable, [], {
@@ -257,6 +258,7 @@ export function createPlayerScreenMethods62() {
     getResolutionSources(orderedStreams = this.getOrderedStreamCandidates({ includeBroken: true })) {
       const resolution = this.getSourceResolution(orderedStreams);
       const inResolution = resolution === "all" ? orderedStreams : orderedStreams.filter((stream) => resolutionId(stream) === resolution);
+      if (preservesAddonOrder()) return inResolution;
       return [...inResolution.filter(isDubbedChoice), ...inResolution.filter((stream) => !isDubbedChoice(stream))];
     },
     getFilteredSources(orderedStreams = this.getOrderedStreamCandidates({ includeBroken: true })) {
@@ -264,7 +266,7 @@ export function createPlayerScreenMethods62() {
       const working = new Set(hideBrokenStreams(all, this.params));
       const ready = all.filter((stream) => working.has(stream) && isReadyOnDebrid(stream));
       const readySet = new Set(ready);
-      const ranked = [...ready, ...all.filter((stream) => !readySet.has(stream))];
+      const ranked = preservesAddonOrder() ? all : [...ready, ...all.filter((stream) => !readySet.has(stream))];
       // The source in use (and the one being switched to) stays on the page,
       // highlighted, even past the first four (B330).
       return visibleSources(ranked, {

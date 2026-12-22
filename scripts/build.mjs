@@ -871,6 +871,25 @@ async function runBuild() {
       cp(path.join(rootDir, "res"), path.join(distDir, "res"), { recursive: true }),
       cp(path.join(rootDir, "boot-guard.js"), path.join(distDir, "boot-guard.js")),
       cp(path.join(rootDir, "manifest.webmanifest"), path.join(distDir, "manifest.webmanifest")),
+      cp(path.join(rootDir, "pwa-register.js"), path.join(distDir, "pwa-register.js")),
+      readFile(path.join(rootDir, "pwa-sw.js"), "utf8").then((source) =>
+        writeFile(
+          path.join(distDir, "pwa-sw.js"),
+          source.replace("__VIP_OFFLINE_BUILD_ID__", buildId)
+        )
+      ),
+      ...[
+        "offline-downloads.html",
+        "offline-downloads.js",
+        "js/core/downloads/downloadQueueStore.js",
+        "js/core/downloads/opfsSink.js",
+        "js/core/downloads/downloadFile.js",
+        "js/core/downloads/fileKind.js"
+      ].map(async (file) => {
+        const dest = path.join(distDir, file);
+        await mkdir(path.dirname(dest), { recursive: true });
+        await cp(path.join(rootDir, file), dest);
+      }),
       cp(path.join(rootDir, "docs", "youtube-proxy.html"), path.join(distDir, "youtube-proxy.html"))
     ]);
     await buildI18nBundles({ rootDir, distDir });

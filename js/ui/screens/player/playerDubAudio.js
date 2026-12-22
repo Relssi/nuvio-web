@@ -503,6 +503,11 @@ function dropDubMeasures(screen, jobs = screen?.dubMeasureJobs) {
 }
 
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
+  screen?.serverAudioRequest?.abort();
+  if (screen) {
+    screen.serverAudioRequest = null;
+    screen.serverAudioSync = null;
+  }
   closeDubCutNotice();
   endAlignedDub(screen);
   if (screen?.dubAudioLoading) dropDubMeasures(screen);

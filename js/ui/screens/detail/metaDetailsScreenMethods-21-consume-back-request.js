@@ -197,9 +197,9 @@ export function createMetaDetailsScreenMethods21() {
       );
     },
     // "Baixar" on the title page: no player needed (B327).
-    async startDownloadChooser() {
+    async startDownloadChooser(options = {}) {
       const { startDetailDownload } = await import("./detailDownload.js");
-      startDetailDownload(this);
+      startDetailDownload(this, options);
     },
     navigateToStreamScreenForMovie(extraParams = {}) {
       const releaseYear = String(this.meta?.releaseInfo || "").match(/\b(19|20)\d{2}\b/)?.[0] || "";

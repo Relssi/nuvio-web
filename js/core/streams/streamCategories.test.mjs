@@ -16,6 +16,16 @@ const dubbed1080 = { name: "Filme 1080p Dublado" };
 const dubbed4k = { name: "Filme 4K PT-BR" };
 const old = { name: "Movie 480p" };
 
+test("addon order mode keeps the incoming order and omits category headings", async (t) => {
+  const { PlayerSettingsStore } = await import("../../data/local/playerSettingsStore.js");
+  const { orderStreamsForAutoPlay } = await import("./streamCategories.js");
+  t.mock.method(PlayerSettingsStore, "get", () => ({ streamPreserveAddonOrder: true }));
+  const list = [old, english4k, dubbed1080];
+  assert.deepEqual(sortStreamsByCategory(list), list);
+  assert.deepEqual(orderStreamsForAutoPlay(list), list);
+  assert.equal(streamCategoryHeader(english4k, old), "");
+});
+
 test("sources are grouped by quality and dubbing", () => {
   assert.equal(streamCategoryLabel(streamCategoryId(dubbed4k)), "4K Dublado");
   assert.equal(streamCategoryLabel(streamCategoryId(english4k)), "4K Original");

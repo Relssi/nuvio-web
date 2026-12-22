@@ -22,7 +22,7 @@ function originOf(url) {
 export function shouldSendNuvioUserAgentHeader(url) {
   const origin = originOf(url);
   // ElfHosted accepts simple cross-origin requests but excludes X-User-Agent
-  // from Access-Control-Allow-Headers. Keep addon lookups on the device's IP.
+  // from Access-Control-Allow-Headers. Ordinary playback keeps the device's IP.
   return Boolean(origin) && !isElfHostedUrl(url) && !nuvioHeaderUnsupportedOrigins.has(origin);
 }
 

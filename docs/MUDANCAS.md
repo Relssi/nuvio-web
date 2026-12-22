@@ -8,12 +8,38 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 22/12/2026 — Verificação das faixas e áudio AAC no Render (B336)
+
+- O site verifica as etiquetas das trilhas reais com ffprobe e lista codec, idioma e canais. Ao precisar de conversão, recebe apenas o áudio AAC sincronizado com o vídeo da fonte. A sondagem roda em paralelo, com cache por arquivo do torrent.
+- Downloads solicitados ao conversor recebem MP4 com vídeo copiado e trilhas de áudio compatíveis. A confirmação da fala e do sotaque exige análise semântica, portanto etiquetas sem confirmação ou contraditórias ficam sinalizadas.
+- Testes locais conferem a faixa AAC, os fragmentos HLS somente de áudio, o vídeo copiado sem alteração de pacotes e a reutilização da sondagem. Ainda falta validar com fontes reais no Render e nos navegadores físicos.
+
+## 22/12/2026 — Biblioteca de downloads offline (B335)
+
+- **O que mudou para quem usa:** o PWA abre os vídeos baixados no próprio app mesmo sem conexão. A biblioteca mostra os arquivos concluídos que estão disponíveis, permite assistir e salvar no aparelho com o título da mídia e a extensão correta.
+- **Como foi feito:** o service worker guarda a interface offline, os vídeos permanecem no OPFS e o índice conserva todos os downloads. Fontes que permitem leitura sem suporte a intervalos também podem ser baixadas para o armazenamento do app.
+- **O que alguém precisa fazer:** abrir o site atualizado pelo menos uma vez com internet para instalar a interface offline.
+- **Ainda não testado:** reprodução offline em cada aparelho físico. Downloads externos dependem do navegador e não integram o armazenamento local do app.
+
+## 21/12/2026 — Instalação como PWA (B334)
+
+- **O que mudou para quem usa:** o Vip's Club pode ser instalado pelo navegador, inclusive na tela de login. Ao abrir sem conexão, mostra uma página simples para tentar de novo.
+- **Como foi feito:** o manifesto ganhou identidade estável. O servidor permite acesso público apenas aos arquivos de instalação e ícones. O service worker mantém as navegações online e responde somente quando a conexão falha. Login, links de vídeo, TorBox, atualizações e downloads continuam usando a infraestrutura existente.
+- **Ainda não testado:** instalação e reprodução em iPhone, Android e desktop reais.
+
+## 21/12/2026 — Downloads de episódios e ordem dos addons (B333)
+
+- **O que mudou para quem usa:** cada episódio disponível tem um botão Baixar. O botão Baixar temporada abre a escolha de uma qualidade para todos os episódios. Em Configurações de reprodução, Respeitar ordem dos addons permite usar a lista do próprio addon.
+- **Como foi feito:** a fila preserva a resolução escolhida para a temporada e avisa quando um episódio está indisponível nessa qualidade. A opção de ordem dos addons desativa a classificação por qualidade e idioma do Nuvio nas listas de fontes.
+- **Ainda não testado:** um download completo de temporada e o controle remoto em aparelhos reais.
+
 ## 21/12/2026 — AIOStreams no ElfHosted e botão Escolher fonte (B332)
 
 - **O que mudou para quem usa:** as consultas do ElfHosted saem pela conexão do próprio aparelho. Ao abrir um filme ou episódio, há um botão **Escolher fonte** que abre a lista de addons e arquivos, inclusive ao retomar. Os avisos em vídeo enviados pelo addon aparecem no registro de problemas quando impedirem a reprodução.
 - **Como foi feito:** retirado o cabeçalho opcional que o ElfHosted não aceita; consultas e links desse domínio ficam fora do proxy remoto. Links vinculados à conexão são renovados ao reabrir o título e a lista de fontes rejeitadas é limpa uma vez. Detalhes no B332.
 - **O que alguém precisa fazer:** reabrir o app depois que a atualização chegar.
 - **Ainda não testado:** reprodução com a configuração particular do AIOStreams no app publicado e nos aparelhos reais.
+
 ## 21/12/2026 — Busca melhor, filtro por serviço, Ver mais e mais opções de download (B329, B330, B331)
 
 - **O que mudou para quem usa:**

@@ -7,7 +7,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY server.mjs ./
+COPY server.mjs audioProbe.mjs ./
 ENV PORT=8090
 EXPOSE 8090
 USER node

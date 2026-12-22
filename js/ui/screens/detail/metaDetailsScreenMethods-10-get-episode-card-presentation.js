@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { downloadGlyph } from "./detailPhone.js";
 
 export function createMetaDetailsScreenMethods10() {
   const {
@@ -59,12 +60,13 @@ export function createMetaDetailsScreenMethods10() {
                 data-action="openEpisodeStreams"
                 data-video-id="${escapeHtml(episode.id)}"
                 data-episode-index="${absoluteIndex}">
-            <div class="series-episode-thumb">
+            <div class="series-episode-thumb${presentation.isUnavailable ? "" : " has-download"}">
               <div class="series-episode-image${presentation.shouldBlur ? " is-blurred" : ""}"
                    data-episode-thumb="${escapeAttribute(presentation.thumbnail)}"${presentation.thumbnail ? ` data-thumb="${escapeAttribute(presentation.thumbnail)}"` : ""}></div>
               <div class="series-episode-overlay"></div>
               ${presentation.isWatched ? `<div class="series-episode-status complete">${renderWatchedBadgeGlyph()}</div>` : presentation.progressRatio < 0.02 && !presentation.isUnavailable ? `<div class="series-episode-status idle"></div>` : ""}
               ${presentation.isUnavailable ? `<div class="series-episode-unavailable">${escapeHtml(t("episodes_unavailable", {}, "Unavailable").toUpperCase())}</div>` : ""}
+              ${presentation.isUnavailable ? "" : `<button type="button" class="series-episode-download focusable" data-action="downloadEpisode" data-native-click data-phone-action="downloadEpisode" data-video-id="${escapeAttribute(episode.id)}" title="Baixar episódio ${Number(episode.episode || 0)}" aria-label="Baixar episódio ${Number(episode.episode || 0)}">${downloadGlyph()}</button>`}
               <div class="series-episode-copy">
                 <div class="series-episode-badge">${escapeHtml(t("episodes_episode", {}, "Episode").toUpperCase())} ${Number(episode.episode || 0)}</div>
               <div class="series-episode-title" dir="${contentTextDirection(presentation.title)}"><span class="series-episode-title-text">${escapeHtml(presentation.title)}</span></div>
@@ -262,6 +264,7 @@ export function createMetaDetailsScreenMethods10() {
       }
 
       const presentation = this.getEpisodeCardPresentation(episode);
+      if (Boolean(card.querySelector(".series-episode-download")) === presentation.isUnavailable) return false;
       const videoId = String(episode.id || "");
       card.dataset.videoId = videoId;
       card.dataset.episodeIndex = String(absoluteIndex);

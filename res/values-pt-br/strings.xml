@@ -698,6 +698,8 @@
     <string name="sub_startup_mode_fast_desc">Início imediato, mas pode causar um breve reinício do player.</string>
     <string name="sub_startup_mode_preferred_desc">Busca idiomas preferidos antes de iniciar</string>
     <string name="sub_startup_mode_all_desc">Busca todas antes de iniciar, mais lento</string>
+    <string name="autoplay_preserve_addon_order">Respeitar ordem dos addons</string>
+    <string name="autoplay_preserve_addon_order_sub">Mantém a ordem das fontes e os filtros enviados pelo addon, como o AIOStreams.</string>
     <string name="autoplay_reuse_last_link">Reutilizar último link</string>
     <string name="autoplay_reuse_last_link_sub">Use o último link válido se o cache estiver ativo.</string>
     <string name="autoplay_last_link_cache">Duração do cache do link</string>

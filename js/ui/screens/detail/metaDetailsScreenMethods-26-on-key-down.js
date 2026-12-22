@@ -232,6 +232,11 @@ export function createMetaDetailsScreenMethods26() {
         return;
       }
 
+      if (action === "downloadEpisode" || action === "downloadSeason") {
+        await this.startDownloadChooser(action === "downloadEpisode" ? { videoId: current.dataset.videoId } : { seasonOnly: true });
+        return;
+      }
+
       if (action === "toggleTrailer") {
         this.playTrailer({ muted: false, restart: true, initiatedByUser: true });
         return;

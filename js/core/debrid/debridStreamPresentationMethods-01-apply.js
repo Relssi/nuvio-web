@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./directDebridStreamPresentation.js";
+import { preservesAddonOrder } from "../streams/streamOrdering.js";
 
 export function createDebridStreamPresentationMethods01() {
   const {
@@ -22,10 +23,19 @@ export function createDebridStreamPresentationMethods01() {
         return groups;
       }
       const effective = effectiveSettings(settings);
+      const addonOrder = preservesAddonOrder();
       return (groups || []).map((group) => {
         const visibleStreams = (group.streams || [])
           .filter((stream) => !isInactiveResolverStream(stream, settings))
           .filter((stream) => !isUncachedDebridStream(stream));
+        if (addonOrder) {
+          return {
+            ...group,
+            streams: visibleStreams.map((stream) =>
+              isManagedDebridStream(stream) ? formatManagedStream(stream, facts(stream), settings) : stream
+            )
+          };
+        }
         const managed = visibleStreams.filter(isManagedDebridStream);
         const passthrough = visibleStreams.filter((stream) => !isManagedDebridStream(stream));
         const presented = managed

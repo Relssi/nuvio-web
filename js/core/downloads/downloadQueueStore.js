@@ -1,6 +1,5 @@
 // The list of downloads, kept in the browser so it survives closing the page.
 export const DOWNLOADS_KEY = "nuvio.downloads.v1";
-const MAX_ITEMS = 60;
 const TRANSIENT = ["loaded", "nativeUrl", "speed", "left"];
 
 export const ACTIVE_STATUSES = ["preparing", "downloading"];
@@ -23,22 +22,24 @@ export function itemKey(source = {}, context = {}) {
   return [String(part).slice(0, 200), file, context.season ?? "", context.episode ?? ""].join("|");
 }
 
-export function loadItems(storage = globalThis.localStorage) {
+export function readDownloadRecords(storage = globalThis.localStorage) {
   let list = [];
   try {
     const parsed = JSON.parse(storage?.getItem(DOWNLOADS_KEY) || "[]");
     if (Array.isArray(parsed)) list = parsed;
   } catch (_) {}
-  return list
-    .filter((item) => item && typeof item.id === "string")
-    .map((item) => {
-      // A page that closed in the middle leaves these states behind.
-      if (ACTIVE_STATUSES.includes(item.status)) {
-        return { ...item, status: "paused", interrupted: true };
-      }
-      if (item.status === "native") return { ...item, status: "paused" };
-      return item;
-    });
+  return list.filter((item) => item && typeof item.id === "string");
+}
+
+export function loadItems(storage = globalThis.localStorage) {
+  return readDownloadRecords(storage).map((item) => {
+    // A page that closed in the middle leaves these states behind.
+    if (ACTIVE_STATUSES.includes(item.status)) {
+      return { ...item, status: "paused", interrupted: true };
+    }
+    if (item.status === "native") return { ...item, status: "paused" };
+    return item;
+  });
 }
 
 function persistable(items) {
@@ -50,13 +51,7 @@ function persistable(items) {
 }
 
 export function saveItems(items, storage = globalThis.localStorage) {
-  // Finished ones go first when the list is too long.
-  let list = persistable(items);
-  if (list.length > MAX_ITEMS) {
-    const keep = list.filter((item) => !["saved", "done"].includes(item.status));
-    const finished = list.filter((item) => ["saved", "done"].includes(item.status));
-    list = [...keep, ...finished].slice(0, MAX_ITEMS);
-  }
+  const list = persistable(items);
   try {
     storage?.setItem(DOWNLOADS_KEY, JSON.stringify(list));
     return true;

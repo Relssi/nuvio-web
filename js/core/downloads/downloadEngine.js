@@ -239,6 +239,10 @@ export async function checkFileStart(url, { headers = {}, fetchImpl = fetch, sig
   if (!response.ok) return;
   const type = String(response.headers?.get?.("content-type") || "").toLowerCase();
   const bytes = new Uint8Array(await response.arrayBuffer());
+  validateFileStart(type, bytes);
+}
+
+export function validateFileStart(type, bytes) {
   const start = new TextDecoder()
     .decode(bytes.slice(0, 64))
     .replace(/^[\s\uFEFF]+/, "")

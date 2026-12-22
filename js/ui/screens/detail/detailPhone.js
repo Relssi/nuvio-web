@@ -9,6 +9,7 @@ const icon = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 const isSeries = (meta) => /series|tv/i.test(String(meta?.type || ""));
+export const downloadGlyph = () => icon('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>');
 
 export function phoneHeadMarkup(
   meta = {},
@@ -40,7 +41,7 @@ export function phoneHeadMarkup(
 export function phoneButtonsMarkup() {
   return `
     <button type="button" class="detail-phone-download" data-native-click data-phone-action="download">
-      ${icon('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>')}<span>Baixar</span>
+      ${downloadGlyph()}<span>Baixar</span>
     </button>
     <button type="button" class="detail-phone-share" data-native-click data-phone-action="share">
       ${icon('<path d="M22 3 2 10.5l8 3 3 8zM10 13.500 22 3"/>')}<span>Compartilhar</span>
@@ -110,6 +111,14 @@ export function installDetailPhone(screen) {
     if (button.dataset.phoneAction === "download") {
       // The sheet finds the sources itself; the player is not opened (B327).
       void screen.startDownloadChooser();
+      return;
+    }
+    if (button.dataset.phoneAction === "downloadEpisode") {
+      void screen.startDownloadChooser({ videoId: button.dataset.videoId });
+      return;
+    }
+    if (button.dataset.phoneAction === "downloadSeason") {
+      void screen.startDownloadChooser({ seasonOnly: true });
       return;
     }
     void screen.playDefaultFromHero();

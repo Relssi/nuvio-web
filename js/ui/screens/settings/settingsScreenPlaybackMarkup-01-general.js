@@ -184,6 +184,12 @@ export function renderPlaybackGeneralBody(model) {
               ),
               value: labelForOptionId(STREAM_AUTOPLAY_MODE_OPTIONS, model.player.streamAutoPlayMode, "Manual (choose stream)")
             })}
+            ${this.renderToggleRow({
+              focusKey: "playback:preserveAddonOrder",
+              title: t("autoplay_preserve_addon_order", {}, "Use addon order"),
+              subtitle: t("autoplay_preserve_addon_order_sub", {}, "Keep the source order and filters provided by each addon."),
+              checked: Boolean(model.player.streamPreserveAddonOrder)
+            })}
             ${this.renderActionRow({
               focusKey: "playback:autoStreamTimeout",
               title: t("autoplay_timeout_title", {}, "Stream Selection Timeout"),

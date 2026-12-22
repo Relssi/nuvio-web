@@ -2,7 +2,13 @@
 // Links are asked for just before each download (and again if one expires), so
 // a long queue never holds links that have gone stale.
 import { sourceKey } from "./alternatives.js";
-import { DownloadError, checkFileStart, downloadInChunks, probeUrl } from "./downloadEngine.js";
+import {
+  DownloadError,
+  checkFileStart,
+  downloadInChunks,
+  probeUrl,
+  validateFileStart
+} from "./downloadEngine.js";
 import {
   ACTIVE_STATUSES,
   cloneSource,
@@ -12,8 +18,8 @@ import {
   sanitizeFilename,
   saveItems
 } from "./downloadQueueStore.js";
-import { friendlyName } from "./downloadExtras.js";
-import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
+import { matchesSeasonDownload } from "./downloadExtras.js";
+import { namedDownloadFile } from "./downloadFile.js";
 import { DEFAULT_CHUNK_SIZE, alignDown } from "./rangePlan.js";
 import { createSpeedMeter, formatBytes, secondsLeft } from "./transferStats.js";
 
@@ -33,13 +39,14 @@ const MESSAGES = {
 const SWITCHABLE = new Set(["resolve", "missing", "expired", "bad_file"]);
 
 export function describeError(error) {
-  if (error?.code === "no_space") return error.message;
+  if (["no_space", "quality_unavailable"].includes(error?.code)) return error.message;
   return MESSAGES[error?.code] || "O download falhou";
 }
 
 export function createDownloadManager({
   storage = globalThis.localStorage,
   resolveUrl,
+  prepareUrl = async (link) => link,
   openSink,
   removeFile,
   readFile,
@@ -145,30 +152,106 @@ export function createDownloadManager({
     const ready = prepared.get(item.id);
     if (ready) {
       prepared.delete(item.id);
-      return ready;
+      return prepareUrl(ready, item, signal);
     }
     let result;
     try {
       result = await resolveUrl(item, { signal });
     } catch (error) {
       if (signal?.aborted) throw new DownloadError("aborted");
+      if (error?.code === "quality_unavailable") throw error;
       throw new DownloadError("resolve", MESSAGES.resolve, String(error?.message || error));
     }
     if (signal?.aborted) throw new DownloadError("aborted");
     if (result?.status !== "success" || !result.url) {
       throw new DownloadError("resolve", MESSAGES.resolve, String(result?.status || ""));
     }
-    return result;
+    return prepareUrl(result, item, signal);
   }
 
   function goNative(item, link) {
     patch(item, {
       status: "native",
+      storedLocally: false,
       nativeUrl: link.url,
       filename: item.filename || sanitizeFilename(link.filename),
       error: null,
       loaded: 0
     });
+  }
+
+  async function downloadWhole(item, link, session, meter) {
+    const signal = session.controller.signal;
+    let response;
+    try {
+      response = await fetchImpl(link.url, { signal });
+    } catch (error) {
+      if (signal.aborted) throw new DownloadError("aborted");
+      if (globalThis.navigator?.onLine === false) throw new DownloadError("network");
+      return goNative(item, link);
+    }
+    if (response.status === 401 || response.status === 403 || response.status === 410)
+      throw new DownloadError("expired");
+    if (response.status === 404) throw new DownloadError("missing");
+    if (response.status !== 200) {
+      await response.body?.cancel?.();
+      throw new DownloadError("network");
+    }
+    if (!response.body?.getReader) return goNative(item, link);
+    const reader = response.body.getReader();
+    const total = Number(response.headers.get("content-length")) || 0;
+    const type = String(response.headers.get("content-type") || "").toLowerCase();
+    let offset = 0;
+    try {
+      if (total && total < minBytes) throw new DownloadError("bad_file");
+      validateFileStart(type, new Uint8Array());
+      const room = await storageRoom();
+      if (room != null && room < Math.max(total, minBytes) + SAFETY_ROOM)
+        throw new DownloadError("no_space", "Sem espaço no aparelho");
+      session.sink = await openSink(item.fileId, { truncateTo: 0 });
+      patch(item, { status: "downloading", offset: 0, loaded: 0, total });
+      for (;;) {
+        if (signal.aborted) throw new DownloadError("aborted");
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value.length) continue;
+        if (!offset) validateFileStart(type, value);
+        // The OPFS sink transfers ownership of the buffer to its worker.
+        const length = value.length;
+        await session.sink.write(offset, value.slice());
+        offset += length;
+        meter.add(length);
+        const speed = meter.bytesPerSecond();
+        patch(
+          item,
+          {
+            offset,
+            loaded: offset,
+            speed,
+            left: total ? secondsLeft(total - offset, speed) : null
+          },
+          { soft: true }
+        );
+      }
+      if (signal.aborted) throw new DownloadError("aborted");
+      if (!offset || offset < minBytes || (total && offset !== total))
+        throw new DownloadError("network");
+      await session.sink.close();
+      session.sink = null;
+      patch(item, {
+        status: "done",
+        storedLocally: true,
+        total: offset,
+        offset,
+        loaded: offset,
+        speed: 0,
+        left: null
+      });
+    } finally {
+      try {
+        await reader.cancel();
+      } catch (_) {}
+    }
   }
 
   async function run(item) {
@@ -180,14 +263,18 @@ export function createDownloadManager({
     patch(item, { status: "preparing", error: null, interrupted: false, loaded: item.offset || 0 });
     try {
       let link = await freshLink(item, controller.signal);
-      if (!item.filename && link.filename) item.filename = sanitizeFilename(link.filename);
+      if (link.sequential || !item.filename) {
+        if (link.filename) item.filename = sanitizeFilename(link.filename);
+      }
 
       if (!isSupported()) return goNative(item, link);
+      if (link.sequential) return await downloadWhole(item, link, session, meter);
       let probe;
       try {
         probe = await probeUrl(link.url, { fetchImpl, signal: controller.signal });
       } catch (error) {
-        if (error.code === "blocked" || error.code === "no_range") return goNative(item, link);
+        if (error.code === "blocked" || error.code === "no_range")
+          return await downloadWhole(item, link, session, meter);
         throw error;
       }
 
@@ -260,7 +347,14 @@ export function createDownloadManager({
       }
       await session.sink.close();
       session.sink = null;
-      patch(item, { status: "done", offset: item.total, loaded: item.total, speed: 0, left: null });
+      patch(item, {
+        status: "done",
+        storedLocally: true,
+        offset: item.total,
+        loaded: item.total,
+        speed: 0,
+        left: null
+      });
     } catch (error) {
       try {
         await session.sink?.close();
@@ -325,11 +419,18 @@ export function createDownloadManager({
       plan = null
     }) {
       const key = plan
-        ? ["plan", media?.videoId || "", context.season ?? "", context.episode ?? ""].join("|")
+        ? [
+            "plan",
+            media?.videoId || "",
+            context.season ?? "",
+            context.episode ?? "",
+            ...(plan.strictQuality ? [plan.quality] : [])
+          ].join("|")
         : itemKey(source, context);
       const existing = items.find(
         (item) =>
-          item.key === key || (plan && media?.videoId && item.media?.videoId === media.videoId)
+          item.key === key ||
+          (plan && media?.videoId && matchesSeasonDownload(item, media.videoId, plan))
       );
       if (existing) {
         if (["failed", "paused"].includes(existing.status)) this.resume(existing.id);
@@ -414,17 +515,10 @@ export function createDownloadManager({
     // The finished file, read ahead so the Save button can act at once.
     async loadFile(id) {
       const item = find(id);
-      if (!item || !["done", "saved"].includes(item.status)) return null;
+      if (!item || item.storedLocally === false || !["done", "saved"].includes(item.status))
+        return null;
       if (files.has(id)) return files.get(id);
-      let file = await readFile(item.fileId);
-      // Name it by what it really is, so the phone knows how to open it (B327).
-      if (typeof Blob !== "undefined" && file instanceof Blob && typeof File !== "undefined") {
-        const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
-        const ext = sniffContainer(head);
-        // A clean name when the title is known (B329); the release name otherwise.
-        const name = nameWithExtension(friendlyName(item) || item.filename || item.title, ext);
-        file = new File([file], name, { type: mimeFor(ext) });
-      }
+      const file = await namedDownloadFile(await readFile(item.fileId), item);
       files.set(id, file);
       return file;
     },

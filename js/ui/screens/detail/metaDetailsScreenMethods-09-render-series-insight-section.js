@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { isPhoneHome } from "../home/homePhone.js";
+import { downloadGlyph } from "./detailPhone.js";
 
 export function createMetaDetailsScreenMethods09() {
   const {
@@ -172,14 +173,17 @@ export function createMetaDetailsScreenMethods09() {
         return `<p>${escapeHtml(t("detail.noEpisodesFound", {}, "No episodes found."))}</p>`;
       }
       const seasons = this.getAvailableSeasons();
-      return seasons
-        .map((season) => {
-          const label = escapeHtml(
-            season === 0 ? t("episodes_specials", {}, "Specials") : t("detail.seasonLabel", { season }, "Season {{season}}")
-          );
-          const poster = this.getSeasonPoster(season);
-          if (poster) {
-            return `
+      const download = `<button type="button" class="series-season-download focusable" data-action="downloadSeason" data-native-click data-phone-action="downloadSeason">${downloadGlyph()}<span>Baixar temporada</span></button>`;
+      return (
+        download +
+        seasons
+          .map((season) => {
+            const label = escapeHtml(
+              season === 0 ? t("episodes_specials", {}, "Specials") : t("detail.seasonLabel", { season }, "Season {{season}}")
+            );
+            const poster = this.getSeasonPoster(season);
+            if (poster) {
+              return `
           <button class="series-season-btn series-season-btn-poster focusable${season === this.selectedSeason ? " selected" : ""}"
                   data-action="selectSeason"
                   data-season="${season}"
@@ -188,16 +192,17 @@ export function createMetaDetailsScreenMethods09() {
             <span class="series-season-poster-label">${label}</span>
           </button>
           `;
-          }
-          return `
+            }
+            return `
           <button class="series-season-btn focusable${season === this.selectedSeason ? " selected" : ""}"
                   data-action="selectSeason"
                   data-season="${season}">
             ${label}
           </button>
           `;
-        })
-        .join("");
+          })
+          .join("")
+      );
     },
     selectSeason(season) {
       const nextSeason = Number(season);

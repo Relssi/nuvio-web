@@ -1,4 +1,5 @@
 import { saveReusableStreamLink } from "../../../core/streams/streamLinkReuse.js";
+import { refreshServerAudio } from "./playerServerAudio.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -43,7 +44,11 @@ export function createPlayerScreenMethods18() {
       };
       saveReusableStreamLink(this, sourceCandidate || this.getCurrentStreamCandidate(), { url: playbackUrl, headers: requestHeaders });
       PlayerController.setStartupPresentationAudioMuted?.(true);
-      return Promise.resolve(PlayerController.play(playbackUrl, playbackContext)).catch((error) => {
+      const playback = Promise.resolve(PlayerController.play(playbackUrl, playbackContext));
+      void refreshServerAudio(this, playbackUrl, playbackContext, sourceCandidate || this.getCurrentStreamCandidate(), {
+        playbackReady: playback
+      });
+      return playback.catch((error) => {
         if (!this.isActiveMountToken(mountToken) || this.isExternalFrameMode()) {
           return;
         }

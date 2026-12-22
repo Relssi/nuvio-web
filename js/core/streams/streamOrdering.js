@@ -6,6 +6,10 @@ import { PlayerSettingsStore } from "../../data/local/playerSettingsStore.js";
 
 const UNKNOWN_SOURCE_RANK = Number.MAX_SAFE_INTEGER;
 
+export function preservesAddonOrder() {
+  return PlayerSettingsStore.get().streamPreserveAddonOrder === true;
+}
+
 function finiteSourceRank(value) {
   const rank = Number(value);
   return Number.isFinite(rank) && rank >= 0 && rank < UNKNOWN_SOURCE_RANK ? rank : null;

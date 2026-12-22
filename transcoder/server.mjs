@@ -3,8 +3,9 @@
 // Browsers drop Dolby (AC-3/E-AC-3), DTS and TrueHD audio and iPhones do not
 // open MKV at all. This small server takes a direct video link (TorBox, Real
 // Debrid...), keeps the picture as it is (no video re-encoding) and converts
-// only the audio to stereo AAC, delivered as HLS (MPEG-TS segments) that every
-// browser, phone and TV can play.
+// only the selected audio to stereo AAC, delivered as fragmented MP4 HLS.
+// In the web player the video remains on its original connection; MP4 video
+// stream copy is used for explicit compatible downloads.
 //
 // - Only links signed by the Nuvio site are accepted (TRANSCODER_SECRET, the
 //   same value on Render as NUVIO_TRANSCODER_SECRET).
@@ -26,9 +27,10 @@ import dns from "node:dns/promises";
 import net from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { parseAudioProbe, probeCacheKey, createProbeCache, audioCodecArgs } from "./audioProbe.mjs";
 
 const PORT = Number(process.env.PORT || 8090);
-const SECRET = String(process.env.TRANSCODER_SECRET || "");
+const SECRET = String(process.env.TRANSCODER_SECRET || crypto.randomBytes(32).toString("hex"));
 const ALLOW_LOOPBACK = process.env.TRANSCODER_ALLOW_LOOPBACK === "1";
 const SEGMENT_SECONDS = 6;
 const MAX_SESSIONS = Number(process.env.TRANSCODER_MAX_SESSIONS || 4);
@@ -45,9 +47,38 @@ const CAN_PAUSE = process.platform !== "win32";
 const WORK_ROOT = path.join(os.tmpdir(), "nuvio-transcoder");
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
+const cachedProbe = createProbeCache();
+
+const mediaTickets = new Map();
+const ALLOWED_HEADERS = new Set([
+  "authorization",
+  "cookie",
+  "user-agent",
+  "referer",
+  "origin",
+  "accept",
+  "accept-language"
+]);
+
+function filterMediaHeaders(headers) {
+  const accepted = {};
+  for (const [name, value] of Object.entries(headers || {})) {
+    const key = name.toLowerCase();
+    if (ALLOWED_HEADERS.has(key) && typeof value === "string" && !/[\r\n]/.test(value))
+      accepted[key] = value;
+  }
+  return accepted;
+}
+
+function inputHeaders(headers) {
+  const lines = Object.entries(filterMediaHeaders(headers)).map(
+    ([key, value]) => `${key}: ${value}\r\n`
+  );
+  return lines.length ? ["-headers", lines.join("")] : [];
+}
 
 function requireSecret() {
-  if (!SECRET || SECRET.length < 16) {
+  if (!process.env.TRANSCODER_SECRET || SECRET.length < 16) {
     console.error("TRANSCODER_SECRET must be set (16+ characters).");
     process.exit(1);
   }
@@ -60,8 +91,10 @@ function b64url(buffer) {
   return Buffer.from(buffer).toString("base64url");
 }
 
-export function signToken(url, secret = SECRET, ttlSeconds = 12 * 3600) {
-  const payload = b64url(JSON.stringify({ u: url, e: Math.floor(Date.now() / 1000) + ttlSeconds }));
+export function signToken(url, secret = SECRET, ttlSeconds = 12 * 3600, options = {}) {
+  const payload = b64url(
+    JSON.stringify({ u: url, e: Math.floor(Date.now() / 1000) + ttlSeconds, ...options })
+  );
   const mac = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
   return `${payload}.${mac}`;
 }
@@ -76,7 +109,7 @@ function readToken(token) {
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (!data || typeof data.u !== "string" || Number(data.e) < Date.now() / 1000) return null;
-    return data.u;
+    return data;
   } catch (_) {
     return null;
   }
@@ -114,7 +147,12 @@ async function checkSource(url) {
   } catch (_) {
     return "bad link";
   }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "bad link";
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.username ||
+    parsed.password
+  )
+    return "bad link";
   if (ALLOW_LOOPBACK) return "";
   const host = parsed.hostname.replace(/^\[|\]$/g, "");
   const addresses = net.isIP(host)
@@ -143,28 +181,118 @@ function run(command, args, timeoutMs) {
   });
 }
 
-async function probe(url) {
-  const out = await run(
-    FFPROBE,
-    [
-      "-v",
-      "error",
-      "-show_entries",
-      "format=duration:stream=index,codec_type,codec_name",
-      "-of",
-      "json",
-      url
-    ],
-    30_000
-  );
-  const data = JSON.parse(out);
-  const duration = Number(data?.format?.duration);
-  const streams = Array.isArray(data?.streams) ? data.streams : [];
-  return {
-    duration: Number.isFinite(duration) && duration > 0 ? duration : 0,
-    video: streams.find((s) => s.codec_type === "video")?.codec_name || "",
-    audio: streams.find((s) => s.codec_type === "audio")?.codec_name || ""
+async function probe(url, headers) {
+  try {
+    if (!/\.m3u8(?:[?#]|$)/i.test(url)) {
+      const range = await fetch(url, {
+        headers: { ...filterMediaHeaders(headers), Range: "bytes=0-0" },
+        signal: AbortSignal.timeout(4000)
+      });
+      const allowed =
+        range.status === 206 && /bytes\s+0-0\//i.test(range.headers.get("content-range") || "");
+      const adaptive = /mpegurl/i.test(range.headers.get("content-type") || "");
+      await range.body?.cancel();
+      if (!allowed && !adaptive)
+        return { ...parseAudioProbe(), status: "probe_failed", reason: "range_unavailable" };
+    }
+    // HTTP seeking lets ffprobe read the container headers and the MP4 index at
+    // the tail without downloading the picture or audio payload in full.
+    const out = await run(
+      FFPROBE,
+      [
+        "-v",
+        "error",
+        "-rw_timeout",
+        "5000000",
+        "-probesize",
+        "4194304",
+        "-analyzeduration",
+        "3000000",
+        "-max_probe_packets",
+        "512",
+        ...inputHeaders(headers),
+        "-show_entries",
+        "format=duration:stream=index,codec_type,codec_name,profile,channels,start_time:stream_tags=language,title:stream_disposition=default,comment",
+        "-of",
+        "json",
+        url
+      ],
+      10_000
+    );
+    const result = parseAudioProbe(JSON.parse(out));
+    if (!result.video) return { ...result, status: "probe_failed" };
+    return result;
+  } catch (_) {
+    return { ...parseAudioProbe(), status: "probe_failed" };
+  }
+}
+
+export function downloadArgs(url, headers, info = {}) {
+  const tracks = info.tracks || [];
+  const audioArgs = tracks.length
+    ? tracks.flatMap((track, index) => audioCodecArgs(track, `a:${index}`))
+    : audioCodecArgs(null);
+  return [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    ...inputHeaders(headers),
+    "-i",
+    url,
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a?",
+    "-c:v",
+    "copy",
+    ...audioArgs,
+    "-movflags",
+    "+frag_keyframe+empty_moov+default_base_moof",
+    ...(info.video === "hevc" ? ["-tag:v", "hvc1"] : []),
+    "-f",
+    "mp4",
+    "pipe:1"
+  ];
+}
+
+let activeDownloads = 0;
+async function sendDownload(response, url, filename, headers, info) {
+  if (activeDownloads + sessions.size + pendingSessions.size >= MAX_SESSIONS)
+    return send(response, 503, "Conversor ocupado");
+  activeDownloads += 1;
+  const child = spawn(FFMPEG, downloadArgs(url, headers, info), {
+    stdio: ["ignore", "pipe", "ignore"]
+  });
+  const close = () => {
+    if (child.exitCode === null) child.kill("SIGKILL");
   };
+  response.once("close", close);
+  let started = false;
+  child.stdout.on("data", (chunk) => {
+    if (!started) {
+      started = true;
+      const safe = String(filename || "video.mp4").replace(/[\r\n]/g, "");
+      response.writeHead(200, {
+        "Content-Type": "video/mp4",
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(safe)}`,
+        "Cache-Control": "no-store"
+      });
+    }
+    if (!response.write(chunk)) child.stdout.pause();
+  });
+  response.on("drain", () => child.stdout.resume());
+  child.on("error", () => {
+    if (!started) send(response, 503, "Conversor indisponível");
+    else response.destroy();
+  });
+  child.on("close", (code) => {
+    activeDownloads -= 1;
+    response.removeListener("close", close);
+    if (response.destroyed || response.writableEnded) return;
+    if (code === 0 && started) response.end();
+    else if (!started) send(response, 502, "Não foi possível converter o vídeo");
+    else response.destroy();
+  });
 }
 
 // ---- Sessions -------------------------------------------------------------
@@ -172,38 +300,67 @@ async function probe(url) {
 // writes seg-N.ts files into the session folder.
 
 const sessions = new Map();
+const pendingSessions = new Map();
 
-function sessionKey(url) {
-  return crypto.createHash("sha256").update(url).digest("hex").slice(0, 24);
+function sessionKey(url, headers, selected, audioOnly) {
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify([url, headers || {}, selected?.audioIndex, audioOnly]))
+    .digest("hex")
+    .slice(0, 24);
 }
 
-async function getSession(url) {
-  const key = sessionKey(url);
+async function getSession(url, headers, info, requestedTrack, audioOnly = false) {
+  const selected =
+    info.tracks?.find((track) => track.audioIndex === requestedTrack) || info.selected;
+  const key = sessionKey(url, headers, selected, audioOnly);
   let session = sessions.get(key);
   if (session) {
     session.lastUsed = Date.now();
     return session;
   }
-  if (sessions.size >= MAX_SESSIONS) {
+  if (pendingSessions.has(key)) return pendingSessions.get(key);
+  if (sessions.size + pendingSessions.size + activeDownloads >= MAX_SESSIONS) {
     const oldest = [...sessions.values()].sort((a, b) => a.lastUsed - b.lastUsed)[0];
     if (oldest && Date.now() - oldest.lastUsed > 15_000) await closeSession(oldest);
     else throw Object.assign(new Error("busy"), { status: 503 });
   }
-  const info = await probe(url);
-  if (!info.duration) throw Object.assign(new Error("unknown duration"), { status: 422 });
-  const dir = path.join(WORK_ROOT, key);
-  await fsp.rm(dir, { recursive: true, force: true });
-  await fsp.mkdir(dir, { recursive: true });
-  session = { key, url, dir, info, job: null, lastUsed: Date.now(), lastRequested: 0 };
-  sessions.set(key, session);
-  console.log(`[session ${key}] ${info.video}/${info.audio} ${Math.round(info.duration)}s`);
-  return session;
+  if (pendingSessions.has(key)) return pendingSessions.get(key);
+  if (sessions.has(key)) return sessions.get(key);
+  const pending = (async () => {
+    await fsp.mkdir(WORK_ROOT, { recursive: true });
+    const dir = await fsp.mkdtemp(path.join(WORK_ROOT, `${key}-`));
+    session = {
+      key,
+      url,
+      headers,
+      dir,
+      info,
+      selected,
+      audioOnly,
+      segmentSeconds: audioOnly ? 2 : SEGMENT_SECONDS,
+      job: null,
+      lastUsed: Date.now(),
+      lastRequested: 0
+    };
+    sessions.set(key, session);
+    console.log(`[session ${key}] ${info.video}/${info.audio} ${Math.round(info.duration)}s`);
+    return session;
+  })();
+  pendingSessions.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    pendingSessions.delete(key);
+  }
 }
 
 async function closeSession(session) {
   stopJob(session);
   sessions.delete(session.key);
-  await fsp.rm(session.dir, { recursive: true, force: true }).catch(() => {});
+  if (path.dirname(path.resolve(session.dir)) === path.resolve(WORK_ROOT)) {
+    await fsp.rm(session.dir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 function stopJob(session) {
@@ -232,7 +389,7 @@ async function tidySession(session) {
   else if (ahead <= RESUME_AHEAD) pauseJob(session.job, false);
   const names = await fsp.readdir(session.dir).catch(() => []);
   for (const name of names) {
-    const match = name.match(/^seg-(\d+)\.ts$/);
+    const match = name.match(/^seg-(\d+)\.m4s$/);
     if (match && Number(match[1]) < session.lastRequested - KEEP_BEHIND) {
       await fsp.rm(path.join(session.dir, name), { force: true }).catch(() => {});
     }
@@ -240,12 +397,12 @@ async function tidySession(session) {
 }
 
 function segmentPath(session, index) {
-  return path.join(session.dir, `seg-${index}.ts`);
+  return path.join(session.dir, `seg-${index}.m4s`);
 }
 
 function startJob(session, startIndex) {
   stopJob(session);
-  const startSeconds = startIndex * SEGMENT_SECONDS;
+  const startSeconds = startIndex * session.segmentSeconds;
   const args = [
     "-hide_banner",
     "-loglevel",
@@ -258,31 +415,27 @@ function startJob(session, startIndex) {
     "5",
     "-ss",
     String(startSeconds),
+    ...inputHeaders(session.headers),
     "-i",
     session.url,
     "-copyts",
+    ...(session.audioOnly ? ["-vn", "-sn", "-dn"] : ["-map", "0:v:0", "-c:v", "copy"]),
     "-map",
-    "0:v:0",
-    "-map",
-    "0:a:0?",
-    "-c:v",
-    "copy",
-    "-c:a",
-    "aac",
-    "-ac",
-    "2",
-    "-b:a",
-    "192k",
+    `0:a:${session.selected?.audioIndex ?? 0}?`,
+    ...audioCodecArgs(session.selected),
     "-f",
     "hls",
     "-hls_time",
-    String(SEGMENT_SECONDS),
+    String(session.segmentSeconds),
+    ...(!session.audioOnly && session.info.video === "hevc" ? ["-tag:v", "hvc1"] : []),
     "-hls_segment_type",
-    "mpegts",
+    "fmp4",
+    "-hls_fmp4_init_filename",
+    "init.mp4",
     "-start_number",
     String(startIndex),
     "-hls_segment_filename",
-    "seg-%d.ts",
+    "seg-%d.m4s",
     "-hls_flags",
     "temp_file",
     "-hls_playlist_type",
@@ -291,11 +444,15 @@ function startJob(session, startIndex) {
   ];
   // Run inside the session folder so relative segment names land there.
   const child = spawn(FFMPEG, args, { cwd: session.dir, stdio: ["ignore", "ignore", "pipe"] });
-  const job = { child, startIndex, error: "" };
+  const job = { child, startIndex, highest: startIndex - 1, error: "" };
   child.stderr.on("data", (chunk) => (job.error = String(chunk).trim().slice(-300)));
   child.on("close", (code) => {
     job.done = true;
-    if (code && job.error) console.warn(`[session ${session.key}] ffmpeg: ${job.error}`);
+    if (code && job.error) console.warn(`[session ${session.key}] ffmpeg failed`);
+  });
+  child.on("error", () => {
+    job.done = true;
+    job.error = "Conversor indisponível";
   });
   session.job = job;
   console.log(`[session ${session.key}] converting from ${startSeconds}s`);
@@ -306,8 +463,9 @@ function startJob(session, startIndex) {
 function producedUpTo(session) {
   const job = session.job;
   if (!job) return -1;
-  let index = job.startIndex - 1;
+  let index = job.highest;
   while (fs.existsSync(segmentPath(session, index + 1))) index += 1;
+  job.highest = index;
   return index;
 }
 
@@ -335,18 +493,22 @@ async function ensureSegment(session, index) {
 }
 
 function playlist(session, token) {
-  const count = Math.ceil(session.info.duration / SEGMENT_SECONDS);
+  const count = Math.ceil(session.info.duration / session.segmentSeconds);
   const lines = [
     "#EXTM3U",
-    "#EXT-X-VERSION:3",
-    `#EXT-X-TARGETDURATION:${SEGMENT_SECONDS + 4}`,
+    "#EXT-X-VERSION:7",
+    `#EXT-X-TARGETDURATION:${session.segmentSeconds + 4}`,
     "#EXT-X-MEDIA-SEQUENCE:0",
     "#EXT-X-PLAYLIST-TYPE:VOD",
-    "#EXT-X-INDEPENDENT-SEGMENTS"
+    "#EXT-X-INDEPENDENT-SEGMENTS",
+    `#EXT-X-MAP:URI="/t/${token}/init.mp4"`
   ];
   for (let i = 0; i < count; i += 1) {
-    const length = Math.min(SEGMENT_SECONDS, session.info.duration - i * SEGMENT_SECONDS);
-    lines.push(`#EXTINF:${length.toFixed(3)},`, `/t/${token}/seg-${i}.ts`);
+    const length = Math.min(
+      session.segmentSeconds,
+      session.info.duration - i * session.segmentSeconds
+    );
+    lines.push(`#EXTINF:${length.toFixed(3)},`, `/t/${token}/seg-${i}.m4s`);
   }
   lines.push("#EXT-X-ENDLIST", "");
   return lines.join("\n");
@@ -374,31 +536,117 @@ async function sendFile(response, file, type) {
   response.end(data);
 }
 
-async function handle(request, response) {
+export async function handle(request, response) {
   const { pathname } = new URL(request.url, "http://local");
   if (request.method === "OPTIONS") return send(response, 204, "");
   if (pathname === "/healthz") return send(response, 200, "ok");
-  const match = pathname.match(/^\/t\/([A-Za-z0-9_.-]+)\/(master\.m3u8|seg-(\d+)\.ts)$/);
+  const match = pathname.match(
+    /^\/t\/([A-Za-z0-9_.-]+)\/(master\.m3u8|seg-(\d+)\.m4s|download\.mp4|init\.mp4)$/
+  );
   if (!match || request.method !== "GET") return send(response, 404, "not found");
   const [, token, file, segment] = match;
-  const url = readToken(token);
-  if (!url) return send(response, 403, "invalid link");
+  const data = readToken(token);
+  if (!data) return send(response, 403, "invalid link");
+  const url = data.u;
+  const ticket = data.ticketId ? mediaTickets.get(data.ticketId) : null;
+  const headers = ticket?.headers;
+  if (data.ticketId && !ticket) return send(response, 403, "Link expirado");
   const problem = await checkSource(url);
   if (problem) return send(response, 403, problem);
-  const session = await getSession(url);
+  const info =
+    ticket?.info ||
+    (await cachedProbe(data.probeKey || probeCacheKey(url, {}, headers), () => probe(url, headers)))
+      .info;
+  if (file === "download.mp4" && data.mode === "download")
+    return sendDownload(response, url, data.filename, headers, info);
+  if (file === "download.mp4" || data.mode === "download")
+    return send(response, 403, "invalid link");
+  const session = await getSession(url, headers, info, data.audioIndex, data.mode === "audio");
 
-  if (file === "master.m3u8")
-    return send(response, 200, playlist(session, token), "application/vnd.apple.mpegurl");
+  if (file === "master.m3u8") {
+    if (session.info.duration)
+      return send(response, 200, playlist(session, token), "application/vnd.apple.mpegurl");
+    const job = session.job || startJob(session, 0);
+    const manifest = path.join(session.dir, "job.m3u8");
+    if (!(await waitForFile(manifest, job, 25_000)))
+      return send(response, 504, "O servidor não conseguiu abrir o vídeo");
+    const actual = await fsp.readFile(manifest, "utf8");
+    return send(
+      response,
+      200,
+      actual
+        .replace(/^seg-(\d+)\.m4s$/gm, `/t/${token}/seg-$1.m4s`)
+        .replace('URI="init.mp4"', `URI="/t/${token}/init.mp4"`),
+      "application/vnd.apple.mpegurl"
+    );
+  }
+  if (file === "init.mp4") {
+    const job = session.job || startJob(session, 0);
+    const init = path.join(session.dir, file);
+    // FFmpeg creates init.mp4 before filling it. The first completed fragment
+    // proves the initialization segment has been fully written.
+    if (
+      !(await waitForFile(segmentPath(session, job.startIndex), job, 25_000)) ||
+      !(await waitForFile(init, job, 1000))
+    )
+      return send(response, 504, "O servidor não conseguiu abrir o áudio");
+    return sendFile(response, init, session.audioOnly ? "audio/mp4" : "video/mp4");
+  }
   const index = Number(segment);
-  if (index * SEGMENT_SECONDS >= session.info.duration) return send(response, 404, "past the end");
+  if (session.info.duration && index * session.segmentSeconds >= session.info.duration)
+    return send(response, 404, "past the end");
   const segmentFile = await ensureSegment(session, index);
-  if (!segmentFile) return send(response, 504, session.job?.error || "segment not ready");
-  return sendFile(response, segmentFile, "video/mp2t");
+  if (!segmentFile) return send(response, 504, "Segmento ainda indisponível");
+  return sendFile(response, segmentFile, "video/iso.segment");
+}
+
+export async function prepareMedia(request, response) {
+  if (request.method !== "POST") return send(response, 405, "Method not allowed");
+  let text = "";
+  for await (const chunk of request) {
+    text += chunk;
+    if (text.length > 32000) return send(response, 413, "Request too large");
+  }
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch (_) {
+    return send(response, 400, "Invalid JSON");
+  }
+  const url = String(body?.url || "");
+  if (await checkSource(url)) return send(response, 403, "Fonte inválida");
+  const mode = body.mode === "download" ? "download" : "audio";
+  const filename = String(body.filename || "Vídeo").replace(/\.[a-z0-9]{2,5}$/i, "") + ".mp4";
+  const headers = filterMediaHeaders(body.headers);
+  const key = probeCacheKey(url, body.identity, headers);
+  const { info, cached } = await cachedProbe(key, () => probe(url, headers));
+  if (body.mode === "probe")
+    return send(response, 200, JSON.stringify({ probe: info, cached }), "application/json");
+  const options = { mode, filename, probeKey: key };
+  if (Number.isInteger(body.audioIndex)) options.audioIndex = body.audioIndex;
+  const ticketId = crypto.randomUUID();
+  mediaTickets.set(ticketId, { info, headers, expires: Date.now() + 12 * 3600 * 1000 });
+  while (mediaTickets.size > 1000) mediaTickets.delete(mediaTickets.keys().next().value);
+  options.ticketId = ticketId;
+  const token = signToken(url, SECRET, 12 * 3600, options);
+  return send(
+    response,
+    200,
+    JSON.stringify({
+      url: `/t/${token}/${mode === "download" ? "download.mp4" : "master.m3u8"}`,
+      probe: info,
+      cached
+    }),
+    "application/json"
+  );
 }
 
 // Drop sessions nobody asked for in a while (viewer closed the movie) and
 // keep running conversions within the disk guard.
 setInterval(() => {
+  for (const [id, entry] of mediaTickets) {
+    if (entry.expires < Date.now()) mediaTickets.delete(id);
+  }
   for (const session of sessions.values()) {
     if (Date.now() - session.lastUsed > IDLE_MS) {
       console.log(`[session ${session.key}] idle, closing`);

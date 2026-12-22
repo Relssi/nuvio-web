@@ -74,7 +74,7 @@ export function createMetaDetailsScreenMethods22() {
         .map((root) => ({ root, childCount: root.childElementCount }));
       const lists = {
         actions: queryCards(actionsRoot, ".focusable"),
-        seasons: queryCards(seasonRoot, ".series-season-btn.focusable"),
+        seasons: queryCards(seasonRoot, ".series-season-btn.focusable, .series-season-download.focusable"),
         episodes: queryCards(episodeTrack, ".series-episode-card.focusable"),
         insightTabs: queryCards(insightTabsRoot, ".series-insight-tab.focusable"),
         castCards: queryCards(castTrack, ".series-cast-card.focusable, .movie-cast-card.focusable"),

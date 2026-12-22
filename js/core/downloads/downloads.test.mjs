@@ -434,6 +434,22 @@ test("manager: a server that does not allow reading goes to the browser's own do
   assert.equal(item.error, null);
 });
 
+test("manager: a readable server without range support still stores the complete video locally", async () => {
+  const data = makeData(80 * KB);
+  const server = {
+    fetchImpl: async () =>
+      new Response(data, {
+        headers: { "content-length": String(data.length), "content-type": "video/mp4" }
+      })
+  };
+  const { manager, sinks } = managerWith(data, { server });
+  const { item } = manager.enqueue(request());
+  await waitFor(() => ["done", "failed", "native"].includes(item.status), "finished");
+  assert.equal(item.status, "done");
+  assert.equal(item.storedLocally, true);
+  assert.deepEqual(sinks.get(item.fileId).state.bytes, data);
+});
+
 test("manager: without private storage it also uses the browser's own download", async () => {
   const { manager } = managerWith(makeData(10), { supported: false });
   const { item } = manager.enqueue(request());
@@ -714,6 +730,11 @@ test("extras: a season lists its released episodes in order, and picks follow th
   assert.equal(pickPlannedOption(options, { ptBr: true }).url, "b");
   assert.equal(pickPlannedOption(options, { ptBr: true, quality: "720p" }).url, "c");
   assert.equal(pickPlannedOption(options, { quality: "4K" }).url, "a", "falls back to lightest");
+  assert.equal(pickPlannedOption(options, { quality: "4K", strictQuality: true }), null);
+  assert.equal(
+    pickPlannedOption(options, { quality: "720p", strictQuality: true, ptBr: true }).url,
+    "c"
+  );
   assert.equal(pickPlannedOption([], {}), null);
 });
 

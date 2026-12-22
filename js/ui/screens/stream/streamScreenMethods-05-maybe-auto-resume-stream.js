@@ -3,6 +3,7 @@ import { orderStreamsForAutoPlay } from "../../../core/streams/streamCategories.
 import { loadSeriesChoice, orderForSeries, rememberedAddonMissing } from "../../../core/streams/seriesPreference.js";
 import { Environment } from "../../../platform/environment.js";
 import { presentStreamCategories, sortStreamsByCategory, streamCategoryId } from "../../../core/streams/streamCategories.js";
+import { preservesAddonOrder } from "../../../core/streams/streamOrdering.js";
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
@@ -194,7 +195,7 @@ export function createStreamScreenMethods05() {
       if (playTicketFor(this.params?.itemId) && !allLoaded && !this.streamSearchCompleted) return;
       // Play automático (B196): a slower add-on may still bring the chosen quality
       // or a Portuguese/dubbed source (e.g. FenixFlix / FrostStream).
-      const wanted = isSmartPlayOn() ? activeQuality() : 0;
+      const wanted = !preservesAddonOrder() && isSmartPlayOn() ? activeQuality() : 0;
       // Only what can start now counts: a source TorBox does not have is skipped later.
       const ready = playable.filter(isReadySource);
       // B316: a series waits for the add-on it was watched on.
@@ -216,7 +217,9 @@ export function createStreamScreenMethods05() {
         return;
       }
       const missingWantedQuality = Boolean(wanted && !ready.some((stream) => qualityOf(stream) === wanted));
-      const missingPortuguese = Boolean(isSmartPlayOn() && prefersPortugueseAudio() && !ready.some((stream) => dubRank(stream) <= 2));
+      const missingPortuguese = Boolean(
+        !preservesAddonOrder() && isSmartPlayOn() && prefersPortugueseAudio() && !ready.some((stream) => dubRank(stream) <= 2)
+      );
       if (
         (missingWantedQuality || missingPortuguese) &&
         !allLoaded &&
@@ -373,6 +376,7 @@ export function createStreamScreenMethods05() {
     },
     getOrderedFilterNames() {
       // Quality / dubbing categories instead of add-on names (B61).
+      if (preservesAddonOrder()) return getOrderedFilterNames(this.sourceChips, this.streams || []);
       return presentStreamCategories(this.streams || []);
     },
     // Background check (B35): ask TorBox for the real audio tracks of the
@@ -409,6 +413,7 @@ export function createStreamScreenMethods05() {
       // the whole source list each keypress. The cache is keyed on the inputs
       // that affect the result and is cleared in render() when data changes.
       const cache = this._filteredStreamsCache;
+      const addonOrder = preservesAddonOrder();
       // The party host's shared link is listed first in every filter (Android).
       const shared = this.getPartySharedEntry();
       if (
@@ -416,6 +421,7 @@ export function createStreamScreenMethods05() {
         cache.streams === this.streams &&
         cache.chips === this.sourceChips &&
         cache.filter === filter &&
+        cache.addonOrder === addonOrder &&
         cache.shared === shared
       ) {
         return cache.result;
@@ -436,6 +442,7 @@ export function createStreamScreenMethods05() {
         streams: this.streams,
         chips: this.sourceChips,
         filter,
+        addonOrder,
         shared,
         result
       };

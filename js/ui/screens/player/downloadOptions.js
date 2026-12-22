@@ -4,13 +4,13 @@
 // downloads that work (B327).
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { rankAlternatives, sourceKey } from "../../../core/downloads/alternatives.js";
+import { downloadQuality } from "../../../core/downloads/downloadExtras.js";
 import { LocalDebridAvailabilityService } from "../../../core/debrid/localDebridAvailabilityService.js";
 import { formatDownloadSize, pickLightDownload } from "../../../core/streams/lightDownload.js";
 import {
   dubRank,
   getStreamSizeBytes,
-  isStreamPtBrAvailable,
-  streamResolutionScore
+  isStreamPtBrAvailable
 } from "../../../core/streams/streamOrdering.js";
 import { streamRepository } from "../../../data/repository/streamRepository.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
@@ -42,9 +42,7 @@ const stripFlags = (name) =>
     .trim();
 
 export function describeSource(source) {
-  const resolution = streamResolutionScore(source);
-  const quality =
-    resolution >= 2160 ? "4K" : resolution >= 1080 ? "1080p" : resolution >= 720 ? "720p" : "";
+  const quality = downloadQuality(source);
   const rank = dubRank(source);
   return { quality, rank, isPtBr: rank === 0 || isStreamPtBrAvailable(source) };
 }
@@ -83,8 +81,12 @@ export async function buildDownloadOptions({
   prefer = null,
   maxChecks = MAX_CHECKS
 }) {
-  const ready = streams.filter((stream) => stream === playing || isReadyOnDebrid(stream));
-  let pool = ready.length ? ready : streams;
+  const candidates =
+    prefer?.strictQuality && prefer.quality
+      ? streams.filter((stream) => downloadQuality(stream) === prefer.quality)
+      : streams;
+  const ready = candidates.filter((stream) => stream === playing || isReadyOnDebrid(stream));
+  let pool = ready.length ? ready : candidates;
   if (prefer?.ptBr) {
     const dubbed = pool.filter((stream) => describeSource(stream).isPtBr);
     if (dubbed.length) pool = dubbed;

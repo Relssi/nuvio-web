@@ -3,6 +3,7 @@ import * as internals from "./playerScreenContext.js";
 import { toggleBrowserFullscreen } from "./browserFullscreen.js";
 import { togglePictureInPicture } from "./playerPictureInPicture.js";
 import { buildDownloadOptions } from "./downloadOptions.js";
+import { downloadFilename } from "../../../core/downloads/downloadFile.js";
 import { toggleDubAudio, toggleDubPanel } from "./playerDubAudio.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 import { openStreamWindow } from "./playerStreamWindow.js";
@@ -399,7 +400,12 @@ export function createPlayerScreenMethods68() {
         anchor.href = first.url;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
-        if (first.filename) anchor.download = first.filename;
+        anchor.download = downloadFilename({
+          filename: first.filename,
+          title: this.getPostPlayCurrentTitle?.(),
+          context,
+          media: { title: this.params?.playerTitle, year: this.params?.playerReleaseYear, episodeTitle: this.params?.playerEpisodeTitle }
+        });
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
