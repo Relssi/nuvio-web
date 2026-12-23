@@ -66,6 +66,8 @@ export async function refreshServerAudio(
     else if (probe?.status === "no_portuguese_tag")
       screen.showAspectToast?.("Nenhuma faixa etiquetada em português", 3000);
     if (!selected) return;
+    if (audioIndex == null && /^(?:ac3|eac3|ac-3|e-ac-3|truehd)$/i.test(selected.codec || ""))
+      return;
     // The browser already plays the first AAC-LC stereo track; no conversion needed.
     const nativeIndex = /\.m3u8(?:[?#]|$)/i.test(url)
       ? (candidate?.torboxStreamMeta?.selectedAudioIndex ??

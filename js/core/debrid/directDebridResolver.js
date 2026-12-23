@@ -32,8 +32,7 @@ export function hasUnplayableAudio(audio, canPlayType = browserCanPlayType) {
     .map((value) => String(value || "").toLowerCase())
     .join(" ");
   if (/\b(dts|truehd)/.test(text)) return true;
-  if (/\b(e-?ac-?3|ec-3|dd\+|ddp)/.test(text)) return !canPlayType('audio/mp4; codecs="ec-3"');
-  if (/\b(ac-?3|dolby)/.test(text)) return !canPlayType('audio/mp4; codecs="ac-3"');
+  if (/\b(e-?ac-?3|ec-3|dd\+|ddp|ac-?3|dolby)/.test(text)) return false;
   return false;
 }
 
@@ -126,6 +125,10 @@ export async function requestTorboxWebStream(
     isAppleMobileAgent() && /\.(mkv|avi|wmv)$/i.test(String(fileName || "").trim());
   const direct =
     !resolvedHlsUrl ||
+    (!appleCannotOpen &&
+      /\b(e-?ac-?3|ec-3|dd\+|ddp|ac-?3|dolby)/i.test(
+        [audios[0]?.codec, audios[0]?.codec_name, audios[0]?.format, audios[0]?.title].join(" ")
+      )) ||
     (data.needs_transcoding === false && !hasUnplayableAudio(audios[0]) && !appleCannotOpen);
   torboxStreamMetaCache.set(`${torrentId}:${fileId}`, {
     torrentId,
