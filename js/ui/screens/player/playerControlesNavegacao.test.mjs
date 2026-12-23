@@ -458,3 +458,32 @@ test("sair do player devolve a tela cheia", () => {
   delete globalThis.document;
   assert.equal(exited, 1);
 });
+
+test("Chrome na TV mostra o botão de tela cheia", (t) => {
+  const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const oldDocument = globalThis.document;
+  const originalIsBrowser = Environment.isBrowser;
+  t.after(() => {
+    if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator);
+    else delete globalThis.navigator;
+    globalThis.document = oldDocument;
+    Environment.isBrowser = originalIsBrowser;
+  });
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { userAgent: "Mozilla/5.0 Android TV Chrome/120" }
+  });
+  globalThis.document = { documentElement: { dataset: { layout: "tv" } } };
+  Environment.isBrowser = () => true;
+  const controls = {
+    ...m28,
+    getPlaybackControlPaused: () => false,
+    getPlayerUiState: () => ({}),
+    resolveNextEpisodeInfo: () => null,
+    hasSubtitleTracksAvailable: () => false,
+    hasAudioTracksAvailable: () => false
+  };
+  const actions = controls.getControlDefinitions().map((control) => control.action);
+  assert.ok(actions.includes("fullscreen"));
+  assert.ok(!actions.includes("muteToggle"));
+});

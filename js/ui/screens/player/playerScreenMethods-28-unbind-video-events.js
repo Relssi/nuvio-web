@@ -42,8 +42,7 @@ export function createPlayerScreenMethods28() {
       const nextEpisode = this.resolveNextEpisodeInfo();
       const base = [];
       const isPhoneLayout = globalThis.document?.documentElement?.dataset?.layout === "mobile";
-      // A TV (Samsung, LG, Android TV, Fire TV) has no use for volume (the remote
-      // does it), full screen or a download either (B277).
+      // On TV the physical remote controls volume.
       const isTvDevice = /Tizen|Web0S|WebOS|SMART-?TV|SmartTV|BRAVIA|AFT[A-Z]|Android TV|GoogleTV|HbbTV/i.test(
         String(globalThis.navigator?.userAgent || "")
       );
@@ -167,9 +166,8 @@ export function createPlayerScreenMethods28() {
 
       if (Environment.isBrowser() && (!this.moreActionsVisible || smartPlay)) {
         base.push(qualityControl);
-        // A phone has no use for a volume or full-screen button (the side keys and
-        // rotation do it), so both are left out there (B276).
-        if (!hideVolumeAndFullscreen)
+        // TV browsers can enter full screen through this control.
+        if (!isPhoneLayout)
           base.push({
             action: "fullscreen",
             className: "player-fullscreen-btn",
