@@ -1,3 +1,4 @@
+import { playingMetadata } from "./playingMetadata.js";
 import { requestTvFullscreen, showFullscreenConfirmation } from "./castFullscreen.js";
 
 // Cast / Screen-Mirroring client manager (Netflix / YouTube style).
@@ -414,7 +415,11 @@ function readVideoPlaybackState() {
   if (!video) return null;
   const currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
   const duration = Number.isFinite(video.duration) ? video.duration : 0;
+  const onPlayerScreen = routerRef?.getCurrent?.() === "player";
+  const params = onPlayerScreen ? routerRef?.getCurrentScreen?.()?.params : null;
+  const now = onPlayerScreen ? playingMetadata(params, state.now) : null;
   return {
+    now,
     paused: Boolean(video.paused),
     ended: Boolean(video.ended),
     muted: Boolean(video.muted),
@@ -423,7 +428,7 @@ function readVideoPlaybackState() {
     duration,
     buffering: video.readyState < 3 && !video.paused,
     ...readSkipState(),
-    onPlayerScreen: routerRef?.getCurrent?.() === "player"
+    onPlayerScreen
   };
 }
 
@@ -432,6 +437,7 @@ function pushTvPlaybackState() {
   const playback = readVideoPlaybackState();
   if (!playback) return;
   state.playback = playback;
+  state.now = playback.now;
   void sendCastMessage("state", playback);
 }
 
@@ -613,11 +619,14 @@ function handleTvIncomingEvent(msg) {
   const { type, payload } = msg;
   if (type === "hello") {
     state.peerName = String(payload?.from || "Celular");
-    void Promise.resolve(adoptProfileRef?.(payload?.profileId)).catch(() => {});
+    if (!payload?.syncOnly)
+      void Promise.resolve(adoptProfileRef?.(payload?.profileId)).catch(() => {});
+    const playback = readVideoPlaybackState();
+    state.now = playback?.now || null;
     void sendCastMessage("welcome", {
       name: getCastDeviceName(),
       now: state.now,
-      playback: readVideoPlaybackState()
+      playback
     });
     emit();
     return;
@@ -693,7 +702,7 @@ function handleControllerIncomingEvent(msg) {
   const { type, payload } = msg;
   if (type === "welcome") {
     if (payload?.name) state.peerName = payload.name;
-    if (payload?.now) state.now = payload.now;
+    if (Object.prototype.hasOwnProperty.call(payload || {}, "now")) state.now = payload.now || null;
     if (payload?.playback) state.playback = payload.playback;
     emit();
     return;
@@ -705,6 +714,7 @@ function handleControllerIncomingEvent(msg) {
   }
   if (type === "state") {
     state.playback = payload;
+    if (Object.prototype.hasOwnProperty.call(payload || {}, "now")) state.now = payload.now || null;
     emit();
     return;
   }
@@ -954,9 +964,16 @@ export const CastManager = {
           })();
         }
       }, 15000);
-      globalThis.document?.addEventListener?.("visibilitychange", () => {
-        if (!globalThis.document.hidden && !state.mode) void tick(40);
-      });
+      const resyncOnReturn = () => {
+        if (globalThis.document?.hidden) return;
+        if (!state.mode) void tick(40);
+        else if (state.mode === "ctrl" && state.code) {
+          if (eventSource?.readyState === 2) openEventStream(state.code, "ctrl");
+          void sendCastMessage("hello", { from: getCastDeviceName(), syncOnly: true });
+        }
+      };
+      globalThis.document?.addEventListener?.("visibilitychange", resyncOnReturn);
+      globalThis.addEventListener?.("pageshow", resyncOnReturn);
     }
   },
 

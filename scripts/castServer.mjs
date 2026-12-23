@@ -264,8 +264,11 @@ export async function handleCastRequest(request, response, requestUrl) {
       if (type === "play") {
         room.lastPlay = payload;
         room.lastState = null;
-      } else if (type === "state") {
+      } else if (type === "state" && fromDeviceId === room.tvDeviceId) {
         room.lastState = payload;
+        if (Object.prototype.hasOwnProperty.call(payload || {}, "now")) {
+          room.lastPlay = payload.now || null;
+        }
       } else if (type === "stop") {
         room.lastPlay = null;
         room.lastState = null;

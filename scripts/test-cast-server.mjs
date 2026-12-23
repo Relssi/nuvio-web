@@ -65,6 +65,34 @@ test("castServer registers TV, discovers devices, streams SSE play/cmd, and unre
     await readUntil("Matrix");
     assert.ok(buf.includes("event: cast"));
 
+    const publishState = async (device, now) =>
+      fetch(`${base}/api/cast/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: reg.code,
+          fromDeviceId: device,
+          type: "state",
+          payload: { now, currentTime: 32 }
+        })
+      });
+    const getDevices = () =>
+      fetch(`${base}/api/cast/devices?accountId=acc-1`).then((r) => r.json());
+    await publishState("tv-1", { itemId: "tt123", videoId: "tt123", playerTitle: "Filme atual" });
+    assert.equal((await getDevices()).devices[0].title, "Filme atual");
+    await publishState("phone-1", { playerTitle: "Não é a TV" });
+    assert.equal((await getDevices()).devices[0].title, "Filme atual");
+    const resumed = await fetch(
+      `${base}/api/cast/events?code=${reg.code}&role=ctrl&deviceId=phone-2`
+    );
+    const resumedReader = resumed.body.getReader();
+    const resumedChunk = new TextDecoder().decode((await resumedReader.read()).value);
+    assert.match(resumedChunk, /Filme atual/);
+    assert.doesNotMatch(resumedChunk, /movie.mp4|Não é a TV/);
+    await resumedReader.cancel();
+    await publishState("tv-1", null);
+    assert.equal((await getDevices()).devices[0].playing, false);
+
     const sendCmd = await fetch(`${base}/api/cast/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

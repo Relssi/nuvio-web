@@ -499,7 +499,9 @@ function renderBar(st) {
   }
   if (!barRefs) buildBar();
   const now = st.now;
-  const nowKey = now ? `${now.itemId || ""}|${now.videoId || ""}|${now.streamUrl || ""}` : "";
+  const nowKey = now
+    ? `${now.itemId || ""}|${now.videoId || ""}|${now.season ?? ""}|${now.episode ?? ""}`
+    : "";
   // A new film opens the remote by itself; minimizing leaves only the small tab.
   if (nowKey !== lastNowKey) {
     remoteMin = false;
