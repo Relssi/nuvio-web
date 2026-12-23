@@ -150,6 +150,15 @@ html[data-layout="mobile"]:root .series-detail-shell .detail-phone-download {
   box-shadow: none;
 }
 
+html[data-layout="mobile"]:root .series-detail-shell .series-circle-btn.nv-cast-detail {
+  order: 1;
+}
+
+html[data-layout="mobile"]:root .series-detail-shell .nv-cast-detail::after {
+  content: "Espelhar";
+  color: #b3b3b3;
+}
+
 html[data-layout="mobile"]:root .series-detail-shell .series-primary-btn {
   background: #ffffff;
   color: #000000;

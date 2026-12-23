@@ -552,10 +552,6 @@ function renderBar(st) {
 // "Espelhar" button on the film page, next to Play: connects to the TV in one
 // tap (or shows who is connected), so nobody has to open the cast window first.
 function castDetailView(st) {
-  const ua = String(globalThis.navigator?.userAgent || "");
-  const phone = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-  if (st.mode === "tv" || (!phone && st.mode !== "ctrl"))
-    return { hidden: true, label: "", on: false };
   return st.mode === "ctrl"
     ? { hidden: false, label: st.peerName || "TV", on: true }
     : { hidden: false, label: "Espelhar na TV", on: false };
@@ -580,7 +576,7 @@ function syncCastDetailButtons(st) {
 
 export async function handleCastDetailClick() {
   const st = CastManager.getState();
-  if (st.mode === "ctrl") {
+  if (st.mode === "ctrl" || st.mode === "tv") {
     openCastModal();
     return;
   }
