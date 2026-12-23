@@ -21,6 +21,12 @@ import {
 import { readOpfsFile, requestStoragePersistence } from "../../core/downloads/opfsSink.js";
 import { downloadFilename } from "../../core/downloads/downloadFile.js";
 import { makeDownloadZip } from "../../core/downloads/exportZip.js";
+import {
+  SORTS,
+  applyFilters,
+  filterGroups,
+  streamTags
+} from "../screens/player/playerStreamFilters.js";
 import { isAppleMobile, isMobileDevice } from "../../core/downloads/backgroundKeepAlive.js";
 import { itemKey } from "../../core/downloads/downloadQueueStore.js";
 import { formatBytes, formatDuration, formatSpeed } from "../../core/downloads/transferStats.js";
@@ -658,6 +664,35 @@ function renderChips() {
     chip.dataset.filter = def.id;
     chips.append(chip);
   }
+  const rows = items.map((item) => ({ source: item.source, item }));
+  const filters = chooser.detailFilters || {};
+  for (const group of [
+    ...filterGroups(rows, filters),
+    {
+      id: "sort",
+      label: "Ordem",
+      options: SORTS.map((sort) => ({ value: sort.id, label: sort.label }))
+    }
+  ]) {
+    const line = el("div", "dl-filter-group");
+    line.append(el("span", "dl-filter-label", group.label));
+    const options =
+      group.id === "sort" ? group.options : [{ value: "", label: "Todos" }, ...group.options];
+    for (const option of options) {
+      const button = el(
+        "button",
+        `dl-chip${(filters[group.id] || "") === option.value ? " is-on" : ""}`,
+        option.label
+      );
+      button.type = "button";
+      button.dataset.detailFilter = group.id;
+      button.dataset.detailValue = option.value;
+      button.setAttribute("aria-pressed", String((filters[group.id] || "") === option.value));
+      line.append(button);
+    }
+    chips.append(line);
+  }
+  chips.hidden = false;
 }
 
 function renderOptions() {
@@ -670,6 +705,7 @@ function renderOptions() {
     chooser.status,
     chooser.error,
     chooser.filter,
+    JSON.stringify(chooser.detailFilters || {}),
     chooser.seasonQuality,
     (chooser.items || [])
       .map((option) => `${option.url}:${optionButtonState(option).label}`)
@@ -706,12 +742,20 @@ function renderOptions() {
     box.append(state);
     return;
   }
-  const visible = chooser.items.filter((item) => {
-    if (chooser.filter === "all") return true;
-    if (chooser.filter === "pt-br") return item.isPtBr;
-    return item.quality === chooser.filter;
-  });
+  const visible = applyFilters(
+    chooser.items.map((item) => ({ source: item.source, item })),
+    chooser.detailFilters || {}
+  )
+    .map((row) => row.item)
+    .filter((item) => {
+      if (chooser.filter === "all") return true;
+      if (chooser.filter === "pt-br") return item.isPtBr;
+      return item.quality === chooser.filter;
+    });
   const apple = isAppleMobile();
+  if (!visible.length) {
+    box.append(el("div", "dl-state-text", "Nenhuma fonte corresponde aos filtros escolhidos."));
+  }
   if (apple) {
     box.append(
       el(
@@ -729,6 +773,29 @@ function renderOptions() {
     const title = el("div", "dl-opt-title", option.label);
     card.append(title);
     if (option.filename) card.append(el("div", "dl-opt-file", option.filename));
+    const tags = streamTags(option.source);
+    card.append(
+      el(
+        "div",
+        "dl-opt-file",
+        [
+          tags.addon,
+          tags.quality,
+          tags.language,
+          option.size,
+          tags.picture,
+          tags.sound,
+          tags.codec,
+          tags.origin
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      )
+    );
+    const details = [option.source?.name, option.source?.title, option.source?.description]
+      .filter(Boolean)
+      .join(" · ");
+    if (details) card.append(el("div", "dl-opt-file", details));
     if (apple && /\.mkv$/i.test(option.filename || "")) {
       card.append(
         el("div", "dl-opt-warn", "MKV: no iPhone/iPad só abre em app como o VLC. Prefira MP4.")
@@ -795,6 +862,14 @@ function pick(option, resumeId) {
 function onChooseClick(event) {
   const chip = event.target.closest?.(".dl-chip");
   if (chip) {
+    if (chip.dataset.detailFilter) {
+      ui.chooser.detailFilters ||= {};
+      ui.chooser.detailFilters[chip.dataset.detailFilter] = chip.dataset.detailValue;
+      ui.optionsShape = "";
+      renderChips();
+      renderOptions();
+      return;
+    }
     if (chip.dataset.seasonQuality) {
       ui.chooser.seasonQuality = chip.dataset.seasonQuality;
       ui.optionsShape = "";

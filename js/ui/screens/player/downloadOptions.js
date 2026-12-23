@@ -16,7 +16,7 @@ import { streamRepository } from "../../../data/repository/streamRepository.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
 import { isReadyOnDebrid } from "./playableSources.js";
 
-const MAX_CHECKS = 10;
+const MAX_CHECKS = Infinity;
 
 export async function fetchTitleSources({
   itemType,
@@ -86,7 +86,7 @@ export async function buildDownloadOptions({
       ? streams.filter((stream) => downloadQuality(stream) === prefer.quality)
       : streams;
   const ready = candidates.filter((stream) => stream === playing || isReadyOnDebrid(stream));
-  let pool = ready.length ? ready : candidates;
+  let pool = prefer && ready.length ? ready : candidates;
   if (prefer?.ptBr) {
     const dubbed = pool.filter((stream) => describeSource(stream).isPtBr);
     if (dubbed.length) pool = dubbed;
@@ -114,15 +114,24 @@ export async function buildDownloadOptions({
 
   let checked = 0;
   onStatus(`Conferindo ${toCheck.length} fontes…`);
-  const settled = await Promise.all(
-    toCheck.map(async (source) => {
-      try {
-        return { source, res: await DirectDebridResolver.resolveDownloadUrl(source, context) };
-      } catch (_) {
-        return { source, res: null };
-      } finally {
-        checked += 1;
-        onStatus(`Conferindo links… ${checked}/${toCheck.length}`);
+  const settled = new Array(toCheck.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(4, toCheck.length) }, async () => {
+      while (next < toCheck.length) {
+        const index = next++;
+        const source = toCheck[index];
+        try {
+          settled[index] = {
+            source,
+            res: await DirectDebridResolver.resolveDownloadUrl(source, context)
+          };
+        } catch (_) {
+          settled[index] = { source, res: null };
+        } finally {
+          checked += 1;
+          onStatus(`Conferindo links… ${checked}/${toCheck.length}`);
+        }
       }
     })
   );
