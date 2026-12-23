@@ -948,11 +948,11 @@ async function main() {
 
   await check(
     "B49",
-    "a source with no playable sound in this browser moves to the next one",
+    "the selected source is kept when the browser reports no decoded audio",
     async () => {
       const watch = await source("js/ui/screens/player/silentAudioWatch.js");
-      if (!watch.includes("webkitAudioDecodedByteCount"))
-        return "no longer measures the decoded sound";
+      if (watch.includes("switchAwayFromSilentSource("))
+        return "the silent-audio watcher can still switch sources";
       const mount = await source("js/ui/screens/player/playerScreenMethods-01-mount.js");
       if (!mount.includes("startSilentAudioWatch(this)"))
         return "first source of a title not watched";
