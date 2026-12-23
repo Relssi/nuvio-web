@@ -20,6 +20,7 @@ import {
 } from "../../core/downloads/downloadExtras.js";
 import { readOpfsFile, requestStoragePersistence } from "../../core/downloads/opfsSink.js";
 import { downloadFilename } from "../../core/downloads/downloadFile.js";
+import { makeDownloadZip } from "../../core/downloads/exportZip.js";
 import { isAppleMobile, isMobileDevice } from "../../core/downloads/backgroundKeepAlive.js";
 import { itemKey } from "../../core/downloads/downloadQueueStore.js";
 import { formatBytes, formatDuration, formatSpeed } from "../../core/downloads/transferStats.js";
@@ -30,6 +31,8 @@ let ui = null;
 let pill = null;
 let unsubscribe = null;
 let objectUrls = [];
+let preparedZip = null;
+let zipPreparing = false;
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -365,25 +368,65 @@ async function cleanWatched() {
   void refreshWatched();
 }
 
-// One tap for every finished download (B329). Each still goes through the
-// browser: on Android to Downloads, on iPhone to the place Safari asks.
-function readyToSave() {
+async function saveAll() {
+  if (zipPreparing) return;
   const manager = getDownloadManager();
-  return manager.list().filter((item) => item.status === "done" && manager.fileFor(item.id));
-}
-
-function saveAll() {
-  readyToSave().forEach((item, index) => {
-    if (index === 0) saveToDevice(item);
-    else setTimeout(() => saveToDevice(item), index * 800);
-  });
+  if (preparedZip) {
+    const anchor = document.createElement("a");
+    anchor.href = preparedZip.url;
+    anchor.download = "Downloads Vip's Club.zip";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    ui.parts.saveAll.textContent = "ZIP enviado. Toque aqui após salvar para liberar espaço";
+    ui.parts.saveAll.dataset.action = "finish-zip";
+    return;
+  }
+  const items = manager
+    .list()
+    .filter((item) => ["done", "saved"].includes(item.status) && item.storedLocally !== false);
+  if (!items.length) return;
+  zipPreparing = true;
+  ui.parts.saveAll.disabled = true;
+  try {
+    const files = [];
+    for (const item of items) {
+      const file = manager.fileFor(item.id) || (await manager.loadFile(item.id));
+      if (!file) throw new Error("Um dos arquivos não está disponível");
+      files.push(file);
+      if (item.captions?.state === "ready" && item.captions.fileId) {
+        const caption = await readOpfsFile(item.captions.fileId);
+        files.push(new File([caption], subtitleNameFor(file.name)));
+      }
+    }
+    const zip = await makeDownloadZip(files, (done, total) => {
+      if (ui) ui.parts.saveAll.textContent = `Preparando ZIP (${done}/${total})…`;
+    });
+    preparedZip = { url: URL.createObjectURL(zip), ids: items.map((item) => item.id) };
+    if (ui) ui.parts.saveAll.textContent = "Salvar ZIP no aparelho";
+  } catch (_) {
+    if (ui) ui.parts.saveAll.textContent = "Não foi possível preparar o ZIP. Tentar novamente";
+  } finally {
+    zipPreparing = false;
+    if (ui) ui.parts.saveAll.disabled = false;
+  }
 }
 
 function onQueueClick(event) {
   const button = event.target.closest?.("[data-action]");
   const row = event.target.closest?.(".dl-row");
   if (button?.dataset.action === "clean") return void cleanWatched();
-  if (button?.dataset.action === "save-all") return saveAll();
+  if (button?.dataset.action === "save-all") return void saveAll();
+  if (button?.dataset.action === "finish-zip") {
+    if (!confirm("O ZIP já terminou de salvar em Arquivos? Confirme para apagar as cópias do app."))
+      return;
+    for (const id of preparedZip?.ids || []) getDownloadManager().removeCopy(id);
+    if (preparedZip) URL.revokeObjectURL(preparedZip.url);
+    preparedZip = null;
+    button.dataset.action = "save-all";
+    render();
+    return;
+  }
   if (!button || !row) return;
   const manager = getDownloadManager();
   const item = manager.get(row.dataset.id);
@@ -865,9 +908,14 @@ function render() {
     }
   }
   parts.queueEmpty.hidden = count > 0;
-  const ready = readyToSave().length;
-  parts.saveAll.hidden = ready < 2;
-  parts.saveAll.textContent = `Salvar todos no aparelho (${ready})`;
+  const ready = getDownloadManager()
+    .list()
+    .filter(
+      (item) => ["done", "saved"].includes(item.status) && item.storedLocally !== false
+    ).length;
+  parts.saveAll.hidden = !ready && !preparedZip;
+  if (!preparedZip && !zipPreparing)
+    parts.saveAll.textContent = `Preparar ZIP com downloads (${ready})`;
 }
 
 function build() {

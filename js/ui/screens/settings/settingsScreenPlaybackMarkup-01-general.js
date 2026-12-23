@@ -16,6 +16,7 @@ export function renderPlaybackGeneralBody(model) {
   } = internals;
   return `
           <div class="settings-stack">
+            ${this.renderToggleRow({ focusKey: "playback:serverAac", title: "Conversão de áudio para AAC", subtitle: "Hugging Face em preparação. A conversão será usada quando o serviço estiver disponível.", checked: model.player.serverAacEnabled === true })}
             ${this.renderToggleRow({
               focusKey: "playback:autoplay",
               title: t("settings.playback.autoplayNextEpisode.title"),

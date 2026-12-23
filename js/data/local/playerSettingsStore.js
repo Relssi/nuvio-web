@@ -104,6 +104,7 @@ const DEFAULTS = {
   // One click: Play starts the best source by itself (B65).
   streamAutoPlayMode: "FIRST_STREAM",
   streamPreserveAddonOrder: false,
+  serverAacEnabled: false,
   streamAutoPlaySource: "ALL_SOURCES",
   streamAutoPlaySelectedAddons: [],
   streamAutoPlaySelectedPlugins: [],
@@ -390,6 +391,7 @@ export function normalizePlayerSettings(settings = {}) {
       persistentSettings.streamAutoPlayMode ?? DEFAULTS.streamAutoPlayMode
     ),
     streamPreserveAddonOrder: persistentSettings.streamPreserveAddonOrder === true,
+    serverAacEnabled: persistentSettings.serverAacEnabled === true,
     streamAutoPlaySource: normalizeStreamAutoPlaySource(
       persistentSettings.streamAutoPlaySource ?? DEFAULTS.streamAutoPlaySource
     ),

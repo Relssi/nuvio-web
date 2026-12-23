@@ -4,13 +4,6 @@ import { DirectDebridResolver } from "../debrid/directDebridResolver.js";
 import { createKeepAlive } from "./backgroundKeepAlive.js";
 import { createDownloadManager } from "./downloadManager.js";
 import { DownloadError } from "./downloadEngine.js";
-import { downloadFilename } from "./downloadFile.js";
-import {
-  mediaProbeIdentity,
-  prepareServerMedia,
-  serverMediaEnabled,
-  serverSourceUrl
-} from "../player/serverMedia.js";
 import {
   isWatched,
   looksLikeSubtitle,
@@ -70,28 +63,6 @@ export function getDownloadManager() {
     resolveUrl: async (item, { signal } = {}) => {
       if (!item.source && item.plan) await planSource(item, signal);
       return DirectDebridResolver.resolveDownloadUrl(item.source, item.context);
-    },
-    prepareUrl: async (link, item, signal) => {
-      if (!serverMediaEnabled()) return link;
-      const filename = downloadFilename(item, "mp4");
-      const headers =
-        item.source?.behaviorHints?.proxyHeaders?.request ||
-        item.source?.raw?.behaviorHints?.proxyHeaders?.request ||
-        {};
-      const context = {
-        ...item.context,
-        itemType: item.media?.itemType,
-        videoId: item.media?.videoId
-      };
-      const source = await serverSourceUrl(link.url, item.source, context, signal);
-      const prepared = await prepareServerMedia(source, {
-        mode: "download",
-        filename,
-        headers,
-        identity: mediaProbeIdentity(item.source, context),
-        signal
-      });
-      return prepared ? { ...link, url: prepared.url, filename, sequential: true } : link;
     },
     openSink: openOpfsSink,
     removeFile: removeOpfsFile,

@@ -8,6 +8,7 @@ import {
 import { DubAudioSync } from "./dubAudioSync.js";
 import { primeDubMediaElement, stopDubAudio } from "./playerDubAudio.js";
 import { setDubProbe } from "../../../core/debrid/torboxDubProbeStore.js";
+import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
 
 export async function refreshServerAudio(
   screen,
@@ -16,7 +17,12 @@ export async function refreshServerAudio(
   candidate,
   { playbackReady, audioIndex } = {}
 ) {
-  if (!serverMediaEnabled()) return;
+  if (
+    !serverMediaEnabled() ||
+    !globalThis.__NUVIO_HF_MEDIA__ ||
+    !PlayerSettingsStore.get().serverAacEnabled
+  )
+    return;
   screen.serverAudioRequest?.abort();
   if (screen.serverAudioSync && screen.dubAudio === screen.serverAudioSync) stopDubAudio(screen);
   if (context?.clearKeys || ["channel", "live"].includes(context?.itemType)) return;
