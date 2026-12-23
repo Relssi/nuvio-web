@@ -33,6 +33,14 @@ test("TV mode registers even if account lookup is stuck and shows failures", asy
     assert.equal(CastManager.getState().mode, null);
     assert.equal(CastManager.getState().error, "Servidor indisponível");
     assert.equal(CastManager.getState().tvStarting, false);
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: "Login required" })
+    });
+    assert.equal(await CastManager.startTvMode(), null);
+    assert.equal(CastManager.getState().authRequired, true);
+    assert.match(CastManager.getState().error, /sessão de acesso ao site expirou/i);
   } finally {
     await CastManager.disconnect();
     globalThis.fetch = originalFetch;

@@ -53,7 +53,8 @@ html.nv-on-player #nv-cast-btn {
 }
 
 #nv-cast-modal button:focus-visible,
-#nv-cast-modal input:focus-visible {
+#nv-cast-modal input:focus-visible,
+#nv-cast-modal a:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
@@ -1516,4 +1517,10 @@ html.nv-on-profiles #nv-cast-btn {
 .nv-au .nv-cs-spin,
 .performance-constrained .nv-au .nv-cs-spin {
   animation: nv-cs-rot 0.9s linear infinite !important;
+}
+
+.nv-cast-login {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
 }

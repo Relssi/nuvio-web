@@ -236,6 +236,7 @@ function renderModal(st) {
         <button type="button" class="nv-cast-btn-sec" id="nv-cast-tvon"${st.tvStarting ? " disabled" : ""}>${st.tvStarting ? "Ativando…" : "Ativar Modo TV"}</button>
       </div>
       ${st.error ? `<div class="nv-cast-err" role="alert">${esc(st.error)}</div>` : ""}
+      ${st.authRequired ? '<a class="nv-cast-btn-pri nv-cast-login" href="/__login">Entrar no site</a>' : ""}
       <div class="nv-cast-hint">Ative na TV ou Laptop que vai exibir o filme. Depois escolha o filme no celular e ele abre lá automaticamente.</div>
     </div>`;
   restoreFocus();
@@ -862,7 +863,7 @@ export function installCastOverlay() {
       ) {
         if (ev.target?.matches?.("input") && ["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
         const controls = [
-          ...modalEl.querySelectorAll("button:not([disabled]), input:not([disabled])")
+          ...modalEl.querySelectorAll("button:not([disabled]), input:not([disabled]), a[href]")
         ];
         const current = controls.indexOf(document.activeElement);
         const step = ["ArrowDown", "ArrowRight"].includes(ev.key) ? 1 : -1;

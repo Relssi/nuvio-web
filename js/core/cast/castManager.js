@@ -192,6 +192,7 @@ const state = {
   connected: false,
   error: "",
   tvStarting: false,
+  authRequired: false,
   devices: [],
   now: null,
   playback: null,
@@ -242,13 +243,20 @@ async function refreshAccountId() {
 async function apiPost(path, body, signal) {
   const response = await fetch(path, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     ...(signal ? { signal } : {})
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.ok === false) {
-    throw new Error(data.error || `HTTP ${response.status}`);
+    const error = new Error(
+      response.status === 401
+        ? "A sessão de acesso ao site expirou. Entre novamente para ativar o Modo TV."
+        : data.error || `HTTP ${response.status}`
+    );
+    if (response.status === 401) error.code = "SITE_LOGIN_REQUIRED";
+    throw error;
   }
   return data;
 }
@@ -1007,6 +1015,7 @@ export const CastManager = {
     if (state.tvStarting) return null;
     state.tvStarting = true;
     state.error = "";
+    state.authRequired = false;
     emit();
     try {
       globalThis.sessionStorage?.removeItem(TV_OFF_SESSION_KEY);
@@ -1062,6 +1071,7 @@ export const CastManager = {
       return res.code;
     } catch (error) {
       closeConnectionOnly();
+      state.authRequired = error?.code === "SITE_LOGIN_REQUIRED";
       state.error =
         error?.name === "AbortError"
           ? "O servidor demorou para responder. Tente novamente."
