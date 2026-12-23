@@ -52,6 +52,12 @@ html.nv-on-player #nv-cast-btn {
   padding: 20px;
 }
 
+#nv-cast-modal button:focus-visible,
+#nv-cast-modal input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
 #nv-cast-modal[hidden] {
   display: none;
 }

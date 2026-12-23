@@ -191,6 +191,7 @@ const state = {
   peerName: "",
   connected: false,
   error: "",
+  tvStarting: false,
   devices: [],
   now: null,
   playback: null,
@@ -238,11 +239,12 @@ async function refreshAccountId() {
   return accountIdCache;
 }
 
-async function apiPost(path, body) {
+async function apiPost(path, body, signal) {
   const response = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {})
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.ok === false) {
@@ -1002,6 +1004,10 @@ export const CastManager = {
   },
 
   async startTvMode(customName) {
+    if (state.tvStarting) return null;
+    state.tvStarting = true;
+    state.error = "";
+    emit();
     try {
       globalThis.sessionStorage?.removeItem(TV_OFF_SESSION_KEY);
     } catch {}
@@ -1016,14 +1022,26 @@ export const CastManager = {
 
     closeConnectionOnly();
     state.error = "";
-    await refreshAccountId();
     try {
-      const res = await apiPost("/api/cast/register", {
-        code: prevCode,
-        deviceId: state.deviceId,
-        name: getCastDeviceName(),
-        accountId: getAccountId()
-      });
+      await Promise.race([refreshAccountId(), new Promise((resolve) => setTimeout(resolve, 1500))]);
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timeout = setTimeout(() => controller?.abort(), 10000);
+      let res;
+      try {
+        res = await apiPost(
+          "/api/cast/register",
+          {
+            code: prevCode,
+            deviceId: state.deviceId,
+            name: getCastDeviceName(),
+            accountId: getAccountId()
+          },
+          controller?.signal
+        );
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!res?.code) throw new Error("O servidor não retornou um código de pareamento.");
       state.mode = "tv";
       state.code = res.code;
       try {
@@ -1043,9 +1061,16 @@ export const CastManager = {
       emit();
       return res.code;
     } catch (error) {
-      state.error = error?.message || "Não foi possível ativar o Modo TV.";
+      closeConnectionOnly();
+      state.error =
+        error?.name === "AbortError"
+          ? "O servidor demorou para responder. Tente novamente."
+          : error?.message || "Não foi possível ativar o Modo TV.";
       emit();
       return null;
+    } finally {
+      state.tvStarting = false;
+      emit();
     }
   },
 

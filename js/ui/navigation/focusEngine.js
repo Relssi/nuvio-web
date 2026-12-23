@@ -144,7 +144,7 @@ export const FocusEngine = {
       return;
     }
 
-    if (hasActiveModal()) {
+    if (hasActiveModal() || document.querySelector("#nv-cast-modal:not([hidden])")) {
       return;
     }
 

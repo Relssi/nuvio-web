@@ -106,6 +106,7 @@ function ensureElements() {
     btnEl = document.createElement("button");
     btnEl.id = "nv-cast-btn";
     btnEl.type = "button";
+    btnEl.setAttribute("data-native-click", "");
     btnEl.title = "Espelhar na TV ou Laptop";
     btnEl.setAttribute("aria-label", "Espelhar na TV ou Laptop");
     btnEl.innerHTML = CAST_ICON_SVG;
@@ -114,6 +115,7 @@ function ensureElements() {
   if (!modalEl) {
     modalEl = document.createElement("div");
     modalEl.id = "nv-cast-modal";
+    modalEl.setAttribute("data-native-click", "");
     modalEl.setAttribute("role", "dialog");
     modalEl.setAttribute("aria-modal", "true");
     modalEl.setAttribute("aria-label", "Espelhar na TV ou Laptop");
@@ -148,6 +150,19 @@ function renderModal(st) {
   if (!modalEl || modalEl.hidden) return;
   const body = modalEl.querySelector("#nv-cast-body");
   if (!body) return;
+  const active = modalEl.contains(document.activeElement) ? document.activeElement : null;
+  const focusedId = active?.id || "";
+  const draftName = body.querySelector("#nv-cast-devname")?.value;
+  const draftCode = body.querySelector("#nv-cast-codein")?.value;
+  const restoreFocus = () => {
+    const name = body.querySelector("#nv-cast-devname");
+    const code = body.querySelector("#nv-cast-codein");
+    if (name && draftName != null) name.value = draftName;
+    if (code && draftCode != null) code.value = draftCode;
+    const previous = focusedId && document.getElementById(focusedId);
+    if (previous && !previous.disabled) previous.focus();
+    else if (focusedId && st.mode === "tv") body.querySelector("#nv-tv-min")?.focus();
+  };
 
   if (st.mode === "tv") {
     const link = `${location.origin}${location.pathname}?cast=${encodeURIComponent(st.code)}`;
@@ -168,6 +183,7 @@ function renderModal(st) {
           <button type="button" class="nv-cast-link-btn" id="nv-tv-off">Desativar Modo TV</button>
         </div>
       </div>`;
+    restoreFocus();
     return;
   }
 
@@ -217,10 +233,12 @@ function renderModal(st) {
       <h4>Este aparelho é a TV ou Laptop?</h4>
       <div class="nv-cast-row">
         <input id="nv-cast-devname" type="text" maxlength="28" placeholder="Ex: TV da Sala, Laptop" value="${esc(getCastDeviceName())}">
-        <button type="button" class="nv-cast-btn-sec" id="nv-cast-tvon">Modo TV</button>
+        <button type="button" class="nv-cast-btn-sec" id="nv-cast-tvon"${st.tvStarting ? " disabled" : ""}>${st.tvStarting ? "Ativando…" : "Ativar Modo TV"}</button>
       </div>
+      ${st.error ? `<div class="nv-cast-err" role="alert">${esc(st.error)}</div>` : ""}
       <div class="nv-cast-hint">Ative na TV ou Laptop que vai exibir o filme. Depois escolha o filme no celular e ele abre lá automaticamente.</div>
     </div>`;
+  restoreFocus();
 }
 
 // The remote is built once and then only patched in place, so a tap is never
@@ -594,6 +612,9 @@ export function openCastModal() {
   modalEl.hidden = false;
   void CastManager.refreshDevices();
   renderModal(CastManager.getState());
+  modalEl
+    .querySelector(CastManager.getState().mode === "tv" ? "#nv-tv-min" : "#nv-cast-tvon")
+    ?.focus();
   if (devicePollTimer) clearInterval(devicePollTimer);
   devicePollTimer = setInterval(() => {
     if (!modalEl || modalEl.hidden) {
@@ -834,13 +855,38 @@ export function installCastOverlay() {
   document.addEventListener(
     "keydown",
     (ev) => {
+      if (
+        modalEl &&
+        !modalEl.hidden &&
+        ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(ev.key)
+      ) {
+        if (ev.target?.matches?.("input") && ["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
+        const controls = [
+          ...modalEl.querySelectorAll("button:not([disabled]), input:not([disabled])")
+        ];
+        const current = controls.indexOf(document.activeElement);
+        const step = ["ArrowDown", "ArrowRight"].includes(ev.key) ? 1 : -1;
+        const next = controls[(current + step + controls.length) % controls.length];
+        if (next) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          next.focus();
+          next.scrollIntoView?.({ block: "nearest" });
+        }
+        return;
+      }
       if (ev.key === "Enter" && ev.target?.id === "nv-cast-codein") {
         void CastManager.connectToTv(ev.target.value).then((ok) => {
           if (ok) closeCastModal();
         });
         return;
       }
-      if (ev.key === "Escape" && modalEl && !modalEl.hidden) {
+      if (
+        (ev.key === "Escape" || ev.key === "BrowserBack" || [10009, 461].includes(ev.keyCode)) &&
+        modalEl &&
+        !modalEl.hidden
+      ) {
+        ev.preventDefault();
         closeCastModal();
         ev.stopImmediatePropagation();
       }
