@@ -6,6 +6,9 @@ The paths stay under /gradio_api/remux/ because the site already calls them ther
 """
 
 import fastapi as _fastapi
+import asyncio
+import hmac
+import os
 import gradio as gr
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -13,6 +16,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 
 import dubsync
 import remux
+import audio_probe
 
 try:
     import spaces
@@ -46,6 +50,24 @@ class ApiMiddleware(BaseHTTPMiddleware):
             return Response(status_code=204, headers=CORS_HEADERS)
         if sub == "/health" and request.method == "GET":
             return _json({"ok": True})
+        if sub == "/audio-probe" and request.method == "POST":
+            origin = request.headers.get("origin", "")
+            secret = os.environ.get("AUDIO_PROBE_TOKEN", "")
+            supplied = request.headers.get("authorization", "").removeprefix("Bearer ")
+            if not secret or not hmac.compare_digest(supplied, secret):
+                return _json({"ok": False, "error": "forbidden"}, 403)
+            try:
+                body = await request.json()
+                result = await asyncio.wait_for(run_in_threadpool(
+                    audio_probe.inspect, body.get("url"), body.get("torrent_hash"), body.get("file_id")
+                ), timeout=8.0)
+                return _json({"ok": True, **result})
+            except asyncio.TimeoutError:
+                return _json({"ok": False, "error": "timeout"}, 504)
+            except audio_probe.ProbeError as exc:
+                return _json({"ok": False, "error": exc.code}, 400)
+            except Exception:
+                return _json({"ok": False, "error": "probe_failed"}, 400)
         if sub == "/sync" and request.method == "POST":
             try:
                 body = await request.json()

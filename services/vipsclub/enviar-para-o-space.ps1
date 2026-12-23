@@ -13,7 +13,7 @@ Passo "Baixando o Space"
 git clone https://huggingface.co/spaces/Relssi/VipsClub $destino
 Confere "baixar o Space"
 
-foreach ($arquivo in "app.py", "dubsync.py", "dubmap.py", "remux.py", "eternaldub_detect.py", "ETERNALDUB-LICENSE.txt", "requirements.txt") {
+foreach ($arquivo in "app.py", "audio_probe.py", "dubsync.py", "dubmap.py", "remux.py", "eternaldub_detect.py", "ETERNALDUB-LICENSE.txt", "requirements.txt") {
   Copy-Item (Join-Path $origem $arquivo) $destino -Force
 }
 Set-Location $destino
