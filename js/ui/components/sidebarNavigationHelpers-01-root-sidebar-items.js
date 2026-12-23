@@ -69,11 +69,17 @@ export const DISCOVER_SIDEBAR_ITEM = {
   iconName: "explore"
 };
 
-export function sidebarItems(layout = {}) {
+export function sidebarItems(layout = {}, profile = null) {
+  const name = String(profile?.activeProfileName || "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  const items = name === "joao" ? ROOT_SIDEBAR_ITEMS : ROOT_SIDEBAR_ITEMS.filter((item) => item.action !== "gotoAddons");
   if (String(layout?.discoverLocation || "in_search") !== "in_sidebar") {
-    return ROOT_SIDEBAR_ITEMS;
+    return items;
   }
-  return [ROOT_SIDEBAR_ITEMS[0], ROOT_SIDEBAR_ITEMS[1], DISCOVER_SIDEBAR_ITEM, ...ROOT_SIDEBAR_ITEMS.slice(2)];
+  return [items[0], items[1], DISCOVER_SIDEBAR_ITEM, ...items.slice(2)];
 }
 
 export const sidebarAvatarCatalogPromises = new Map();

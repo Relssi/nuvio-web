@@ -70,8 +70,7 @@ export async function getSidebarProfileState({ cacheOnly = false } = {}) {
     ProfileManager.getProfiles(),
     cacheOnly ? AvatarRepository.getCachedAvatarCatalog(hasMemberAvatarAccess) : getSidebarAvatarCatalog(hasMemberAvatarAccess)
   ]);
-  const activeProfile =
-    profiles.find((profile) => String(profile.id || profile.profileIndex || "1") === activeProfileId) || profiles[0] || null;
+  const activeProfile = profiles.find((profile) => String(profile.id || profile.profileIndex || "1") === activeProfileId) || null;
   const activeProfileAvatarUrl =
     String(activeProfile?.avatarUrl || "").trim() || AvatarRepository.getAvatarImageUrl(activeProfile?.avatarId, avatarCatalog);
 
@@ -113,7 +112,7 @@ export function isSelectedSidebarAction(action, selectedRoute = "") {
 }
 
 export function renderLegacySidebar({ selectedRoute = "home", profile = null, layout = {}, expanded = false } = {}) {
-  const items = sidebarItems(layout);
+  const items = sidebarItems(layout, profile);
   const selectedItem = getSelectedItem(selectedRoute);
   const profileState = profile || {};
   const showProfileSelector = Boolean(profileState.showProfileSelector && profileState.activeProfileName);
@@ -178,7 +177,7 @@ export function renderModernSidebar({
   blurEnabled = false,
   layout = {}
 } = {}) {
-  const items = sidebarItems(layout);
+  const items = sidebarItems(layout, profile);
   const selectedItem = getSelectedItem(selectedRoute);
   const profileState = profile || {};
   const showProfileSelector = Boolean(profileState.showProfileSelector && profileState.activeProfileName);
