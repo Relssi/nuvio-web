@@ -1027,3 +1027,19 @@ test("names: saved files get the title, not the release name", async () => {
     "the release name is kept to show"
   );
 });
+
+test("names: episode identity is recovered from older download metadata", () => {
+  assert.equal(
+    friendlyName({
+      title: "Série",
+      media: { videoId: "tt123:2:7", episodeTitle: "Piloto" },
+      filename: "release.mkv"
+    }),
+    "Série - S02E07 - Piloto"
+  );
+  assert.equal(
+    friendlyName({ title: "Série", subtitle: "T1 E3 · O Fim · 1080p" }),
+    "Série - S01E03 - O Fim"
+  );
+  assert.equal(friendlyName({ title: "Série", subtitle: "T1 E3 · 1080p" }), "Série - S01E03");
+});

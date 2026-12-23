@@ -17,9 +17,17 @@ export function friendlyName(item = {}) {
   const title = cleanPart(media.title || item.title);
   if (!title || title === "Download") return "";
   const where = item.context || {};
-  if (where.season != null && where.episode != null) {
-    const code = `S${pad(where.season)}E${pad(where.episode)}`;
-    return [title, code, cleanPart(media.episodeTitle)].filter(Boolean).join(" - ");
+  const videoId = String(media.videoId || "").match(/:(\d+):(\d+)$/);
+  const subtitle = String(item.subtitle || "").match(/(?:^|\s)T(\d+)\s*E(\d+)(?:\s*·\s*([^·]+))?/i);
+  const season = where.season ?? videoId?.[1] ?? subtitle?.[1];
+  const episode = where.episode ?? videoId?.[2] ?? subtitle?.[2];
+  if (season != null && episode != null) {
+    const code = `S${pad(season)}E${pad(episode)}`;
+    const subtitleTitle =
+      subtitle?.[3] && !/^(?:4k|\d{3,4}p|pt-br)$/i.test(subtitle[3].trim()) ? subtitle[3] : "";
+    return [title, code, cleanPart(media.episodeTitle || subtitleTitle)]
+      .filter(Boolean)
+      .join(" - ");
   }
   const year = String(media.year || "").match(/\d{4}/)?.[0];
   return year ? `${title} (${year})` : title;
