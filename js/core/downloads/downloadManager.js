@@ -389,7 +389,15 @@ export function createDownloadManager({
 
   function pump() {
     if (active) return;
-    const next = items.find((item) => item.status === "queued");
+    // The list displays newest first. Start from its other end so the oldest
+    // queued item runs first, including queues saved by previous versions.
+    let next = null;
+    for (let index = items.length - 1; index >= 0; index -= 1) {
+      if (items[index].status === "queued") {
+        next = items[index];
+        break;
+      }
+    }
     if (next) void run(next);
   }
 

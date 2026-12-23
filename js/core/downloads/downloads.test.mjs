@@ -379,6 +379,28 @@ test("manager: downloads run one after another", async () => {
   await waitFor(() => a.status === "done" && b.status === "done", "both done");
 });
 
+test("manager: season episodes start in the order they entered the queue", async () => {
+  const data = makeData(48 * KB);
+  const started = [];
+  const { manager } = managerWith(data, {
+    resolveUrl: async (item) => {
+      started.push(item.context.episode);
+      return { status: "success", url: "https://cdn/video.mkv", filename: "video.mkv" };
+    }
+  });
+  const episodes = [1, 2, 3, 4].map(
+    (episode) =>
+      manager.enqueue(
+        request({
+          source: { infoHash: `episode-${episode}` },
+          context: { season: 1, episode }
+        })
+      ).item
+  );
+  await waitFor(() => episodes.every((item) => item.status === "done"), "season finished");
+  assert.deepEqual(started, [1, 2, 3, 4]);
+});
+
 test("manager: pause keeps the part already saved and resume finishes the file", async () => {
   const data = makeData(256 * KB);
   const gate = { open: false };
