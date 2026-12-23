@@ -79,7 +79,51 @@ def parse_tracks(data):
     }
 
 
-def inspect(url, torrent_hash=None, file_id=None):
+def resolve_addon(lookup_url, identity):
+    parsed = urlparse(str(lookup_url or ""))
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not (host == "elfhosted.com" or host.endswith(".elfhosted.com")):
+        raise ProbeError("invalid_addon")
+    try:
+        validate_url(lookup_url)
+        request = Request(lookup_url, headers={"User-Agent": dubsync.UA})
+        with build_opener(CheckedRedirects()).open(request, timeout=3) as response:
+            final_host = (urlparse(response.geturl()).hostname or "").lower()
+            if not (final_host == "elfhosted.com" or final_host.endswith(".elfhosted.com")):
+                raise ProbeError("invalid_addon")
+            data = json.loads(response.read(2_000_001))
+    except (dubsync.SyncError, URLError, ValueError, OSError):
+        raise ProbeError("addon_unavailable")
+    expected_hash = str(identity.get("hash") or "").lower()
+    expected_file = str(identity.get("file") or "")
+    expected_name = str(identity.get("filename") or "")
+    expected_size = identity.get("size")
+    matches = []
+    for option in data.get("streams", []):
+        if not isinstance(option, dict) or not option.get("url"):
+            continue
+        hints = option.get("behaviorHints") or {}
+        other_hash = str(option.get("infoHash") or "").lower()
+        other_file = option.get("fileIdx")
+        if expected_hash and other_hash and expected_hash != other_hash:
+            continue
+        if expected_file.startswith("index:") and other_file is not None and expected_file != "index:" + str(other_file):
+            continue
+        exact = expected_hash and other_hash == expected_hash and expected_file.startswith("index:") and other_file is not None and expected_file == "index:" + str(other_file)
+        name_match = expected_name and expected_name == (hints.get("filename") or option.get("filename"))
+        if name_match and expected_size and hints.get("videoSize") and str(expected_size) != str(hints["videoSize"]):
+            name_match = False
+        if exact or name_match:
+            matches.append(option["url"])
+    matches = list(dict.fromkeys(matches))
+    if len(matches) != 1:
+        raise ProbeError("source_not_identified")
+    return matches[0]
+
+
+def inspect(url, torrent_hash=None, file_id=None, lookup_url=None, identity=None):
+    if lookup_url:
+        url = resolve_addon(lookup_url, identity or {})
     url = str(url or "").strip()
     try:
         validate_url(url)

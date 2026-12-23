@@ -59,7 +59,8 @@ class ApiMiddleware(BaseHTTPMiddleware):
             try:
                 body = await request.json()
                 result = await asyncio.wait_for(run_in_threadpool(
-                    audio_probe.inspect, body.get("url"), body.get("torrent_hash"), body.get("file_id")
+                    audio_probe.inspect, body.get("url"), body.get("torrent_hash"), body.get("file_id"),
+                    body.get("lookup_url"), body.get("identity")
                 ), timeout=8.0)
                 return _json({"ok": True, **result})
             except asyncio.TimeoutError:

@@ -15,6 +15,9 @@ services:
         value: "1"
       - key: NUVIO_SERVER_MEDIA
         value: "1"
+      # Shared secret for the Hugging Face audio probe.
+      - key: AUDIO_PROBE_TOKEN
+        sync: false
       # Set this in the Render dashboard to require a password to open the site.
       - key: NUVIO_PASSWORD
         sync: false

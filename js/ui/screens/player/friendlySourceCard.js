@@ -1,3 +1,4 @@
+import { sourceAudioResult } from "./sourceAudioProbe.js";
 import {
   facts,
   languageFor
@@ -82,17 +83,47 @@ export function friendlySourceInfo(stream = {}, { showSize = true } = {}) {
     languages.delete("PT");
   }
   if (languages.has("PT_BR")) languages.delete("PT");
+  const probe = sourceAudioResult(stream);
+  if (probe) {
+    languages.clear();
+    const aliases = {
+      por: "PT",
+      pt: "PT",
+      pob: "PT_BR",
+      "pt-br": "PT_BR",
+      eng: "EN",
+      en: "EN",
+      spa: "ES",
+      es: "ES",
+      jpn: "JA",
+      ja: "JA",
+      fra: "FR",
+      fre: "FR",
+      deu: "DE",
+      ger: "DE",
+      ita: "IT"
+    };
+    for (const track of probe.tracks) {
+      const code = aliases[String(track.language || "").toLowerCase()];
+      if (code) languages.add(code);
+    }
+    if (languages.has("PT_BR")) languages.delete("PT");
+  }
   const portuguese = languages.has("PT_BR") || languages.has("PT");
   const names = [...languages].map((code) => LANGUAGES[code]).filter(Boolean);
-  const audio = portuguese
-    ? `${rank === 0 ? "Dublado" : "Dublado (a confirmar)"} · ${names.join(" + ")}`
-    : names.length
-      ? names.join(" + ")
-      : rank === 2 || /\bdual\b/i.test(raw)
-        ? "Áudio duplo · idiomas a confirmar"
-        : languages.has("MULTI")
-          ? "Vários idiomas · a confirmar"
-          : "Idioma não informado";
+  const audio = probe
+    ? names.length
+      ? `${names.join(" + ")} · etiqueta do arquivo`
+      : "Idioma não identificado no arquivo"
+    : portuguese
+      ? `${rank === 0 ? "Dublado" : "Dublado (a confirmar)"} · ${names.join(" + ")}`
+      : names.length
+        ? names.join(" + ")
+        : rank === 2 || /\bdual\b/i.test(raw)
+          ? "Áudio duplo · idiomas a confirmar"
+          : languages.has("MULTI")
+            ? "Vários idiomas · a confirmar"
+            : "Idioma não informado";
   const cacheState = String(stream.debridCacheStatus?.state || "").toUpperCase();
   const cached = cacheState === "CACHED";
   const advertisedReady =
@@ -141,6 +172,9 @@ export function friendlySourceInfo(stream = {}, { showSize = true } = {}) {
       metadata.audioTags.includes("ATMOS") ? "Dolby Atmos" : ""
     ].filter(Boolean),
     technical: [
+      probe
+        ? `Áudio sondado: ${probe.tracks.map((track) => [track.language || "idioma não informado", track.codec, track.channels ? `${track.channels} canais` : ""].filter(Boolean).join(" · ")).join(" / ")}`
+        : "",
       sound.join(" / "),
       metadata.codec === "AVC" ? "H.264" : metadata.codec !== "UNKNOWN" ? metadata.codec : ""
     ].filter(Boolean),

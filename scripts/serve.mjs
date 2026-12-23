@@ -15,6 +15,7 @@ import {
 } from "./householdSession.mjs";
 import { handleStatusRequest } from "./statusPage.mjs";
 import { handleCastRequest } from "./castServer.mjs";
+import { handleAudioProbe } from "./audioProbeProxy.mjs";
 import { handle as handleTranscodedMedia, prepareMedia } from "../transcoder/server.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -526,6 +527,10 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (await handleCastRequest(request, response, requestUrl)) {
+      return;
+    }
+    if (requestUrl.pathname === "/__nuvio_audio/probe") {
+      await handleAudioProbe(request, response);
       return;
     }
     if (SERVER_MEDIA_ENABLED && requestUrl.pathname === "/__nuvio_media/start") {

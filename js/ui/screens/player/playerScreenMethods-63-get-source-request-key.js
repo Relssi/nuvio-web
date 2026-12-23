@@ -1,3 +1,4 @@
+import { inspectVisibleSources } from "./sourceAudioProbe.js";
 import { audioColumnMarkup, audioRows, chooseAudioRow, isAudioMenuOn } from "./playerAudioMenu.js";
 import { chooseSoundLevel, soundLevelMarkup } from "./playerSoundLevel.js";
 import { addonAvatarMarkup, addonChipsMarkup, friendlySoundCardMarkup } from "./friendlySourceCard.js";
@@ -255,6 +256,7 @@ export function createPlayerScreenMethods63() {
       void (AUTO_DUB_ENABLED && lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0])));
       // Website: picture on the left, every usable sound on the right (B80).
       const soundMenu = isAudioMenuOn();
+      if (soundMenu) inspectVisibleSources(filtered, this, streamRepository);
       const segIndex = Math.max(
         0,
         filters.findIndex((filter) => this.getSourceResolution(orderedSources) === filter)
