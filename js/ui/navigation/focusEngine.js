@@ -137,6 +137,8 @@ export const FocusEngine = {
       return;
     }
 
+    if (event?.target?.closest?.("[data-cast-fullscreen-confirm]")) return;
+
     if (
       event?.target?.matches?.(".friendly-source-details > summary") &&
       ["Enter", " "].includes(event.key)

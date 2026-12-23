@@ -46,6 +46,7 @@ const svg = (body, size = 22) =>
 const solid = (body, size = 22) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${body}</svg>`;
 const ICON = {
+  fullscreen: svg('<path d="M4 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/>', 20),
   tv: svg('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/>', 18),
   play: (n = 30) =>
     solid(
@@ -292,6 +293,8 @@ function buildBar() {
           <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
           <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
         </div>
+        <button type="button" class="nv-rm-stop nv-rm-fullscreen" id="nv-cb-fullscreen">${ICON.fullscreen}<span>Tela cheia na TV</span></button>
+        <div class="nv-rm-fullscreen-status" data-r="fullscreenStatus" role="status"></div>
         <div class="nv-rm-actions">
           <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
           <button type="button" class="nv-rm-stop is-quiet" id="nv-cb-stop">${ICON.stop}<span>Parar</span></button>
@@ -316,6 +319,7 @@ function buildBar() {
     auList: q("#nv-au-list"),
     auTitle: q("#nv-au-title"),
     speedLabel: q('[data-r="speedLabel"]'),
+    fullscreenStatus: q('[data-r="fullscreenStatus"]'),
     skips: q("#nv-rm-skips"),
     eps: q("#nv-rm-eps"),
     prevEp: q("#nv-cb-prevep"),
@@ -536,6 +540,15 @@ function renderBar(st) {
     barRefs.bg.classList.toggle("has-img", Boolean(bg));
   }
 
+  const fullscreenMessages = {
+    requesting: "Solicitando tela cheia na TV…",
+    send_failed: "Não foi possível enviar o comando para a TV.",
+    timeout: "A TV não respondeu. Confira a conexão e tente novamente.",
+    confirm: "Na TV, pressione OK para confirmar a tela cheia.",
+    active: "Tela cheia ativada na TV.",
+    unavailable: "Este navegador da TV não permitiu a tela cheia."
+  };
+  setText(barRefs.fullscreenStatus, fullscreenMessages[st.fullscreenStatus] || "");
   const pb = st.playback;
   const cur = pb?.currentTime || 0;
   const dur = pb?.duration || 0;
@@ -806,6 +819,10 @@ export function installCastOverlay() {
     }
     if (target.closest("#nv-cb-nextep")) {
       void CastManager.sendCommand("nextEpisode");
+      return;
+    }
+    if (target.closest("#nv-cb-fullscreen")) {
+      void CastManager.requestTvFullscreen();
       return;
     }
     if (target.closest("#nv-cb-pick")) {

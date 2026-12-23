@@ -1524,3 +1524,34 @@ html.nv-on-profiles #nv-cast-btn {
   text-align: center;
   text-decoration: none;
 }
+
+.nv-rm-fullscreen {
+  width: 100%;
+}
+.nv-rm-fullscreen-status {
+  color: #fff;
+  text-align: center;
+  font-size: 13px;
+}
+.nv-rm-fullscreen-status:empty {
+  display: none;
+}
+.nv-cast-fullscreen-confirm {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  padding: 18px 26px;
+  border: 2px solid white;
+  border-radius: 12px;
+  background: #b9000a;
+  color: white;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nv-cast-fullscreen-confirm:focus {
+  outline: 4px solid white;
+  outline-offset: 4px;
+}

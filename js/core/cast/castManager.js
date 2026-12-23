@@ -1,3 +1,5 @@
+import { requestTvFullscreen, showFullscreenConfirmation } from "./castFullscreen.js";
+
 // Cast / Screen-Mirroring client manager (Netflix / YouTube style).
 // Phone acts as controller; TV or Laptop acts as receiver.
 
@@ -193,6 +195,7 @@ const state = {
   error: "",
   tvStarting: false,
   authRequired: false,
+  fullscreenStatus: "",
   devices: [],
   now: null,
   playback: null,
@@ -459,6 +462,7 @@ function executeTvCommand(payload = {}) {
   const cmd = String(payload.cmd || "");
   const video = document.getElementById("videoPlayer");
   if (cmd === "stop") {
+    globalThis.document?.querySelector?.("[data-cast-fullscreen-confirm]")?.remove();
     state.now = null;
     state.playback = null;
     if (routerRef?.getCurrent?.() === "player") {
@@ -478,6 +482,22 @@ function executeTvCommand(payload = {}) {
     return;
   }
   if (!video) return;
+  if (cmd === "fullscreen") {
+    if (routerRef?.getCurrent && routerRef.getCurrent() !== "player") return;
+    void requestTvFullscreen().then((success) => {
+      if (success) {
+        void sendCastMessage("fullscreen-result", { status: "active" });
+      } else {
+        showFullscreenConfirmation((confirmed) => {
+          void sendCastMessage("fullscreen-result", {
+            status: confirmed ? "active" : "unavailable"
+          });
+        });
+        void sendCastMessage("fullscreen-result", { status: "confirm" });
+      }
+    });
+    return;
+  }
 
   // Play, pausa e saltos passam pelo player, para a tela e o filme nao
   // discordarem; fora do player nao se mexe no <video> escondido (B193).
@@ -678,6 +698,11 @@ function handleControllerIncomingEvent(msg) {
     emit();
     return;
   }
+  if (type === "fullscreen-result") {
+    state.fullscreenStatus = String(payload?.status || "");
+    emit();
+    return;
+  }
   if (type === "state") {
     state.playback = payload;
     emit();
@@ -729,6 +754,8 @@ function closeConnectionOnly() {
   state.connected = false;
   state.now = null;
   state.playback = null;
+  state.fullscreenStatus = "";
+  globalThis.document?.querySelector?.("[data-cast-fullscreen-confirm]")?.remove();
   state.tvStreams = { requestId: "", streams: [], chips: [], done: false };
   pendingPlayParams = null;
 }
@@ -981,6 +1008,25 @@ export const CastManager = {
       ...extra
     });
     return true;
+  },
+
+  async requestTvFullscreen() {
+    if (state.mode !== "ctrl" || !state.code) return false;
+    state.fullscreenStatus = "requesting";
+    emit();
+    const sent = await sendCastMessage("cmd", { cmd: "fullscreen" });
+    if (!sent) {
+      state.fullscreenStatus = "send_failed";
+      emit();
+    } else {
+      setTimeout(() => {
+        if (state.mode === "ctrl" && state.fullscreenStatus === "requesting") {
+          state.fullscreenStatus = "timeout";
+          emit();
+        }
+      }, 10000);
+    }
+    return sent;
   },
 
   isControllerActive() {
