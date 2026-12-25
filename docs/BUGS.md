@@ -2328,3 +2328,15 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Sintoma:** a abertura podia piscar ao trocar fonte, áudio ou durante a partida.
 - **Correção:** a apresentação aguarda a estabilização inicial e reserva a arte para a abertura. Esperas posteriores mostram um indicador discreto após um intervalo.
 - **Verificar:** `node --test js/ui/screens/player/loadingPresentation.test.mjs`; alternar fontes e faixas durante a reprodução.
+
+## B337 — A página da TV caía com o celular como controle [auto + manual na TV]
+
+- **Sintoma:** a aba do navegador da TV fechava/recarregava durante o filme.
+- **Causa (suspeita, sem registro da TV):** extras que um navegador de TV não aguenta, em especial o segundo `<video>` da miniatura aberto a cada avanço pelo controle, além de filtro sobre a imagem, fontes testadas em paralelo e buffers longos.
+- **Correção:** modo leve (`js/core/diagnostics/liteMode.js`).
+- **Verificar:** avançar e voltar várias vezes pelo celular com o filme na TV; se cair, abrir `/logs` e olhar o arquivo terminado em `-queda`.
+
+## B338 — Problemas só podiam ser enviados copiando e colando [auto]
+
+- **Correção:** `remoteLog.js` envia sozinho (erro, a cada minuto de filme e na visita seguinte a uma queda); `scripts/logServer.mjs` recebe em `/api/log` e mostra em `/logs`.
+- **Verificar:** `node --test js/core/diagnostics/remoteLog.test.mjs`.

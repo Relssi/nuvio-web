@@ -15,6 +15,7 @@ import {
 } from "./householdSession.mjs";
 import { handleStatusRequest } from "./statusPage.mjs";
 import { handleCastRequest } from "./castServer.mjs";
+import { handleLogRequest } from "./logServer.mjs";
 import { handleAudioProbe } from "./audioProbeProxy.mjs";
 import { handle as handleTranscodedMedia, prepareMedia } from "../transcoder/server.mjs";
 
@@ -524,6 +525,9 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (await handleStatusRequest(request, response, requestUrl)) {
+      return;
+    }
+    if (await handleLogRequest(request, response, requestUrl)) {
       return;
     }
     if (await handleCastRequest(request, response, requestUrl)) {

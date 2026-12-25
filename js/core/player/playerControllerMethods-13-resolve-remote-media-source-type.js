@@ -1,3 +1,4 @@
+import { isLiteMode } from "../diagnostics/liteMode.js";
 import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
@@ -61,8 +62,8 @@ export function createPlayerControllerMethods13() {
         lowLatencyMode: false,
         initialLiveManifestSize: isWebOs && isLivePlayback ? WEBOS_LIVE_INITIAL_MANIFEST_SIZE : 1,
         backBufferLength: HLS_BACK_BUFFER_SECONDS,
-        maxBufferLength: HLS_MAX_BUFFER_SECONDS,
-        maxMaxBufferLength: HLS_MAX_BUFFER_SECONDS,
+        maxBufferLength: isLiteMode() ? 20 : HLS_MAX_BUFFER_SECONDS,
+        maxMaxBufferLength: isLiteMode() ? 20 : HLS_MAX_BUFFER_SECONDS,
         maxBufferHole: 0.5,
         startFragPrefetch: false,
         // Android PlayerLoadErrorHandlingPolicy (DefaultLoadErrorHandlingPolicy(6)) keeps

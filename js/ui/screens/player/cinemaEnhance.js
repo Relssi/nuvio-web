@@ -4,6 +4,7 @@
 // person turns it off. B319: the sound treated by the server (the voice brought
 // forward, the highs and lows back) has its own switch, off until the person
 // turns it on. Both choices are kept in this browser.
+import { isLiteMode } from "../../../core/diagnostics/liteMode.js";
 import { qualityFromText } from "../../../core/debrid/debridStreamPresentationHelpers-01-resolution-labels.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { requestCinemaScreen, wakeRemuxServer } from "./remuxDubClient.js";
@@ -106,7 +107,7 @@ export async function startCinemaFix(screen) {
   screen.cinemaFix = run;
   if (picture) {
     video.dataset.cinemaFix = "1";
-    video.style.filter = CINEMA_PICTURE_FILTER;
+    video.style.filter = isLiteMode() ? "" : CINEMA_PICTURE_FILTER;
   }
   screen.showAspectToast?.(
     `Gravação de cinema: melhorando ${picture && sound ? "imagem e som" : picture ? "a imagem" : "o som"}`,

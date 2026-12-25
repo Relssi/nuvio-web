@@ -7,6 +7,7 @@
 // saida do player. Nunca toca no video principal: se nao der para ler o
 // quadro, fica so o horario.
 
+import { isLiteMode, isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 import { Environment } from "../../../platform/environment.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { ratioForShell } from "./progressScrub.js";
@@ -86,19 +87,13 @@ export function durationsMatch(previewDuration, playerDuration) {
   return Math.abs(a - b) <= Math.max(10, b * 0.05);
 }
 
-function isTvBrowser() {
-  const ua = String(globalThis.navigator?.userAgent || "");
-  if (/SmartTV|SMART-TV|HbbTV|GoogleTV|Android TV|AFT[A-Z]|BRAVIA|\bTV\b|TCL/i.test(ua))
-    return true;
-  return Boolean(globalThis.matchMedia?.("(hover: none) and (pointer: none)")?.matches);
-}
-
 export function createFramePreview({
   doc = globalThis.document,
   getSource = () => resolvePreviewSource(PlayerController),
   getMainVideo = () => PlayerController.video,
   getHls = () => globalThis.Hls,
-  isTv = isTvBrowser
+  isTv = isTvBrowser,
+  isLite = () => isLiteMode()
 } = {}) {
   let box = null;
   let frame = null;
@@ -158,6 +153,8 @@ export function createFramePreview({
 
   const startMedia = () => {
     startTimer = null;
+    // A second video element kills the tab of many TVs (B337).
+    if (isLite()) return;
     const source = getSource();
     if (!source || source.url === failedUrl || !frame || media) return;
     const Hls = getHls();

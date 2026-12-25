@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 25/12/2026 — Modo leve na TV e registro automático (B337, B338)
+
+- **O que mudou para quem usa:** na TV, o player desliga os extras pesados. Erros e quedas de qualquer aparelho vão sozinhos para o servidor, e a página `/logs` (atrás da senha do site) mostra cada um.
+- **Como foi feito:** `liteMode.js` vale em navegador de TV, na tela controlada por celular e por 7 dias num aparelho cuja página caiu. `remoteLog.js` junta telas, comandos do controle, eventos do vídeo, erros, travadas e amostras de memória. `logServer.mjs` guarda no Supabase Storage (bucket privado `diagnostico`, criado sozinho) por 30 dias.
+- **O que alguém precisa fazer:** recarregar o site na TV e no celular. Nada no Render, desde que `NUVIO_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `NUVIO_PASSWORD` já estejam lá. Quem tem a senha do site consegue ler os registros, que incluem o título do que foi visto.
+- **O que ainda não foi testado:** a TV de verdade e a gravação no Supabase. A causa da queda é uma suspeita, sem registro da TV que a confirme.
+
 ## 22/12/2026 — Verificação das faixas e áudio AAC no Render (B336)
 
 - O site verifica as etiquetas das trilhas reais com ffprobe e lista codec, idioma e canais. Ao precisar de conversão, recebe apenas o áudio AAC sincronizado com o vídeo da fonte. A sondagem roda em paralelo, com cache por arquivo do torrent.

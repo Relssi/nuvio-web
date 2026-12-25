@@ -1898,6 +1898,22 @@ async function main() {
       const engine = await source("js/core/downloads/downloadEngine.js");
       if (!engine.includes("Range: `bytes=")) return "the engine no longer asks for byte ranges";
     });
+    await check("B337", "a TV's browser runs without the extras that crash its tab", async () => {
+      const preview = await source("js/ui/screens/player/seekFramePreview.js");
+      if (!preview.includes("if (isLite()) return;"))
+        return "the seek thumbnail opens a second video on TVs again";
+      const race = await source("js/ui/screens/player/sourceRace.js");
+      if (!race.includes("if (isLiteMode()) return false;")) return "sources race on TVs again";
+    });
+
+    await check("B338", "every device sends its own log to the server", async () => {
+      const app = await source("js/app.js");
+      if (!app.includes("installRemoteLog({")) return "the log is not installed";
+      const server = await source("scripts/serve.mjs");
+      if (!server.includes("handleLogRequest(")) return "the server does not receive logs";
+      if (server.indexOf("handleAuth(request") > server.indexOf("handleLogRequest(request"))
+        return "logs can be read without the site password";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

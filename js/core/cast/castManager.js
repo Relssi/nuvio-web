@@ -1,4 +1,5 @@
 import { playingMetadata } from "./playingMetadata.js";
+import { addTrail, noteError } from "../diagnostics/remoteLog.js";
 import { requestTvFullscreen, showFullscreenConfirmation } from "./castFullscreen.js";
 
 // Cast / Screen-Mirroring client manager (Netflix / YouTube style).
@@ -466,6 +467,7 @@ function bindTvVideoListeners() {
 
 function executeTvCommand(payload = {}) {
   const cmd = String(payload.cmd || "");
+  if (cmd !== "options") addTrail("controle", `${cmd} ${payload.value ?? ""}`);
   const video = document.getElementById("videoPlayer");
   if (cmd === "stop") {
     globalThis.document?.querySelector?.("[data-cast-fullscreen-confirm]")?.remove();
@@ -632,6 +634,7 @@ function handleTvIncomingEvent(msg) {
     return;
   }
   if (type === "play" && payload?.streamUrl) {
+    addTrail("controle", `abrir ${payload.playerTitle || ""}`);
     state.peerName = String(payload.from || state.peerName || "Celular");
     state.now = payload;
     emit();
@@ -736,6 +739,7 @@ function handleControllerIncomingEvent(msg) {
     return;
   }
   if (type === "tv-offline") {
+    noteError("tv-caiu", "A TV se desconectou");
     state.error = "A TV/Laptop foi desconectada.";
     closeConnectionOnly();
     emit();
@@ -1225,6 +1229,7 @@ export const CastManager = {
 
   async sendCommand(cmd, value) {
     if (state.mode !== "ctrl" || !state.code) return false;
+    if (cmd !== "options") addTrail("enviado-para-tv", `${cmd} ${value ?? ""}`);
     if (cmd === "stop") {
       state.now = null;
       state.playback = null;

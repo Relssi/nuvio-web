@@ -37,8 +37,15 @@ export function clearProblems() {
   }
 }
 
+let listener = null;
+
+export function onProblem(callback) {
+  listener = callback;
+}
+
 export function logProblem(what, detail = "", now = Date.now()) {
   try {
+    listener?.(String(what), `${title} ${cleanDetail(detail)}`.trim());
     const entry = { at: now, what: String(what), title, detail: cleanDetail(detail) };
     const list = readProblems();
     const last = list[0];

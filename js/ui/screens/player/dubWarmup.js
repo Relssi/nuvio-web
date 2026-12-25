@@ -1,6 +1,7 @@
 // Someone resting on a film, or reading its page, is likely to watch it (B205).
 // The sources are looked up and the delay of the best dubbed voice is asked of
 // the server before Play is pressed, so the dub starts already in sync.
+import { isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 import { LocalDebridAvailabilityService } from "../../../core/debrid/localDebridAvailabilityService.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import {
@@ -183,7 +184,7 @@ function movieIdAt(target) {
 }
 
 export function installDubWarmup(doc = globalThis.document) {
-  if (!doc?.addEventListener || !Environment.isBrowser()) return;
+  if (!doc?.addEventListener || !Environment.isBrowser() || isTvBrowser()) return;
   let resting = "";
   let timer = null;
   const rest = (id) => {

@@ -11,11 +11,16 @@ import { startTvArtworkLazyLoader } from "./ui/images/tvArtworkLazyLoader.js";
 import { getHomeArtworkJobStats } from "./ui/images/tvPosterRescaler.js";
 import { installFrameBudgetSampler } from "./core/diagnostics/frameBudget.js";
 import { installJankLog } from "./core/diagnostics/jankLog.js";
+import { installRemoteLog } from "./core/diagnostics/remoteLog.js";
+import { setRemoteControlledProbe } from "./core/diagnostics/liteMode.js";
 import { AmbientMode } from "./ui/ambient/ambientMode.js";
 import { isAmbientTrailerPlaying } from "./ui/ambient/ambientPlaybackPolicy.js";
-/* global __NUVIO_APP_VERSION__ */
+/* global __NUVIO_APP_VERSION__, __NUVIO_BUILD_ID__ */
 
-import "./core/diagnostics/consoleDebugBuffer.js";
+import {
+  getConsoleDebugEvents,
+  subscribeToConsoleDebugEvents
+} from "./core/diagnostics/consoleDebugBuffer.js";
 import { markBootTiming } from "./core/diagnostics/bootTiming.js";
 import {
   buildHomeActivitySnapshot,
@@ -1232,6 +1237,29 @@ async function bootstrapApp() {
     });
     installCastOverlay();
     CastManager.autoStart();
+  }
+  if (Platform.isBrowser()) {
+    setRemoteControlledProbe(() => {
+      const cast = CastManager.getState();
+      return cast.mode === "tv" && Boolean(cast.peerName);
+    });
+    installRemoteLog({
+      route: () => Router.getCurrent?.(),
+      cast: () => {
+        const cast = CastManager.getState();
+        return cast.mode ? { mode: cast.mode, connected: cast.connected } : null;
+      },
+      onConsole: (add) => {
+        let lastId = 0;
+        subscribeToConsoleDebugEvents(() => {
+          const last = getConsoleDebugEvents().at(-1);
+          if (!last || last.id === lastId || last.level === "info") return;
+          lastId = last.id;
+          add(last.level, last.message);
+        });
+      },
+      build: typeof __NUVIO_BUILD_ID__ === "string" ? __NUVIO_BUILD_ID__ : ""
+    });
   }
   watchTvFramePace();
   startTvArtworkLazyLoader();

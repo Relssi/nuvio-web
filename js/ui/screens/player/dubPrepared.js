@@ -1,6 +1,7 @@
 // The dubbed sound loaded before Play is pressed (B207): a hidden, silent
 // <video> holds the voice already open and buffered, and the player takes it
 // instead of loading the file again.
+import { isLiteMode } from "../../../core/diagnostics/liteMode.js";
 import { loadStreamingLibs } from "../../../runtime/loadStreamingLibs.js";
 
 const READY_AHEAD_S = 3;
@@ -136,7 +137,11 @@ export async function holdDub(url, startAt = 0, doc = globalThis.document) {
     const Hls = globalThis.Hls;
     if (held !== entry) return false;
     if (Hls?.isSupported?.()) {
-      entry.hls = new Hls({ maxBufferLength: 90, maxMaxBufferLength: 120, backBufferLength: 30 });
+      entry.hls = new Hls({
+        maxBufferLength: isLiteMode() ? 30 : 90,
+        maxMaxBufferLength: isLiteMode() ? 45 : 120,
+        backBufferLength: isLiteMode() ? 5 : 30
+      });
       entry.hls.on?.(Hls.Events?.ERROR, (_, data) => {
         if (data?.fatal) failed = true;
       });

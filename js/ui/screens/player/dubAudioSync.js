@@ -1,3 +1,4 @@
+import { isLiteMode } from "../../../core/diagnostics/liteMode.js";
 import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
 import { followVolume, soundOutput } from "./soundLeveler.js";
@@ -484,9 +485,9 @@ export class DubAudioSync {
         Hls = globalThis.Hls;
         if (Hls && typeof Hls.isSupported === "function" && Hls.isSupported()) {
           this.hls = new Hls({
-            maxBufferLength: 90,
-            maxMaxBufferLength: 120,
-            backBufferLength: 30
+            maxBufferLength: isLiteMode() ? 30 : 90,
+            maxMaxBufferLength: isLiteMode() ? 45 : 120,
+            backBufferLength: isLiteMode() ? 5 : 30
           });
           this.hls.loadSource(url);
           this.hls.attachMedia(dub);

@@ -4,6 +4,7 @@
 // run here (the link and the playlists), never the video itself, so the loser
 // costs a few small requests and no bandwidth. A source picked by hand never
 // races, and a race that finds nothing leaves the normal start untouched.
+import { isLiteMode } from "../../../core/diagnostics/liteMode.js";
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { fetchWithBrowserCorsFallback } from "../../../core/network/browserProxy.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
@@ -22,6 +23,7 @@ const PROBE_MS = 8000;
 const MAX_ROUNDS = 3;
 
 export function isSourceRaceOn() {
+  if (isLiteMode()) return false;
   try {
     return globalThis.localStorage?.getItem(KEY) !== "0";
   } catch (_) {
