@@ -1928,6 +1928,26 @@ async function main() {
       }
     );
 
+    await check("B342", "a TV that refuses fullscreen in silence shows the OK button", async () => {
+      const fullscreen = await source("js/core/cast/castFullscreen.js");
+      if (
+        !fullscreen.includes(
+          "return Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);"
+        )
+      )
+        return "a refused fullscreen is reported as done again";
+    });
+
+    await check(
+      "B343",
+      "a TV's browser goes fullscreen on the first key pressed on it",
+      async () => {
+        const app = await source("js/app.js");
+        if (!app.includes("armTvBrowserFullscreen();"))
+          return "the first TV key no longer enters fullscreen";
+      }
+    );
+
     await check("B341", "an episode sent from the phone still finds the next one", async () => {
       const cast = await source("js/core/cast/castManager.js");
       if (!cast.includes("nextEpisodeMetadataResolved: false"))

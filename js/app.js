@@ -96,6 +96,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") wakeRemuxServer();
 });
 import { CastManager } from "./core/cast/castManager.js";
+import { armTvBrowserFullscreen } from "./core/cast/castFullscreen.js";
 import { installCastOverlay } from "./ui/components/castOverlay.js";
 import { streamRepository } from "./data/repository/streamRepository.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
@@ -1243,6 +1244,7 @@ async function bootstrapApp() {
       const cast = CastManager.getState();
       return cast.mode === "tv" && Boolean(cast.peerName);
     });
+    armTvBrowserFullscreen();
     installRemoteLog({
       route: () => Router.getCurrent?.(),
       cast: () => {

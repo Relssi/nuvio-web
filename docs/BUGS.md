@@ -2336,6 +2336,18 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** modo leve (`js/core/diagnostics/liteMode.js`).
 - **Verificar:** avançar e voltar várias vezes pelo celular com o filme na TV; se cair, abrir `/logs` e olhar o arquivo terminado em `-queda`.
 
+## B343 — A TV não entrava em tela cheia sozinha [auto]
+
+- **Causa:** o navegador só permite tela cheia a partir de uma tecla ou clique na própria TV.
+- **Correção:** `armTvBrowserFullscreen`: a primeira tecla (menos Voltar) no navegador da TV já entra em tela cheia.
+- **Verificar:** abrir o site na TV, apertar qualquer botão do controle.
+
+## B342 — Tela cheia pelo celular não fazia nada na TV [auto]
+
+- **Causa:** o navegador da TV (Chrome 63) recusa a tela cheia sem avisar; o site contava como feito e não mostrava o botão de confirmação.
+- **Correção:** `castFullscreen.js` confere se a tela ficou cheia antes de responder.
+- **Verificar:** apertar tela cheia no celular; na TV aparece "Pressione OK para tela cheia"; OK no controle da TV ativa.
+
 ## B341 — Na TV, o próximo episódio enviado pelo celular não tocava [auto]
 
 - **Sintoma:** no fim do episódio a TV mostrava a indicação de outro programa.

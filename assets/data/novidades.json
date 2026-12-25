@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-25-c",
+    "date": "25 dez 2026",
+    "title": "Tela cheia na TV",
+    "items": [
+      "A TV entra em tela cheia no primeiro botão apertado no controle dela.",
+      "Ao apertar tela cheia no celular, a TV pede para você apertar OK no controle dela. O navegador da TV não deixa entrar em tela cheia sem isso."
+    ]
+  },
+  {
     "id": "2026-12-25-b",
     "date": "25 dez 2026",
     "title": "TV: tela no tamanho certo e próximo episódio",

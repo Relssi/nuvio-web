@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 25/12/2026 — Tela cheia na TV (B342, B343)
+
+- **O que mudou para quem usa:** a TV entra em tela cheia no primeiro botão apertado no controle dela. Se ainda não entrou, ao apertar tela cheia no celular, a TV mostra "Pressione OK para tela cheia"; é preciso apertar OK no controle da TV.
+- **Como foi feito:** o site confere se a tela cheia realmente entrou.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV de verdade.
+
 ## 25/12/2026 — Tamanho da tela e próximo episódio na TV (B340, B341)
 
 - **O que mudou para quem usa:** no navegador da TV as telas e o player passam a caber na tela, e o próximo episódio começa sozinho quando o filme veio do celular.
