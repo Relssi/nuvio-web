@@ -16,7 +16,10 @@
 (function nuvioBrowserViewportScale() {
   var root = window;
   var userAgent = String((root.navigator && root.navigator.userAgent) || "").toLowerCase();
-  var isTvApp = Boolean(
+  // B340: the browser of a Samsung TV says "tizen" too, but it is a web page: it
+  // ignores the viewport tag (seen: a 3840x1870 window), so it needs the zoom.
+  var isTvBrowser = userAgent.indexOf("samsungbrowser") !== -1 && userAgent.indexOf("smart-tv") !== -1;
+  var isTvApp = !isTvBrowser && Boolean(
     root.__NUVIO_PLATFORM__ === "tizen" ||
     root.__NUVIO_PLATFORM__ === "webos" ||
     root.tizen ||

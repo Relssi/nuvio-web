@@ -131,14 +131,20 @@ function sanitizePlayerParams(params = {}) {
         quality: c.quality || ""
       }))
     : [];
+  // B341: the first 60 of a long series did not reach the episode being watched.
+  const current = Array.isArray(params.episodes)
+    ? params.episodes.findIndex((ep) => ep?.id && ep.id === params.videoId)
+    : -1;
+  const from = Math.max(0, current - 10);
   const safeEpisodes = Array.isArray(params.episodes)
-    ? params.episodes.slice(0, 60).map((ep) => ({
+    ? params.episodes.slice(from, from + 60).map((ep) => ({
         id: ep.id || null,
         season: ep.season ?? null,
         episode: ep.episode ?? null,
         title: ep.title || ep.name || "",
         overview: ep.overview || "",
-        thumbnail: ep.thumbnail || ep.still || null
+        thumbnail: ep.thumbnail || ep.still || null,
+        released: ep.released || null
       }))
     : null;
 
@@ -646,7 +652,8 @@ function handleTvIncomingEvent(msg) {
         } catch {}
         await routerRef.navigate(
           "player",
-          { ...payload, fromCast: true },
+          // B341: the phone sends only part of the list; the TV loads the whole series.
+          { ...payload, fromCast: true, nextEpisodeMetadataResolved: false },
           { replaceHistory: routerRef.getCurrent?.() === "player" }
         );
         setTimeout(() => {

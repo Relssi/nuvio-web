@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 25/12/2026 — Tamanho da tela e próximo episódio na TV (B340, B341)
+
+- **O que mudou para quem usa:** no navegador da TV as telas e o player passam a caber na tela, e o próximo episódio começa sozinho quando o filme veio do celular.
+- **Como foi feito:** o zoom do computador agora vale para o navegador da TV; a TV carrega a lista completa de episódios.
+- **O que alguém precisa fazer:** recarregar o site na TV e no celular.
+- **O que ainda não foi testado:** na TV de verdade.
+
 ## 25/12/2026 — Log do servidor também online (B339)
 
 - **O que mudou para quem usa:** nada na tela. Os registros em `/logs` agora incluem os do servidor.

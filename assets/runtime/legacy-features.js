@@ -3,6 +3,18 @@
 
   var root = document.documentElement;
 
+  // B340: TV browsers (Chrome 63) have no replaceChildren; screens that use it crashed.
+  [window.Element, window.DocumentFragment].forEach(function addReplaceChildren(type) {
+    if (!type || !type.prototype || type.prototype.replaceChildren) return;
+    type.prototype.replaceChildren = function replaceChildren() {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      for (var i = 0; i < arguments.length; i += 1) {
+        var node = arguments[i];
+        this.appendChild(typeof node === "string" ? document.createTextNode(node) : node);
+      }
+    };
+  });
+
   function removeClass(name) {
     root.className = (" " + root.className + " ")
       .replace(new RegExp(" " + name + " ", "g"), " ")

@@ -1914,6 +1914,27 @@ async function main() {
       if (server.indexOf("handleAuth(request") > server.indexOf("handleLogRequest(request"))
         return "logs can be read without the site password";
     });
+
+    await check(
+      "B340",
+      "a TV's browser gets the zoomed layout and has replaceChildren",
+      async () => {
+        const scale = await source("assets/runtime/browser-viewport-scale.js");
+        if (!scale.includes("var isTvApp = !isTvBrowser &&"))
+          return "the TV browser is treated as the packaged app again";
+        const legacy = await source("assets/runtime/legacy-features.js");
+        if (!legacy.includes("type.prototype.replaceChildren = function"))
+          return "old TV browsers crash on replaceChildren again";
+      }
+    );
+
+    await check("B341", "an episode sent from the phone still finds the next one", async () => {
+      const cast = await source("js/core/cast/castManager.js");
+      if (!cast.includes("nextEpisodeMetadataResolved: false"))
+        return "the TV trusts the phone's partial episode list again";
+      if (cast.includes("params.episodes.slice(0, 60)"))
+        return "only the first 60 episodes are sent again";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

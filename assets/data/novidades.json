@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-25-b",
+    "date": "25 dez 2026",
+    "title": "TV: tela no tamanho certo e próximo episódio",
+    "items": [
+      "No navegador da TV, as telas e o player agora se ajustam ao tamanho da tela.",
+      "Episódios enviados do celular para a TV voltam a passar para o próximo sozinhos."
+    ]
+  },
+  {
     "id": "2026-12-25-a",
     "date": "25 dez 2026",
     "title": "TV mais leve e registro de problemas automático",

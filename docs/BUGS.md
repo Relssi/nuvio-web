@@ -2336,6 +2336,19 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** modo leve (`js/core/diagnostics/liteMode.js`).
 - **Verificar:** avançar e voltar várias vezes pelo celular com o filme na TV; se cair, abrir `/logs` e olhar o arquivo terminado em `-queda`.
 
+## B341 — Na TV, o próximo episódio enviado pelo celular não tocava [auto]
+
+- **Sintoma:** no fim do episódio a TV mostrava a indicação de outro programa.
+- **Causa:** o celular mandava só os 60 primeiros episódios da série e a TV confiava nessa lista.
+- **Correção:** a TV recarrega a série inteira; o celular manda os episódios em volta do atual (`castManager.js`).
+- **Verificar:** mandar um episódio de série longa para a TV e deixar acabar: o próximo deve começar.
+
+## B340 — Telas mal dimensionadas no navegador da TV [auto]
+
+- **Causa:** o navegador da TV Samsung se diz "tizen" e era tratado como app instalado; a janela real é 3840x1870 e nada era ajustado. Também faltava `replaceChildren` (erro ao tocar o trailer do pós-episódio).
+- **Correção:** `browser-viewport-scale.js` aplica o zoom no navegador da TV; `legacy-features.js` supre `replaceChildren`.
+- **Verificar:** na TV, início e player ocupam a tela como no computador.
+
 ## B339 — Log do servidor só existia no painel do Render [auto]
 
 - **Correção:** `scripts/logServer.mjs` grava as mensagens, erros 500, pedidos lentos, reinícios e quedas do servidor junto dos registros dos aparelhos (arquivos `servidor-*`).
