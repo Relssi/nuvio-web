@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findCrashes, scrub } from "./remoteLog.js";
 import { isLiteMode, isTvBrowser, rememberCrash } from "./liteMode.js";
-import { reportName } from "../../../scripts/logServer.mjs";
+import { noteServer, reportName, serverReport } from "../../../scripts/logServer.mjs";
 
 function fakeStorage(entries = {}) {
   const map = new Map(Object.entries(entries));
@@ -55,4 +55,12 @@ test("lite mode: TV browsers, and any device for a week after a crash", () => {
 test("a crash report has its own file and nothing escapes the folder", () => {
   const name = reportName({ reason: "queda", device: "../x", session: "a/b" }, new Date(0));
   assert.equal(name, "1970-01-01/x-ab-queda.json");
+});
+
+test("the server's own log hides links and counts only problems", () => {
+  noteServer("info", "ligado");
+  noteServer("error", "falhou https://a.com/x?token=1");
+  const report = serverReport();
+  assert.equal(report.errors, 1);
+  assert.doesNotMatch(report.trail.at(-1).d, /token/);
 });

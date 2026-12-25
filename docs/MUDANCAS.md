@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 25/12/2026 — Log do servidor também online (B339)
+
+- **O que mudou para quem usa:** nada na tela. Os registros em `/logs` agora incluem os do servidor.
+- **Como foi feito:** `logServer.mjs` copia o que o servidor imprime, além de erros, pedidos lentos, reinícios e quedas.
+- **O que alguém precisa fazer:** nada.
+- **O que ainda não foi testado:** no Render. O log de compilação do Render e o encerramento por falta de memória não são capturados por dentro.
+
 ## 25/12/2026 — Modo leve na TV e registro automático (B337, B338)
 
 - **O que mudou para quem usa:** na TV, o player desliga os extras pesados. Erros e quedas de qualquer aparelho vão sozinhos para o servidor, e a página `/logs` (atrás da senha do site) mostra cada um.

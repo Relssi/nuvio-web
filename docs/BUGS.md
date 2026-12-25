@@ -2336,6 +2336,11 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** modo leve (`js/core/diagnostics/liteMode.js`).
 - **Verificar:** avançar e voltar várias vezes pelo celular com o filme na TV; se cair, abrir `/logs` e olhar o arquivo terminado em `-queda`.
 
+## B339 — Log do servidor só existia no painel do Render [auto]
+
+- **Correção:** `scripts/logServer.mjs` grava as mensagens, erros 500, pedidos lentos, reinícios e quedas do servidor junto dos registros dos aparelhos (arquivos `servidor-*`).
+- **Verificar:** `node --test js/core/diagnostics/remoteLog.test.mjs`; abrir `/logs`.
+
 ## B338 — Problemas só podiam ser enviados copiando e colando [auto]
 
 - **Correção:** `remoteLog.js` envia sozinho (erro, a cada minuto de filme e na visita seguinte a uma queda); `scripts/logServer.mjs` recebe em `/api/log` e mostra em `/logs`.

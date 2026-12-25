@@ -2,6 +2,7 @@
 // private Supabase Storage bucket, which survives Render restarts (its disk does
 // not). Reading them needs the site password: handleAuth runs before this.
 import { isAuthEnabled } from "./serveAuth.mjs";
+import { cleanDetail } from "../js/core/diagnostics/problemLog.js";
 
 const BUCKET = "diagnostico";
 const MAX_BYTES = 600 * 1024;
@@ -108,6 +109,82 @@ export function reportName(report, now = new Date()) {
   // A crash keeps its own file, so the later reports of that visit never erase it.
   const suffix = reason === "queda" ? "-queda" : "";
   return `${now.toISOString().slice(0, 10)}/${clean(report.device) || "sem"}-${clean(report.session) || "sem"}${suffix}.json`;
+}
+
+// The server's own log goes to the same place (B339): what it prints, requests
+// that failed, restarts and what made it die. The platform's build output and a
+// kill for lack of memory cannot be seen from inside; the latter shows as a
+// restart with no "desligando" before it.
+const boot = Date.now();
+const own = {
+  device: "servidor",
+  session: boot.toString(36),
+  startedAt: boot,
+  ua: "Servidor do site",
+  errors: 0,
+  trail: []
+};
+const samples = [];
+let dirty = false;
+
+export function noteServer(kind, detail) {
+  own.trail.push({ t: Date.now(), k: kind, d: cleanDetail(detail) });
+  if (own.trail.length > 300) own.trail.shift();
+  if (kind !== "log") own.errors += kind === "info" ? 0 : 1;
+  dirty = true;
+}
+
+export function serverReport() {
+  return { ...own, reason: "servidor", sentAt: Date.now(), samples };
+}
+
+export async function flushServerLog() {
+  if (!dirty) return;
+  dirty = false;
+  samples.push({
+    t: Date.now(),
+    memoryMB: Math.round(process.memoryUsage().rss / 1048576),
+    upSeconds: Math.round(process.uptime())
+  });
+  if (samples.length > 60) samples.shift();
+  const name = reportName(serverReport(), new Date(boot));
+  const text = JSON.stringify(serverReport());
+  memory.set(name, text);
+  if (supabase()) await put(name, text).catch(() => (dirty = true));
+}
+
+export function installServerLog(server) {
+  for (const level of ["log", "warn", "error"]) {
+    const original = console[level].bind(console);
+    console[level] = (...args) => {
+      original(...args);
+      const line = args.map((a) => a?.stack || String(a)).join(" ");
+      // The lines this file prints itself would keep it uploading forever.
+      if (!line.startsWith("[log]")) noteServer(level === "log" ? "info" : level, line);
+    };
+  }
+  server.on("request", (request, response) => {
+    const started = Date.now();
+    response.on("finish", () => {
+      const path = String(request.url || "").split("?")[0];
+      if (response.statusCode >= 500)
+        noteServer("http", `${response.statusCode} ${request.method} ${path}`);
+      else if (Date.now() - started > 15000 && !path.startsWith("/api/cast/events"))
+        noteServer("lento", `${Date.now() - started} ms ${request.method} ${path}`);
+    });
+  });
+  const die = (error) => {
+    process.stderr.write(`${error?.stack || error}\n`);
+    noteServer("caiu", error?.stack || error);
+    const exit = () => process.exit(1);
+    setTimeout(exit, 4000);
+    void flushServerLog().finally(exit);
+  };
+  process.on("uncaughtException", die);
+  process.on("unhandledRejection", die);
+  noteServer("info", "servidor ligado");
+  void flushServerLog();
+  setInterval(() => void flushServerLog(), 60000).unref();
 }
 
 export async function handleLogRequest(request, response, requestUrl) {
