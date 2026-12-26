@@ -1975,6 +1975,28 @@ async function main() {
       if (!server.includes("sendSavedCatalog(upstream.status)"))
         return "the saved catalog is not used";
     });
+
+    await check("B347", "TV player keeps its layout without display: contents", async () => {
+      const html = await source("index.html");
+      const detect = await source("assets/runtime/legacy-features.js");
+      const css = await source("css/zz-tv-old-player.css");
+      if (
+        !html.includes("no-display-contents") ||
+        !detect.includes('removeClass("no-display-contents")')
+      )
+        return "the old-browser class is gone";
+      if (!css.includes("html.no-display-contents")) return "the fallback layout is gone";
+    });
+
+    await check("B348", "phone remote recovers from a dead or forgotten link", async () => {
+      const app = await source("js/core/cast/castManager.js");
+      const server = await source("scripts/serve.mjs");
+      const cast = await source("scripts/castServer.mjs");
+      if (!app.includes("STREAM_SILENCE_MS") || !cast.includes("event: ping"))
+        return "the silence watchdog is gone";
+      if (!app.includes("error?.status === 404")) return "the lost-TV retry is gone";
+      if (!server.includes("closeCastStreams()")) return "streams stay on the old server";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

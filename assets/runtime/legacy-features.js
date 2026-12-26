@@ -48,6 +48,8 @@
   }
 
   if (supports("display", "grid")) removeClass("no-css-grid");
+  // B347: Chrome 63 (Samsung TV browser) cannot dissolve a wrapper box.
+  if (supports("display", "contents")) removeClass("no-display-contents");
   if (supports("font-size", "clamp(1px, 2px, 3px)")) removeClass("no-css-math");
   if (supports("aspect-ratio", "1 / 1")) removeClass("no-aspect-ratio");
   if (

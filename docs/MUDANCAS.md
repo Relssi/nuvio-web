@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Player na TV e controle pelo celular (B347, B348)
+
+- **O que mudou para quem usa:** na TV, a barra de progresso ocupa a largura toda e os botões ficam no lugar; o controle pelo celular reconecta sozinho e não perde o toque quando o servidor reinicia.
+- **Como foi feito:** o navegador da TV (Chrome 63) não entende um recurso de layout, então ele ganhou um layout próprio; o celular percebe quando a ligação morreu e abre outra.
+- **O que alguém precisa fazer:** recarregar o site na TV **e** no celular.
+- **O que ainda não foi testado:** na TV e no celular de verdade.
+
 ## 26/12/2026 — Fim de episódio, vídeo que não abre e catálogo (B344, B345, B346)
 
 - **O que mudou para quem usa:** episódio que trava nos minutos finais passa para o próximo depois de 10 segundos; vídeo que não abre é tentado de novo antes de mostrar erro; catálogo aparece com a última lista boa quando o addon falha.

@@ -1,0 +1,70 @@
+/* B347: the Samsung TV browser (Chrome 63) has no "display: contents". The
+   player grid depends on it, so there the wrappers stay boxes and the grid
+   placed them in one corner. Same design, stacked with flex instead:
+   title, full width progress bar, then time, transport and tools. */
+html.no-display-contents
+  #player
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-controls-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+html.no-display-contents #player #playerUiRoot #playerControlsOverlay.is-web .player-controls-bar {
+  display: block;
+  width: 100%;
+}
+
+html.no-display-contents
+  #player
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-progress-shell {
+  width: 100%;
+  margin: 0;
+}
+
+html.no-display-contents #player #playerUiRoot #playerControlsOverlay.is-web .player-controls-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+html.no-display-contents #player #playerUiRoot #playerControlsOverlay.is-web .player-time-label {
+  order: 0;
+  flex: 0 0 auto;
+  min-width: 180px;
+  margin: 0 24px 0 0;
+}
+
+html.no-display-contents
+  #player
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-control-buttons {
+  display: flex;
+  order: 1;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+html.no-display-contents
+  #player
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-transport-controls {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+html.no-display-contents
+  #player
+  #playerUiRoot
+  #playerControlsOverlay.is-web
+  .player-tools-controls {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}

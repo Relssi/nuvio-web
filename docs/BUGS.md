@@ -2371,6 +2371,18 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** `remoteLog.js` envia sozinho (erro, a cada minuto de filme e na visita seguinte a uma queda); `scripts/logServer.mjs` recebe em `/api/log` e mostra em `/logs`.
 - **Verificar:** `node --test js/core/diagnostics/remoteLog.test.mjs`.
 
+## B347 — Player torto na TV: barra curta e botões no lugar errado [auto + manual na TV]
+
+- **Causa:** o navegador da TV (Chrome 63) não tem `display: contents`, usado pela grade do player.
+- **Correção:** `css/zz-tv-old-player.css`, ligado pela classe `no-display-contents`.
+- **Verificar:** `node scripts/check-regressions.mjs`; na TV, abrir um vídeo.
+
+## B348 — Controle pelo celular desconectava sozinho [auto + manual]
+
+- **Causa (provável):** ligação morta que o celular ainda julgava aberta (tela bloqueada) e reinício do servidor, que esquece a TV e mantinha as ligações antigas presas no servidor velho (registro da TV: "TV desconectada ou código inválido" logo após um reinício).
+- **Correção:** `castManager.js` reabre ao voltar para a tela ou após 50 s de silêncio, repete o toque perdido e só mostra queda depois de 4 s; o servidor encerra as ligações ao reiniciar.
+- **Verificar:** `node --test js/core/cast/castReconnect.test.mjs`.
+
 ## B344 — Episódio travava minutos antes do fim e não passava para o próximo [auto + manual na TV]
 
 - **Sintoma:** na TV a imagem parava com cerca de 2 minutos restantes e nada acontecia.

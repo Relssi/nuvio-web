@@ -15,7 +15,7 @@ import {
   isHouseholdSessionEnabled
 } from "./householdSession.mjs";
 import { handleStatusRequest } from "./statusPage.mjs";
-import { handleCastRequest } from "./castServer.mjs";
+import { closeCastStreams, handleCastRequest } from "./castServer.mjs";
 import { flushServerLog, handleLogRequest, installServerLog, noteServer } from "./logServer.mjs";
 import { handleAudioProbe } from "./audioProbeProxy.mjs";
 import { handle as handleTranscodedMedia, prepareMedia } from "../transcoder/server.mjs";
@@ -719,6 +719,7 @@ process.on("SIGINT", () => {
 });
 process.on("SIGTERM", () => {
   stopMediaRuntime();
+  closeCastStreams();
   noteServer("info", "desligando (novo deploy ou reinício)");
   setTimeout(() => process.exit(0), 3000);
   void flushServerLog().finally(() => process.exit(0));

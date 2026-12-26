@@ -66,8 +66,11 @@ function readLastTv() {
   }
 }
 
-function saveLastTv(code, name) {
-  if (code) lsSet(LAST_TV_KEY, JSON.stringify({ code, name: name || "" }));
+function saveLastTv(code, name, deviceId) {
+  if (!code) return;
+  const before = readLastTv();
+  const id = deviceId || (before?.code === code ? before.deviceId : "") || "";
+  lsSet(LAST_TV_KEY, JSON.stringify({ code, name: name || "", deviceId: id }));
 }
 
 const listeners = new Set();
@@ -219,6 +222,22 @@ let tvStateTimer = null;
 let tvVideoBound = null;
 let reconnectTimer = null;
 let pendingPlayParams = null;
+// B348: the server pings every 20 s; this much silence means the link is dead,
+// even when the browser still calls it open (a phone back from a locked screen).
+const STREAM_SILENCE_MS = 50 * 1000;
+const DROP_GRACE_MS = 4000;
+let streamWatchTimer = null;
+let dropTimer = null;
+let streamOpenedAt = 0;
+let lastHeardAt = 0;
+let lastTvRecoverAt = 0;
+
+function clearDropTimer() {
+  if (dropTimer) {
+    clearTimeout(dropTimer);
+    dropTimer = null;
+  }
+}
 
 function emit() {
   const snapshot = { ...state, devices: [...state.devices] };
@@ -267,16 +286,18 @@ async function apiPost(path, body, signal) {
         : data.error || `HTTP ${response.status}`
     );
     if (response.status === 401) error.code = "SITE_LOGIN_REQUIRED";
+    error.status = response.status;
     throw error;
   }
   return data;
 }
 
-async function sendCastMessage(type, payload = {}) {
-  if (!state.code) return false;
+async function sendCastMessage(type, payload = {}, { retry = true } = {}) {
+  const code = state.code;
+  if (!code) return false;
   try {
     await apiPost("/api/cast/send", {
-      code: state.code,
+      code,
       fromDeviceId: state.deviceId,
       type,
       payload
@@ -284,6 +305,19 @@ async function sendCastMessage(type, payload = {}) {
     return true;
   } catch (error) {
     console.warn("[cast] send failed", type, error);
+    // The server forgot the TV (restart): the TV registers again at once, and the
+    // phone repeats a tap that reached nobody.
+    if (error?.status === 404 && state.code === code) {
+      if (state.mode === "tv" && Date.now() - lastTvRecoverAt > 5000) {
+        lastTvRecoverAt = Date.now();
+        void CastManager.startTvMode();
+      } else if (state.mode === "ctrl" && retry && (type === "cmd" || type === "play")) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if (state.mode === "ctrl" && state.code === code) {
+          return sendCastMessage(type, payload, { retry: false });
+        }
+      }
+    }
     return false;
   }
 }
@@ -763,6 +797,11 @@ function closeConnectionOnly() {
     tvHeartbeatTimer = null;
   }
   unbindTvVideoListeners();
+  clearDropTimer();
+  if (streamWatchTimer) {
+    clearInterval(streamWatchTimer);
+    streamWatchTimer = null;
+  }
   if (eventSource) {
     try {
       eventSource.close();
@@ -781,7 +820,7 @@ function closeConnectionOnly() {
   pendingPlayParams = null;
 }
 
-function openEventStream(code, role) {
+function openEventStream(code, role, { syncOnly = false } = {}) {
   if (eventSource) {
     try {
       eventSource.close();
@@ -791,9 +830,25 @@ function openEventStream(code, role) {
   const url = `/api/cast/events?code=${encodeURIComponent(code)}&role=${encodeURIComponent(role)}&deviceId=${encodeURIComponent(state.deviceId)}`;
   const es = new EventSource(url);
   eventSource = es;
+  streamOpenedAt = Date.now();
+  lastHeardAt = streamOpenedAt;
+  if (streamWatchTimer) clearInterval(streamWatchTimer);
+  streamWatchTimer = setInterval(() => {
+    if (eventSource !== es || globalThis.document?.hidden) return;
+    if (Date.now() - lastHeardAt > STREAM_SILENCE_MS) {
+      addTrail("controle-conexao", "silêncio, reconectando");
+      openEventStream(code, role, { syncOnly: true });
+    }
+  }, 10000);
+
+  es.addEventListener("ping", () => {
+    lastHeardAt = Date.now();
+  });
 
   es.addEventListener("connected", (ev) => {
     if (eventSource !== es) return;
+    lastHeardAt = Date.now();
+    clearDropTimer();
     let info = {};
     try {
       info = JSON.parse(ev.data || "{}");
@@ -802,10 +857,16 @@ function openEventStream(code, role) {
     state.error = "";
     if (role === "ctrl") {
       if (info.tvName) state.peerName = info.tvName;
-      saveLastTv(state.code, state.peerName);
+      const known = state.devices.find((d) => d.code === state.code);
+      saveLastTv(state.code, state.peerName, known?.deviceId);
       if (info.lastPlay) state.now = info.lastPlay;
       if (info.lastState) state.playback = info.lastState;
-      void sendCastMessage("hello", { from: getCastDeviceName(), profileId: currentProfileId() });
+      void sendCastMessage(
+        "hello",
+        syncOnly
+          ? { from: getCastDeviceName(), syncOnly: true }
+          : { from: getCastDeviceName(), profileId: currentProfileId() }
+      );
       if (pendingPlayParams) {
         const toPlay = pendingPlayParams;
         pendingPlayParams = null;
@@ -819,6 +880,7 @@ function openEventStream(code, role) {
 
   es.addEventListener("cast", (ev) => {
     if (eventSource !== es) return;
+    lastHeardAt = Date.now();
     let msg = null;
     try {
       msg = JSON.parse(ev.data || "null");
@@ -830,13 +892,21 @@ function openEventStream(code, role) {
 
   es.onerror = () => {
     if (eventSource !== es) return;
-    state.connected = false;
-    emit();
+    // A blink that heals by itself is not shown as a disconnection.
+    if (!dropTimer) {
+      dropTimer = setTimeout(() => {
+        dropTimer = null;
+        if (!eventSource || eventSource.readyState === 1) return;
+        state.connected = false;
+        addTrail("controle-conexao", "caiu");
+        emit();
+      }, DROP_GRACE_MS);
+    }
     if (role === "ctrl" && state.mode === "ctrl" && state.code === code && es.readyState === 2) {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
         if (state.mode === "ctrl" && state.code === code && eventSource === es)
-          openEventStream(code, "ctrl");
+          openEventStream(code, "ctrl", { syncOnly: true });
       }, 3000);
     }
     if (role === "tv" && state.mode === "tv") {
@@ -937,7 +1007,11 @@ export const CastManager = {
       const last = readLastTv();
       const online = state.devices.filter((d) => d.sameAccount !== false);
       // The TV used before, or the only one online.
-      const dev = online.find((d) => last && d.code === last.code) || online[0] || null;
+      const dev =
+        online.find((d) => last?.deviceId && d.deviceId === last.deviceId) ||
+        online.find((d) => last && d.code === last.code) ||
+        online[0] ||
+        null;
       if (dev && !state.mode)
         await CastManager.connectToTv(dev.code, dev.name || last?.name || "", { auto: true });
     };
@@ -967,6 +1041,7 @@ export const CastManager = {
             const last = readLastTv();
             const online = state.devices.filter((d) => d.sameAccount !== false);
             const dev =
+              online.find((d) => last?.deviceId && d.deviceId === last.deviceId) ||
               online.find((d) => last && d.code === last.code) ||
               online.find((d) => last?.name && d.name === last.name) ||
               null;
@@ -979,8 +1054,11 @@ export const CastManager = {
         if (globalThis.document?.hidden) return;
         if (!state.mode) void tick(40);
         else if (state.mode === "ctrl" && state.code) {
-          if (eventSource?.readyState === 2) openEventStream(state.code, "ctrl");
-          void sendCastMessage("hello", { from: getCastDeviceName(), syncOnly: true });
+          // Always a fresh link: after a locked screen the old one can look open
+          // and be dead. Both events fire together, so only once.
+          if (Date.now() - streamOpenedAt > 2000) {
+            openEventStream(state.code, "ctrl", { syncOnly: true });
+          }
         }
       };
       globalThis.document?.addEventListener?.("visibilitychange", resyncOnReturn);

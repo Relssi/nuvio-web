@@ -102,6 +102,20 @@ function broadcastToRoom(room, eventName, data, excludeDeviceId = "") {
   return delivered;
 }
 
+// B348: on a restart the old server stays alive for a while. Ending the streams
+// sends every phone and TV to the new one at once.
+export function closeCastStreams() {
+  for (const room of rooms.values()) {
+    for (const client of room.clients.values()) {
+      clearInterval(client.pingTimer);
+      try {
+        client.res.end();
+      } catch {}
+    }
+    room.clients.clear();
+  }
+}
+
 export async function handleCastRequest(request, response, requestUrl) {
   const pathname = requestUrl.pathname;
   if (!pathname.startsWith("/api/cast")) {
@@ -225,7 +239,8 @@ export async function handleCastRequest(request, response, requestUrl) {
     const clientId = `${role}:${deviceId || "anon"}:${Math.random().toString(36).slice(2, 8)}`;
     const pingTimer = setInterval(() => {
       try {
-        response.write(": ping\n\n");
+        // A named event, not a comment: the app can hear it and notice a dead link.
+        response.write("event: ping\ndata: {}\n\n");
       } catch {
         clearInterval(pingTimer);
         room.clients.delete(clientId);
