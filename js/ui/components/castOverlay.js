@@ -774,9 +774,13 @@ export function openCastModal() {
   modalEl.hidden = false;
   void CastManager.refreshDevices();
   renderModal(CastManager.getState());
-  modalEl
-    .querySelector(CastManager.getState().mode === "tv" ? "#nv-tv-min" : "#nv-cast-tvon")
-    ?.focus();
+  // B378: the focus is for the TV's arrows. On a phone it scrolled down to the
+  // last button, hiding the list of TVs.
+  if (document.documentElement?.getAttribute?.("data-layout") !== "mobile") {
+    modalEl
+      .querySelector(CastManager.getState().mode === "tv" ? "#nv-tv-min" : "#nv-cast-tvon")
+      ?.focus();
+  }
   if (devicePollTimer) clearInterval(devicePollTimer);
   devicePollTimer = setInterval(() => {
     if (!modalEl || modalEl.hidden) {

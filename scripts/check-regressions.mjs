@@ -2223,6 +2223,14 @@ async function main() {
           return "the adjustments are squeezed again";
       });
     }
+    {
+      const remote = await readFile("js/ui/components/castOverlay.js", "utf8");
+      const open = remote.slice(remote.indexOf("export function openCastModal"));
+      await check("B378", "mirror window does not scroll itself down on the phone", () => {
+        if (!open.slice(0, 700).includes('!== "mobile"'))
+          return "it focuses the bottom button again";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

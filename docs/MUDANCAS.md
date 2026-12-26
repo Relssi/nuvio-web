@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Botão de espelhar abre no lugar certo (B378)
+
+- **O que mudou para quem usa:** no celular, a janela de espelhar abre no topo, sem descer sozinha.
+- **Como foi feito:** o foco automático (usado pelas setas da TV) não roda mais no celular.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade; a causa é provável.
+
 ## 27/12/2026 — Tela de Legendas no celular (B377)
 
 - **O que mudou para quem usa:** os ajustes de sincronia e tamanho não ficam mais um em cima do outro, e a lista mostra só algumas legendas em português e inglês (mais a que estiver em uso).

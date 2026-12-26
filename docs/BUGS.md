@@ -2558,3 +2558,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** os blocos de ajuste encolhiam dentro da lista rolável; a TV mandava até 160 legendas.
 - **Correção:** blocos não encolhem; até 6 em português e 3 em inglês, mais a ativa.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir Legendas no controle.
+
+## B378 — Botão de espelhar descia a tela no celular [auto + manual]
+
+- **Causa provável:** a janela dava foco ao último botão ao abrir, e o iPhone rolava até ele.
+- **Correção:** sem foco automático no celular.
+- **Verificar:** `node scripts/check-regressions.mjs`; tocar em espelhar na tela inicial do iPhone.

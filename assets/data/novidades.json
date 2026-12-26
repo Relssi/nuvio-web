@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-g",
+    "date": "27 dez 2026",
+    "title": "Espelhar abre direto",
+    "items": ["No celular, a janela de espelhar não desce mais sozinha ao abrir."]
+  },
+  {
     "id": "2026-12-27-f",
     "date": "27 dez 2026",
     "title": "Legendas mais organizadas",
