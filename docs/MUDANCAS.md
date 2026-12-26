@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Tela de Legendas no celular (B377)
+
+- **O que mudou para quem usa:** os ajustes de sincronia e tamanho não ficam mais um em cima do outro, e a lista mostra só algumas legendas em português e inglês (mais a que estiver em uso).
+- **Como foi feito:** a TV manda ao celular uma lista curta.
+- **O que alguém precisa fazer:** recarregar o site na TV e no celular.
+- **O que ainda não foi testado:** na TV e no iPhone de verdade.
+
 ## 27/12/2026 — Botões ligados em vermelho e "Ligando" corrigido (B376)
 
 - **O que mudou para quem usa:** no controle, fica vermelho o que está ligado no filme (legenda, formato, nivelar, velocidade, tela cheia, dublar, converter). O "Nivelar" não fica mais preso em "Ligando…": quando não dá, aparece o motivo.

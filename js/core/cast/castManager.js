@@ -377,6 +377,32 @@ function previousEpisodeOf(screen) {
 let optionsUntil = 0;
 let optionsKind = "";
 
+// B377: add-ons return hundreds of files. The phone shows a few in Portuguese
+// and English (another language only when neither exists), plus the one in use.
+function shortSubtitleList(screen) {
+  const groups = (screen.getSubtitleLanguageRailItems?.() || [])
+    .filter((lang) => lang.key !== "__off__")
+    .map((lang) => {
+      const key = `${lang.key} ${lang.label || ""}`.toLowerCase();
+      const rank = /^(pt|por|pob|pb\b)|portugu/.test(key)
+        ? 0
+        : /^en|english|ingl/.test(key)
+          ? 1
+          : 2;
+      return { lang, rank, options: screen.getSubtitleOptionsForLanguage?.(lang.key) || [] };
+    })
+    .filter((group) => group.options.length)
+    .sort((a, b) => a.rank - b.rank);
+  const main = groups.some((group) => group.rank < 2);
+  return groups
+    .map(({ lang, rank, options }, position) => {
+      const limit = rank === 0 ? 6 : rank === 1 ? 3 : !main && position < 3 ? 3 : 0;
+      const kept = options.filter((opt, index) => index < limit || opt.selected);
+      return { lang, options: kept };
+    })
+    .filter((group) => group.options.length);
+}
+
 function readSubtitleOptions(screen) {
   const out = [];
   try {
@@ -391,18 +417,19 @@ function readSubtitleOptions(screen) {
         selected: Boolean(off.selected)
       });
     }
-    for (const lang of screen.getSubtitleLanguageRailItems?.() || []) {
-      if (lang.key === "__off__") continue;
-      for (const opt of screen.getSubtitleOptionsForLanguage?.(lang.key) || []) {
-        if (out.length >= 160) return out;
+    for (const { lang, options } of shortSubtitleList(screen)) {
+      options.forEach((opt, index) => {
+        // Add-on files are named by a number, which tells nobody anything.
+        const detail = String(opt.secondary || "");
+        const title = String(opt.title || lang.label || "Legenda");
         out.push({
           id: String(opt.id),
-          title: String(opt.title || lang.label || "Legenda"),
-          detail: String(opt.secondary || ""),
+          title: title === String(lang.label || "") ? `Opção ${index + 1}` : title,
+          detail: /^\d+$/.test(detail) ? "" : detail,
           section: String(lang.label || ""),
           selected: Boolean(opt.selected)
         });
-      }
+      });
     }
   } catch {}
   return out;

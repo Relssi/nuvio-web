@@ -2213,6 +2213,16 @@ async function main() {
         if (!remote.includes('classList.toggle("is-lit"')) return "active keys are not marked";
       });
     }
+    {
+      const cast = await readFile("js/core/cast/castManager.js", "utf8");
+      const css = await readFile("css/components-68.css", "utf8");
+      await check("B377", "phone subtitle sheet is short and does not overlap", () => {
+        if (!cast.includes("shortSubtitleList(screen)"))
+          return "the phone gets every subtitle again";
+        if (!/\.nv-au-list > \*\s*\{\s*flex-shrink: 0/.test(css))
+          return "the adjustments are squeezed again";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

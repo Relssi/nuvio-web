@@ -2552,3 +2552,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** "Ligando…" era o texto de qualquer caso sem recusa registrada, mesmo sem nada em andamento. Fontes de fora do TorBox (ex.: FenixFlix no Tizen 5) não deixam o navegador mexer no som.
 - **Correção:** "Ligando…" só enquanto tenta; senão mostra o motivo. Teclas ativas em vermelho.
 - **Verificar:** `node scripts/check-regressions.mjs`; na TV, escolher Nivelado numa fonte sem torrent.
+
+## B377 — Legendas no celular: ajustes sobrepostos e lista enorme [auto + manual]
+
+- **Causa:** os blocos de ajuste encolhiam dentro da lista rolável; a TV mandava até 160 legendas.
+- **Correção:** blocos não encolhem; até 6 em português e 3 em inglês, mais a ativa.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir Legendas no controle.

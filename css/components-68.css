@@ -1483,6 +1483,11 @@ html.nv-on-profiles #nv-cast-btn {
   overscroll-behavior: contain;
 }
 
+/* B377: without this the sync and size blocks were squeezed onto each other. */
+.nv-au-list > * {
+  flex-shrink: 0;
+}
+
 .nv-au-sec {
   margin-top: 6px;
   color: #9a9aab;
