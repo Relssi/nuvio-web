@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Fim de episódio, vídeo que não abre e catálogo (B344, B345, B346)
+
+- **O que mudou para quem usa:** episódio que trava nos minutos finais passa para o próximo depois de 10 segundos; vídeo que não abre é tentado de novo antes de mostrar erro; catálogo aparece com a última lista boa quando o addon falha.
+- **Como foi feito:** o player percebe o relógio parado perto do fim; o servidor guarda os catálogos na memória.
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** na TV de verdade.
+
 ## 25/12/2026 — Tela cheia na TV (B342, B343)
 
 - **O que mudou para quem usa:** a TV entra em tela cheia no primeiro botão apertado no controle dela. Se ainda não entrou, ao apertar tela cheia no celular, a TV mostra "Pressione OK para tela cheia"; é preciso apertar OK no controle da TV.

@@ -286,6 +286,19 @@ export function createPlayerScreenMethods38() {
         }
 
         if (this.tryServerPlaybackFallback?.()) return;
+        // One silent retry of the same source before showing the error screen.
+        if (startup && !this.currentEngineFsStream && this.startupStallRetryUrl !== this.activePlaybackUrl) {
+          this.startupStallRetryUrl = this.activePlaybackUrl;
+          const stalledPlaybackUrl = this.activePlaybackUrl;
+          void this.playStreamByUrl(stalledPlaybackUrl, {
+            preservePanel: true,
+            preservePlaybackState: true,
+            resetSilentAudioState: false,
+            preserveStartupRecoveryState: true,
+            sourceCandidate: this.getStreamCandidateByUrl(stalledPlaybackUrl) || this.getCurrentStreamCandidate()
+          });
+          return;
+        }
         this.releaseStartupAudioGate({ resume: false });
         if (startup) {
           this.markPlaybackSourceFailed(this.activePlaybackUrl);

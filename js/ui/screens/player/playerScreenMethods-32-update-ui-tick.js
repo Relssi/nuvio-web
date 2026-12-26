@@ -1,3 +1,4 @@
+import { frozenNearEnd } from "./frozenEnding.js";
 import { syncPlayerPlaybackBadges } from "./playerPlaybackBadges.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import { buildPlayerSlowTickStateKey, shouldRunPlayerSlowTick } from "./playerUiTickCadence.js";
@@ -86,6 +87,24 @@ export function createPlayerScreenMethods32() {
         this.uiTickPendingTimer = null;
       }
     },
+    checkFrozenEnding(current, duration) {
+      const video = PlayerController.video;
+      const active =
+        Boolean(this.hasPresentedPlaybackFrame) &&
+        !this.paused &&
+        !this.seekLoading &&
+        !this.postPlayPlaybackEnded &&
+        this.frozenEndingUrl !== this.activePlaybackUrl &&
+        !this.isLivePlayback() &&
+        !video?.paused &&
+        !video?.seeking;
+      this.frozenEnding = frozenNearEnd(this.frozenEnding, { current: Number(current), duration: Number(duration), active }, Date.now());
+      if (!this.frozenEnding.frozen) return;
+      this.frozenEndingUrl = this.activePlaybackUrl;
+      console.warn("[Nuvio playback] frozen near the end", Math.round(current), Math.round(duration));
+      this.clearPlaybackStallGuard();
+      void this.handlePlaybackEnded();
+    },
     updateUiTick() {
       const tickNow = uiTickNow();
       this.lastUiTickAt = tickNow;
@@ -169,6 +188,7 @@ export function createPlayerScreenMethods32() {
       if (runSlowTick) {
         this.maybeAutoplayNextEpisode();
       }
+      this.checkFrozenEnding(current, duration);
 
       const clock = uiRefs.clock;
       if (clock) {

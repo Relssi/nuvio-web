@@ -1955,6 +1955,26 @@ async function main() {
       if (cast.includes("params.episodes.slice(0, 60)"))
         return "only the first 60 episodes are sent again";
     });
+
+    await check("B344", "a clock frozen near the end still moves to the next episode", async () => {
+      const tick = await source("js/ui/screens/player/playerScreenMethods-32-update-ui-tick.js");
+      if (!tick.includes("this.checkFrozenEnding(current, duration);"))
+        return "the frozen ending is not checked";
+    });
+
+    await check("B345", "a video that does not start is retried once", async () => {
+      const guard = await source(
+        "js/ui/screens/player/playerScreenMethods-38-schedule-playback-stall-guard.js"
+      );
+      if (!guard.includes("this.startupStallRetryUrl !== this.activePlaybackUrl"))
+        return "the silent retry is gone";
+    });
+
+    await check("B346", "a failing catalog is answered with the saved copy", async () => {
+      const server = await source("scripts/serve.mjs");
+      if (!server.includes("sendSavedCatalog(upstream.status)"))
+        return "the saved catalog is not used";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

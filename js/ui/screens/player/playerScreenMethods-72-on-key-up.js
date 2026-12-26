@@ -305,7 +305,7 @@ export function createPlayerScreenMethods72() {
       this.releaseStartupAudioGate({ resume: false });
       const settings = PlayerSettingsStore.get();
       const autoplayEnabled = Boolean(settings.autoplayNextEpisode);
-      const canAutoplayNext = autoplayEnabled && this.hasPlaybackReachedNaturalEnd();
+      const canAutoplayNext = autoplayEnabled && (this.hasPlaybackReachedNaturalEnd() || this.frozenEndingUrl === this.activePlaybackUrl);
       if (canAutoplayNext) {
         const nextEpisode = this.resolveNextEpisodeInfo();
         if (

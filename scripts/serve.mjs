@@ -1,3 +1,4 @@
+import { isCatalogRequest, rememberCatalog, savedCatalog } from "./proxyCache.mjs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -407,6 +408,21 @@ async function handleWebProxyRequest(request, response, requestUrl) {
   }
 
   const body = method === "GET" || method === "HEAD" ? undefined : await readRequestBody(request);
+  const catalogKey = isCatalogRequest(method, target)
+    ? `${target.href} ${JSON.stringify(forwardedHeaders)}`
+    : "";
+  const sendSavedCatalog = (status) => {
+    const saved = catalogKey && !response.headersSent ? savedCatalog(catalogKey) : null;
+    if (!saved) return false;
+    logProxyRequest(method, target, 200, `saved copy used after ${status}`);
+    response.writeHead(200, {
+      "Cache-Control": "no-store",
+      "Content-Type": saved.type,
+      "Access-Control-Allow-Origin": "*"
+    });
+    response.end(saved.text);
+    return true;
+  };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), WEB_PROXY_TIMEOUT_MS);
   response.on("close", () => {
@@ -429,12 +445,17 @@ async function handleWebProxyRequest(request, response, requestUrl) {
     const cause = error?.cause?.code || error?.cause?.message || "";
     const message = `Upstream request failed: ${error?.message || error}${cause ? ` (${cause})` : ""}`;
     logProxyRequest(method, target, 502, message);
-    sendError(502, message);
+    if (!sendSavedCatalog(502)) sendError(502, message);
     return;
   }
 
   // Small JSON API responses are buffered so failures can be logged to the
   // terminal (status + error text only; successful bodies are never printed).
+  if (catalogKey && upstream.status >= 500 && sendSavedCatalog(upstream.status)) {
+    clearTimeout(timeout);
+    await upstream.body?.cancel();
+    return;
+  }
   const upstreamType = String(upstream.headers.get("content-type") || "");
   if (/json/i.test(upstreamType) && method !== "HEAD") {
     let text = "";
@@ -449,6 +470,7 @@ async function handleWebProxyRequest(request, response, requestUrl) {
     clearTimeout(timeout);
     const failed = !upstream.ok || /"success"\s*:\s*false/.test(text);
     logProxyRequest(method, target, upstream.status, failed ? text.slice(0, 400) : "");
+    if (catalogKey && !failed) rememberCatalog(catalogKey, { text, type: upstreamType });
     response.writeHead(upstream.status, upstream.statusText || undefined, {
       "Cache-Control": "no-store",
       "Content-Type": upstreamType,

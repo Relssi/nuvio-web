@@ -2370,3 +2370,20 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** `remoteLog.js` envia sozinho (erro, a cada minuto de filme e na visita seguinte a uma queda); `scripts/logServer.mjs` recebe em `/api/log` e mostra em `/logs`.
 - **Verificar:** `node --test js/core/diagnostics/remoteLog.test.mjs`.
+
+## B344 — Episódio travava minutos antes do fim e não passava para o próximo [auto + manual na TV]
+
+- **Sintoma:** na TV a imagem parava com cerca de 2 minutos restantes e nada acontecia.
+- **Causa (provável):** o arquivo acaba antes da duração informada; o vídeo nunca avisa que terminou.
+- **Correção:** `frozenEnding.js`: relógio parado por 10 s nos últimos 4 minutos (a partir de 94%) conta como fim.
+- **Verificar:** `node --test js/ui/screens/player/frozenEnding.test.mjs`; na TV, deixar um episódio terminar sozinho.
+
+## B345 — Vídeo que não abria mostrava erro na primeira tentativa [auto]
+
+- **Correção:** antes da tela de erro, a mesma fonte é tentada mais uma vez sozinha.
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B346 — Catálogo sumia quando o addon respondia 502/504 [auto]
+
+- **Correção:** `scripts/proxyCache.mjs` guarda a última resposta boa de catálogos e manifestos e usa quando o addon falha. A cópia se perde quando o servidor reinicia.
+- **Verificar:** `node --test scripts/proxyCache.test.mjs`.

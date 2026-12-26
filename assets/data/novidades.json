@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-26-a",
+    "date": "26 dez 2026",
+    "title": "Próximo episódio e menos erros",
+    "items": [
+      "Se o episódio travar nos minutos finais, o próximo começa sozinho.",
+      "Quando o vídeo não abre, o site tenta mais uma vez antes de mostrar o erro.",
+      "Quando o catálogo falha, a última lista boa continua aparecendo."
+    ]
+  },
+  {
     "id": "2026-12-25-c",
     "date": "25 dez 2026",
     "title": "Tela cheia na TV",
