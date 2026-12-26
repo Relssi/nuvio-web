@@ -109,6 +109,37 @@ function recentTv(devices, last) {
 }
 
 const listeners = new Set();
+let returningToTv = false;
+
+// B388: the iPhone reloads the page after some time in the background. Go back
+// to the last TV right away, without waiting for the account lookup, and try for
+// a few seconds while the network wakes up.
+async function backToLastTv() {
+  if (returningToTv) return true;
+  const last = readLastTv();
+  if (ctrlTurnedOffThisSession() || !last || Date.now() - (last.at || 0) > RESUME_TV_MS)
+    return false;
+  returningToTv = true;
+  try {
+    for (let i = 0; i < 8 && !state.mode && !ctrlTurnedOffThisSession(); i += 1) {
+      await CastManager.refreshDevices();
+      const mine = recentTv(state.devices, last);
+      if (mine && !state.mode) {
+        addTrail("controle-volta", "voltou para a última TV");
+        await CastManager.connectToTv(mine.code, mine.name || last.name || "", {
+          auto: true,
+          syncOnly: true
+        });
+        return true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    addTrail("controle-volta", "última TV não apareceu");
+    return Boolean(state.mode);
+  } finally {
+    returningToTv = false;
+  }
+}
 
 function randomId() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -1069,6 +1100,10 @@ export const CastManager = {
 
   // Called once at start. A device set up as TV turns itself on; a phone that
   // used a TV before connects to it as soon as it is online. No code, no taps.
+  lastTv() {
+    return readLastTv();
+  },
+
   autoStart() {
     if (autoStarted) return;
     autoStarted = true;
@@ -1080,6 +1115,8 @@ export const CastManager = {
     const onTv = isTvBrowser();
     const isTv = onTv || saved === "tv" || !isMobileBrowser();
     const tick = async (attempt = 0) => {
+      if (state.mode) return;
+      if (!isTv && attempt === 0 && (await backToLastTv())) return;
       if (state.mode) return;
       if (!(await refreshAccountId()) && attempt < 40) {
         setTimeout(() => void tick(attempt + 1), 1500);
@@ -1149,7 +1186,10 @@ export const CastManager = {
       }, 15000);
       const resyncOnReturn = () => {
         if (globalThis.document?.hidden) return;
-        if (!state.mode) void tick(40);
+        if (!state.mode)
+          void backToLastTv().then((found) => {
+            if (!found) void tick(40);
+          });
         else if (state.mode === "ctrl" && state.code) {
           // Always a fresh link: after a locked screen the old one can look open
           // and be dead. Both events fire together, so only once.
@@ -1335,7 +1375,11 @@ export const CastManager = {
 
   async connectToTv(rawCode, tvName = "", { auto = false, syncOnly = false } = {}) {
     if (isTvBrowser()) return false;
-    if (!auto) setCtrlOff(false);
+    if (!auto) {
+      setCtrlOff(false);
+      // A phone that connects to a TV is a remote, whatever it was before.
+      if (isMobileBrowser()) lsSet(ROLE_KEY, "ctrl");
+    }
     const code = normalizeCode(rawCode);
     if (code.length < 4) {
       state.error = "Digite o código de 4 caracteres exibido na TV/Laptop.";

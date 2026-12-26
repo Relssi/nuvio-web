@@ -2608,3 +2608,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Pedido:** tirar o botão de marcar como visto, espelhar à direita, trailer só pelo botão.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir um filme e esperar 20 segundos.
+
+## B388 — Controle sumia ao voltar para o app; lista de aparelhos cheia [auto + manual]
+
+- **Causa provável:** o iPhone recarrega a página e a volta esperava a conta e um intervalo de 15s. Não reproduzido aqui.
+- **Correção:** tenta a última TV na hora, por até 12s; registro "controle-volta" no log.
+- **Verificar:** `node scripts/check-regressions.mjs`; no iPhone, sair do app por alguns minutos e voltar.

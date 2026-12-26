@@ -2591,3 +2591,82 @@ html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo 
     animation: none !important;
   }
 }
+
+/* B388: fewer devices on screen, and the sheet arrives with movement. */
+#nv-cast-modal .nv-cast-more {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: transparent;
+  color: #b9bbc3;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#nv-cast-modal .nv-cast-others {
+  margin-top: 10px;
+  animation: nv-cast-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#nv-cast-modal.is-entering {
+  animation: nv-cast-fade 0.25s ease backwards;
+}
+
+#nv-cast-modal.is-entering .nv-cast-panel {
+  animation: nv-cast-sheet 0.5s cubic-bezier(0.2, 1.12, 0.32, 1) backwards;
+}
+
+#nv-cast-modal.is-entering #nv-cast-body > * {
+  animation: nv-cast-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(0.12s - var(--nv-since, 0ms));
+}
+
+#nv-cast-modal.is-entering #nv-cast-body > *:nth-child(2) {
+  animation-delay: calc(0.19s - var(--nv-since, 0ms));
+}
+
+#nv-cast-modal.is-entering #nv-cast-body > *:nth-child(3) {
+  animation-delay: calc(0.26s - var(--nv-since, 0ms));
+}
+
+#nv-cast-modal.is-entering #nv-cast-body > *:nth-child(n + 4) {
+  animation-delay: calc(0.33s - var(--nv-since, 0ms));
+}
+
+#nv-cast-modal button {
+  transition: transform 0.16s ease;
+}
+
+#nv-cast-modal button:active {
+  transform: scale(0.96);
+}
+
+@keyframes nv-cast-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nv-cast-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes nv-cast-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nv-cast-modal,
+  #nv-cast-modal * {
+    animation: none !important;
+  }
+}

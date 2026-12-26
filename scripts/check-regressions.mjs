@@ -2313,6 +2313,16 @@ async function main() {
         if (trailer.includes("trailerAutoplay)")) return "the trailer starts by itself again";
       });
     }
+    {
+      const cast = await readFile("js/core/cast/castManager.js", "utf8");
+      const overlay = await readFile("js/ui/components/castOverlay.js", "utf8");
+      await check("B388", "the phone goes back to its TV and lists it first", () => {
+        if (!cast.includes("attempt === 0 && (await backToLastTv())"))
+          return "the phone no longer goes straight back to the last TV";
+        if (!overlay.includes("const devHtml = deviceList(st);"))
+          return "every device is open in the list again";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

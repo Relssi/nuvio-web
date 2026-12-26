@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Volta ao controle e lista de aparelhos (B388)
+
+- **O que mudou para quem usa:** ao voltar para o app, o celular retorna direto para a última TV; a lista de espelhar mostra essa TV e recolhe as outras; a tela abre com animação.
+- **Como foi feito:** o celular tenta a última TV assim que abre, por alguns segundos, sem esperar a conta.
+- **O que alguém precisa fazer:** recarregar o site no celular e conectar uma vez.
+- **O que ainda não foi testado:** no iPhone de verdade. Não consegui reproduzir a queda aqui, então a causa não está confirmada.
+
 ## 27/12/2026 — Tela do filme mais limpa (B387)
 
 - **O que mudou para quem usa:** saiu o botão do olho (marcar como visto); o de espelhar é o último, ao lado dos outros ícones; o trailer só toca ao apertar o botão dele.

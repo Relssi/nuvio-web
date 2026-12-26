@@ -204,6 +204,8 @@ function renderModal(st) {
   if (!modalEl || modalEl.hidden) return;
   const body = modalEl.querySelector("#nv-cast-body");
   if (!body) return;
+  // B388: a list drawn again while the sheet is still arriving keeps the pace.
+  body.style.setProperty("--nv-since", `${Date.now() - sheetOpenedAt}ms`);
   const active = modalEl.contains(document.activeElement) ? document.activeElement : null;
   const focusedId = active?.id || "";
   const draftName = body.querySelector("#nv-cast-devname")?.value;
@@ -256,9 +258,7 @@ function renderModal(st) {
     return;
   }
 
-  const devHtml = st.devices.length
-    ? st.devices.map(deviceCard).join("")
-    : `<div class="nv-cast-card nv-cast-empty">Nenhuma TV ou Laptop com o Modo TV ativo agora.</div>`;
+  const devHtml = deviceList(st);
 
   body.innerHTML = `
     ${
@@ -305,6 +305,30 @@ function renderModal(st) {
     </div>
     <div class="nv-cast-foot">Este aparelho: <b>${esc(getCastDeviceName())}</b> · <button type="button" id="nv-cast-selfname">Renomear</button></div>`;
   restoreFocus();
+}
+
+// B388: only the TV used last time stays open; the others wait behind a button.
+let showOthers = false;
+
+function deviceList(st) {
+  const others = st.mode === "ctrl" ? st.devices.filter((d) => d.code !== st.code) : st.devices;
+  if (!others.length)
+    return st.mode === "ctrl"
+      ? `<div class="nv-cast-card nv-cast-empty">Nenhum outro aparelho agora.</div>`
+      : `<div class="nv-cast-card nv-cast-empty">Nenhuma TV ou Laptop com o Modo TV ativo agora.</div>`;
+  const last = CastManager.lastTv?.();
+  const isLast = (d) =>
+    Boolean(last) && ((last.deviceId && d.deviceId === last.deviceId) || d.code === last.code);
+  const known = st.mode === "ctrl" ? [] : others.filter(isLast);
+  // Never used one yet: there is nothing to prefer, so all of them show.
+  if (st.mode !== "ctrl" && !known.length) return others.map(deviceCard).join("");
+  const rest = others.filter((d) => !known.includes(d));
+  if (!rest.length) return known.map(deviceCard).join("");
+  return `${known.map(deviceCard).join("")}
+    <button type="button" class="nv-cast-more" id="nv-cast-more" aria-expanded="${showOthers}">${
+      showOthers ? "Ocultar outros aparelhos" : `Outros aparelhos (${rest.length})`
+    }</button>
+    ${showOthers ? `<div class="nv-cast-others">${rest.map(deviceCard).join("")}</div>` : ""}`;
 }
 
 function deviceCard(d) {
@@ -835,9 +859,17 @@ export async function handleCastDetailClick() {
   openCastModal();
 }
 
+let sheetOpenedAt = 0;
+let entranceTimer = null;
+
 export function openCastModal() {
   ensureElements();
   modalEl.hidden = false;
+  showOthers = false;
+  sheetOpenedAt = Date.now();
+  modalEl.classList.add("is-entering");
+  clearTimeout(entranceTimer);
+  entranceTimer = setTimeout(() => modalEl?.classList.remove("is-entering"), 1100);
   if (isTvBrowser() && CastManager.getState().mode !== "tv") void CastManager.startTvMode();
   void CastManager.refreshDevices();
   renderModal(CastManager.getState());
@@ -904,6 +936,11 @@ export function installCastOverlay() {
     }
     if (target.id === "nv-cast-close" || target.id === "nv-cast-modal") {
       closeCastModal();
+      return;
+    }
+    if (target.closest("#nv-cast-more")) {
+      showOthers = !showOthers;
+      renderModal(CastManager.getState());
       return;
     }
     const renameBtn = target.closest(".nv-cast-rename");
