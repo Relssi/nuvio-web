@@ -2540,3 +2540,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** o modo de descanso (feito para TV) também ligava no celular.
 - **Correção:** não roda na tela de celular.
 - **Verificar:** `node scripts/check-regressions.mjs`; deixar o iPhone parado na tela inicial.
+
+## B375 — Barras do controle sem preenchimento vermelho [auto + manual]
+
+- **Causa:** `@property --pct` com `inherits: false` impedia o trilho da barra de ler o progresso.
+- **Correção:** regra removida.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir o controle no iPhone.

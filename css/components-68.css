@@ -875,12 +875,6 @@ html.nv-on-player #nv-cast-btn {
 }
 
 /* ===== Controle remoto: estrutura, aba e movimento ===== */
-@property --pct {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
 #nv-cast-bar {
   --nv-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;

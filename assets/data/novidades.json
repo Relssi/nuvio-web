@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-d",
+    "date": "27 dez 2026",
+    "title": "Barras em vermelho",
+    "items": ["No controle, o tempo e o volume aparecem preenchidos em vermelho."]
+  },
+  {
     "id": "2026-12-27-c",
     "date": "27 dez 2026",
     "title": "Celular sem banner parado",

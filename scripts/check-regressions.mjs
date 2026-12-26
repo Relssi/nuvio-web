@@ -2197,6 +2197,13 @@ async function main() {
           return "the idle banner runs on the phone again";
       });
     }
+    {
+      const css = await readFile("css/components-68.css", "utf8");
+      await check("B375", "remote bars fill the progress in red", () => {
+        if (/@property --pct\s*\{[^}]*inherits: false/.test(css))
+          return "the bar track no longer receives the progress value";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();
