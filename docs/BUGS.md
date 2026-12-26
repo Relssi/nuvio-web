@@ -2448,3 +2448,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** a posição central vale também quando o botão fica marcado.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B358 — Downloads voltou para a barra do celular [auto]
+
+- **Pedido:** Downloads fica na barra, não no menu do perfil; o controle continua no centro.
+- **Verificar:** `node scripts/check-regressions.mjs`.

@@ -22,11 +22,6 @@ export function profileMenuEntries(profileName = "") {
       label: "Minha biblioteca",
       icon: icon('<path d="M6 3h12v18l-6-4-6 4z"/>')
     },
-    {
-      id: "downloads",
-      label: "Downloads",
-      icon: icon('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>')
-    },
     name === "joao" && {
       id: "plugin",
       label: "Addons",
@@ -51,15 +46,12 @@ export function openProfileMenu(profileName = "") {
   const root = document.createElement("div");
   root.className = "nv-profile-menu";
   root.setAttribute("data-native-click", "");
-  const downloading = document.documentElement.dataset.nvDownloads || "";
   root.innerHTML = `<div class="nv-profile-card" role="menu" aria-label="Perfil">${profileMenuEntries(
     profileName
   )
     .map(
       (entry) =>
-        `<button type="button" role="menuitem" data-menu="${entry.id}">${entry.icon}<span>${entry.label}</span>${
-          entry.id === "downloads" && downloading ? `<b>${downloading}</b>` : ""
-        }</button>`
+        `<button type="button" role="menuitem" data-menu="${entry.id}">${entry.icon}<span>${entry.label}</span></button>`
     )
     .join("")}</div>`;
   root.addEventListener("click", (event) => {
@@ -67,12 +59,7 @@ export function openProfileMenu(profileName = "") {
     const id = event.target.closest?.("[data-menu]")?.dataset.menu;
     if (!id && event.target !== root) return;
     closeProfileMenu();
-    if (id === "downloads") {
-      void import("./downloadsPanel.js").then((panel) => {
-        panel.installDownloadsPill();
-        panel.openDownloadsPanel();
-      });
-    } else if (id) Router.navigate(id);
+    if (id) Router.navigate(id);
   });
   document.body.appendChild(root);
 }

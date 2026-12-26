@@ -1789,6 +1789,33 @@ html[data-layout="mobile"] .home-sidebar .nv-nav-cast .home-nav-label {
   color: #ff5a62;
 }
 
+/* B358: with the remote in the middle, each side of the bar has the same width. */
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-list:has(.nv-nav-cast)::after {
+  content: "";
+  order: 1;
+  flex: 0 0 96px;
+}
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-list:has(.nv-nav-cast)
+  .home-nav-item[data-action="gotoHome"] {
+  flex-grow: 2;
+}
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-list:has(.nv-nav-cast)
+  .home-nav-item[data-action="gotoSearch"] {
+  order: 2;
+}
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-list:has(.nv-nav-cast)
+  .home-nav-item.nv-nav-dl {
+  order: 3;
+}
+
 .nv-profile-menu {
   position: fixed;
   top: 0;
@@ -1828,11 +1855,6 @@ html[data-layout="mobile"] .home-sidebar .nv-nav-cast .home-nav-label {
 .nv-profile-card button svg {
   flex: none;
   margin-right: 14px;
-}
-.nv-profile-card button b {
-  margin-left: auto;
-  color: #4ade80;
-  font-variant-numeric: tabular-nums;
 }
 
 /* B354: the list row is a phone thing; css/mobile.css shows it there. */

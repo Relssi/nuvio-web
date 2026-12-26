@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Downloads de volta à barra (B358)
+
+- **O que mudou para quem usa:** no celular, Downloads é um botão fixo da barra de baixo e saiu do menu do perfil.
+- **Como foi feito:** o controle continua no centro, com o mesmo espaço dos dois lados.
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** num celular de verdade.
+
 ## 26/12/2026 — Controle do celular mais claro (B356)
 
 - **O que mudou para quem usa:** o ajuste de legenda fica dentro de "Legendas"; "Imagem" agora se chama "Formato"; a chave de dublagem aparece sempre; tocar no botão do meio da barra abre o controle (antes abria a busca), agora chamado "Controle".

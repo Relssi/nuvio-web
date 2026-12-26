@@ -1245,8 +1245,9 @@ function visibleNavList() {
 
 // Keeps the "Downloads" button inside whichever navigation bar is on screen.
 function syncNavDownloads(running, percent) {
+  // On the phone it is a fixed button of the bar; elsewhere only with a queue.
   const phone = document.documentElement.getAttribute("data-layout") === "mobile";
-  const list = queued.length && !phone ? visibleNavList() : null;
+  const list = phone || queued.length ? visibleNavList() : null;
   let button = document.querySelector(".nv-nav-dl");
   if (button && button.parentElement !== list) {
     button.remove();
@@ -1277,17 +1278,8 @@ function renderPill(items) {
   queued = items;
   const running = items.find((item) => ["preparing", "downloading"].includes(item.status));
   const percent = running ? describeItem(running).percent : 0;
-  // On the phone it lives in the profile menu; the avatar shows the state (B354).
-  const phone = document.documentElement.getAttribute("data-layout") === "mobile";
-  const state = running
-    ? `${percent}%`
-    : items.some((item) => item.status === "done")
-      ? "Pronto"
-      : "";
-  if (state) document.documentElement.dataset.nvDownloads = state;
-  else delete document.documentElement.dataset.nvDownloads;
   const inNav = syncNavDownloads(Boolean(running), percent);
-  pill.hidden = phone || inNav || !running;
+  pill.hidden = inNav || !running;
   if (pill.hidden) return;
   let label = "Downloads";
   if (running) label = `Baixando ${describeItem(running).percent}%`;
@@ -1312,7 +1304,7 @@ export function installDownloadsPill() {
   pill.addEventListener("click", togglePanel);
   // Screens are built and torn down: the button follows the bar on screen.
   setInterval(() => {
-    if (queued.length && !document.hidden) renderPill(queued);
+    if (!document.hidden) renderPill(queued);
   }, 500);
   document.body.appendChild(pill);
   unsubscribe?.();

@@ -622,10 +622,3 @@ html.nv-on-player .dl-pill {
 .dl-saveall[hidden] {
   display: none;
 }
-
-/* B354: on the phone the avatar shows that something is downloading or ready. */
-html[data-nv-downloads] .home-phone-avatar {
-  box-shadow:
-    0 0 0 2px #000,
-    0 0 0 4px #4ade80;
-}

@@ -2072,8 +2072,8 @@ async function main() {
       async () => {
         const menu = await source("js/ui/components/profileMenu.js");
         const css = await source("css/components-68.css");
-        if (!menu.includes('id: "settings"') || !menu.includes('id: "downloads"'))
-          return "the profile menu lost settings or downloads";
+        if (!menu.includes('id: "settings"') || menu.includes('id: "downloads"'))
+          return "the profile menu lost settings, or downloads left the bar again";
         if (!css.includes("[data-nv-profile-menu]"))
           return "the bar hides buttons with no menu to replace them";
       }
