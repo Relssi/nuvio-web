@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Tela de espelhar nova (B379)
+
+- **O que mudou para quem usa:** a janela de espelhar segue o desenho enviado: aparelhos em cartões, código em quatro caixas e o Modo TV embaixo. No celular sobe de baixo; no computador e na TV fica centralizada.
+- **Como foi feito:** janela redesenhada. O campo de nome saiu do Modo TV; o nome se troca em "Renomear".
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** no iPhone e na TV de verdade, e conectar por código.
+
 ## 27/12/2026 — Botão de espelhar abre no lugar certo (B378)
 
 - **O que mudou para quem usa:** no celular, a janela de espelhar abre no topo, sem descer sozinha.

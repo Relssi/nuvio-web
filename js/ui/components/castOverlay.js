@@ -45,6 +45,21 @@ const svg = (body, size = 22) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const solid = (body, size = 22) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${body}</svg>`;
+// The mirror sheet (B379).
+const SHEET_ICON = {
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 18),
+  screen: svg('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/>', 22),
+  refresh: svg('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/>', 16),
+  film: svg(
+    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M10.5 9.5l4 2.5-4 2.5z"/>',
+    16
+  ),
+  cast: svg(
+    '<path d="M3 8V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-6M3 12a7 7 0 0 1 7 7M3 15.5A3.5 3.5 0 0 1 6.500 19M3 19h.01"/>',
+    18
+  )
+};
+
 const ICON = {
   pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', 18),
   power: svg('<path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
@@ -158,7 +173,7 @@ function ensureElements() {
     modalEl.setAttribute("aria-modal", "true");
     modalEl.setAttribute("aria-label", "Espelhar na TV ou Laptop");
     modalEl.hidden = true;
-    modalEl.innerHTML = `<div class="nv-cast-panel"><div class="nv-cast-head"><h3>Espelhar na TV / Laptop</h3><button type="button" id="nv-cast-close" aria-label="Fechar">✕</button></div><div id="nv-cast-body"></div></div>`;
+    modalEl.innerHTML = `<div class="nv-cast-panel"><div class="nv-cast-grip" aria-hidden="true"></div><div class="nv-cast-head"><h3>Espelhar na TV / Laptop</h3><button type="button" id="nv-cast-close" aria-label="Fechar">${SHEET_ICON.close}</button></div><div id="nv-cast-body"></div></div>`;
     document.body.appendChild(modalEl);
   }
   if (!barEl) {
@@ -197,6 +212,7 @@ function renderModal(st) {
     const code = body.querySelector("#nv-cast-codein");
     if (name && draftName != null) name.value = draftName;
     if (code && draftCode != null) code.value = draftCode;
+    paintCodeBoxes(code);
     const previous = focusedId && document.getElementById(focusedId);
     if (previous && !previous.disabled) previous.focus();
     else if (focusedId && st.mode === "tv") body.querySelector("#nv-tv-min")?.focus();
@@ -227,63 +243,80 @@ function renderModal(st) {
   }
 
   const devHtml = st.devices.length
-    ? st.devices
-        .map(
-          (d) => `
-      <div class="nv-cast-devrow">
-      <button type="button" class="nv-cast-dev" data-tvcode="${esc(d.code)}" data-tvname="${esc(d.name)}">
-        <span>
-          <b>${esc(d.name)}</b>
-          <small>${d.sameLan ? "Mesma rede Wi-Fi" : "Outra rede"} · Código ${esc(d.code)}${d.title ? ` · ${esc(d.title)}` : ""}</small>
-        </span>
-        <span class="nv-cast-go">Conectar</span>
-      </button>
-      <button type="button" class="nv-cast-rename" data-code="${esc(d.code)}" data-name="${esc(d.name)}" aria-label="Renomear" title="Renomear">${ICON.pencil}</button>
-      </div>`
-        )
-        .join("")
-    : `<div class="nv-cast-hint">Nenhuma TV ou Laptop com o Modo TV ativo na mesma rede/conta agora.</div>`;
+    ? st.devices.map(deviceCard).join("")
+    : `<div class="nv-cast-card nv-cast-empty">Nenhuma TV ou Laptop com o Modo TV ativo agora.</div>`;
 
   body.innerHTML = `
     ${
       st.mode === "ctrl"
-        ? `<div class="nv-cast-sec nv-cast-active">
-            <h4>Conectado agora</h4>
-            <div class="nv-cast-row" style="justify-content:space-between">
-              <b>${esc(st.peerName || "TV")} (${esc(st.code)})</b>
-              <button type="button" class="nv-cast-rename" data-code="${esc(st.code)}" data-name="${esc(st.peerName || "TV")}" aria-label="Renomear" title="Renomear">${ICON.pencil}</button>
-              <button type="button" class="nv-cast-btn-sec" id="nv-cast-disc">Desconectar</button>
+        ? `<div class="nv-cast-block">
+            <div class="nv-cast-label"><h4>Conectado agora</h4></div>
+            <div class="nv-cast-card is-current">
+              <div class="nv-cast-who">
+                <span class="nv-cast-tile">${SHEET_ICON.screen}</span>
+                <div class="nv-cast-info">
+                  <b>${esc(st.peerName || "TV")}</b>
+                  <span class="nv-cast-net is-near"><i></i>Conectado<em> · ${esc(st.code)}</em></span>
+                </div>
+                <button type="button" class="nv-cast-rename" data-code="${esc(st.code)}" data-name="${esc(st.peerName || "TV")}" aria-label="Renomear" title="Renomear">${ICON.pencil}</button>
+              </div>
+              <button type="button" class="nv-cast-wide" id="nv-cast-disc">Desconectar</button>
             </div>
           </div>`
         : ""
     }
-    <div class="nv-cast-sec">
-      <div class="nv-cast-row" style="justify-content:space-between">
+    <div class="nv-cast-block">
+      <div class="nv-cast-label">
         <h4>Aparelhos disponíveis</h4>
-        <button type="button" class="nv-cast-link-btn" id="nv-cast-refresh">Atualizar</button>
+        <button type="button" id="nv-cast-refresh">${SHEET_ICON.refresh}<span>Atualizar</span></button>
       </div>
-      <div class="nv-cast-devs">${devHtml}</div>
-      <div class="nv-cast-hint">Este aparelho: <b>${esc(getCastDeviceName())}</b> · <button type="button" class="nv-cast-link-btn" id="nv-cast-selfname">Renomear</button></div>
+      ${devHtml}
     </div>
-    <div class="nv-cast-sec">
-      <h4>Conectar por código da TV</h4>
-      <div class="nv-cast-row">
-        <input id="nv-cast-codein" class="nv-cast-codein" type="text" maxlength="6" placeholder="A4K9" autocomplete="off" autocapitalize="characters">
-        <button type="button" class="nv-cast-btn-pri" id="nv-cast-connect">Conectar</button>
-      </div>
-      ${st.error ? `<div class="nv-cast-err">${esc(st.error)}</div>` : ""}
-    </div>
-    <div class="nv-cast-sec">
-      <h4>Este aparelho é a TV ou Laptop?</h4>
-      <div class="nv-cast-row">
-        <input id="nv-cast-devname" type="text" maxlength="28" placeholder="Ex: TV da Sala, Laptop" value="${esc(getCastDeviceName())}">
-        <button type="button" class="nv-cast-btn-sec" id="nv-cast-tvon"${st.tvStarting ? " disabled" : ""}>${st.tvStarting ? "Ativando…" : "Ativar Modo TV"}</button>
+    <div class="nv-cast-block">
+      <div class="nv-cast-label"><h4>Conectar por código</h4></div>
+      <div class="nv-cast-coderow">
+        <label class="nv-cast-boxes">
+          <span>A</span><span>4</span><span>K</span><span>9</span>
+          <input id="nv-cast-codein" type="text" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters" aria-label="Código da TV">
+        </label>
+        <button type="button" class="nv-cast-red" id="nv-cast-connect">Conectar</button>
       </div>
       ${st.error ? `<div class="nv-cast-err" role="alert">${esc(st.error)}</div>` : ""}
-      ${st.authRequired ? '<a class="nv-cast-btn-pri nv-cast-login" href="/__login">Entrar no site</a>' : ""}
-      <div class="nv-cast-hint">Ative na TV ou Laptop que vai exibir o filme. Depois escolha o filme no celular e ele abre lá automaticamente.</div>
-    </div>`;
+    </div>
+    <div class="nv-cast-card nv-cast-astv">
+      <b>Usar este aparelho como TV ou Laptop</b>
+      <span>Ative para receber filmes escolhidos no celular.</span>
+      <button type="button" class="nv-cast-wide" id="nv-cast-tvon"${st.tvStarting ? " disabled" : ""}>${SHEET_ICON.screen}<span>${st.tvStarting ? "Ativando…" : "Ativar Modo TV"}</span></button>
+      ${st.authRequired ? '<a class="nv-cast-red nv-cast-login" href="/__login">Entrar no site</a>' : ""}
+    </div>
+    <div class="nv-cast-foot">Este aparelho: <b>${esc(getCastDeviceName())}</b> · <button type="button" id="nv-cast-selfname">Renomear</button></div>`;
   restoreFocus();
+}
+
+function deviceCard(d) {
+  return `<div class="nv-cast-card">
+    <div class="nv-cast-who">
+      <span class="nv-cast-tile">${SHEET_ICON.screen}</span>
+      <div class="nv-cast-info">
+        <b>${esc(d.name)}</b>
+        <span class="nv-cast-net${d.sameLan ? " is-near" : ""}"><i></i>${d.sameLan ? "Mesma rede Wi-Fi" : "Outra rede"}<em> · ${esc(d.code)}</em></span>
+        ${d.title ? `<span class="nv-cast-film">${SHEET_ICON.film}<span>${esc(d.title)}</span></span>` : ""}
+      </div>
+      <button type="button" class="nv-cast-rename" data-code="${esc(d.code)}" data-name="${esc(d.name)}" aria-label="Renomear" title="Renomear">${ICON.pencil}</button>
+    </div>
+    <button type="button" class="nv-cast-red nv-cast-dev" data-tvcode="${esc(d.code)}" data-tvname="${esc(d.name)}">${SHEET_ICON.cast}<span>Conectar</span></button>
+  </div>`;
+}
+
+// The code is typed into one invisible field; the four boxes show it.
+function paintCodeBoxes(input) {
+  if (!input) return;
+  const typed = String(input.value || "").toUpperCase();
+  const boxes = input.parentElement.querySelectorAll("span");
+  for (let i = 0; i < boxes.length; i += 1) {
+    // The example shows only while nothing was typed, never mixed with the code.
+    boxes[i].textContent = typed ? typed[i] || "" : "A4K9"[i];
+  }
 }
 
 // The remote is built once and then only patched in place, so a tap is never
@@ -821,6 +854,10 @@ export function installCastOverlay() {
     renderModal(st);
     renderBar(st);
     syncCastDetailButtons(st);
+  });
+
+  document.addEventListener("input", (ev) => {
+    if (ev.target?.id === "nv-cast-codein") paintCodeBoxes(ev.target);
   });
 
   document.addEventListener("click", (ev) => {

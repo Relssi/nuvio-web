@@ -2231,6 +2231,16 @@ async function main() {
           return "it focuses the bottom button again";
       });
     }
+    {
+      const remote = await readFile("js/ui/components/castOverlay.js", "utf8");
+      await check("B379", "mirror sheet keeps its controls", () => {
+        const ids = ["nv-cast-refresh", "nv-cast-codein", "nv-cast-connect", "nv-cast-tvon"];
+        for (const id of [...ids, "nv-cast-selfname", "nv-cast-close"])
+          if (!remote.includes(`id="${id}"`)) return `${id} is gone from the mirror sheet`;
+        if (!remote.includes("paintCodeBoxes(ev.target)"))
+          return "the code boxes do not follow typing";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();
