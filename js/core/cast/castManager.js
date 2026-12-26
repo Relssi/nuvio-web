@@ -1,3 +1,4 @@
+import { isTvBrowser } from "../diagnostics/liteMode.js";
 import { playingMetadata } from "./playingMetadata.js";
 import { addTrail, noteError } from "../diagnostics/remoteLog.js";
 import { requestTvFullscreen, showFullscreenConfirmation } from "./castFullscreen.js";
@@ -1047,6 +1048,7 @@ export const CastManager = {
 
   // A computer or TV is a receiver unless it was turned off by hand.
   isTvDevice() {
+    if (isTvBrowser()) return true;
     const saved = lsGet(ROLE_KEY);
     return saved === "tv" || (saved !== "ctrl" && !isMobileBrowser());
   },
@@ -1074,7 +1076,9 @@ export const CastManager = {
     // made by hand ("off") is respected.
     // A computer is a receiver on every visit (an old "off" no longer sticks).
     const saved = lsGet(ROLE_KEY);
-    const isTv = saved === "tv" || !isMobileBrowser();
+    // B382: a TV only receives; it has no "off".
+    const onTv = isTvBrowser();
+    const isTv = onTv || saved === "tv" || !isMobileBrowser();
     const tick = async (attempt = 0) => {
       if (state.mode) return;
       if (!(await refreshAccountId()) && attempt < 40) {
@@ -1082,7 +1086,7 @@ export const CastManager = {
         return;
       }
       if (isTv) {
-        if (!tvTurnedOffThisSession()) await CastManager.startTvMode();
+        if (onTv || !tvTurnedOffThisSession()) await CastManager.startTvMode();
         return;
       }
       if (ctrlTurnedOffThisSession()) return;
@@ -1108,7 +1112,7 @@ export const CastManager = {
     if (isTv) {
       // Whatever dropped it (sleep, server restart, a failed start), it comes back by itself.
       setInterval(() => {
-        if (!state.mode && !tvTurnedOffThisSession()) void tick(40);
+        if (!state.mode && (onTv || !tvTurnedOffThisSession())) void tick(40);
       }, 20000);
     }
     if (!isTv) {
@@ -1330,6 +1334,7 @@ export const CastManager = {
   },
 
   async connectToTv(rawCode, tvName = "", { auto = false, syncOnly = false } = {}) {
+    if (isTvBrowser()) return false;
     if (!auto) setCtrlOff(false);
     const code = normalizeCode(rawCode);
     if (code.length < 4) {

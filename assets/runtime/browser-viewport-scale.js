@@ -33,13 +33,18 @@
     return;
   }
 
-  var DESIGN_WIDTH = 1920;
-  var DESIGN_HEIGHT = 1080;
+  // B381: seen from the sofa the 1920 canvas was tiny. On a TV's own browser a
+  // smaller canvas makes everything 20% larger.
+  var DESIGN_WIDTH = isTvBrowser ? 1600 : 1920;
+  var DESIGN_HEIGHT = isTvBrowser ? 900 : 1080;
   // Below this the screen is a phone or a tablet standing up (phase 2).
   var MIN_WIDTH = 1000;
   var MIN_HEIGHT = 560;
   var html = document.documentElement;
   var lastKey = "";
+  if (isTvBrowser) {
+    html.setAttribute("data-tv-browser", "1");
+  }
 
   function clear() {
     html.style.zoom = "";

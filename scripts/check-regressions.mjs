@@ -2251,6 +2251,16 @@ async function main() {
           return "the remote stays minimized on Home";
       });
     }
+    {
+      const scale = await readFile("assets/runtime/browser-viewport-scale.js", "utf8");
+      const cast = await readFile("js/core/cast/castManager.js", "utf8");
+      await check("B381", "the TV browser draws everything larger", () => {
+        if (!scale.includes("isTvBrowser ? 1600 : 1920")) return "the TV is tiny again";
+      });
+      await check("B382", "a TV only receives", () => {
+        if (!cast.includes("if (isTvBrowser()) return false;")) return "a TV can become a remote";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

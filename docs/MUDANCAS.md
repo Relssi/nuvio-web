@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — TV maior e só como receptora (B381, B382)
+
+- **O que mudou para quem usa:** no navegador da TV tudo aparece 20% maior. O botão de espelhar na TV mostra só o código dela; a TV não vira mais controle.
+- **Como foi feito:** a TV desenha a tela numa base menor; o Modo TV fica sempre ligado nela.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV de verdade, inclusive as telas de filme, player e ajustes no tamanho novo.
+
 ## 27/12/2026 — Trocar fonte volta para o controle (B380)
 
 - **O que mudou para quem usa:** depois de escolher outra fonte, o celular volta para o controle aberto, não para a tela inicial.

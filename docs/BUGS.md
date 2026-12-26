@@ -2570,3 +2570,15 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** "Trocar fonte" minimiza o controle para mostrar a lista, e nada o reabria depois do envio.
 - **Correção:** o controle reabre depois que o filme vai para a TV.
 - **Verificar:** `node scripts/check-regressions.mjs`; trocar a fonte pelo controle.
+
+## B381 — Tudo pequeno na TV [auto + manual]
+
+- **Causa:** a TV usa a base de 1920, pequena para ver do sofá.
+- **Correção:** base de 1600 no navegador da TV.
+- **Verificar:** abrir a tela inicial, um filme, o player e os ajustes na TV.
+
+## B382 — A TV oferecia virar controle [auto + manual]
+
+- **Causa:** a janela de espelhar era a mesma do celular.
+- **Correção:** na TV mostra só o código; ela não conecta em outro aparelho.
+- **Verificar:** `node scripts/check-regressions.mjs`; tocar em espelhar na TV.

@@ -1,3 +1,4 @@
+import { isTvBrowser } from "../../core/diagnostics/liteMode.js";
 import { CastManager, getCastDeviceName, setCastDeviceName } from "../../core/cast/castManager.js";
 import { TmdbService } from "../../core/tmdb/tmdbService.js";
 import { TmdbMetadataService } from "../../core/tmdb/tmdbMetadataService.js";
@@ -218,6 +219,19 @@ function renderModal(st) {
     else if (focusedId && st.mode === "tv") body.querySelector("#nv-tv-min")?.focus();
   };
 
+  // B382: a TV only shows its code; it never offers to control another device.
+  const onTv = isTvBrowser();
+  const title = modalEl.querySelector(".nv-cast-head h3");
+  if (title) title.textContent = onTv ? "Código desta TV" : "Espelhar na TV / Laptop";
+  if (onTv && st.mode !== "tv") {
+    body.innerHTML = `<div class="nv-cast-tvbox">
+      <div class="nv-cast-hint">${st.error ? esc(st.error) : "Gerando o código…"}</div>
+      <button type="button" class="nv-cast-wide" id="nv-cast-tvon">Tentar de novo</button>
+    </div>`;
+    restoreFocus();
+    return;
+  }
+
   if (st.mode === "tv") {
     const link = `${location.origin}${location.pathname}?cast=${encodeURIComponent(st.code)}`;
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(link)}`;
@@ -235,7 +249,7 @@ function renderModal(st) {
             <button type="button" class="nv-cast-btn-sec" id="nv-tv-copy">Copiar link</button>
             <button type="button" class="nv-cast-btn-pri" id="nv-tv-min">Minimizar</button>
           </div>
-          <button type="button" class="nv-cast-link-btn" id="nv-tv-off">Desativar Modo TV</button>
+          ${onTv ? "" : '<button type="button" class="nv-cast-link-btn" id="nv-tv-off">Desativar Modo TV</button>'}
         </div>
       </div>`;
     restoreFocus();
@@ -805,6 +819,7 @@ export async function handleCastDetailClick() {
 export function openCastModal() {
   ensureElements();
   modalEl.hidden = false;
+  if (isTvBrowser() && CastManager.getState().mode !== "tv") void CastManager.startTvMode();
   void CastManager.refreshDevices();
   renderModal(CastManager.getState());
   // B378: the focus is for the TV's arrows. On a phone it scrolled down to the
