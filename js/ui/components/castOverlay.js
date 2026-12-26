@@ -48,10 +48,10 @@ const solid = (body, size = 22) =>
 const ICON = {
   pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', 18),
   power: svg('<path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
-  dub: svg(
-    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'
+  dub: svg('<path d="M4 4.5h16v12h-9L6 20.5v-4H4zM8.5 9.5v2M12 7.5v6M15.5 9.5v2"/>'),
+  convert: svg(
+    '<path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3zM14.5 9.5a4 4 0 0 1 6.5-.7M21 5.5v3.5h-3.5M21 14.5a4 4 0 0 1-6.5.7M14.5 18.5V15H18"/>'
   ),
-  convert: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
   fullscreen: svg('<path d="M4 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/>', 20),
   tv: svg('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/>', 18),
   play: (n = 30) =>

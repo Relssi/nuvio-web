@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Ícones de Dublar e Converter
+
+- **O que mudou para quem usa:** "Converter" (alto-falante com setas de troca) e "Dublar" (balão de fala) têm desenho próprio.
+- **Como foi feito:** dois ícones novos no controle.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade.
+
 ## 26/12/2026 — Botão Converter funciona (B371)
 
 - **O que mudou para quem usa:** se o vídeo estiver mudo, até na TV, toque em "Converter".
