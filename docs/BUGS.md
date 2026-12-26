@@ -2473,3 +2473,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** o que a pessoa escolheu em Ajustes vale; sem escolha, continua ligado a 1 minuto do fim.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B363 — Aparelhos sem como renomear [auto]
+
+- **Correção:** botão "Renomear" em cada TV da lista, na TV conectada e no próprio aparelho.
+- **Verificar:** `node scripts/check-regressions.mjs`.

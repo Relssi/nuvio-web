@@ -284,6 +284,8 @@ export async function handleCastRequest(request, response, requestUrl) {
         if (Object.prototype.hasOwnProperty.call(payload || {}, "now")) {
           room.lastPlay = payload.now || null;
         }
+      } else if (type === "rename" && payload?.name) {
+        room.tvName = String(payload.name).trim().slice(0, 40) || room.tvName;
       } else if (type === "stop") {
         room.lastPlay = null;
         room.lastState = null;

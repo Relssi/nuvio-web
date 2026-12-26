@@ -668,6 +668,19 @@ function executeTvCommand(payload = {}) {
 function handleTvIncomingEvent(msg) {
   if (!msg || state.mode !== "tv") return;
   const { type, payload } = msg;
+  if (type === "rename") {
+    setCastDeviceName(payload?.name);
+    const name = getCastDeviceName();
+    void apiPost("/api/cast/register", {
+      code: state.code,
+      deviceId: state.deviceId,
+      name,
+      accountId: getAccountId()
+    }).catch(() => {});
+    void sendCastMessage("welcome", { name });
+    emit();
+    return;
+  }
   if (type === "hello") {
     state.peerName = String(payload?.from || "Celular");
     if (!payload?.syncOnly)
@@ -1319,6 +1332,43 @@ export const CastManager = {
       ...clean,
       from: getCastDeviceName()
     });
+  },
+
+  // B363: a TV keeps its own name, so every phone sees the new one.
+  async renameTv(code, name) {
+    const clean = String(name || "")
+      .trim()
+      .slice(0, 40);
+    if (!clean || !code) return false;
+    try {
+      const res = await apiPost("/api/cast/send", {
+        code,
+        fromDeviceId: state.deviceId,
+        type: "rename",
+        payload: { name: clean }
+      });
+      if (!res?.delivered) return false;
+    } catch (error) {
+      console.warn("[cast] rename failed", error);
+      return false;
+    }
+    state.devices = state.devices.map((d) => (d.code === code ? { ...d, name: clean } : d));
+    if (state.code === code) {
+      state.peerName = clean;
+      saveLastTv(code, clean);
+    }
+    emit();
+    return true;
+  },
+
+  renameSelf(name) {
+    setCastDeviceName(name);
+    if (state.mode === "tv") {
+      void CastManager.startTvMode(getCastDeviceName());
+    } else if (state.mode === "ctrl") {
+      void sendCastMessage("hello", { from: getCastDeviceName(), syncOnly: true });
+    }
+    emit();
   },
 
   async sendCommand(cmd, value) {

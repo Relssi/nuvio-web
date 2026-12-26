@@ -188,6 +188,7 @@ function renderModal(st) {
           <div class="nv-cast-hint">Aparelho: <b>${esc(getCastDeviceName())}</b> · ${
             st.peerName ? `Conectado a <b>${esc(st.peerName)}</b>` : "Aguardando celular…"
           }</div>
+          <button type="button" class="nv-cast-link-btn" id="nv-cast-selfname">Renomear este aparelho</button>
           <div class="nv-cast-row">
             <button type="button" class="nv-cast-btn-sec" id="nv-tv-copy">Copiar link</button>
             <button type="button" class="nv-cast-btn-pri" id="nv-tv-min">Minimizar</button>
@@ -203,13 +204,16 @@ function renderModal(st) {
     ? st.devices
         .map(
           (d) => `
+      <div class="nv-cast-devrow">
       <button type="button" class="nv-cast-dev" data-tvcode="${esc(d.code)}" data-tvname="${esc(d.name)}">
         <span>
           <b>${esc(d.name)}</b>
           <small>${d.sameLan ? "Mesma rede Wi-Fi" : "Outra rede"} · Código ${esc(d.code)}${d.title ? ` · ${esc(d.title)}` : ""}</small>
         </span>
         <span class="nv-cast-go">Conectar</span>
-      </button>`
+      </button>
+      <button type="button" class="nv-cast-link-btn nv-cast-rename" data-code="${esc(d.code)}" data-name="${esc(d.name)}">Renomear</button>
+      </div>`
         )
         .join("")
     : `<div class="nv-cast-hint">Nenhuma TV ou Laptop com o Modo TV ativo na mesma rede/conta agora.</div>`;
@@ -221,6 +225,7 @@ function renderModal(st) {
             <h4>Conectado agora</h4>
             <div class="nv-cast-row" style="justify-content:space-between">
               <b>${esc(st.peerName || "TV")} (${esc(st.code)})</b>
+              <button type="button" class="nv-cast-link-btn nv-cast-rename" data-code="${esc(st.code)}" data-name="${esc(st.peerName || "TV")}">Renomear</button>
               <button type="button" class="nv-cast-btn-sec" id="nv-cast-disc">Desconectar</button>
             </div>
           </div>`
@@ -232,6 +237,7 @@ function renderModal(st) {
         <button type="button" class="nv-cast-link-btn" id="nv-cast-refresh">Atualizar</button>
       </div>
       <div class="nv-cast-devs">${devHtml}</div>
+      <div class="nv-cast-hint">Este aparelho: <b>${esc(getCastDeviceName())}</b> · <button type="button" class="nv-cast-link-btn" id="nv-cast-selfname">Renomear</button></div>
     </div>
     <div class="nv-cast-sec">
       <h4>Conectar por código da TV</h4>
@@ -781,6 +787,22 @@ export function installCastOverlay() {
     }
     if (target.id === "nv-cast-close" || target.id === "nv-cast-modal") {
       closeCastModal();
+      return;
+    }
+    const renameBtn = target.closest(".nv-cast-rename");
+    if (renameBtn) {
+      const before = renameBtn.getAttribute("data-name") || "";
+      const name = prompt("Novo nome da TV:", before);
+      if (name && name.trim() && name.trim() !== before) {
+        void CastManager.renameTv(renameBtn.getAttribute("data-code"), name).then((ok) => {
+          if (!ok) alert("A TV não respondeu. Deixe o site aberto nela e tente de novo.");
+        });
+      }
+      return;
+    }
+    if (target.id === "nv-cast-selfname") {
+      const name = prompt("Nome deste aparelho:", getCastDeviceName());
+      if (name && name.trim()) CastManager.renameSelf(name);
       return;
     }
     const devBtn = target.closest(".nv-cast-dev");

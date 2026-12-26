@@ -2124,6 +2124,12 @@ async function main() {
       const play = await source("js/core/streams/oneClickPlay.js");
       if (!play.includes("autoplayNextEpisodeChosen")) return "autoplay ignores the setting again";
     });
+
+    await check("B363", "A connected TV can be renamed from the phone", async () => {
+      const cast = await source("js/core/cast/castManager.js");
+      if (!cast.includes("async renameTv(") || !cast.includes('type === "rename"'))
+        return "renaming is gone";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

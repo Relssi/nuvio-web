@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Renomear aparelhos (B363)
+
+- **O que mudou para quem usa:** dá para renomear as TVs e o próprio aparelho na janela de Controle.
+- **Como foi feito:** o nome fica salvo na TV, então todos os celulares veem o mesmo.
+- **O que alguém precisa fazer:** recarregar o site no celular e na TV. A TV precisa estar com o site aberto para ser renomeada.
+- **O que ainda não foi testado:** em aparelhos de verdade.
+
 ## 26/12/2026 — Mesmo Wi-Fi, legenda em português, textos e autoplay (B360–B362)
 
 - **O que mudou para quem usa:** o celular só conecta sozinho na TV do mesmo Wi-Fi; a legenda começa em português; textos em inglês traduzidos e tutorial atualizado; o autoplay obedece aos Ajustes. A chave "Converter áudio" do controle continua desativada: o conversor do servidor não está ligado.
