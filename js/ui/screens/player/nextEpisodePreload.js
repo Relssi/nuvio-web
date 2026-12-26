@@ -9,6 +9,7 @@ import { isSmartPlayOn } from "../../../core/streams/smartPlay.js";
 import { prefersPortugueseAudio } from "../../../core/streams/streamOrdering.js";
 import { flattenStreams } from "../stream/streamScreenHelpers-02-flatten-streams.js";
 import { prepareTitle } from "./dubWarmup.js";
+import { isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 
 // TorBox links are kept for 15 minutes, so not earlier than this.
 const WHEN_LEFT_S = 10 * 60;
@@ -23,10 +24,12 @@ export function shouldPreload(current, duration) {
 
 // An HLS stream is converted by TorBox when first asked for: ask for the lists
 // and the first piece. A plain file is opened in a hidden, silent video.
-export async function warmVideo(url, fetcher = (address) => fetch(address)) {
+export async function warmVideo(url, fetcher = (address) => fetch(address), isTv = isTvBrowser) {
   if (!/^https?:/i.test(String(url || ""))) return;
   if (!PLAYLIST.test(url)) {
-    if (typeof document === "undefined") return;
+    // B352: a TV decodes one video at a time: a second one, even hidden and
+    // silent, paused the episode 90 s before its end.
+    if (typeof document === "undefined" || isTv()) return;
     const video = document.createElement("video");
     video.muted = true;
     video.preload = "metadata";

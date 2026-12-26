@@ -69,3 +69,19 @@ test("warms an HLS stream down to its first piece", async () => {
   });
   assert.deepEqual(asked, [...Object.keys(lists), "https://t/a/low/seg0.ts"]);
 });
+
+test("on a TV no hidden video is opened next to the episode (B352)", async (t) => {
+  let made = 0;
+  globalThis.document = {
+    createElement: () => {
+      made += 1;
+      return { load() {}, removeAttribute() {} };
+    }
+  };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.after(() => delete globalThis.document);
+  await warmVideo("https://example.com/e2.mkv", undefined, () => true);
+  assert.equal(made, 0);
+  await warmVideo("https://example.com/e2.mkv", undefined, () => false);
+  assert.equal(made, 1);
+});

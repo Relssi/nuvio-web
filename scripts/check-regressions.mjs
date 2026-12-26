@@ -2043,6 +2043,16 @@ async function main() {
         if ((await wait) !== "AbortError") return "aborting does not end the request";
       }
     );
+
+    await check(
+      "B352",
+      "a TV does not open a second video to prepare the next episode",
+      async () => {
+        const preload = await source("js/ui/screens/player/nextEpisodePreload.js");
+        if (!preload.includes('typeof document === "undefined" || isTv()'))
+          return "the hidden video pauses the episode on a TV again";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

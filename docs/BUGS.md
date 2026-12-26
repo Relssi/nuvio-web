@@ -2417,3 +2417,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** o navegador da TV (Chrome 63) não tem `AbortController`; a dublagem quebrava na primeira consulta ao servidor e o aviso fechava sozinho (log: `AbortController is not defined`).
 - **Correção:** `assets/runtime/legacy-features.js` cria o `AbortController` quando falta; falha da dublagem agora aparece na tela.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B352 — Episódio pausava 90 s antes do fim na TV e não passava [auto]
+
+- **Causa:** `nextEpisodePreload.js` abria um segundo `<video>` escondido 90 s antes do fim; o navegador da TV pausava o episódio (logs: Bake Off parado em 4404/4494, outro em 2549/2639). Pausado, a proteção B344 não agia.
+- **Correção:** na TV o vídeo escondido não é mais criado.
+- **Verificar:** `node --test js/ui/screens/player/nextEpisodePreload.test.mjs`.

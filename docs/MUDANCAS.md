@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Episódio parava antes do fim na TV (B352)
+
+- **O que mudou para quem usa:** na TV o episódio não pausa mais 1 minuto e meio antes de acabar, então o próximo pode começar.
+- **Como foi feito:** o site deixou de abrir, na TV, um segundo vídeo escondido para adiantar o episódio seguinte.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV de verdade.
+
 ## 26/12/2026 — Dublagem automática na TV (B351)
 
 - **O que mudou para quem usa:** na TV a dublagem automática volta a carregar, mostra o aviso de carregamento e, se não der, diz que não deu.
