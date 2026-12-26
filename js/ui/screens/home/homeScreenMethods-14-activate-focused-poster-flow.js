@@ -254,7 +254,8 @@ export function createHomeScreenMethods14() {
       if (!this.container || this.layoutMode !== "modern") {
         return;
       }
-      const modernHeroDescriptionMaxLines = 4;
+      // B381: the TV's larger canvas has room for two lines, not four.
+      const modernHeroDescriptionMaxLines = document.documentElement?.hasAttribute?.("data-tv-browser") ? 2 : 4;
       const scope = root instanceof HTMLElement ? root : this.container;
       const heroNodes = scope.classList?.contains("home-hero-card") ? [scope] : Array.from(scope.querySelectorAll(".home-hero-card"));
       heroNodes.forEach((heroNode) => {

@@ -2235,13 +2235,8 @@ html[data-layout="mobile"]:root
   }
 }
 
-/* B381: with the larger TV canvas the highlight keeps a shorter logo and text,
-   so neither is cut. */
+/* B381: with the larger TV canvas the highlight keeps a shorter logo, so it is
+   not cut (the text is limited to two lines where it is fitted, in Home). */
 html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo {
   max-height: 100px;
-}
-
-html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-description {
-  -webkit-line-clamp: 2;
-  max-height: 3em;
 }

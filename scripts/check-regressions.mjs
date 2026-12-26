@@ -2254,8 +2254,13 @@ async function main() {
     {
       const scale = await readFile("assets/runtime/browser-viewport-scale.js", "utf8");
       const cast = await readFile("js/core/cast/castManager.js", "utf8");
+      const flow = await readFile(
+        "js/ui/screens/home/homeScreenMethods-14-activate-focused-poster-flow.js",
+        "utf8"
+      );
       await check("B381", "the TV browser draws everything larger", () => {
         if (!scale.includes("isTvBrowser ? 1600 : 1920")) return "the TV is tiny again";
+        if (!flow.includes('("data-tv-browser") ? 2 : 4')) return "the text is cut";
       });
       await check("B382", "a TV only receives", () => {
         if (!cast.includes("if (isTvBrowser()) return false;")) return "a TV can become a remote";
