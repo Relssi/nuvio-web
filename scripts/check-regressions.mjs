@@ -2179,6 +2179,13 @@ async function main() {
       if (!rules.includes("MOVIE_POST_PLAY_MAX_LEAD_SECONDS = 60"))
         return "the recommendation covers the film early again";
     });
+
+    await check("B373", "The phone goes back to its TV after leaving the app", async () => {
+      const cast = await source("js/core/cast/castManager.js");
+      const server = await source("scripts/castServer.mjs");
+      if (!cast.includes("recentTv(state.devices, last)") || !server.includes("lanKey(clientIp)"))
+        return "the phone asks to connect again";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

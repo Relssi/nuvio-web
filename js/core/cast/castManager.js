@@ -13,6 +13,8 @@ const TV_CODE_KEY = "nuvioCastTvCodeV1";
 const ROLE_KEY = "nuvioCastRoleV1";
 const LAST_TV_KEY = "nuvioCastLastTvV1";
 const ALIAS_KEY = "nuvioCastTvNamesV1";
+// B373: a phone that was using a TV this recently goes back to it by itself.
+const RESUME_TV_MS = 12 * 60 * 60 * 1000;
 const TV_OFF_SESSION_KEY = "nuvioCastTvOffSessionV1";
 
 // The phone side: once paired it stays paired, on every visit, until the person
@@ -93,7 +95,16 @@ function saveLastTv(code, name, deviceId) {
   if (!code) return;
   const before = readLastTv();
   const id = deviceId || (before?.code === code ? before.deviceId : "") || "";
-  lsSet(LAST_TV_KEY, JSON.stringify({ code, name: name || "", deviceId: id }));
+  lsSet(LAST_TV_KEY, JSON.stringify({ code, name: name || "", deviceId: id, at: Date.now() }));
+}
+
+function recentTv(devices, last) {
+  if (!last || Date.now() - (last.at || 0) > RESUME_TV_MS) return null;
+  return (
+    devices.find((d) => last.deviceId && d.deviceId === last.deviceId) ||
+    devices.find((d) => d.code === last.code) ||
+    null
+  );
 }
 
 const listeners = new Set();
@@ -1052,13 +1063,19 @@ export const CastManager = {
       const last = readLastTv();
       const online = state.devices.filter((d) => d.sameLan);
       // The TV used before, or the only one online.
+      const mine = recentTv(state.devices, last);
       const dev =
+        mine ||
         online.find((d) => last?.deviceId && d.deviceId === last.deviceId) ||
         online.find((d) => last && d.code === last.code) ||
         online[0] ||
         null;
+      // Going back to it never changes the profile the TV is on.
       if (dev && !state.mode)
-        await CastManager.connectToTv(dev.code, dev.name || last?.name || "", { auto: true });
+        await CastManager.connectToTv(dev.code, dev.name || last?.name || "", {
+          auto: true,
+          syncOnly: Boolean(mine)
+        });
     };
     void tick();
     if (isTv) {
@@ -1086,12 +1103,16 @@ export const CastManager = {
             const last = readLastTv();
             const online = state.devices.filter((d) => d.sameLan);
             const dev =
+              recentTv(state.devices, last) ||
               online.find((d) => last?.deviceId && d.deviceId === last.deviceId) ||
               online.find((d) => last && d.code === last.code) ||
               online.find((d) => last?.name && d.name === last.name) ||
               null;
             if (dev && state.mode === "ctrl" && !state.connected)
-              await CastManager.connectToTv(dev.code, dev.name || last?.name || "", { auto: true });
+              await CastManager.connectToTv(dev.code, dev.name || last?.name || "", {
+                auto: true,
+                syncOnly: true
+              });
           })();
         }
       }, 15000);
@@ -1281,7 +1302,7 @@ export const CastManager = {
     }
   },
 
-  async connectToTv(rawCode, tvName = "", { auto = false } = {}) {
+  async connectToTv(rawCode, tvName = "", { auto = false, syncOnly = false } = {}) {
     if (!auto) setCtrlOff(false);
     const code = normalizeCode(rawCode);
     if (code.length < 4) {
@@ -1305,7 +1326,7 @@ export const CastManager = {
       ).catch(() => null);
       // EventSource handles GET + 404 detection cleanly below
       void check;
-      openEventStream(code, "ctrl");
+      openEventStream(code, "ctrl", { syncOnly });
       return true;
     } catch (error) {
       state.error = error?.message || "Não foi possível conectar.";

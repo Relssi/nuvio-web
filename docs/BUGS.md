@@ -2528,3 +2528,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** sem marcação de créditos, ela entrava aos 90% do filme (12 minutos antes num filme de 2 horas).
 - **Correção:** nunca antes do último minuto.
 - **Verificar:** `node scripts/check-regressions.mjs`; ver o fim de um filme na TV.
+
+## B373 — Celular perdia a TV ao sair do app e voltar [auto + manual]
+
+- **Causa provável:** o celular só reconectava sozinho se a TV tivesse o mesmo endereço de rede; em IPv6 cada aparelho tem o seu.
+- **Correção:** volta para a TV usada nas últimas 12 horas, sem trocar o perfil dela; compara a rede em IPv6 pelo começo do endereço.
+- **Verificar:** `node scripts/check-regressions.mjs`; sair do app no iPhone e voltar.

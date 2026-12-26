@@ -116,6 +116,19 @@ let barEl = null;
 let devicePollTimer = null;
 let tvPeerSeen = false;
 let remoteMin = false;
+const MINIMIZED_KEY = "nuvioRemoteMinimized";
+function readMinimized() {
+  try {
+    return globalThis.localStorage?.getItem(MINIMIZED_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+function saveMinimized(key) {
+  try {
+    globalThis.localStorage?.setItem(MINIMIZED_KEY, key || "");
+  } catch {}
+}
 let remoteDragging = false;
 let heldSeek = null;
 let heldVol = null;
@@ -581,7 +594,8 @@ function renderBar(st) {
     : "";
   // A new film opens the remote by itself; minimizing leaves only the small tab.
   if (nowKey !== lastNowKey) {
-    remoteMin = false;
+    // Minimized stays minimized, even after the phone reloads the page (B373).
+    remoteMin = readMinimized() === nowKey;
     lastNowKey = nowKey;
     heldSeek = null;
   }
@@ -893,12 +907,14 @@ export function installCastOverlay() {
     }
     if (target.closest("#nv-rm-min")) {
       remoteMin = true;
+      saveMinimized(lastNowKey);
       renderBar(CastManager.getState());
       return;
     }
     if (target.closest("#nv-cb-tab")) {
       if (CastManager.getState().now) {
         remoteMin = false;
+        saveMinimized("");
         renderBar(CastManager.getState());
       } else {
         openCastModal();
@@ -1576,6 +1592,7 @@ function syncNavCast() {
     btn.addEventListener("click", () => {
       if (CastManager.getState().now) {
         remoteMin = false;
+        saveMinimized("");
         renderBar(CastManager.getState());
       } else {
         openCastModal();

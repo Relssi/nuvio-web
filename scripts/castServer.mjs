@@ -34,6 +34,20 @@ function getClientIp(request) {
   return raw.replace(/^::ffff:/, "") || "unknown";
 }
 
+// With IPv6 every device in a home has its own address; the first four groups
+// are what they share (B373).
+function lanKey(ip) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("::");
+  const a = head ? head.split(":") : [];
+  const b = tail ? tail.split(":") : [];
+  const zeros = ip.includes("::") ? Array(Math.max(0, 8 - a.length - b.length)).fill("0") : [];
+  return [...a, ...zeros, ...b]
+    .slice(0, 4)
+    .map((part) => parseInt(part || "0", 16).toString(16))
+    .join(":");
+}
+
 function pruneExpiredRooms() {
   const now = Date.now();
   for (const [code, room] of rooms.entries()) {
@@ -198,7 +212,9 @@ export async function handleCastRequest(request, response, requestUrl) {
     for (const room of rooms.values()) {
       if (excludeDeviceId && room.tvDeviceId === excludeDeviceId) continue;
       const sameAccount = Boolean(accountId && room.accountId && room.accountId === accountId);
-      const sameLan = Boolean(clientIp && clientIp !== "unknown" && room.ip === clientIp);
+      const sameLan = Boolean(
+        clientIp && clientIp !== "unknown" && lanKey(String(room.ip)) === lanKey(clientIp)
+      );
       if (!sameAccount && !sameLan) continue;
       devices.push({
         code: room.code,

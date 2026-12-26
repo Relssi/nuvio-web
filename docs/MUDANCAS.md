@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Controle volta sozinho (B373)
+
+- **O que mudou para quem usa:** ao sair do app e voltar, o celular reconecta à TV que estava usando e reabre o controle.
+- **Como foi feito:** o celular lembra a última TV por 12 horas.
+- **O que alguém precisa fazer:** recarregar o site no celular e na TV.
+- **O que ainda não foi testado:** no iPhone e na TV de verdade.
+
 ## 27/12/2026 — Fim do filme sem interrupção (B372)
 
 - **O que mudou para quem usa:** a tela que encolhe o filme e sugere outro só aparece no último minuto.
