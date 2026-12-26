@@ -132,7 +132,17 @@ function normalizeEpisodeThresholdMinutes(value) {
   return Number.isFinite(minutes) ? Math.max(0, Math.min(3.5, minutes)) : 2;
 }
 
-export function moviePostPlayTriggerSeconds({
+// B372: the movie's end screen never comes before the last minute.
+const MOVIE_POST_PLAY_MAX_LEAD_SECONDS = 60;
+
+export function moviePostPlayTriggerSeconds(options = {}) {
+  const trigger = movieEndSeconds(options);
+  return trigger == null
+    ? null
+    : Math.max(trigger, Number(options.durationSeconds) - MOVIE_POST_PLAY_MAX_LEAD_SECONDS);
+}
+
+function movieEndSeconds({
   durationSeconds = 0,
   movieThresholdPercent = 90,
   skipIntervals = [],

@@ -2522,3 +2522,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** dependia de um servidor de conversão que nunca foi ligado.
 - **Correção:** pede ao TorBox o mesmo vídeo com o áudio convertido; toque de novo para voltar ao original. Nada muda sozinho.
 - **Verificar:** `node scripts/check-regressions.mjs`; apertar Converter num filme Dolby na TV.
+
+## B372 — Tela de recomendação cobria o filme antes de acabar [auto + manual]
+
+- **Causa:** sem marcação de créditos, ela entrava aos 90% do filme (12 minutos antes num filme de 2 horas).
+- **Correção:** nunca antes do último minuto.
+- **Verificar:** `node scripts/check-regressions.mjs`; ver o fim de um filme na TV.

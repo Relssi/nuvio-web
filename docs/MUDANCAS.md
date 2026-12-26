@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Fim do filme sem interrupção (B372)
+
+- **O que mudou para quem usa:** a tela que encolhe o filme e sugere outro só aparece no último minuto.
+- **Como foi feito:** um limite no cálculo do momento de entrada.
+- **O que alguém precisa fazer:** recarregar o site na TV e no celular.
+- **O que ainda não foi testado:** assistindo ao fim de um filme na TV.
+
 ## 26/12/2026 — Ícones de Dublar e Converter
 
 - **O que mudou para quem usa:** "Converter" (alto-falante com setas de troca) e "Dublar" (balão de fala) têm desenho próprio.

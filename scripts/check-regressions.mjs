@@ -2173,6 +2173,12 @@ async function main() {
       const cast = await source("js/core/cast/castManager.js");
       if (!cast.includes("function withAliases")) return "the old name is back";
     });
+
+    await check("B372", "The movie's end screen waits for the last minute", async () => {
+      const rules = await source("js/core/player/skipIntervalRules.js");
+      if (!rules.includes("MOVIE_POST_PLAY_MAX_LEAD_SECONDS = 60"))
+        return "the recommendation covers the film early again";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();
