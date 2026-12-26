@@ -8,6 +8,20 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Resolução no controle (B386)
+
+- **O que mudou para quem usa:** abaixo do título aparece a resolução que a TV está tocando (ex.: 1080p), no lugar de "Transmitindo para TV".
+- **Como foi feito:** a TV informa o tamanho da imagem ao celular.
+- **O que alguém precisa fazer:** recarregar o site na TV e no celular.
+- **O que ainda não foi testado:** no iPhone e na TV de verdade. HDR não é mostrado, o navegador não informa.
+
+## 27/12/2026 — Controle animado (B385)
+
+- **O que mudou para quem usa:** os botões entram em sequência, respondem ao toque com um "pulo", o play pulsa enquanto o filme roda.
+- **Como foi feito:** animações leves; respeitam a opção "reduzir movimento" do celular.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade.
+
 ## 27/12/2026 — Controle com visual novo (B384)
 
 - **O que mudou para quem usa:** o controle do celular segue o desenho enviado: botões em 3 colunas, barras mais grossas, nome da TV no topo.

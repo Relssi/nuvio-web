@@ -635,6 +635,24 @@ function openOptions(kind) {
   renderOptionList(CastManager.getState().playback);
 }
 
+// B385: every key answers the finger with a short movement. A class does it:
+// iPhone Safari does not apply :active to these buttons by itself.
+function bounce(button) {
+  button.classList.remove("nv-tap");
+  void button.offsetWidth;
+  button.classList.add("nv-tap");
+  setTimeout(() => button.classList.remove("nv-tap"), 450);
+}
+
+globalThis.document?.addEventListener?.(
+  "click",
+  (event) => {
+    const button = event.target?.closest?.("#nv-cast-bar .nv-rm button");
+    if (button) bounce(button);
+  },
+  true
+);
+
 function renderBar(st) {
   if (!barEl) return;
   if (st.mode !== "ctrl") {
@@ -676,7 +694,7 @@ function renderBar(st) {
   const ep = [now?.episodeLabel, epName].filter(Boolean).join(" · ");
   setText(text.device, st.peerName || "TV");
   setText(text.title, title);
-  setText(text.episode, ["Transmitindo para TV", ep].filter(Boolean).join(" · "));
+  setText(text.episode, [ep, st.playback?.resolution].filter(Boolean).join(" · "));
   setText(
     text.tab,
     now ? `${title}${ep ? ` · ${ep}` : ""}` : `Conectado em ${st.peerName || "TV"}`

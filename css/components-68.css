@@ -2415,3 +2415,184 @@ html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo 
     min-height: 60px;
   }
 }
+
+/* B385: the remote moves: keys arrive one after another, answer the finger,
+   the play button breathes while the film runs. */
+#nv-cast-bar .nv-rm button.nv-rm-ep,
+#nv-cast-bar .nv-rm-main button,
+#nv-cast-bar .nv-rm-top button {
+  transition:
+    transform 0.18s var(--nv-ease, ease),
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+#nv-cast-bar .nv-rm button:active {
+  transform: scale(0.92);
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep {
+  animation: nv-rm-key 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(1) {
+  animation-delay: 0.18s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(2) {
+  animation-delay: 0.215s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(3) {
+  animation-delay: 0.25s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(4) {
+  animation-delay: 0.285s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(5) {
+  animation-delay: 0.32s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(6) {
+  animation-delay: 0.355s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(7) {
+  animation-delay: 0.39s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(8) {
+  animation-delay: 0.425s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(9) {
+  animation-delay: 0.46s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(10) {
+  animation-delay: 0.495s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep:nth-child(11) {
+  animation-delay: 0.53s;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-tools .nv-rm-ep.nv-tap,
+#nv-cast-bar .nv-rm button.nv-tap {
+  animation: nv-rm-bounce 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#nv-cast-bar .nv-rm button.nv-tap svg {
+  animation: nv-rm-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#nv-cast-bar .nv-rm #nv-cb-back.nv-tap svg {
+  animation: nv-rm-turn-back 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#nv-cast-bar .nv-rm #nv-cb-fwd.nv-tap svg {
+  animation: nv-rm-turn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#nv-cast-bar .nv-rm-tools .nv-rm-ep.is-lit svg,
+#nv-cast-bar .nv-rm-tools .nv-rm-toggle[aria-checked="true"] svg {
+  animation: nv-rm-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#nv-cast-bar .nv-rm-panel.is-open:not(.is-paused) .nv-rm-play {
+  animation: nv-rm-breathe 2.4s ease-in-out infinite;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open:not(.is-paused) .nv-rm-play.nv-tap {
+  animation: nv-rm-bounce 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-bg {
+  animation: nv-rm-glow 7s ease-in-out infinite alternate;
+}
+
+#nv-cast-bar .nv-rm-panel.is-open .nv-rm-device svg {
+  animation: nv-rm-live 2s ease-in-out infinite;
+}
+
+@keyframes nv-rm-key {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+}
+
+@keyframes nv-rm-bounce {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.9);
+  }
+  70% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nv-rm-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nv-rm-turn {
+  40% {
+    transform: rotate(50deg);
+  }
+}
+
+@keyframes nv-rm-turn-back {
+  40% {
+    transform: rotate(-50deg);
+  }
+}
+
+@keyframes nv-rm-breathe {
+  0%,
+  100% {
+    box-shadow: 0 8px 26px rgba(229, 9, 20, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 8px 46px rgba(229, 9, 20, 0.75),
+      0 0 0 9px rgba(229, 9, 20, 0.1);
+  }
+}
+
+@keyframes nv-rm-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nv-rm-live {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nv-cast-bar .nv-rm-panel *,
+  #nv-cast-bar .nv-rm-panel.is-open * {
+    animation: none !important;
+  }
+}

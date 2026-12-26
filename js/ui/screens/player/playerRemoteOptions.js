@@ -1,6 +1,7 @@
 // Tudo o que se faz à mão no player da TV e o controle do celular também faz
 // (B350). Aqui fica o lado da TV: o que mandar para o celular e o que fazer
 // quando ele pede.
+import { PlayerController } from "../../../core/player/playerController.js";
 import { Environment } from "../../../platform/environment.js";
 import { DebridSettingsStore } from "../../../data/local/debridSettingsStore.js";
 import { DEBRID_PROVIDER_IDS, DebridProviders } from "../../../core/debrid/debridProviders.js";
@@ -192,12 +193,25 @@ function litState(screen, levelText) {
 }
 
 /** What the phone needs: cheap flags always, the lists only while a sheet asks. */
+// The size of the picture the TV is playing, for the phone's remote (B386).
+export function resolutionLabel(video) {
+  const width = Number(video?.videoWidth || 0);
+  const height = Number(video?.videoHeight || 0);
+  if (!width || !height) return "";
+  if (width >= 3200) return "4K";
+  if (width >= 2200) return "1440p";
+  if (width >= 1700) return "1080p";
+  if (width >= 1200) return "720p";
+  return `${height}p`;
+}
+
 export function readRemoteExtras(screen, { wantOptions = false, kind = "" } = {}) {
   const levelText = soundLevelState(screen);
   const extras = {
     lit: litState(screen, levelText),
     levelNote: levelText.startsWith("✓") ? "" : levelText,
     dub: dubState(screen),
+    resolution: resolutionLabel(PlayerController.video),
     convert: convertState(screen),
     hasEpisodes: (screen.episodes || []).length > 1,
     hasChapters: (screen.playerChapters || []).length > 1

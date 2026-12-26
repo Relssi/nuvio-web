@@ -2593,3 +2593,13 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Pedido:** ficar como o desenho enviado.
 - **Verificar:** abrir o controle num celular de 390x750 e 390x844; os botões cabem em 3 colunas.
+
+## B385 — Controle com movimento [manual]
+
+- **Pedido:** experiência mais fluida.
+- **Verificar:** abrir o controle, tocar nos botões, pausar e tocar.
+
+## B386 — Controle mostrava texto em vez da resolução [auto + manual]
+
+- **Pedido:** tirar "Transmitindo para TV" e mostrar a resolução.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir o controle com um filme na TV.

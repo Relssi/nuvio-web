@@ -2281,6 +2281,24 @@ async function main() {
           return "the drawn remote styles are gone";
       });
     }
+    {
+      const remote = await readFile("css/components-68.css", "utf8");
+      const overlay = await readFile("js/ui/components/castOverlay.js", "utf8");
+      await check("B385", "the remote keys move", () => {
+        if (!remote.includes("@keyframes nv-rm-bounce") || !overlay.includes('add("nv-tap")'))
+          return "the remote lost its movement";
+      });
+    }
+    {
+      const overlay = await readFile("js/ui/components/castOverlay.js", "utf8");
+      await check("B386", "the remote shows the TV's resolution", () => {
+        if (
+          !overlay.includes("st.playback?.resolution") ||
+          overlay.includes("Transmitindo para TV")
+        )
+          return "the resolution line is gone";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

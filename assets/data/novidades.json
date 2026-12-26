@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-m",
+    "date": "27 dez 2026",
+    "title": "Controle animado",
+    "items": ["Os botões ganharam movimento e respondem ao toque."]
+  },
+  {
     "id": "2026-12-27-l",
     "date": "27 dez 2026",
     "title": "Controle com visual novo",
