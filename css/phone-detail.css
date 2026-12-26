@@ -152,7 +152,6 @@ html[data-layout="mobile"]:root .series-detail-shell .detail-phone-download {
 
 html[data-layout="mobile"]:root .series-detail-shell .series-circle-btn.nv-cast-detail {
   order: 6;
-  margin-left: auto;
 }
 
 html[data-layout="mobile"]:root .series-detail-shell .nv-cast-detail::after {
