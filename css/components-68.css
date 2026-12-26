@@ -2241,17 +2241,6 @@ html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo 
   background: #14151b;
 }
 
-#nv-cast-bar .nv-rm-bg,
-#nv-cast-bar .nv-rm-bg.has-img {
-  inset: 0;
-  opacity: 1;
-  filter: none;
-  transform: none;
-  background-image:
-    radial-gradient(90% 45% at 100% 30%, rgba(229, 9, 20, 0.17), transparent 70%),
-    radial-gradient(80% 45% at 0% 68%, rgba(229, 9, 20, 0.14), transparent 70%) !important;
-}
-
 #nv-cast-bar .nv-rm {
   gap: 16px;
   overflow-y: auto;
@@ -2504,10 +2493,6 @@ html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo 
   animation: nv-rm-bounce 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#nv-cast-bar .nv-rm-panel.is-open .nv-rm-bg {
-  animation: nv-rm-glow 7s ease-in-out infinite alternate;
-}
-
 #nv-cast-bar .nv-rm-panel.is-open .nv-rm-device svg {
   animation: nv-rm-live 2s ease-in-out infinite;
 }
@@ -2567,15 +2552,6 @@ html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo 
     box-shadow:
       0 8px 46px rgba(229, 9, 20, 0.75),
       0 0 0 9px rgba(229, 9, 20, 0.1);
-  }
-}
-
-@keyframes nv-rm-glow {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
   }
 }
 

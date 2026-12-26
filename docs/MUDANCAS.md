@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Banner do filme de volta no controle (B389)
+
+- **O que mudou para quem usa:** o fundo do controle voltou a ser o banner do filme desfocado.
+- **Como foi feito:** removido o fundo liso com brilho vermelho.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade.
+
 ## 27/12/2026 — Volta ao controle e lista de aparelhos (B388)
 
 - **O que mudou para quem usa:** ao voltar para o app, o celular retorna direto para a última TV; a lista de espelhar mostra essa TV e recolhe as outras; a tela abre com animação.

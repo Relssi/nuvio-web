@@ -2614,3 +2614,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa provável:** o iPhone recarrega a página e a volta esperava a conta e um intervalo de 15s. Não reproduzido aqui.
 - **Correção:** tenta a última TV na hora, por até 12s; registro "controle-volta" no log.
 - **Verificar:** `node scripts/check-regressions.mjs`; no iPhone, sair do app por alguns minutos e voltar.
+
+## B389 — Controle perdeu o banner do filme no fundo [auto + manual]
+
+- **Causa:** o visual novo (B384) cobriu o banner com um fundo liso.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir o controle com um filme tocando.

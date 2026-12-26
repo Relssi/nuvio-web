@@ -2323,6 +2323,13 @@ async function main() {
           return "every device is open in the list again";
       });
     }
+    {
+      const remote = await readFile("css/components-68.css", "utf8");
+      await check("B389", "the remote keeps the film's picture behind it", () => {
+        if (/#nv-cast-bar \.nv-rm-bg[^{]*\{[^}]*filter: none/.test(remote))
+          return "the film's picture is covered again";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();
