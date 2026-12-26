@@ -206,7 +206,7 @@ function renderModal(st) {
       <button type="button" class="nv-cast-dev" data-tvcode="${esc(d.code)}" data-tvname="${esc(d.name)}">
         <span>
           <b>${esc(d.name)}</b>
-          <small>${d.sameAccount ? "Mesma conta" : "Mesma rede Wi-Fi"} · Código ${esc(d.code)}${d.title ? ` · ${esc(d.title)}` : ""}</small>
+          <small>${d.sameLan ? "Mesma rede Wi-Fi" : "Outra rede"} · Código ${esc(d.code)}${d.title ? ` · ${esc(d.title)}` : ""}</small>
         </span>
         <span class="nv-cast-go">Conectar</span>
       </button>`
@@ -713,7 +713,7 @@ export async function handleCastDetailClick() {
     return;
   }
   const devices = (await CastManager.refreshDevices()) || [];
-  const mine = devices.filter((d) => d.sameAccount !== false);
+  const mine = devices.filter((d) => d.sameLan);
   if (mine.length === 1) {
     await CastManager.connectToTv(mine[0].code, mine[0].name);
     return;

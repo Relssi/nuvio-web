@@ -198,7 +198,7 @@ export function createPlayerScreenMethods48() {
           ...entries,
           {
             id: "subtitle-builtin-loading",
-            label: "Loading subtitle tracks...",
+            label: "Carregando legendas…",
             secondary: "",
             selected: false,
             disabled: true,

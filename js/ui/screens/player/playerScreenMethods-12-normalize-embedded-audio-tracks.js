@@ -85,7 +85,7 @@ export function createPlayerScreenMethods12() {
           ? "No embedded audio tracks detected."
           : "MKV internal audio tracks are not exposed by the web player.";
       }
-      return kind === "subtitle" ? "No subtitle tracks available." : "No audio tracks available.";
+      return kind === "subtitle" ? "Nenhuma legenda disponível." : "Nenhuma faixa de áudio disponível.";
     },
     isTizenDashAudioSwitchingUnsupported() {
       return TizenCapabilities.isDashAudioSwitchingUnsupported({

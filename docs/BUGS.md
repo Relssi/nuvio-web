@@ -2458,3 +2458,18 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** "Converter áudio (Dolby, DTS)" no controle liga a mesma opção dos Ajustes e já aplica no vídeo tocando.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B360 — Celular pegava sozinho a TV de outra casa [auto]
+
+- **Correção:** a conexão automática só usa TV no mesmo Wi-Fi; as outras continuam na lista.
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B361 — Legenda começava em inglês [auto]
+
+- **Correção:** o padrão é pt-BR, inclusive para quem tinha o "en" antigo salvo sem escolher. Textos sem tradução e tutorial atualizados.
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B362 — Autoplay ignorava os Ajustes no site [auto]
+
+- **Correção:** o que a pessoa escolheu em Ajustes vale; sem escolha, continua ligado a 1 minuto do fim.
+- **Verificar:** `node scripts/check-regressions.mjs`.

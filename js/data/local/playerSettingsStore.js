@@ -47,7 +47,7 @@ const DEFAULTS = {
   // Legacy Web-only switch. Subtitle startup is controlled by the preferred
   // language ("off" = Android "None") plus useForcedSubtitles.
   subtitlesEnabled: true,
-  subtitleLanguage: "en",
+  subtitleLanguage: "pt-br",
   secondarySubtitleLanguage: "off",
   // This build is used by Brazilian viewers: Brazilian Portuguese audio is
   // the default when a file has it, then the stream's own default (B30).
@@ -84,7 +84,7 @@ const DEFAULTS = {
     backgroundColor: "#00000000",
     verticalOffset: SUBTITLE_VERTICAL_OFFSET_DEFAULT,
     verticalOffsetContract: SUBTITLE_VERTICAL_OFFSET_CONTRACT,
-    preferredLanguage: "en",
+    preferredLanguage: "pt-br",
     secondaryPreferredLanguage: "off",
     useForcedSubtitles: true,
     showOnlyPreferredLanguages: false,
@@ -326,6 +326,10 @@ export function normalizePlayerSettings(settings = {}) {
   // Migrate the removed Web-only master switch to Android's "None" language
   // contract. Keep the legacy field enabled so forced-only mode can still run
   // when the preferred language is off, matching Android TV.
+  // B361: "en" was the old starting value, saved without anyone choosing it.
+  if (preferredLanguage === "en" && persistentSettings.subtitlePtDefault !== true) {
+    preferredLanguage = "pt-br";
+  }
   if (persistentSettings.subtitlesEnabled === false) {
     preferredLanguage = "off";
   }
@@ -392,6 +396,7 @@ export function normalizePlayerSettings(settings = {}) {
     ),
     streamPreserveAddonOrder: persistentSettings.streamPreserveAddonOrder === true,
     serverAacEnabled: persistentSettings.serverAacEnabled === true,
+    subtitlePtDefault: true,
     streamAutoPlaySource: normalizeStreamAutoPlaySource(
       persistentSettings.streamAutoPlaySource ?? DEFAULTS.streamAutoPlaySource
     ),

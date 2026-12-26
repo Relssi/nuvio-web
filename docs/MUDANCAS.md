@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Mesmo Wi-Fi, legenda em português, textos e autoplay (B360–B362)
+
+- **O que mudou para quem usa:** o celular só conecta sozinho na TV do mesmo Wi-Fi; a legenda começa em português; textos em inglês traduzidos e tutorial atualizado; o autoplay obedece aos Ajustes. A chave "Converter áudio" do controle continua desativada: o conversor do servidor não está ligado.
+- **Como foi feito:** o servidor compara o endereço de internet da TV e do celular.
+- **O que alguém precisa fazer:** recarregar o site no celular e na TV. Quem usa o Retransmissor Privado do iCloud pode precisar escolher a TV na lista.
+- **O que ainda não foi testado:** em aparelhos de verdade.
+
 ## 26/12/2026 — Conversão de áudio no controle (B359)
 
 - **O que mudou para quem usa:** o controle do celular tem a chave "Converter áudio (Dolby, DTS)".

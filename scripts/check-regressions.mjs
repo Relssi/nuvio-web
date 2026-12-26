@@ -2110,6 +2110,20 @@ async function main() {
           return "the conversion switch is gone from the remote";
       }
     );
+
+    await check("B360", "By itself the phone only takes a TV on the same Wi-Fi", async () => {
+      const cast = await source("js/core/cast/castManager.js");
+      if (!cast.includes("state.devices.filter((d) => d.sameLan)"))
+        return "a TV elsewhere can be grabbed";
+    });
+    await check("B361", "Subtitles start in Brazilian Portuguese", async () => {
+      const store = await source("js/data/local/playerSettingsStore.js");
+      if (!store.includes('subtitleLanguage: "pt-br"')) return "English is the start again";
+    });
+    await check("B362", "The site obeys the autoplay setting", async () => {
+      const play = await source("js/core/streams/oneClickPlay.js");
+      if (!play.includes("autoplayNextEpisodeChosen")) return "autoplay ignores the setting again";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

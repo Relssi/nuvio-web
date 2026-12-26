@@ -117,7 +117,7 @@ export function createSearchScreenMethods02() {
               entry.type,
               this.layoutPrefs?.catalogTypeSuffixEnabled !== false
             ),
-            subtitle: this.layoutPrefs?.catalogAddonNameEnabled !== false ? `from ${entry.addonName || "Addon"}` : "",
+            subtitle: this.layoutPrefs?.catalogAddonNameEnabled !== false ? `de ${entry.addonName || "Addon"}` : "",
             type: entry.type,
             addonBaseUrl: entry.addonBaseUrl,
             addonId: entry.addonId,

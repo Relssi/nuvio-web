@@ -101,6 +101,7 @@ export const player_settings = {
       preferred_audio_language: normalizeAudioLanguageForAndroid(settings.preferredAudioLanguage),
       secondary_preferred_audio_language: normalizeSecondaryAudioLanguageForAndroid(settings.secondaryPreferredAudioLanguage),
       subtitle_preferred_language: normalizePreferredSubtitleLanguageForAndroid(settings),
+      subtitle_pt_default: true,
       subtitle_secondary_language: normalizeSecondarySubtitleLanguageForAndroid(settings),
       subtitle_use_forced_subtitles: shouldUseForcedSubtitlesForAndroid(settings),
       subtitle_size: Math.min(200, Math.max(50, Math.trunc(Number(settings.subtitleStyle?.fontSize ?? 120) || 120))),
@@ -161,6 +162,7 @@ export const player_settings = {
         projected.secondary_preferred_audio_language = secondaryAudioLanguage;
       }
     }
+    if (raw.subtitle_pt_default === true) projected.subtitle_pt_default = true;
     if (stringOrNull(raw.subtitle_preferred_language)) {
       projected.subtitle_preferred_language = normalizeSubtitleLanguage(raw.subtitle_preferred_language, "off");
     }
@@ -257,6 +259,9 @@ export const player_settings = {
       ? normalizeSubtitleLanguage(raw.subtitle_secondary_language, "off")
       : null;
     let useForcedSubtitles = booleanOrNull(raw.subtitle_use_forced_subtitles);
+
+    // B361: an account "en" saved before pt-br became the start is not a choice.
+    if (subtitleLanguage === "en" && raw.subtitle_pt_default !== true) subtitleLanguage = "pt-br";
 
     if (subtitleLanguage === "forced") {
       useForcedSubtitles = true;

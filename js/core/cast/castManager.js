@@ -1014,7 +1014,7 @@ export const CastManager = {
       if (ctrlTurnedOffThisSession()) return;
       await CastManager.refreshDevices();
       const last = readLastTv();
-      const online = state.devices.filter((d) => d.sameAccount !== false);
+      const online = state.devices.filter((d) => d.sameLan);
       // The TV used before, or the only one online.
       const dev =
         online.find((d) => last?.deviceId && d.deviceId === last.deviceId) ||
@@ -1048,7 +1048,7 @@ export const CastManager = {
           void (async () => {
             await CastManager.refreshDevices();
             const last = readLastTv();
-            const online = state.devices.filter((d) => d.sameAccount !== false);
+            const online = state.devices.filter((d) => d.sameLan);
             const dev =
               online.find((d) => last?.deviceId && d.deviceId === last.deviceId) ||
               online.find((d) => last && d.code === last.code) ||

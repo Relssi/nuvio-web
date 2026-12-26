@@ -28,7 +28,7 @@ const sceneWelcome = () => `
     <div class="bg-row r2"><div class="strip rev">${posters(10, { start: 4 })}${posters(10, { start: 4 })}</div></div>
     <div class="bg-row r3"><div class="strip">${posters(10, { start: 7 })}${posters(10, { start: 7 })}</div></div>
     <div class="veil"></div>
-    <div class="wordmark">Nuvio</div>
+    <div class="wordmark">Vip's Club</div>
     <div class="tagline">Filmes e séries com os amigos</div>
   </div>`;
 
@@ -46,7 +46,7 @@ const sceneProfiles = () => `
 const sceneFind = () => `
   <div class="sc sc-find">
     <div class="bar">
-      <span class="logo">Nuvio</span>
+      <span class="logo">Vip's Club</span>
       <span class="search">${ICON_SEARCH}<span class="typing">Interestelar</span><i class="caret"></i></span>
     </div>
     <div class="hero"><div class="hero-t"></div><div class="hero-s"></div></div>
@@ -69,14 +69,8 @@ const scenePlay = () => `
         <div class="play-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Play</div>
       </div>
     </div>
-    <div class="sources">
-      <div class="src-head">Escolha a versão</div>
-      <div class="src best"><b class="pill br">PT-BR</b><span>Dublado</span><em>1080p</em></div>
-      <div class="src"><b class="pill">EN</b><span>Original</span><em>2160p</em></div>
-      <div class="src"><b class="pill">EN</b><span>Original</span><em>720p</em></div>
-    </div>
     <div class="touch tp-play"></div>
-    <div class="callout dub"><b class="pill br">PT-BR</b> versões dubladas ficam no topo</div>
+    <div class="callout dub"><b class="pill br">PT-BR</b> já começa na melhor versão</div>
   </div>`;
 
 const sceneHelp = () => `
@@ -100,11 +94,11 @@ export const HELP_ITEMS = [
   },
   {
     q: "Passa a imagem, mas não tem som",
-    a: "Alguns navegadores (Chrome e Brave) não tocam certos tipos de som. O Nuvio tenta trocar de versão sozinho. Se não resolver, escolha outra versão na lista ou abra o site no Edge ou no Safari."
+    a: "Alguns navegadores (Chrome e Brave) não tocam certos tipos de som. Abra a engrenagem durante o vídeo e escolha outra versão, ou use o site no Edge ou no Safari."
   },
   {
     q: "A dublagem está atrasada ou adiantada",
-    a: "No menu de áudio, use os botões −0,5s e +0,5s do Dub β até a voz bater com a boca. Ou escolha outra versão dublada na lista."
+    a: "No menu de áudio, use os botões −0,5s e +0,5s da dublagem até a voz bater com a boca. Ou escolha outra versão dublada."
   },
   {
     q: "O vídeo trava ou fica carregando",
@@ -119,7 +113,7 @@ export const HELP_ITEMS = [
 export const STEPS = [
   {
     id: "welcome",
-    title: "Bem-vindo ao Nuvio",
+    title: "Bem-vindo ao Vip's Club",
     text: "Aqui você assiste filmes e séries com os amigos. Em menos de 1 minuto eu mostro o básico.",
     scene: sceneWelcome
   },
@@ -138,7 +132,7 @@ export const STEPS = [
   {
     id: "play",
     title: "Toque em Play",
-    text: "Vai aparecer uma lista de versões. As dubladas em português ficam no topo, com a etiqueta PT-BR. É só tocar na que você quiser.",
+    text: "O vídeo começa sozinho, de preferência em português. Para trocar de versão, segure o Play ou use a engrenagem durante o vídeo.",
     scene: scenePlay
   },
   {
