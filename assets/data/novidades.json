@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-i",
+    "date": "27 dez 2026",
+    "title": "Trocar fonte sem sair do controle",
+    "items": ["Ao escolher outra fonte, o controle continua aberto."]
+  },
+  {
     "id": "2026-12-27-h",
     "date": "27 dez 2026",
     "title": "Tela de espelhar nova",

@@ -1179,6 +1179,13 @@ let sheetSig = "";
 let sheetShownAt = 0;
 let sheetRes = "";
 
+// B380: after a film or another source was sent, the phone is the remote again.
+export function openRemote() {
+  remoteMin = false;
+  saveMinimized("");
+  if (barEl) renderBar(CastManager.getState());
+}
+
 export function hideCastSending() {
   if (sheetTimer) {
     clearInterval(sheetTimer);

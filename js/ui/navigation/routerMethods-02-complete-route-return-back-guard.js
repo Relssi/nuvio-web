@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./router.js";
 import { CastManager } from "../../core/cast/castManager.js";
-import { hideCastSending, showCastSending } from "../../ui/components/castOverlay.js";
+import { hideCastSending, openRemote, showCastSending } from "../../ui/components/castOverlay.js";
 
 export function createRouterMethods02() {
   const {
@@ -142,6 +142,7 @@ export function createRouterMethods02() {
         // the source list instead of leaving it sitting there (B116).
         const sent = await CastManager.playOnTv(params);
         hideCastSending();
+        if (sent) openRemote();
         if (sent && this.getCurrent?.() === "stream") {
           void this.back?.({ skipConsume: true });
         }

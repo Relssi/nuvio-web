@@ -2241,6 +2241,16 @@ async function main() {
           return "the code boxes do not follow typing";
       });
     }
+    {
+      const router = await readFile(
+        "js/ui/navigation/routerMethods-02-complete-route-return-back-guard.js",
+        "utf8"
+      );
+      await check("B380", "the remote comes back after changing source", () => {
+        if (!router.includes("if (sent) openRemote();"))
+          return "the remote stays minimized on Home";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

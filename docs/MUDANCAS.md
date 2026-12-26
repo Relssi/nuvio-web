@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Trocar fonte volta para o controle (B380)
+
+- **O que mudou para quem usa:** depois de escolher outra fonte, o celular volta para o controle aberto, não para a tela inicial.
+- **Como foi feito:** o controle reabre quando o filme é enviado à TV.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone e na TV de verdade.
+
 ## 27/12/2026 — Tela de espelhar nova (B379)
 
 - **O que mudou para quem usa:** a janela de espelhar segue o desenho enviado: aparelhos em cartões, código em quatro caixas e o Modo TV embaixo. No celular sobe de baixo; no computador e na TV fica centralizada.

@@ -2564,3 +2564,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa provável:** a janela dava foco ao último botão ao abrir, e o iPhone rolava até ele.
 - **Correção:** sem foco automático no celular.
 - **Verificar:** `node scripts/check-regressions.mjs`; tocar em espelhar na tela inicial do iPhone.
+
+## B380 — Trocar fonte fechava o controle e voltava para a tela inicial [auto + manual]
+
+- **Causa:** "Trocar fonte" minimiza o controle para mostrar a lista, e nada o reabria depois do envio.
+- **Correção:** o controle reabre depois que o filme vai para a TV.
+- **Verificar:** `node scripts/check-regressions.mjs`; trocar a fonte pelo controle.
