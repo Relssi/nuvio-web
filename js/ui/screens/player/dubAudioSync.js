@@ -705,7 +705,8 @@ export class DubAudioSync {
     on("pause", () => this.tick());
     this.stuckMemo = {};
     on("play", () => {
-      this.stuckMemo.playAskedAt = Date.now();
+      // Null once the watchdog has fired (B392).
+      if (this.stuckMemo) this.stuckMemo.playAskedAt = Date.now();
       this.tick();
     });
     const onDocTap = () => {

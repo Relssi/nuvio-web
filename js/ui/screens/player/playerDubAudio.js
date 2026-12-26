@@ -7,6 +7,7 @@ import {
   ticketVoiceScore
 } from "../../../core/streams/playTicket.js";
 import { dubElementTag, isDubPrepared } from "./dubPrepared.js";
+import { isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
 // The "Dub β" button shows when the playing source is not known to be dubbed
@@ -591,6 +592,30 @@ function logDubCapabilities(video, way) {
   }
 }
 
+// B392: this TV cannot play a second sound beside the film (it freezes), so
+// the dub there is the dubbed version of the film, played in its place.
+export async function switchToDubbedSource(screen, sources, { auto = false } = {}) {
+  const current = screen.getCurrentStreamCandidate?.() || null;
+  const chosen = screen.tvDub;
+  if (chosen && current && brokenStreamKey(current) === chosen.key) {
+    // Asked again: back to the version that was playing before.
+    if (auto) return;
+    screen.tvDub = null;
+    screen.showAspectToast?.("Voltando para a versão anterior", 3000);
+    await screen.playStreamCandidate(chosen.original, { preservePlaybackState: true });
+    return;
+  }
+  if (auto && current && dubRank(current) <= 1) return;
+  const source = sources.find(
+    (entry) => !current || brokenStreamKey(entry) !== brokenStreamKey(current)
+  );
+  if (!source) return;
+  screen.tvDub = { key: brokenStreamKey(source), original: current };
+  logProblem("Dublagem na TV: troquei para a versão dublada");
+  screen.showAspectToast?.("Abrindo a versão em português…", 4000);
+  await screen.playStreamCandidate(source, { preservePlaybackState: true });
+}
+
 export async function toggleDubAudio(
   screen,
   video,
@@ -650,6 +675,11 @@ export async function toggleDubAudio(
       movieMode ? AUTO_DUB_UNAVAILABLE : "Nenhuma fonte dublada na lista",
       movieMode ? 5000 : 2200
     );
+    return;
+  }
+  if (isTvBrowser()) {
+    mediaElement?.remove?.();
+    await switchToDubbedSource(screen, sources, { auto: movieAuto });
     return;
   }
   const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);

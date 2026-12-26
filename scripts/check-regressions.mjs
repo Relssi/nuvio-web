@@ -2366,6 +2366,19 @@ async function main() {
           return "one of the three places still makes a video for the voice";
       });
     }
+    {
+      const player = await readFile("js/ui/screens/player/playerDubAudio.js", "utf8");
+      const level = await readFile("js/ui/screens/player/playerServerLevel.js", "utf8");
+      const sync = await readFile("js/ui/screens/player/dubAudioSync.js", "utf8");
+      await check("B392", "a TV never plays a second sound beside the film", () => {
+        if (!player.includes("await switchToDubbedSource(screen, sources"))
+          return "the TV dub does not switch to the dubbed version";
+        if (!level.includes("if (isTvBrowser()) return false;"))
+          return "the TV still levels through a second element";
+        if (!sync.includes("if (this.stuckMemo) this.stuckMemo.playAskedAt"))
+          return "play after the watchdog crashes";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

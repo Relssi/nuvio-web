@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Na TV, dublagem troca para a versão dublada do filme (B392)
+
+- **O que mudou para quem usa:** na TV, pedir dublagem abre a versão em português do filme, do mesmo ponto. Pedir de novo volta para a anterior. A qualidade da imagem pode mudar. O nivelamento pelo servidor não é mais tentado na TV.
+- **Como foi feito:** a TV trava com um segundo áudio ao lado do filme, então agora toca um arquivo só.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV de verdade. Se a versão dublada tiver dois áudios, pode tocar em inglês.
+
 ## 27/12/2026 — Voz em português na TV como som, não como segundo vídeo (B391)
 
 - **O que mudou para quem usa:** a dublagem na TV não deve mais parar aos poucos segundos nem travar o filme.

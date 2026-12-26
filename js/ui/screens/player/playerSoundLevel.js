@@ -1,4 +1,5 @@
 // The leveling choice in the gear, applied to whatever film is playing.
+import { isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 import { Environment } from "../../../platform/environment.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import {
@@ -84,7 +85,8 @@ export function refusalMessage(screen) {
     not_cached: "o TorBox não tem este arquivo pronto, escolha outra fonte",
     missing_api_key: "o TorBox não está conectado nas configurações do app",
     error: "o TorBox não converteu este arquivo, tente outra qualidade",
-    server: "o servidor não conseguiu ler esta fonte, escolha outra"
+    server: "o servidor não conseguiu ler esta fonte, escolha outra",
+    tv: "nesta TV só dá com fonte do TorBox; ou ligue o volume automático da própria TV"
   };
   const reason = reasons[screen.convertFailure] || "o navegador não deixa mexer neste som";
   return `Volume não ajustado: ${reason}`;
@@ -128,7 +130,7 @@ export async function applySoundLevel(screen, { allowReload = false } = {}) {
           confirmLevel(screen);
           return;
         }
-        screen.convertFailure = "server";
+        screen.convertFailure = isTvBrowser() ? "tv" : "server";
       }
       screen.soundLevelRefused = source;
       if (allowReload) {

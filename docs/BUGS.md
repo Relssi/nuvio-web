@@ -2633,3 +2633,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa provável:** a TV tem um só tocador de vídeo; a voz era um segundo <video>. Não reproduzido aqui.
 - **Correção:** na TV a voz usa <audio>.
 - **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV.
+
+## B392 — TV trava com a voz ou o volume num segundo elemento [auto + manual]
+
+- **Visto no log:** já no código do B391, a voz parou em 8.0s e o filme congelou; o play seguinte deu TypeError em playAskedAt; nivelar na TV não ligou.
+- **Causa provável:** a TV não toca dois mídias juntas. Não reproduzido aqui.
+- **Correção:** na TV a dublagem troca a fonte para a dublada; nivelar pelo servidor não é tentado; erro do playAskedAt corrigido.
+- **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV.
