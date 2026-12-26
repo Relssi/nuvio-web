@@ -806,7 +806,7 @@ function castDetailView(st) {
 export function castDetailButtonMarkup() {
   const v = castDetailView(CastManager.getState());
   const label = v.on ? `Espelhando em ${v.label}` : "Espelhar na TV";
-  return `<button type="button" class="series-circle-btn focusable nv-cast-detail${v.on ? " is-on" : ""}" data-native-click data-phone-action="cast" aria-label="${esc(label)}" title="${esc(label)}"${v.hidden ? " hidden" : ""}>${CAST_ICON_SVG}</button>`;
+  return `<button type="button" class="series-circle-btn focusable nv-cast-detail${v.on ? " is-on" : ""}" data-native-click data-phone-action="cast" aria-label="${esc(label)}" title="${esc(label)}"${v.hidden ? " hidden" : ""}>${CAST_ICON_SVG.replace("<svg ", '<svg class="series-btn-svg" ')}</button>`;
 }
 
 function syncCastDetailButtons(st) {
