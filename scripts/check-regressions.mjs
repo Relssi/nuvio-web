@@ -2274,6 +2274,13 @@ async function main() {
         if (!transcoder.includes("if (!range.ok)")) return "add-on hosts are refused again";
       });
     }
+    {
+      const remote = await readFile("css/components-68.css", "utf8");
+      await check("B384", "the remote keeps the drawn layout", () => {
+        if (!remote.includes("B384: the remote as in the user's drawing"))
+          return "the drawn remote styles are gone";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

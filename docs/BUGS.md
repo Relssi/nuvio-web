@@ -2588,3 +2588,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** o navegador não pode mexer no som de um arquivo de outro site, e o único caminho era o TorBox, que precisa de torrent.
 - **Correção:** quando o TorBox não serve, o servidor do site converte só o áudio e ele passa pelo nivelador. A checagem de "range" do conversor recusava fontes que respondem 200.
 - **Verificar:** `node scripts/check-regressions.mjs`; num filme da FenixFlix, escolher Nivelado e pular no filme.
+
+## B384 — Controle redesenhado [manual]
+
+- **Pedido:** ficar como o desenho enviado.
+- **Verificar:** abrir o controle num celular de 390x750 e 390x844; os botões cabem em 3 colunas.

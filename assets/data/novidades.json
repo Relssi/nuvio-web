@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-l",
+    "date": "27 dez 2026",
+    "title": "Controle com visual novo",
+    "items": ["Botões maiores em três colunas e barras mais fáceis de arrastar."]
+  },
+  {
     "id": "2026-12-27-k",
     "date": "27 dez 2026",
     "title": "Volume nivelado em mais fontes",

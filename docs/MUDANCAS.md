@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Controle com visual novo (B384)
+
+- **O que mudou para quem usa:** o controle do celular segue o desenho enviado: botões em 3 colunas, barras mais grossas, nome da TV no topo.
+- **Como foi feito:** só o visual mudou; os botões fazem o mesmo de antes.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade. O "4K HDR" do desenho não entrou porque o app não sabe a qualidade do que está na TV.
+
 ## 27/12/2026 — Nivelar sem TorBox (B383)
 
 - **O que mudou para quem usa:** Nivelar e Noite passam a funcionar também em fontes que o TorBox não converte. Leva alguns segundos para ligar.

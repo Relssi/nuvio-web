@@ -345,10 +345,10 @@ function buildBar() {
       <div class="nv-rm">
         <div class="nv-rm-top">
           <button type="button" class="nv-rm-chip is-icon" id="nv-rm-min" aria-label="Minimizar" title="Minimizar">${ICON.down}</button>
+          <div class="nv-rm-device">${ICON.tv}<span data-r="device"></span></div>
           <button type="button" class="nv-rm-chip is-icon" id="nv-cb-disc" aria-label="Desconectar da TV" title="Desconectar">${ICON.power}</button>
         </div>
         <div class="nv-rm-info">
-          <div class="nv-rm-device">${ICON.tv}<span data-r="device"></span></div>
           <h2 data-r="title"></h2>
           <p data-r="episode"></p>
         </div>
@@ -384,7 +384,7 @@ function buildBar() {
           <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
           <button type="button" class="nv-rm-ep" data-opt="image">${ICON.image}<span>Formato</span></button>
           <button type="button" class="nv-rm-ep" data-opt="level">${ICON.level}<span>Nivelar</span></button>
-          <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">Velocidade</span></button>
           <button type="button" class="nv-rm-ep" data-opt="episodes" hidden>${ICON.episodes}<span>Episódios</span></button>
           <button type="button" class="nv-rm-ep" data-opt="chapters" hidden>${ICON.chapters}<span>Capítulos</span></button>
           <button type="button" class="nv-rm-ep" id="nv-cb-fullscreen" aria-label="Tela cheia na TV">${ICON.fullscreen}<span>Tela cheia</span></button>
@@ -676,7 +676,7 @@ function renderBar(st) {
   const ep = [now?.episodeLabel, epName].filter(Boolean).join(" · ");
   setText(text.device, st.peerName || "TV");
   setText(text.title, title);
-  setText(text.episode, ep);
+  setText(text.episode, ["Transmitindo para TV", ep].filter(Boolean).join(" · "));
   setText(
     text.tab,
     now ? `${title}${ep ? ` · ${ep}` : ""}` : `Conectado em ${st.peerName || "TV"}`
@@ -710,7 +710,8 @@ function renderBar(st) {
   const showSkip = Boolean(skipLabel);
   const showNext = Boolean(pb?.nextCard);
   renderOptionList(pb);
-  setText(barRefs.speedLabel, `${Number(pb?.speed || 1)}x`);
+  const speed = Number(pb?.speed || 1);
+  setText(barRefs.speedLabel, speed === 1 ? "Velocidade" : `${speed}x`);
   // B376: a key is red while what it controls is on in the film.
   const lit = { ...(pb?.lit || {}), speed: Number(pb?.speed || 1) !== 1 };
   for (const [key, button] of barRefs.litKeys) button.classList.toggle("is-lit", Boolean(lit[key]));
