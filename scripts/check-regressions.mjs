@@ -2053,6 +2053,15 @@ async function main() {
           return "the hidden video pauses the episode on a TV again";
       }
     );
+
+    await check(
+      "B353",
+      "Downloads sits in the navigation bar, not floating over pages",
+      async () => {
+        const panel = await source("js/ui/components/downloadsPanel.js");
+        if (!panel.includes("home-nav-item nv-nav-dl")) return "the downloads button floats again";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

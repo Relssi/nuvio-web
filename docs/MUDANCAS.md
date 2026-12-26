@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Downloads na barra de navegação (B353)
+
+- **O que mudou para quem usa:** o botão Downloads deixou de flutuar: entra na barra de baixo (ou no menu lateral), com um anel que mostra o progresso.
+- **Como foi feito:** o botão é colocado na barra que estiver na tela; em telas sem barra, aparece um aviso pequeno só enquanto está baixando.
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** num celular de verdade.
+
 ## 26/12/2026 — Episódio parava antes do fim na TV (B352)
 
 - **O que mudou para quem usa:** na TV o episódio não pausa mais 1 minuto e meio antes de acabar, então o próximo pode começar.

@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-26-f",
+    "date": "26 dez 2026",
+    "title": "Downloads na barra",
+    "items": ["Downloads agora fica na barra de navegação, com o progresso em um anel."]
+  },
+  {
     "id": "2026-12-26-e",
     "date": "26 dez 2026",
     "title": "Episódio não para mais antes do fim",

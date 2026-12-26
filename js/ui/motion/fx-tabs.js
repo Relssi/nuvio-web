@@ -83,9 +83,12 @@ export function installTabs(doc = globalThis.document) {
   const onClick = (event) => {
     if (!isTabLayout(root)) return;
     const item = event.target?.closest?.(".home-sidebar .home-nav-item");
-    if (!item || item.classList.contains("nv-nav-cast")) return;
+    if (!item || item.classList.contains("nv-nav-cast") || item.classList.contains("nv-nav-dl"))
+      return;
     const items = Array.from(
-      item.closest(".home-sidebar").querySelectorAll(".home-nav-item:not(.nv-nav-cast)")
+      item
+        .closest(".home-sidebar")
+        .querySelectorAll(".home-nav-item:not(.nv-nav-cast):not(.nv-nav-dl)")
     );
     const from = items.findIndex((node) => node.classList.contains("selected"));
     const dir = tabDirection(from, items.indexOf(item));

@@ -1,7 +1,8 @@
 // The downloads sheet (website): a side panel on wide screens and a bottom
 // sheet on phones. It lists what can be downloaded for a title (choose view)
-// and the queue with progress (queue view). A small "Downloads" button shows up
-// when the queue is not empty.
+// and the queue with progress (queue view). When the queue is not empty,
+// "Downloads" joins the navigation bar (B353); on a page without the bar a small
+// pill shows only while something is downloading.
 import {
   autoCleanEnabled,
   getDownloadManager,
@@ -1226,11 +1227,60 @@ export function closeDownloadsPanel() {
   setTimeout(() => closing.backdrop.remove(), 220);
 }
 
+const DOWNLOAD_ICON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+let queued = [];
+
+function togglePanel() {
+  if (getDownloadManager().hasWork()) getKeepAlive().ensure();
+  if (ui) closeDownloadsPanel();
+  else openDownloadsPanel();
+}
+
+function visibleNavList() {
+  return Array.from(document.querySelectorAll(".home-sidebar .home-nav-list")).find(
+    (list) => list.getClientRects().length > 0
+  );
+}
+
+// Keeps the "Downloads" button inside whichever navigation bar is on screen.
+function syncNavDownloads(running, percent) {
+  const list = queued.length ? visibleNavList() : null;
+  let button = document.querySelector(".nv-nav-dl");
+  if (button && button.parentElement !== list) {
+    button.remove();
+    button = null;
+  }
+  if (!list) return false;
+  if (!button) {
+    button = el("button", "home-nav-item nv-nav-dl");
+    button.type = "button";
+    button.setAttribute("data-native-click", "");
+    button.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-ring">${DOWNLOAD_ICON}</span></span><span class="home-nav-label"></span>`;
+    button.addEventListener("click", togglePanel);
+    list.appendChild(button);
+  }
+  const done = !running && queued.some((item) => item.status === "done");
+  const label = running ? `${percent}%` : "Downloads";
+  const text = button.querySelector(".home-nav-label");
+  if (text.textContent !== label) text.textContent = label;
+  button.querySelector(".nv-nav-ring").style.setProperty("--p", `${running ? percent : 0}%`);
+  button.classList.toggle("is-ready", done);
+  button.setAttribute(
+    "aria-label",
+    running ? `Downloads, baixando ${percent}%` : done ? "Downloads prontos" : "Abrir downloads"
+  );
+  return true;
+}
+
 function renderPill(items) {
   if (!pill) return;
+  queued = items;
   const running = items.find((item) => ["preparing", "downloading"].includes(item.status));
-  pill.hidden = items.length === 0;
-  if (!items.length) return;
+  const percent = running ? describeItem(running).percent : 0;
+  const inNav = syncNavDownloads(Boolean(running), percent);
+  pill.hidden = inNav || !running;
+  if (pill.hidden) return;
   let label = "Downloads";
   if (running) label = `Baixando ${describeItem(running).percent}%`;
   else if (items.some((item) => item.status === "done")) label = "Pronto para salvar";
@@ -1251,11 +1301,11 @@ export function installDownloadsPill() {
   const bar = el("span", "dl-pill-bar");
   bar.append(el("span", "dl-pill-fill"));
   pill.append(bar);
-  pill.addEventListener("click", () => {
-    if (getDownloadManager().hasWork()) getKeepAlive().ensure();
-    if (ui) closeDownloadsPanel();
-    else openDownloadsPanel();
-  });
+  pill.addEventListener("click", togglePanel);
+  // Screens are built and torn down: the button follows the bar on screen.
+  setInterval(() => {
+    if (queued.length && !document.hidden) renderPill(queued);
+  }, 500);
   document.body.appendChild(pill);
   unsubscribe?.();
   unsubscribe = getDownloadManager().subscribe(render);

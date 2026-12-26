@@ -2423,3 +2423,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** `nextEpisodePreload.js` abria um segundo `<video>` escondido 90 s antes do fim; o navegador da TV pausava o episódio (logs: Bake Off parado em 4404/4494, outro em 2549/2639). Pausado, a proteção B344 não agia.
 - **Correção:** na TV o vídeo escondido não é mais criado.
 - **Verificar:** `node --test js/ui/screens/player/nextEpisodePreload.test.mjs`.
+
+## B353 — Botão Downloads flutuava por cima das telas [auto]
+
+- **Correção:** com fila, "Downloads" entra na barra de navegação (anel de progresso); em tela sem barra, a pílula aparece só enquanto baixa.
+- **Verificar:** `node scripts/check-regressions.mjs`.

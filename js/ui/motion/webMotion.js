@@ -50,7 +50,9 @@ function installNavPill(doc, root) {
     frame = 0;
     const item =
       root.getAttribute("data-layout") === "mobile"
-        ? doc.querySelector(".home-sidebar .home-nav-item.selected:not(.nv-nav-cast)")
+        ? doc.querySelector(
+            ".home-sidebar .home-nav-item.selected:not(.nv-nav-cast):not(.nv-nav-dl)"
+          )
         : null;
     const bar = item?.closest?.(".home-sidebar");
     const itemRect = item?.getBoundingClientRect();

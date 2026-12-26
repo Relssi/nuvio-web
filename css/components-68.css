@@ -1265,6 +1265,7 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
   pointer-events: none;
 }
 
+html[data-layout="mobile"] .home-sidebar .nv-nav-dl,
 html[data-layout="mobile"] .home-sidebar .nv-nav-cast {
   flex: 1 1 0;
   overflow: visible;
