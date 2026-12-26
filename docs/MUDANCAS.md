@@ -8,6 +8,20 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Dublagem automática na TV (B351)
+
+- **O que mudou para quem usa:** na TV a dublagem automática volta a carregar, mostra o aviso de carregamento e, se não der, diz que não deu.
+- **Como foi feito:** o navegador da TV não tinha um recurso que o site usa para limitar o tempo das consultas; o site agora traz esse recurso.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV de verdade.
+
+## 26/12/2026 — Controle do celular com as opções da TV (B350)
+
+- **O que mudou para quem usa:** no celular dá para ligar a dublagem automática (e deixar sempre ligada), acertar a sincronia e o tamanho da legenda, mudar o formato da imagem, melhorar gravação de cinema, pular para um capítulo e escolher o episódio.
+- **Como foi feito:** o controle pede essas listas para a TV e manda a escolha de volta; os botões ficam numa grade e a tela rola quando não cabe.
+- **O que alguém precisa fazer:** recarregar o site na TV **e** no celular.
+- **O que ainda não foi testado:** com TV e celular de verdade. Assistir junto ainda só se abre pela TV.
+
 ## 26/12/2026 — Janela Qualidade e idioma na TV (B349)
 
 - **O que mudou para quem usa:** na TV a janela volta a ficar organizada.

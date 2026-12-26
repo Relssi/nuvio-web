@@ -1555,3 +1555,193 @@ html.nv-on-profiles #nv-cast-btn {
   outline: 4px solid white;
   outline-offset: 4px;
 }
+
+/* ===== Controle: tudo o que a TV faz (B350) ===== */
+.nv-rm-panel {
+  background: #000;
+}
+
+.nv-rm {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 14px;
+}
+
+.nv-rm > * {
+  flex-shrink: 0;
+}
+
+/* The title keeps its own height; the screen scrolls when it does not fit. */
+.nv-rm > .nv-rm-info {
+  flex: 1 0 auto;
+}
+
+.nv-rm-device {
+  flex: none;
+}
+
+.nv-rm-info h2 {
+  margin-top: 2px;
+  font-size: 22px;
+  text-wrap: balance;
+}
+
+.nv-rm-play {
+  width: 80px;
+  height: 80px;
+}
+
+.nv-rm-dub {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.nv-rm-dub[hidden] {
+  display: none;
+}
+
+.nv-rm-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nv-rm-switch[hidden] {
+  display: none;
+}
+
+.nv-rm-switch small {
+  display: block;
+  margin-top: 3px;
+  color: #b9b9c8;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.nv-rm-switch.is-sub {
+  min-height: 48px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: #d4d4de;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nv-rm-switch i {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.2s ease;
+}
+
+.nv-rm-switch i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nv-rm-switch[aria-checked="true"] i {
+  background: #e50914;
+}
+
+.nv-rm-switch[aria-checked="true"] i::after {
+  transform: translateX(20px);
+}
+
+.nv-rm-switch:disabled {
+  cursor: default;
+}
+
+.nv-rm-switch:disabled i {
+  opacity: 0.35;
+}
+
+.nv-rm-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nv-rm-tools .nv-rm-ep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+
+.nv-rm-tools .nv-rm-ep[hidden] {
+  display: none;
+}
+
+.nv-au-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nv-au-tune + .nv-au-tune {
+  margin-top: 12px;
+}
+
+.nv-au-tune-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nv-au-tune-head b {
+  font-variant-numeric: tabular-nums;
+}
+
+.nv-au-tune-steps {
+  display: flex;
+  gap: 8px;
+}
+
+.nv-au-step {
+  flex: 1;
+  min-height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nv-au-step:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.nv-au-tune small {
+  color: #b9b9c8;
+  font-size: 13px;
+}

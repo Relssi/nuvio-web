@@ -15,6 +15,64 @@
     };
   });
 
+  // B351: Chrome 63 has no AbortController (it came in Chrome 66), so every
+  // request with a time limit crashed there, the automatic dub among them.
+  if (typeof window.AbortController !== "function") {
+    var abortError = function abortError() {
+      return new window.DOMException("The operation was aborted.", "AbortError");
+    };
+    var Signal = function AbortSignal() {
+      this.aborted = false;
+      this.onabort = null;
+      this.listeners = [];
+    };
+    Signal.prototype.addEventListener = function (type, listener) {
+      if (type === "abort") this.listeners.push(listener);
+    };
+    Signal.prototype.removeEventListener = function (type, listener) {
+      var index = this.listeners.indexOf(listener);
+      if (index >= 0) this.listeners.splice(index, 1);
+    };
+    window.AbortController = function AbortController() {
+      this.signal = new Signal();
+    };
+    window.AbortController.prototype.abort = function () {
+      var signal = this.signal;
+      if (signal.aborted) return;
+      signal.aborted = true;
+      var event = { type: "abort", target: signal };
+      if (signal.onabort) signal.onabort(event);
+      signal.listeners.slice().forEach(function (listener) {
+        if (typeof listener === "function") listener.call(signal, event);
+        else listener.handleEvent(event);
+      });
+    };
+    window.AbortSignal = Signal;
+
+    // The old fetch ignores the signal: the wait ends here when it is aborted.
+    var nativeFetch = window.fetch;
+    if (nativeFetch) {
+      window.fetch = function fetch(input, init) {
+        var signal = init && init.signal;
+        if (!(signal instanceof Signal)) return nativeFetch.call(window, input, init);
+        return new window.Promise(function (resolve, reject) {
+          if (signal.aborted) return reject(abortError());
+          var stop = function () {
+            reject(abortError());
+          };
+          signal.addEventListener("abort", stop);
+          var done = function (settle) {
+            return function (value) {
+              signal.removeEventListener("abort", stop);
+              settle(value);
+            };
+          };
+          nativeFetch.call(window, input, init).then(done(resolve), done(reject));
+        });
+      };
+    }
+  }
+
   function removeClass(name) {
     root.className = (" " + root.className + " ")
       .replace(new RegExp(" " + name + " ", "g"), " ")

@@ -2328,3 +2328,15 @@ html[data-layout="mobile"] #playerSourcesPanel .player-sound-source.selected,
     animation-duration: 2.4s;
   }
 }
+
+/* B351: the TV browser has no flex gap. */
+html.no-flex-gap .nv-dub-start-notice > * + * {
+  margin-top: 14px;
+}
+html.no-flex-gap .nv-dub-start-row > * + *,
+html.no-flex-gap .nv-dub-start-step > * + * {
+  margin-left: 12px;
+}
+html.no-flex-gap .nv-dub-start-steps > * + * {
+  margin-top: 11px;
+}

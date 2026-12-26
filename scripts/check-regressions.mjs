@@ -2002,6 +2002,47 @@ async function main() {
       const css = await source("css/player-quality-menu.css");
       if (/:(has|is|where)\(/.test(css)) return "a selector the TV browser drops is back";
     });
+
+    await check("B350", "the phone remote offers what the TV player does", async () => {
+      const phone = await source("js/ui/components/castOverlay.js");
+      for (const hook of ['data-extra="dub"', 'data-extra="dubAlways"', 'data-opt="episodes"'])
+        if (!phone.includes(hook)) return `missing on the phone: ${hook}`;
+      for (const kind of ["tune", "image", "chapters"])
+        if (!phone.includes(`data-opt="${kind}"`)) return `missing on the phone: ${kind}`;
+    });
+
+    await check(
+      "B351",
+      "old TV browsers have AbortController, and aborting ends the wait",
+      async () => {
+        const code = await source("assets/runtime/legacy-features.js");
+        const window = {
+          Promise,
+          DOMException,
+          fetch: () => new Promise(() => {}),
+          CSS: { supports: () => true }
+        };
+        const element = () => ({
+          style: {},
+          appendChild() {},
+          cloneNode: element,
+          scrollHeight: 3
+        });
+        const document = {
+          documentElement: { ...element(), className: "", removeChild() {} },
+          createElement: element
+        };
+        new Function("window", "document", code)(window, document);
+        if (typeof window.AbortController !== "function") return "no AbortController";
+        const controller = new window.AbortController();
+        const wait = window.fetch("/x", { signal: controller.signal }).then(
+          () => "resolved",
+          (error) => error.name
+        );
+        controller.abort();
+        if ((await wait) !== "AbortError") return "aborting does not end the request";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

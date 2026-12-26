@@ -194,6 +194,7 @@ let audioMenuModule = null;
 let soundLevelModule = null;
 let soundLevelerModule = null;
 let audioEngineModule = null;
+let remoteOptionsModule = null;
 let hasSelectedProfileThisSession = readSessionSelectedProfile();
 let appShellRendered = false;
 let updateCheckStarted = false;
@@ -1098,6 +1099,9 @@ async function bootstrapApp() {
   applyPerformanceMode();
   if (Platform.isBrowser()) {
     installKeyboardCursorAutoHide();
+    void import("./ui/screens/player/playerRemoteOptions.js").then((module) => {
+      remoteOptionsModule = module;
+    });
     void import("./ui/screens/player/playerAudioMenu.js").then((module) => {
       audioMenuModule = module;
     });
@@ -1166,7 +1170,10 @@ async function bootstrapApp() {
             selected: id === current
           }));
         },
-        chooseLevel: (screen, id) => soundLevelModule?.chooseSoundLevel?.(screen, id)
+        chooseLevel: (screen, id) => soundLevelModule?.chooseSoundLevel?.(screen, id),
+        // Dublagem automática, imagem, legenda, capítulos e episódios (B350).
+        extras: (screen, options) => remoteOptionsModule?.readRemoteExtras(screen, options),
+        runExtra: (screen, command) => remoteOptionsModule?.runRemoteExtra(screen, command)
       },
       fetchStreams: async (req, emitChunk) => {
         const type =

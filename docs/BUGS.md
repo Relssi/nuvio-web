@@ -2405,3 +2405,15 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** `scripts/proxyCache.mjs` guarda a última resposta boa de catálogos e manifestos e usa quando o addon falha. A cópia se perde quando o servidor reinicia.
 - **Verificar:** `node --test scripts/proxyCache.test.mjs`.
+
+## B350 — Controle do celular não tinha todas as opções da TV [auto]
+
+- **Causa:** o controle só mandava play, avanço, volume, áudio, legenda, velocidade e fonte.
+- **Correção:** `playerRemoteOptions.js` (lado da TV) e botões novos em `castOverlay.js`: dublagem automática e "Sempre", ajuste da legenda, imagem, capítulos e episódios.
+- **Verificar:** `node --test js/ui/screens/player/playerRemoteOptions.test.mjs`.
+
+## B351 — Dublagem automática na TV não carregava e não mostrava nada [auto]
+
+- **Causa:** o navegador da TV (Chrome 63) não tem `AbortController`; a dublagem quebrava na primeira consulta ao servidor e o aviso fechava sozinho (log: `AbortController is not defined`).
+- **Correção:** `assets/runtime/legacy-features.js` cria o `AbortController` quando falta; falha da dublagem agora aparece na tela.
+- **Verificar:** `node scripts/check-regressions.mjs`.

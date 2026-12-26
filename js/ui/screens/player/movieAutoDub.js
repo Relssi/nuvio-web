@@ -22,6 +22,7 @@ import { getDubAudioContext } from "./dubAudioSync.js";
 import { waitForRemuxServer, wakeRemuxServer } from "./remuxDubClient.js";
 import { showDubStartNotice } from "./dubStartNotice.js";
 import { DUB_STEP_LABELS } from "./dubStages.js";
+import { logProblem } from "../../../core/diagnostics/problemLog.js";
 
 const WAIT_STEP_MS = 500;
 const WAIT_STEPS = 40;
@@ -102,6 +103,10 @@ function startAutoDubNow(screen) {
       const until = Date.now() + NOTICE_MAX_MS;
       while (!cancelled() && screen.dubAudioLoading && Date.now() < until)
         await new Promise((resolve) => setTimeout(resolve, 500));
+    } catch (error) {
+      // B351: a failure is said on the screen, never just a notice that vanishes.
+      logProblem("dublagem", String(error?.message || error));
+      screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
     } finally {
       notice.close();
     }
@@ -242,6 +247,9 @@ export async function startMovieDub(screen, { manual = false } = {}) {
       void screen.reloadSources?.({ forceRefresh: false });
     }
   }
+  // Asked by hand and no Portuguese source showed up in time: say so (B351).
+  if (manual && current() && !screen.dubAudio && !screen.dubAudioLoading)
+    screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
   // A start without metadata can try again when the picture becomes ready.
   if (current() && (manual ? picture.readyState < 1 : !playReady())) screen.movieDubRun = null;
 }

@@ -341,6 +341,7 @@ function previousEpisodeOf(screen) {
 
 // The big lists (sounds, subtitles, speeds) travel only while the phone has them open.
 let optionsUntil = 0;
+let optionsKind = "";
 
 function readSubtitleOptions(screen) {
   const out = [];
@@ -434,6 +435,7 @@ function readSkipState() {
     return {
       skip,
       speed,
+      ...safe(() => audioApiRef?.extras?.(screen, { wantOptions, kind: optionsKind }), {}),
       ...(wantOptions
         ? {
             audio,
@@ -602,6 +604,13 @@ function executeTvCommand(payload = {}) {
     } catch {}
   } else if (cmd === "options") {
     optionsUntil = Date.now() + 60000;
+    optionsKind = String(payload.value || "");
+  } else if (cmd === "extra") {
+    try {
+      const screen = routerRef?.getCurrentScreen?.();
+      if (routerRef?.getCurrent?.() === "player" && screen)
+        audioApiRef?.runExtra?.(screen, payload.value);
+    } catch {}
   } else if (cmd === "subtitle") {
     try {
       const screen = routerRef?.getCurrentScreen?.();

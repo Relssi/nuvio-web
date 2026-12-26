@@ -87,7 +87,18 @@ const ICON = {
   left: svg('<path d="m15 6-6 6 6 6"/>', 16),
   reload: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>', 18),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 18),
-  list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', 18)
+  list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', 18),
+  level: svg(
+    '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    20
+  ),
+  episodes: svg('<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6 4h12"/>', 20),
+  chapters: svg('<path d="M6 4h12v16l-6-4-6 4z"/>', 20),
+  image: svg(
+    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12V9h3M17 12v3h-3"/>',
+    20
+  ),
+  sync: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 20)
 };
 
 const CAST_ICON_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>`;
@@ -287,11 +298,23 @@ function buildBar() {
           </button>
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="100" aria-label="Volume">
         </div>
+        <div class="nv-rm-dub" id="nv-rm-dub" hidden>
+          <button type="button" class="nv-rm-switch" data-extra="dub" role="switch" aria-checked="false">
+            <span>Dublagem automática<small data-r="dubNote"></small></span><i aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nv-rm-switch is-sub" data-extra="dubAlways" role="switch" aria-checked="false">
+            <span>Ligar sempre, em todos os filmes</span><i aria-hidden="true"></i>
+          </button>
+        </div>
         <div class="nv-rm-tools">
           <button type="button" class="nv-rm-ep" data-opt="audio">${ICON.vol}<span>Áudio</span></button>
-          <button type="button" class="nv-rm-ep" data-opt="level">${ICON.vol}<span>Nivelar</span></button>
           <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="tune">${ICON.sync}<span>Ajustar</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="image">${ICON.image}<span>Imagem</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="level">${ICON.level}<span>Nivelar</span></button>
           <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="episodes" hidden>${ICON.episodes}<span>Episódios</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="chapters" hidden>${ICON.chapters}<span>Capítulos</span></button>
         </div>
         <button type="button" class="nv-rm-stop nv-rm-fullscreen" id="nv-cb-fullscreen">${ICON.fullscreen}<span>Tela cheia na TV</span></button>
         <div class="nv-rm-fullscreen-status" data-r="fullscreenStatus" role="status"></div>
@@ -321,6 +344,12 @@ function buildBar() {
     speedLabel: q('[data-r="speedLabel"]'),
     fullscreenStatus: q('[data-r="fullscreenStatus"]'),
     skips: q("#nv-rm-skips"),
+    dub: q("#nv-rm-dub"),
+    dubNote: q('[data-r="dubNote"]'),
+    dubSwitch: q('[data-extra="dub"]'),
+    dubAlways: q('[data-extra="dubAlways"]'),
+    episodesBtn: q('[data-opt="episodes"]'),
+    chaptersBtn: q('[data-opt="chapters"]'),
     eps: q("#nv-rm-eps"),
     prevEp: q("#nv-cb-prevep"),
     nextEp: q("#nv-cb-nextep"),
@@ -404,18 +433,26 @@ const OPT_TITLES = {
   audio: "Faixa de áudio",
   level: "Nivelar o volume",
   subs: "Legendas",
-  speed: "Velocidade"
+  speed: "Velocidade",
+  tune: "Ajustar legenda",
+  image: "Imagem",
+  episodes: "Episódios",
+  chapters: "Capítulos"
 };
 const OPT_EMPTY = {
   audio: "Este vídeo só tem uma faixa de áudio.",
   level: "Esta tela não consegue nivelar o som (o navegador dela não deixa).",
-  subs: "Nenhuma legenda disponível ainda."
+  subs: "Nenhuma legenda disponível ainda.",
+  image: "Este vídeo não tem ajuste de imagem.",
+  episodes: "Nenhum outro episódio encontrado.",
+  chapters: "Este vídeo não tem capítulos."
 };
 
 function optionRows(pb) {
   if (optKind === "audio") return pb?.audio;
   if (optKind === "level") return pb?.levels;
   if (optKind === "subs") return pb?.subs;
+  if (["tune", "image", "episodes", "chapters"].includes(optKind)) return pb?.[optKind];
   if (optKind === "speed") {
     const cur = Number(pb?.speed || 1);
     return (pb?.speeds || []).map((value) => ({
@@ -432,8 +469,9 @@ function optionRows(pb) {
 function renderOptionList(pb) {
   if (!optKind || !barRefs) return;
   const rows = optionRows(pb);
-  const sig = `${optKind}|${rows ? JSON.stringify(rows.map((r) => [r.id, r.selected])) : "-"}`;
+  const sig = `${optKind}|${rows ? JSON.stringify(rows.map((r) => [r.id, r.selected, r.value])) : "-"}`;
   if (sig === optSig) return;
+  const first = optSig === "" || optSig.endsWith("|-");
   optSig = sig;
   const list = barRefs.auList;
   const keep = list.scrollTop;
@@ -441,9 +479,10 @@ function renderOptionList(pb) {
     ? `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>Carregando…</p></div>`
     : rows.length
       ? rows
-          .map(
-            (row, index) =>
-              `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
+          .map((row, index) =>
+            optKind === "tune"
+              ? stepperMarkup(row)
+              : `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
         <button type="button" class="nv-sp-row${row.selected ? " is-on" : ""}" data-opt-id="${esc(row.id)}">
           <span class="nv-sp-line"><span class="nv-sp-head">${esc(row.title)}</span>${row.selected ? "<i>Ativo</i>" : ""}</span>
           ${row.detail ? `<span class="nv-sp-desc">${esc(row.detail)}</span>` : ""}
@@ -452,6 +491,18 @@ function renderOptionList(pb) {
           .join("")
       : `<div class="nv-sp-empty"><p>${esc(OPT_EMPTY[optKind] || "Nada por aqui.")}</p></div>`;
   list.scrollTop = keep;
+  // A long season opens on the episode that is playing, not on the first one.
+  if (first && rows?.length) list.querySelector(".is-on")?.scrollIntoView({ block: "center" });
+}
+
+function stepperMarkup(row) {
+  const step = (dir, text, label) =>
+    `<button type="button" class="nv-au-step" data-step="${esc(row.id)}:${dir}" aria-label="${label}">${text}</button>`;
+  return `<div class="nv-au-tune">
+    <div class="nv-au-tune-head"><span>${esc(row.title)}</span><b>${esc(row.value)}</b></div>
+    <div class="nv-au-tune-steps">${step(-1, "&minus;", "Diminuir")}${row.reset ? step(0, "Zerar", "Zerar") : ""}${step(1, "+", "Aumentar")}</div>
+    ${row.detail ? `<small>${esc(row.detail)}</small>` : ""}
+  </div>`;
 }
 
 // The TV answers a second after "options"; if nothing came back, ask again
@@ -468,10 +519,10 @@ function watchOptionsLoad() {
     waited += 1;
     if (optionRows(CastManager.getState().playback)) {
       // Keep the TV sending the list while the sheet stays open (it stops after a minute).
-      if (waited % 10 === 0) void CastManager.sendCommand("options");
+      if (waited % 10 === 0) void CastManager.sendCommand("options", optKind);
       return;
     }
-    void CastManager.sendCommand("options");
+    void CastManager.sendCommand("options", optKind);
     if (waited >= 4 && barRefs.auList.querySelector(".nv-cs-spin")) {
       optSig = "stalled";
       barRefs.auList.innerHTML = `<div class="nv-sp-empty"><p>A TV não respondeu. Confira se o vídeo está tocando e recarregue o site na TV.</p><button type="button" class="nv-rm-chip" data-opt-retry>Tentar de novo</button></div>`;
@@ -485,7 +536,7 @@ function openOptions(kind) {
   watchOptionsLoad();
   barRefs.auTitle.textContent = OPT_TITLES[kind] || "";
   barRefs.au.hidden = false;
-  void CastManager.sendCommand("options");
+  void CastManager.sendCommand("options", optKind);
   renderOptionList(CastManager.getState().playback);
 }
 
@@ -563,6 +614,24 @@ function renderBar(st) {
   const showNext = Boolean(pb?.nextCard);
   renderOptionList(pb);
   setText(barRefs.speedLabel, `${Number(pb?.speed || 1)}x`);
+  const dub = pb?.dub;
+  barRefs.dub.hidden = !dub;
+  if (dub) {
+    barRefs.dubSwitch.disabled = Boolean(dub.series);
+    barRefs.dubSwitch.setAttribute("aria-checked", String(Boolean(dub.on)));
+    barRefs.dubAlways.hidden = Boolean(dub.series);
+    barRefs.dubAlways.setAttribute("aria-checked", String(Boolean(dub.always)));
+    setText(
+      barRefs.dubNote,
+      dub.series
+        ? "Por enquanto, só em filmes."
+        : dub.on
+          ? "O filme ganha a voz em português sozinho."
+          : "Nada é dublado sozinho."
+    );
+  }
+  barRefs.episodesBtn.hidden = !pb?.hasEpisodes;
+  barRefs.chaptersBtn.hidden = !pb?.hasChapters;
   const { skips, skipBtn, nextBtn, skipText } = barRefs;
   if (skipLabel) setText(skipText, skipLabel);
   skipBtn.hidden = !showSkip;
@@ -788,6 +857,24 @@ export function installCastOverlay() {
       barRefs.nextBtn.hidden = true;
       return;
     }
+    const extraBtn = target.closest("[data-extra]");
+    if (extraBtn) {
+      const name = extraBtn.dataset.extra;
+      const dub = CastManager.getState().playback?.dub;
+      // Answer the finger at once; the TV's next state confirms it.
+      if (dub && !dub.series) {
+        const on = name === "dub" ? !dub.on : !dub.always || dub.on;
+        const always = name === "dubAlways" ? !dub.always : on && dub.always;
+        CastManager.patchPlayback({ dub: { on, always } });
+      }
+      void CastManager.sendCommand("extra", name);
+      return;
+    }
+    const stepBtn = target.closest("[data-step]");
+    if (stepBtn) {
+      void CastManager.sendCommand("extra", stepBtn.dataset.step);
+      return;
+    }
     const optBtn = target.closest("[data-opt]");
     if (optBtn) {
       openOptions(optBtn.dataset.opt);
@@ -811,6 +898,9 @@ export function installCastOverlay() {
         speed: "speed"
       }[optKind];
       if (cmd) void CastManager.sendCommand(cmd, optRow.dataset.optId);
+      else void CastManager.sendCommand("extra", optRow.dataset.optId);
+      // Image switches stay on screen, so the person sees them turn on.
+      if (optKind === "image") return;
       barRefs.au.hidden = true;
       optKind = "";
       return;

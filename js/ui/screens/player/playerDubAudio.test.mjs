@@ -99,8 +99,8 @@ test("B308: the automatic dub that did not work points to a source with its own 
   assert.match(AUTO_DUB_UNAVAILABLE, /dublagem nativa/);
   const fs = await import("node:fs/promises");
   const autoDub = await fs.readFile(new URL("./movieAutoDub.js", import.meta.url), "utf8");
-  // The server asleep and every round tried end with the same sentence.
-  assert.equal(autoDub.match(/showAspectToast\?\.\(AUTO_DUB_UNAVAILABLE/g)?.length, 2);
+  // The server asleep, every round tried, an error and no source found (B351).
+  assert.equal(autoDub.match(/showAspectToast\?\.\(AUTO_DUB_UNAVAILABLE/g)?.length, 4);
   const dub = await fs.readFile(new URL("./playerDubAudio.js", import.meta.url), "utf8");
   assert.ok(
     dub.includes("if (movieMode) {\n    screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);")
