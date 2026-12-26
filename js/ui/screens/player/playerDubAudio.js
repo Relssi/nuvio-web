@@ -502,6 +502,13 @@ function dropDubMeasures(screen, jobs = screen?.dubMeasureJobs) {
   stopDubMeasures(jobs.splice(0));
 }
 
+// B390: the TV froze with the voice on: drop it, keep the original sound, play.
+export function dropStuckDub(screen, video) {
+  stopDubAudio(screen);
+  screen?.showAspectToast?.("A TV travou com a dublagem. Voltei o áudio original.", 4000);
+  void Promise.resolve(video?.play?.()).catch(() => {});
+}
+
 export function stopDubAudio(screen, { notify = false, byPerson = notify } = {}) {
   screen?.serverAudioRequest?.abort();
   if (screen) {
@@ -883,6 +890,10 @@ async function tryDubSource(
         ),
       onStatus: (state, value) => {
         document.getElementById(PANEL_ID)?.__update?.(state, value);
+        if (state === "stuck") {
+          setTimeout(() => dropStuckDub(screen, video), 0);
+          return;
+        }
         if (state === "unsure") {
           // Never matched (B87): drop it, keep the original sound, try the next one.
           setTimeout(() => giveUpDub(screen, sync, source, onGiveUp), 0);

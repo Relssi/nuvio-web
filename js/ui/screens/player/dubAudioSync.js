@@ -1,4 +1,4 @@
-import { isLiteMode } from "../../../core/diagnostics/liteMode.js";
+import { isLiteMode, isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
 import { followVolume, soundOutput } from "./soundLeveler.js";
@@ -351,6 +351,22 @@ function rms(analyser, buffer) {
   return Math.sqrt(sum / buffer.length);
 }
 
+// B390: a TV can freeze the movie while it loads the dubbed voice beside it.
+// True when the movie should be running and has not moved for this long. A
+// pause the person made does not count: only a play asked after the last move.
+export const PICTURE_STUCK_MS = 8000;
+
+export function pictureStuck(memo, main, now) {
+  const at = Number(main.currentTime || 0);
+  const askedToPlay = (memo.playAskedAt || 0) > (memo.movedAt || 0);
+  if (memo.at !== at || (main.paused && !askedToPlay)) {
+    memo.at = at;
+    memo.movedAt = now;
+    return false;
+  }
+  return now - memo.movedAt > PICTURE_STUCK_MS;
+}
+
 export class DubAudioSync {
   constructor(mainVideo) {
     this.main = mainVideo;
@@ -687,7 +703,11 @@ export class DubAudioSync {
       this.nudging = false;
     });
     on("pause", () => this.tick());
-    on("play", () => this.tick());
+    this.stuckMemo = {};
+    on("play", () => {
+      this.stuckMemo.playAskedAt = Date.now();
+      this.tick();
+    });
     const onDocTap = () => {
       if (!this.active || !this.dub || !this.main || this.main.paused) return;
       // iPhone asked for a tap (B203): the dub starts inside it, with its sound.
@@ -1106,6 +1126,18 @@ export class DubAudioSync {
     const main = this.main;
     const dub = this.dub;
     if (!this.active || !main || !dub) return;
+    if (!this.graph && this.stuckMemo && isTvBrowser() && !main.ended) {
+      if (pictureStuck(this.stuckMemo, main, Date.now())) {
+        this.stuckMemo = null;
+        logProblem(
+          "Dublagem: o filme travou na TV, voz desligada",
+          `filme em ${Math.round(Number(main.currentTime || 0))}s · voz em ${Number(dub.currentTime || 0).toFixed(1)}s`
+        );
+        this.setPictureFactor(1);
+        this.setStatus("stuck");
+        return;
+      }
+    }
     if (!this.graph && !this.dubBlocked && !this.originalHeld && !main.muted) muteForDub(main);
     if (this.graph && this.heard && !this.dubBlocked && !main.muted) muteForDub(main);
     // The dub plays but this browser decodes none of its sound (Dolby, DTS):

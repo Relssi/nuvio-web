@@ -41,6 +41,13 @@ export async function levelThroughServer(screen) {
     await sync.start(result.url, {
       remembered: { offset, ratio: 1, manual: true, server: true },
       skipDurationCheck: true,
+      onStatus: (state) => {
+        if (state === "stuck")
+          setTimeout(
+            () => void import("./playerDubAudio.js").then((m) => m.dropStuckDub(screen, video)),
+            0
+          );
+      },
       alignedStart: 0,
       allowManualFallback: true,
       mediaElement: element,

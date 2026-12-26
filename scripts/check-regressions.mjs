@@ -2330,6 +2330,29 @@ async function main() {
           return "the film's picture is covered again";
       });
     }
+    {
+      const dub = await readFile("js/ui/screens/player/dubAudioSync.js", "utf8");
+      const player = await readFile("js/ui/screens/player/playerDubAudio.js", "utf8");
+      await check("B390", "a TV frozen by the dub gets its movie back", () => {
+        const body = dub.slice(
+          dub.indexOf("export const PICTURE_STUCK_MS"),
+          dub.indexOf("export class DubAudioSync")
+        );
+        const stuck = new Function(`${body.replace(/export /g, "")} return pictureStuck;`)();
+        const memo = {};
+        const playing = { currentTime: 62, paused: false };
+        stuck(memo, playing, 1000);
+        if (!stuck(memo, playing, 10000)) return "a frozen movie is not noticed";
+        const paused = {};
+        stuck(paused, { currentTime: 5, paused: true }, 1000);
+        if (stuck(paused, { currentTime: 5, paused: true }, 60000))
+          return "a pause by the person counts as frozen";
+        paused.playAskedAt = 61000;
+        if (!stuck(paused, { currentTime: 5, paused: true }, 70000))
+          return "play that does nothing is not noticed";
+        if (!player.includes('state === "stuck"')) return "nothing answers a frozen movie";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

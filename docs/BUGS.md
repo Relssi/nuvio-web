@@ -2619,3 +2619,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Causa:** o visual novo (B384) cobriu o banner com um fundo liso.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir o controle com um filme tocando.
+
+## B390 — TV travava com a dublagem e não despausava [auto + manual]
+
+- **Visto no log:** voz do servidor parou de carregar aos 8s; filme ficou parado em 62s (vídeo 4K).
+- **Causa provável:** a TV não aguenta carregar o filme e a voz juntos. Não reproduzido aqui.
+- **Correção:** na TV, filme 8s sem andar com a dublagem: desliga a voz e dá play.
+- **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV.

@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — TV não fica travada com a dublagem (B390)
+
+- **O que mudou para quem usa:** se o filme congelar na TV com a dublagem ligada, em 8 segundos a voz é desligada, o som original volta e o filme continua.
+- **Como foi feito:** uma vigia na TV percebe o filme parado.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV de verdade. Isso destrava o filme, não faz a dublagem funcionar nesse vídeo.
+
 ## 27/12/2026 — Banner do filme de volta no controle (B389)
 
 - **O que mudou para quem usa:** o fundo do controle voltou a ser o banner do filme desfocado.
