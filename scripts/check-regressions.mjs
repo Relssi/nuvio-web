@@ -2062,6 +2062,19 @@ async function main() {
         if (!panel.includes("home-nav-item nv-nav-dl")) return "the downloads button floats again";
       }
     );
+
+    await check(
+      "B354",
+      "Phone bar: the remote is centred, the rest is in the profile menu",
+      async () => {
+        const menu = await source("js/ui/components/profileMenu.js");
+        const css = await source("css/components-68.css");
+        if (!menu.includes('id: "settings"') || !menu.includes('id: "downloads"'))
+          return "the profile menu lost settings or downloads";
+        if (!css.includes("[data-nv-profile-menu]"))
+          return "the bar hides buttons with no menu to replace them";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();

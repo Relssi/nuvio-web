@@ -2,6 +2,7 @@
 // "Minha lista / Assistir / Informações". Drawn always, shown only by
 // css/mobile.css, so turning the device does not need a new render.
 import { renderNewsBell } from "../../components/whatsNewBell.js";
+import { Router } from "../../navigation/routerState.js";
 import { libraryRepository } from "../../../data/repository/libraryRepository.js";
 import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
 
@@ -31,7 +32,7 @@ export function phoneTopMarkup(profile = {}) {
     <header class="home-phone-top" data-native-click>
       <div class="home-phone-bar">
         <img class="home-phone-logo" src="assets/brand/vips-club-logo.svg" alt="Vip's Club" />
-        <span class="home-phone-right">${renderNewsBell("nv-bell-phone")}<button type="button" class="home-phone-avatar" data-hero-action="profile" aria-label="Trocar de perfil">${avatar}</button></span>
+        <span class="home-phone-right">${renderNewsBell("nv-bell-phone")}<button type="button" class="home-phone-avatar" data-hero-action="profile" aria-label="Menu do perfil" data-profile-name="${escape(profile?.activeProfileName || "")}">${avatar}</button></span>
       </div>
       <nav class="home-phone-tabs">
         ${tab("series", "Séries")}${tab("movies", "Filmes")}${tab("categories", "Categorias ▾")}
@@ -84,8 +85,73 @@ async function refreshSaved(screen, hero) {
   markSaved(screen, hero, Object.values(snapshot?.listMembership || {}).some(Boolean));
 }
 
+// "Minha lista" as a row of the phone Home (B354). The last answer is kept, so a
+// new render draws the row at once.
+let listItems = [];
+
+export function phoneLibraryRowMarkup(items = []) {
+  if (!items.length) return "";
+  const cards = items
+    .slice(0, 30)
+    .map(
+      (item) =>
+        `<button type="button" data-library-id="${escape(item.id || item.itemId)}" aria-label="${escape(item.name || item.title || "")}">${
+          item.poster
+            ? `<img src="${escape(item.poster)}" alt="" loading="lazy" />`
+            : `<span>${escape(item.name || item.title || "")}</span>`
+        }</button>`
+    )
+    .join("");
+  return `<div class="home-phone-library-head"><h2>Minha lista</h2><button type="button" data-hero-action="library">Ver tudo</button></div><div class="home-phone-library-track">${cards}</div>`;
+}
+
+function drawLibraryRow(screen) {
+  const hero = screen?.container?.querySelector?.(".home-hero-modern");
+  if (!hero) return;
+  let row = hero.parentElement.querySelector(":scope > .home-phone-library");
+  if (!listItems.length) {
+    row?.remove();
+    return;
+  }
+  if (!row) {
+    row = document.createElement("section");
+    row.className = "home-phone-library";
+    row.setAttribute("data-native-click", "");
+    row.addEventListener("click", (event) => {
+      const id = event.target.closest?.("[data-library-id]")?.dataset.libraryId;
+      const item = id && listItems.find((entry) => String(entry.id || entry.itemId) === id);
+      if (!item) return;
+      Router.navigate("detail", {
+        itemId: id,
+        itemType: item.type || item.itemType || "movie",
+        fallbackTitle: item.name || item.title || "",
+        fallbackPoster: item.poster || "",
+        fallbackBackground: item.background || ""
+      });
+    });
+    hero.after(row);
+  }
+  const markup = phoneLibraryRowMarkup(listItems);
+  if (row.__markup !== markup) {
+    row.__markup = markup;
+    row.innerHTML = markup;
+  }
+}
+
+async function refreshLibraryRow(screen) {
+  drawLibraryRow(screen);
+  const items = await libraryRepository.getItems().catch(() => null);
+  if (!items) return;
+  listItems = items;
+  drawLibraryRow(screen);
+}
+
 export function syncPhoneHero(screen) {
   if (!isPhoneHome()) return;
+  // Only a Home with the avatar may take buttons off the bar: the menu is there.
+  if (screen?.container?.querySelector?.(".home-phone-avatar"))
+    document.documentElement.dataset.nvProfileMenu = "1";
+  void refreshLibraryRow(screen);
   const hero = screen?.heroItem;
   const genres = screen?.container?.querySelector?.(".home-phone-genres");
   if (!hero?.id || !genres) return;

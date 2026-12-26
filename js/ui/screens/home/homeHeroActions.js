@@ -8,7 +8,8 @@
 //   nobody has to scroll back up to read a synopsis.
 
 import { Router } from "../../navigation/routerState.js";
-import { syncPhoneHero, toggleHeroSaved } from "./homePhone.js";
+import { openProfileMenu } from "../../components/profileMenu.js";
+import { isPhoneHome, syncPhoneHero, toggleHeroSaved } from "./homePhone.js";
 
 // The poster the highlight is showing (the focused one, or the one with the
 // same title).
@@ -66,8 +67,11 @@ export function installHomeHeroActions(screen) {
     screen.markUserInteractionSinceHomePaint?.();
     const action = button.dataset.heroAction;
     if (action === "list") void toggleHeroSaved(screen);
-    else if (action === "profile") Router.navigate("profileSelection");
-    else if (action === "series" || action === "movies") {
+    else if (action === "library") Router.navigate("library");
+    else if (action === "profile") {
+      if (isPhoneHome()) openProfileMenu(button.dataset.profileName || "");
+      else Router.navigate("profileSelection");
+    } else if (action === "series" || action === "movies") {
       Router.navigate("discover", { type: action === "series" ? "series" : "movie" });
     } else if (action === "categories") Router.navigate("discover");
     else open(screen, { play: action === "play" });

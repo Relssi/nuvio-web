@@ -1265,7 +1265,6 @@ html.desktop-web:not([data-layout="mobile"]) #nv-cast-btn:not(.is-docked) {
   pointer-events: none;
 }
 
-html[data-layout="mobile"] .home-sidebar .nv-nav-dl,
 html[data-layout="mobile"] .home-sidebar .nv-nav-cast {
   flex: 1 1 0;
   overflow: visible;
@@ -1745,4 +1744,96 @@ html.nv-on-profiles #nv-cast-btn {
 .nv-au-tune small {
   color: #b9b9c8;
   font-size: 13px;
+}
+
+/* B354: the phone bar is Início, the remote and Buscar; the rest is in the
+   profile menu. The remote sits in the exact middle, red while paired. */
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-item[data-action="gotoLibrary"],
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-item[data-action="gotoSettings"],
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-item[data-action="gotoAddons"],
+html[data-layout="mobile"][data-nv-profile-menu]
+  .home-sidebar
+  .home-nav-item[data-action="gotoDiscover"] {
+  display: none;
+}
+html[data-layout="mobile"] .home-sidebar .home-nav-item.nv-nav-cast {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 96px;
+  height: 100%;
+  margin-left: -48px;
+  color: #fff;
+}
+html[data-layout="mobile"] .home-sidebar .nv-nav-cast .nv-nav-blob {
+  width: 52px;
+  height: 34px;
+  border-radius: 999px;
+  background: #e50914;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(229, 9, 20, 0.55);
+}
+html[data-layout="mobile"] .home-sidebar .nv-nav-cast .home-nav-icon-wrap {
+  width: 52px;
+  height: 24px;
+}
+html[data-layout="mobile"] .home-sidebar .nv-nav-cast .home-nav-label {
+  color: #ff5a62;
+}
+
+.nv-profile-menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9400;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.65);
+}
+.nv-profile-card {
+  width: 100%;
+  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0b0b0b;
+}
+.nv-profile-card button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.nv-profile-card button:active {
+  background: rgba(255, 255, 255, 0.12);
+}
+.nv-profile-card button svg {
+  flex: none;
+  margin-right: 14px;
+}
+.nv-profile-card button b {
+  margin-left: auto;
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+}
+
+/* B354: the list row is a phone thing; css/mobile.css shows it there. */
+.home-phone-library {
+  display: none;
 }

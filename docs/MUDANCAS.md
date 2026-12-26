@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Barra do celular e menu do perfil (B354)
+
+- **O que mudou para quem usa:** a barra de baixo tem Início, o controle no centro (vermelho quando conectado) e Buscar. Tocar no avatar abre Trocar de perfil, Minha biblioteca, Downloads, Addons (só João) e Ajustes. A Home ganhou o carrossel "Minha lista".
+- **Como foi feito:** os botões saem da barra só quando a Home tem o avatar; em outros formatos de Home a barra continua como antes.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** num celular de verdade.
+
 ## 26/12/2026 — Downloads na barra de navegação (B353)
 
 - **O que mudou para quem usa:** o botão Downloads deixou de flutuar: entra na barra de baixo (ou no menu lateral), com um anel que mostra o progresso.

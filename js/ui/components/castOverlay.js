@@ -1494,7 +1494,7 @@ function syncNavCast() {
     btn.className = `home-nav-item nv-nav-cast${navCastShown ? "" : " is-entering"}`;
     navCastShown = true;
     btn.setAttribute("aria-label", "Abrir controle remoto");
-    btn.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-blob">${ICON.tv}</span></span><span class="home-nav-label">Controle</span>`;
+    btn.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-blob">${ICON.tv}</span></span><span class="home-nav-label">Conectado</span>`;
     btn.addEventListener("click", () => {
       if (CastManager.getState().now) {
         remoteMin = false;
@@ -1504,7 +1504,8 @@ function syncNavCast() {
       }
     });
     const kids = list.children;
-    list.insertBefore(btn, kids[Math.ceil(kids.length / 2)] || null);
+    const search = list.querySelector('[data-action="gotoSearch"]');
+    list.insertBefore(btn, search || kids[Math.ceil(kids.length / 2)] || null);
     requestAnimationFrame(() => requestAnimationFrame(() => btn.classList.remove("is-entering")));
   } else if (!active) {
     navCastShown = false;

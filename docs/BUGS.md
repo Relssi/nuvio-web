@@ -2428,3 +2428,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** com fila, "Downloads" entra na barra de navegação (anel de progresso); em tela sem barra, a pílula aparece só enquanto baixa.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B354 — Barra do celular cheia e texto de Downloads na borda [auto]
+
+- **Correção:** no celular a barra fica com Início, controle (no centro, vermelho quando conectado) e Buscar; Biblioteca, Downloads, Ajustes e Addons vão para o menu do avatar; "Minha lista" vira carrossel na Home.
+- **Verificar:** `node scripts/check-regressions.mjs`.

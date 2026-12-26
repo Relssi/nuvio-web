@@ -1228,7 +1228,7 @@ export function closeDownloadsPanel() {
 }
 
 const DOWNLOAD_ICON =
-  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+  '<svg class="home-nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
 let queued = [];
 
 function togglePanel() {
@@ -1245,7 +1245,8 @@ function visibleNavList() {
 
 // Keeps the "Downloads" button inside whichever navigation bar is on screen.
 function syncNavDownloads(running, percent) {
-  const list = queued.length ? visibleNavList() : null;
+  const phone = document.documentElement.getAttribute("data-layout") === "mobile";
+  const list = queued.length && !phone ? visibleNavList() : null;
   let button = document.querySelector(".nv-nav-dl");
   if (button && button.parentElement !== list) {
     button.remove();
@@ -1256,7 +1257,7 @@ function syncNavDownloads(running, percent) {
     button = el("button", "home-nav-item nv-nav-dl");
     button.type = "button";
     button.setAttribute("data-native-click", "");
-    button.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-ring">${DOWNLOAD_ICON}</span></span><span class="home-nav-label"></span>`;
+    button.innerHTML = `<span class="home-nav-icon-wrap">${DOWNLOAD_ICON}</span><span class="home-nav-label"></span>`;
     button.addEventListener("click", togglePanel);
     list.appendChild(button);
   }
@@ -1264,8 +1265,6 @@ function syncNavDownloads(running, percent) {
   const label = running ? `${percent}%` : "Downloads";
   const text = button.querySelector(".home-nav-label");
   if (text.textContent !== label) text.textContent = label;
-  button.querySelector(".nv-nav-ring").style.setProperty("--p", `${running ? percent : 0}%`);
-  button.classList.toggle("is-ready", done);
   button.setAttribute(
     "aria-label",
     running ? `Downloads, baixando ${percent}%` : done ? "Downloads prontos" : "Abrir downloads"
@@ -1278,8 +1277,17 @@ function renderPill(items) {
   queued = items;
   const running = items.find((item) => ["preparing", "downloading"].includes(item.status));
   const percent = running ? describeItem(running).percent : 0;
+  // On the phone it lives in the profile menu; the avatar shows the state (B354).
+  const phone = document.documentElement.getAttribute("data-layout") === "mobile";
+  const state = running
+    ? `${percent}%`
+    : items.some((item) => item.status === "done")
+      ? "Pronto"
+      : "";
+  if (state) document.documentElement.dataset.nvDownloads = state;
+  else delete document.documentElement.dataset.nvDownloads;
   const inNav = syncNavDownloads(Boolean(running), percent);
-  pill.hidden = inNav || !running;
+  pill.hidden = phone || inNav || !running;
   if (pill.hidden) return;
   let label = "Downloads";
   if (running) label = `Baixando ${describeItem(running).percent}%`;
