@@ -6,7 +6,8 @@ import { PlayerController } from "../../../core/player/playerController.js";
 import {
   mediaProbeIdentity,
   prepareServerMedia,
-  serverMediaEnabled
+  serverMediaEnabled,
+  serverSourceUrl
 } from "../../../core/player/serverMedia.js";
 import { DubAudioSync, routeToOutput } from "./dubAudioSync.js";
 import { primeDubMediaElement } from "./playerDubAudio.js";
@@ -21,9 +22,13 @@ export async function levelThroughServer(screen) {
   let sync = null;
   try {
     const candidate = screen.getCurrentStreamCandidate?.() || {};
-    const result = await prepareServerMedia(url, {
+    // A link tied to this device (AIOStreams) is asked for again by the server.
+    const context = screen.buildPlaybackContext?.(candidate) || {};
+    const source = await serverSourceUrl(url, candidate, context);
+    const result = await prepareServerMedia(source, {
       mode: "audio",
-      identity: mediaProbeIdentity(candidate)
+      identity: mediaProbeIdentity(candidate, context),
+      headers: context.requestHeaders || {}
     });
     const probe = result?.probe;
     // Without the length the sound could not follow a jump in the film.
