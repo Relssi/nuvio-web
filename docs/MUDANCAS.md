@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Conversão de áudio no controle (B359)
+
+- **O que mudou para quem usa:** o controle do celular tem a chave "Converter áudio (Dolby, DTS)".
+- **Como foi feito:** liga a opção já existente dos Ajustes e pede o áudio convertido ao servidor para o vídeo que está tocando.
+- **O que alguém precisa fazer:** recarregar o site no celular e na TV.
+- **O que ainda não foi testado:** com a TV e um vídeo Dolby de verdade.
+
 ## 26/12/2026 — Downloads de volta à barra (B358)
 
 - **O que mudou para quem usa:** no celular, Downloads é um botão fixo da barra de baixo e saiu do menu do perfil.

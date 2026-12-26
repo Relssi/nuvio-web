@@ -2453,3 +2453,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Pedido:** Downloads fica na barra, não no menu do perfil; o controle continua no centro.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B359 — Controle sem a chave de conversão de áudio [auto]
+
+- **Correção:** "Converter áudio (Dolby, DTS)" no controle liga a mesma opção dos Ajustes e já aplica no vídeo tocando.
+- **Verificar:** `node scripts/check-regressions.mjs`.

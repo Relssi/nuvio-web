@@ -305,6 +305,9 @@ function buildBar() {
           <button type="button" class="nv-rm-switch is-sub" data-extra="dubAlways" role="switch" aria-checked="false">
             <span>Ligar sempre, em todos os filmes</span><i aria-hidden="true"></i>
           </button>
+          <button type="button" class="nv-rm-switch" data-extra="convert" role="switch" aria-checked="false">
+            <span>Converter áudio (Dolby, DTS)<small data-r="convertNote"></small></span><i aria-hidden="true"></i>
+          </button>
         </div>
         <div class="nv-rm-tools">
           <button type="button" class="nv-rm-ep" data-opt="audio">${ICON.vol}<span>Áudio</span></button>
@@ -347,6 +350,8 @@ function buildBar() {
     dubNote: q('[data-r="dubNote"]'),
     dubSwitch: q('[data-extra="dub"]'),
     dubAlways: q('[data-extra="dubAlways"]'),
+    convert: q('[data-extra="convert"]'),
+    convertNote: q('[data-r="convertNote"]'),
     episodesBtn: q('[data-opt="episodes"]'),
     chaptersBtn: q('[data-opt="chapters"]'),
     eps: q("#nv-rm-eps"),
@@ -619,6 +624,19 @@ function renderBar(st) {
   setText(barRefs.speedLabel, `${Number(pb?.speed || 1)}x`);
   const dub = pb?.dub;
   barRefs.dub.hidden = !pb;
+  const convert = pb?.convert;
+  barRefs.convert.disabled = !convert?.available;
+  barRefs.convert.setAttribute("aria-checked", String(Boolean(convert?.on)));
+  setText(
+    barRefs.convertNote,
+    !convert
+      ? "A TV não informou. Recarregue o site na TV."
+      : !convert.available
+        ? "O servidor de conversão não está ativo."
+        : convert.active
+          ? "O som está vindo do servidor."
+          : "Para vídeo sem som ou com áudio que a tela não toca."
+  );
   if (pb && !dub) {
     barRefs.dubSwitch.disabled = true;
     barRefs.dubSwitch.setAttribute("aria-checked", "false");

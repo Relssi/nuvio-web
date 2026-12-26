@@ -3,6 +3,10 @@
 // quando ele pede.
 import { DeviceLocalPlayerPreferences } from "../../../data/local/deviceLocalPlayerPreferences.js";
 import { isAutoDubAlways, isAutoDubOn } from "./autoDubSwitch.js";
+import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
+import { serverMediaEnabled } from "../../../core/player/serverMedia.js";
+import { refreshServerAudio } from "./playerServerAudio.js";
+import { stopDubAudio } from "./playerDubAudio.js";
 import { autoDubSwitchFor, toggleAutoDub, toggleAutoDubAlways } from "./movieAutoDub.js";
 import {
   isCinemaFixOn,
@@ -19,6 +23,35 @@ function dubState(screen) {
   if (!markup) return null;
   if (!markup.includes("data-auto-dub-switch")) return { series: true };
   return { on: isAutoDubOn(), always: isAutoDubAlways(), failed: screen.dubStartFailed || "" };
+}
+
+// "Converter áudio" (Dolby, DTS): the setting of Ajustes, from the sofa (B359).
+function convertState(screen) {
+  return {
+    on: PlayerSettingsStore.get().serverAacEnabled === true,
+    available: serverMediaEnabled() && Boolean(globalThis.__NUVIO_HF_MEDIA__),
+    active: Boolean(screen.serverAudioSync && screen.dubAudio === screen.serverAudioSync)
+  };
+}
+
+function toggleConvert(screen) {
+  if (!convertState(screen).available) return;
+  const on = !PlayerSettingsStore.get().serverAacEnabled;
+  PlayerSettingsStore.set({ serverAacEnabled: on });
+  if (!on) {
+    screen.serverAudioRequest?.abort();
+    if (screen.serverAudioSync && screen.dubAudio === screen.serverAudioSync) stopDubAudio(screen);
+    screen.showAspectToast?.("Conversão de áudio desligada", 2200);
+    return;
+  }
+  const candidate = screen.getCurrentStreamCandidate?.() || null;
+  const context = screen.serverMediaAudio?.context || {
+    itemType: screen.params?.itemType,
+    videoId: screen.params?.videoId,
+    requestHeaders: screen.getCurrentStreamRequestHeaders?.(candidate) || {}
+  };
+  screen.showAspectToast?.("Preparando o áudio no servidor…", 4000);
+  void refreshServerAudio(screen, screen.activePlaybackUrl, context, candidate, { force: true });
 }
 
 function row(id, title, extra) {
@@ -103,6 +136,7 @@ function episodeRows(screen) {
 export function readRemoteExtras(screen, { wantOptions = false, kind = "" } = {}) {
   const extras = {
     dub: dubState(screen),
+    convert: convertState(screen),
     hasEpisodes: (screen.episodes || []).length > 1,
     hasChapters: (screen.playerChapters || []).length > 1
   };
@@ -122,6 +156,8 @@ export function runRemoteExtra(screen, command) {
   const arg = cut < 0 ? "" : text.slice(cut + 1);
   if (name === "dub") {
     if (dubState(screen)?.on !== undefined) toggleAutoDub(screen);
+  } else if (name === "convert") {
+    toggleConvert(screen);
   } else if (name === "dubAlways") {
     if (dubState(screen)?.on !== undefined) toggleAutoDubAlways(screen);
   } else if (name === "cinemaPicture") {

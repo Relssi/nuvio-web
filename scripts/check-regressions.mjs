@@ -2099,6 +2099,17 @@ async function main() {
       if (!css.includes(".home-sidebar .home-nav-list .home-nav-item.nv-nav-cast {"))
         return "a tapped remote button slides off the bar again";
     });
+
+    await check(
+      "B359",
+      "The phone remote can turn server audio conversion on and off",
+      async () => {
+        const phone = await source("js/ui/components/castOverlay.js");
+        const tv = await source("js/ui/screens/player/playerRemoteOptions.js");
+        if (!phone.includes('data-extra="convert"') || !tv.includes("toggleConvert(screen)"))
+          return "the conversion switch is gone from the remote";
+      }
+    );
   } finally {
     app?.child.kill();
     echo.server.close();
