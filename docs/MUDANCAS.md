@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Botão Converter funciona (B371)
+
+- **O que mudou para quem usa:** se o vídeo estiver mudo, até na TV, toque em "Converter".
+- **Como foi feito:** o mesmo arquivo passa a vir do TorBox com o som convertido, do mesmo ponto.
+- **O que alguém precisa fazer:** recarregar o site no celular e na TV. Precisa do plano Pro do TorBox.
+- **O que ainda não foi testado:** na TV com um filme Dolby real.
+
 ## 26/12/2026 — Controle mais suave e botões novos (B367–B368)
 
 - **O que mudou para quem usa:** as barras de tempo e volume não piscam mais; "Dublar", "Converter" e "Trocar fonte" são botões quadrados (vermelho = ligado); o botão "Parar" saiu; minimizar e desconectar viraram ícones. O nome novo da TV aparece na hora e o "Renomear" virou um lápis (B370).

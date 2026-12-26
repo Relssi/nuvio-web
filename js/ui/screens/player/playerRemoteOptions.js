@@ -1,12 +1,12 @@
 // Tudo o que se faz à mão no player da TV e o controle do celular também faz
 // (B350). Aqui fica o lado da TV: o que mandar para o celular e o que fazer
 // quando ele pede.
+import { Environment } from "../../../platform/environment.js";
+import { DebridSettingsStore } from "../../../data/local/debridSettingsStore.js";
+import { DEBRID_PROVIDER_IDS, DebridProviders } from "../../../core/debrid/debridProviders.js";
+import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { DeviceLocalPlayerPreferences } from "../../../data/local/deviceLocalPlayerPreferences.js";
 import { isAutoDubAlways, isAutoDubOn } from "./autoDubSwitch.js";
-import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
-import { serverMediaEnabled } from "../../../core/player/serverMedia.js";
-import { refreshServerAudio } from "./playerServerAudio.js";
-import { stopDubAudio } from "./playerDubAudio.js";
 import { autoDubSwitchFor, toggleAutoDub, toggleAutoDubAlways } from "./movieAutoDub.js";
 import {
   isCinemaFixOn,
@@ -25,33 +25,75 @@ function dubState(screen) {
   return { on: isAutoDubOn(), always: isAutoDubAlways(), failed: screen.dubStartFailed || "" };
 }
 
-// "Converter áudio" (Dolby, DTS): the setting of Ajustes, from the sofa (B359).
+// "Converter" (B371): this same file with its sound converted by TorBox, for a
+// screen that plays the picture mute. Only when the person asks.
 function convertState(screen) {
+  const candidate = screen.getCurrentStreamCandidate?.() || null;
+  const on = Boolean(candidate && screen.convertedFrom?.candidate === candidate);
   return {
-    on: PlayerSettingsStore.get().serverAacEnabled === true,
-    available: serverMediaEnabled() && Boolean(globalThis.__NUVIO_HF_MEDIA__),
-    active: Boolean(screen.serverAudioSync && screen.dubAudio === screen.serverAudioSync)
+    on,
+    available:
+      on ||
+      Boolean(
+        candidate &&
+        Environment.isBrowser() &&
+        screen.isLivePlayback?.() !== true &&
+        DebridProviders.apiKeyFor(DebridSettingsStore.get(), DEBRID_PROVIDER_IDS.TORBOX)
+      ),
+    busy: screen.convertBusy === true
   };
 }
 
-function toggleConvert(screen) {
-  if (!convertState(screen).available) return;
-  const on = !PlayerSettingsStore.get().serverAacEnabled;
-  PlayerSettingsStore.set({ serverAacEnabled: on });
-  if (!on) {
-    screen.serverAudioRequest?.abort();
-    if (screen.serverAudioSync && screen.dubAudio === screen.serverAudioSync) stopDubAudio(screen);
-    screen.showAspectToast?.("Conversão de áudio desligada", 2200);
+async function toggleConvert(screen) {
+  const current = convertState(screen);
+  if (!current.available || current.busy) return;
+  const candidate = screen.getCurrentStreamCandidate?.() || null;
+  if (screen.dubAudio) {
+    screen.showAspectToast?.("Desligue a dublagem para converter o som", 3000);
     return;
   }
-  const candidate = screen.getCurrentStreamCandidate?.() || null;
-  const context = screen.serverMediaAudio?.context || {
-    itemType: screen.params?.itemType,
-    videoId: screen.params?.videoId,
-    requestHeaders: screen.getCurrentStreamRequestHeaders?.(candidate) || {}
+  const play = () =>
+    screen.playStreamByUrl(candidate.url, {
+      preservePlaybackState: true,
+      sourceCandidate: candidate
+    });
+  if (current.on) {
+    const { url, mimeType } = screen.convertedFrom;
+    screen.convertedFrom = null;
+    Object.assign(candidate, { url, mimeType });
+    screen.showAspectToast?.("Som original", 2200);
+    await play();
+    return;
+  }
+  const meta = candidate.torboxStreamMeta || candidate.raw?.torboxStreamMeta || null;
+  const original = {
+    candidate,
+    url: screen.activePlaybackUrl || candidate.url,
+    mimeType: candidate.mimeType
   };
-  screen.showAspectToast?.("Preparando o áudio no servidor…", 4000);
-  void refreshServerAudio(screen, screen.activePlaybackUrl, context, candidate, { force: true });
+  screen.convertBusy = true;
+  screen.showAspectToast?.("Pedindo o som convertido ao TorBox…", 4000);
+  const result = await (
+    meta
+      ? DirectDebridResolver.switchTorboxAudioTrack(meta, Number(meta.selectedAudioIndex) || 0)
+      : DirectDebridResolver.adoptTorboxStream(candidate, {
+          addIfMissing: true,
+          season: screen.params?.season ?? null,
+          episode: screen.params?.episode ?? null
+        })
+  ).catch(() => null);
+  screen.convertBusy = false;
+  // The person may have changed source or left while TorBox answered.
+  if (screen.getCurrentStreamCandidate?.() !== candidate) return;
+  if (result?.status !== "success" || !result.url) {
+    screen.showAspectToast?.("O TorBox não converteu este vídeo. Tente outra fonte.", 4000);
+    return;
+  }
+  screen.convertedFrom = original;
+  if (result.meta) candidate.torboxStreamMeta = result.meta;
+  candidate.url = result.url;
+  candidate.mimeType = result.mimeType;
+  await play();
 }
 
 function row(id, title, extra) {

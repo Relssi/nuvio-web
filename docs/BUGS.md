@@ -2516,3 +2516,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** o celular guarda o nome escolhido e mostra na hora; "Renomear" virou um lápis redondo.
 - **Verificar:** `node scripts/check-regressions.mjs`; renomear com a TV ligada.
+
+## B371 — Botão Converter sempre cinza [auto + manual]
+
+- **Causa:** dependia de um servidor de conversão que nunca foi ligado.
+- **Correção:** pede ao TorBox o mesmo vídeo com o áudio convertido; toque de novo para voltar ao original. Nada muda sozinho.
+- **Verificar:** `node scripts/check-regressions.mjs`; apertar Converter num filme Dolby na TV.

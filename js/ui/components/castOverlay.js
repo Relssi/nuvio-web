@@ -648,13 +648,11 @@ function renderBar(st) {
   barRefs.convert.setAttribute("aria-checked", String(Boolean(convert?.on)));
   setText(
     barRefs.convertNote,
-    !convert
-      ? "A TV não informou. Recarregue o site na TV."
-      : !convert.available
-        ? "Converter: o servidor não está ativo."
-        : convert.active
-          ? "O som está vindo do servidor."
-          : ""
+    convert?.busy
+      ? "Convertendo o som no TorBox…"
+      : convert?.on
+        ? "O som está vindo convertido do TorBox."
+        : ""
   );
   if (pb && !dub) {
     barRefs.dubSwitch.disabled = true;

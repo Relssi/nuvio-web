@@ -2101,16 +2101,14 @@ async function main() {
         return "a tapped remote button slides off the bar again";
     });
 
-    await check(
-      "B359",
-      "The phone remote can turn server audio conversion on and off",
-      async () => {
-        const phone = await source("js/ui/components/castOverlay.js");
-        const tv = await source("js/ui/screens/player/playerRemoteOptions.js");
-        if (!phone.includes('data-extra="convert"') || !tv.includes("toggleConvert(screen)"))
-          return "the conversion switch is gone from the remote";
-      }
-    );
+    await check("B359", "The remote's Converter key asks TorBox, only when tapped", async () => {
+      const options = await source("js/ui/screens/player/playerRemoteOptions.js");
+      if (
+        !options.includes("DirectDebridResolver.adoptTorboxStream") ||
+        !options.includes("convertedFrom")
+      )
+        return "the Converter key does nothing again";
+    });
 
     await check("B360", "By itself the phone only takes a TV on the same Wi-Fi", async () => {
       const cast = await source("js/core/cast/castManager.js");
