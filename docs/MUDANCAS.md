@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Botões ligados em vermelho e "Ligando" corrigido (B376)
+
+- **O que mudou para quem usa:** no controle, fica vermelho o que está ligado no filme (legenda, formato, nivelar, velocidade, tela cheia, dublar, converter). O "Nivelar" não fica mais preso em "Ligando…": quando não dá, aparece o motivo.
+- **Como foi feito:** a TV passa a informar ao celular o que está ligado de verdade.
+- **O que alguém precisa fazer:** recarregar o site na TV e no celular.
+- **O que ainda não foi testado:** na TV e no iPhone de verdade.
+
 ## 27/12/2026 — Barras do controle preenchidas em vermelho (B375)
 
 - **O que mudou para quem usa:** nas barras de tempo e volume, a parte já percorrida aparece em vermelho.

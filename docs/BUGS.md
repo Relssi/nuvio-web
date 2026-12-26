@@ -2546,3 +2546,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** `@property --pct` com `inherits: false` impedia o trilho da barra de ler o progresso.
 - **Correção:** regra removida.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir o controle no iPhone.
+
+## B376 — Nivelar preso em "Ligando…" [auto + manual]
+
+- **Causa:** "Ligando…" era o texto de qualquer caso sem recusa registrada, mesmo sem nada em andamento. Fontes de fora do TorBox (ex.: FenixFlix no Tizen 5) não deixam o navegador mexer no som.
+- **Correção:** "Ligando…" só enquanto tenta; senão mostra o motivo. Teclas ativas em vermelho.
+- **Verificar:** `node scripts/check-regressions.mjs`; na TV, escolher Nivelado numa fonte sem torrent.

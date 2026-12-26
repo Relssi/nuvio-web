@@ -353,6 +353,7 @@ function buildBar() {
           <small class="nv-rm-note" data-r="convertNote"></small>
         </div>
         <div class="nv-rm-fullscreen-status" data-r="fullscreenStatus" role="status"></div>
+        <div class="nv-rm-note" data-r="levelNote" role="status"></div>
       </div>
     </div>
     <div class="nv-au" id="nv-au" hidden>
@@ -373,6 +374,14 @@ function buildBar() {
     auList: q("#nv-au-list"),
     auTitle: q("#nv-au-title"),
     speedLabel: q('[data-r="speedLabel"]'),
+    levelNote: q('[data-r="levelNote"]'),
+    litKeys: [
+      ["subs", q('[data-opt="subs"]')],
+      ["image", q('[data-opt="image"]')],
+      ["level", q('[data-opt="level"]')],
+      ["speed", q('[data-opt="speed"]')],
+      ["fullscreen", q("#nv-cb-fullscreen")]
+    ],
     fullscreenStatus: q('[data-r="fullscreenStatus"]'),
     skips: q("#nv-rm-skips"),
     dub: q("#nv-rm-dub"),
@@ -655,6 +664,10 @@ function renderBar(st) {
   const showNext = Boolean(pb?.nextCard);
   renderOptionList(pb);
   setText(barRefs.speedLabel, `${Number(pb?.speed || 1)}x`);
+  // B376: a key is red while what it controls is on in the film.
+  const lit = { ...(pb?.lit || {}), speed: Number(pb?.speed || 1) !== 1 };
+  for (const [key, button] of barRefs.litKeys) button.classList.toggle("is-lit", Boolean(lit[key]));
+  setText(barRefs.levelNote, pb?.levelNote ? `Nivelar: ${pb.levelNote}` : "");
   const dub = pb?.dub;
   barRefs.dub.hidden = !pb;
   const convert = pb?.convert;

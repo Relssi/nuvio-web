@@ -15,6 +15,7 @@ import {
   toggleCinemaFix,
   toggleCinemaSound
 } from "./cinemaEnhance.js";
+import { soundLevelState } from "./playerSoundLevel.js";
 
 const DELAY_STEP_MS = 250;
 
@@ -174,9 +175,28 @@ function episodeRows(screen) {
   });
 }
 
+// Which keys of the phone are red (B376): only what is really working.
+function litState(screen, levelText) {
+  const off = screen.getSubtitleEntries?.("builtIn")?.find((entry) => entry?.id === "subtitle-off");
+  return {
+    level: levelText.startsWith("✓"),
+    subs: Boolean(off) && !off.selected,
+    image:
+      Number(screen.aspectModeIndex || 0) > 0 ||
+      (isCinemaRecording(screen.getCurrentStreamCandidate?.()) &&
+        (isCinemaFixOn() || isCinemaSoundOn())),
+    fullscreen: Boolean(
+      globalThis.document?.fullscreenElement || globalThis.document?.webkitFullscreenElement
+    )
+  };
+}
+
 /** What the phone needs: cheap flags always, the lists only while a sheet asks. */
 export function readRemoteExtras(screen, { wantOptions = false, kind = "" } = {}) {
+  const levelText = soundLevelState(screen);
   const extras = {
+    lit: litState(screen, levelText),
+    levelNote: levelText.startsWith("✓") ? "" : levelText,
     dub: dubState(screen),
     convert: convertState(screen),
     hasEpisodes: (screen.episodes || []).length > 1,

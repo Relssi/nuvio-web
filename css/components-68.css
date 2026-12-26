@@ -1888,6 +1888,7 @@ html[data-layout="mobile"]:root
 }
 
 /* B368: dub and convert are square keys, red while on. */
+.nv-rm-tools .nv-rm-ep.is-lit,
 .nv-rm-tools .nv-rm-toggle[aria-checked="true"] {
   background: #e50914;
   border-color: #e50914;

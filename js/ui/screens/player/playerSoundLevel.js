@@ -15,7 +15,13 @@ import { listenablePicture, waitForPicture } from "./playerAudioMenu.js";
 export function soundLevelState(screen, level = getSoundLevel(), video = PlayerController.video) {
   if (level === "off") return "";
   if (isRouted(video) && canAnalyse(video)) return "✓ Ligado neste vídeo";
-  return screen?.soundLevelRefused ? refusalMessage(screen) : "Ligando…";
+  if (screen?.soundLevelBusy) return "Ligando…";
+  const source = String(video?.currentSrc || video?.src || "");
+  if (screen?.soundLevelRefused && screen.soundLevelRefused === source) {
+    return refusalMessage(screen);
+  }
+  // B376: nothing is running, so never say "Ligando" here.
+  return "Desligado neste vídeo. Escolha o nível de novo para tentar.";
 }
 
 // Small print under a refusal: enough for a screenshot to tell the cause.

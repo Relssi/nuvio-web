@@ -2204,6 +2204,15 @@ async function main() {
           return "the bar track no longer receives the progress value";
       });
     }
+    {
+      const level = await readFile("js/ui/screens/player/playerSoundLevel.js", "utf8");
+      const remote = await readFile("js/ui/components/castOverlay.js", "utf8");
+      await check("B376", "leveling never stays on 'Ligando' and active keys are red", () => {
+        if (!level.includes('screen?.soundLevelBusy) return "Ligando'))
+          return "Ligando shows while nothing is running";
+        if (!remote.includes('classList.toggle("is-lit"')) return "active keys are not marked";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();
