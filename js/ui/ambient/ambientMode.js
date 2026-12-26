@@ -215,6 +215,11 @@ export const AmbientMode = {
   },
   tick() {
     if (this.exiting) return;
+    // A phone has its own screen lock; the idle banner only got in the way.
+    if (globalThis.document?.documentElement?.getAttribute?.("data-layout") === "mobile") {
+      if (this.showing) this.dismiss();
+      return;
+    }
     const route = Router.getCurrent();
     if (BLOCKED_ROUTES.has(route)) {
       // Playback and sign-in routes never show Ambient Mode. Skip the settings

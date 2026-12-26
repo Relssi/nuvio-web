@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-c",
+    "date": "27 dez 2026",
+    "title": "Celular sem banner parado",
+    "items": ["Deixar o app parado no celular não passa mais banners de filmes."]
+  },
+  {
     "id": "2026-12-27-b",
     "date": "27 dez 2026",
     "title": "Controle volta sozinho",

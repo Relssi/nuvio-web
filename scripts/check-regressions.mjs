@@ -2186,6 +2186,17 @@ async function main() {
       if (!cast.includes("recentTv(state.devices, last)") || !server.includes("lanKey(clientIp)"))
         return "the phone asks to connect again";
     });
+    {
+      const ambient = await readFile("js/ui/ambient/ambientMode.js", "utf8");
+      const tick = ambient.slice(
+        ambient.indexOf("  tick() {"),
+        ambient.indexOf("  async refresh()")
+      );
+      await check("B374", "idle banner never shows on the phone", () => {
+        if (!/data-layout"\) === "mobile"/.test(tick))
+          return "the idle banner runs on the phone again";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

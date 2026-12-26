@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Sem banner de descanso no celular (B374)
+
+- **O que mudou para quem usa:** parado no celular, o app não passa mais banners de filmes na tela. Na TV continua igual.
+- **Como foi feito:** o modo de descanso é ignorado na tela de celular.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade.
+
 ## 27/12/2026 — Controle volta sozinho (B373)
 
 - **O que mudou para quem usa:** ao sair do app e voltar, o celular reconecta à TV que estava usando e reabre o controle.

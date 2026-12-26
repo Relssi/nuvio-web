@@ -2534,3 +2534,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa provável:** o celular só reconectava sozinho se a TV tivesse o mesmo endereço de rede; em IPv6 cada aparelho tem o seu.
 - **Correção:** volta para a TV usada nas últimas 12 horas, sem trocar o perfil dela; compara a rede em IPv6 pelo começo do endereço.
 - **Verificar:** `node scripts/check-regressions.mjs`; sair do app no iPhone e voltar.
+
+## B374 — Banners passando no celular parado [auto + manual]
+
+- **Causa:** o modo de descanso (feito para TV) também ligava no celular.
+- **Correção:** não roda na tela de celular.
+- **Verificar:** `node scripts/check-regressions.mjs`; deixar o iPhone parado na tela inicial.
