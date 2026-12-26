@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Tela do filme mais limpa (B387)
+
+- **O que mudou para quem usa:** saiu o botão do olho (marcar como visto); o de espelhar foi para a direita; o trailer só toca ao apertar o botão dele.
+- **Como foi feito:** o trailer automático foi desligado na tela do filme. A opção de trailer automático nos Ajustes não vale mais para essa tela.
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** na TV e no iPhone de verdade.
+
 ## 27/12/2026 — Resolução no controle (B386)
 
 - **O que mudou para quem usa:** abaixo do título aparece a resolução que a TV está tocando (ex.: 1080p), no lugar de "Transmitindo para TV".

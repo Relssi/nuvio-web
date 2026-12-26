@@ -686,7 +686,7 @@ async function main() {
       const code = await source(
         "js/ui/screens/detail/metaDetailsScreenMethods-17-capture-detail-focus.js"
       );
-      if (!code.includes('getAttribute?.("data-layout") === "mobile"'))
+      if (code.includes("playTrailer("))
         return "trailer autoplay hides the title page on phones again";
       return true;
     }
@@ -2297,6 +2297,20 @@ async function main() {
           overlay.includes("Transmitindo para TV")
         )
           return "the resolution line is gone";
+      });
+    }
+    {
+      const hero = await readFile(
+        "js/ui/screens/detail/metaDetailsScreenMethods-07-merge-stream-items.js",
+        "utf8"
+      );
+      const trailer = await readFile(
+        "js/ui/screens/detail/metaDetailsScreenMethods-17-capture-detail-focus.js",
+        "utf8"
+      );
+      await check("B387", "title page: no watched key, no trailer by itself", () => {
+        if (hero.includes('data-action="toggleWatched"')) return "the watched key is back";
+        if (trailer.includes("trailerAutoplay)")) return "the trailer starts by itself again";
       });
     }
   } finally {

@@ -28,7 +28,7 @@ async function loadModuleFactory(relPath, factoryName, internals = {}) {
   return context.__factory();
 }
 
-test("restartTrailerAutoplayTimer consumes trailerHandoff even when trailerAutoplay is false", async () => {
+test("a trailer handed over from home does not start by itself", async () => {
   const playCalls = [];
   const api = await loadModuleFactory(
     "./metaDetailsScreenMethods-17-capture-detail-focus.js",
@@ -63,20 +63,8 @@ test("restartTrailerAutoplayTimer consumes trailerHandoff even when trailerAutop
 
   screen.restartTrailerAutoplayTimer();
 
-  assert.equal(playCalls.length, 1);
-  assert.deepEqual(
-    { ...playCalls[0] },
-    {
-      muted: false,
-      restart: true,
-      initiatedByUser: false,
-      preserveSource: true,
-      startAtSeconds: 18.5
-    }
-  );
+  assert.equal(playCalls.length, 0);
   assert.equal(screen.trailerHandoff, null);
-  assert.equal(screen.trailerSource.kind, "video");
-  assert.equal(screen.trailerSource.url, "https://cdn.example/trailer.mp4");
   assert.equal(screen.trailerAutoplayTimer, undefined);
 });
 
@@ -114,7 +102,7 @@ test("restartTrailerAutoplayTimer does not schedule idle autoplay without handof
   assert.equal(screen.trailerAutoplayTimer, undefined);
 });
 
-test("restartTrailerAutoplayTimer adopts YouTube-only handoff even when addon ytId differs", async () => {
+test("a YouTube handoff does not start by itself either", async () => {
   const playCalls = [];
   const api = await loadModuleFactory(
     "./metaDetailsScreenMethods-17-capture-detail-focus.js",
@@ -148,12 +136,9 @@ test("restartTrailerAutoplayTimer adopts YouTube-only handoff even when addon yt
 
   screen.restartTrailerAutoplayTimer();
 
-  assert.equal(playCalls.length, 1);
-  assert.equal(playCalls[0].muted, true);
-  assert.equal(playCalls[0].startAtSeconds, 12);
-  assert.equal(screen.trailerSource.kind, "youtube");
-  assert.equal(screen.trailerSource.ytId, "tmdb-yt");
-  assert.equal(screen.trailerSource.embedUrl, "https://youtube.example/embed/tmdb-yt");
+  assert.equal(playCalls.length, 0);
+  assert.equal(screen.trailerHandoff, null);
+  assert.equal(screen.trailerAutoplayTimer, undefined);
 });
 
 test("playNextTrailerCandidate falls through ranked candidates without retrying one twice", async () => {

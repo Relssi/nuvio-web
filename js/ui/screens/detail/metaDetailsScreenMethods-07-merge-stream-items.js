@@ -37,7 +37,7 @@ export function createMetaDetailsScreenMethods07() {
     renderPlayGlyph,
     renderTrailerGlyph,
     renderLibraryGlyph,
-    renderWatchedGlyph,
+
     escapeHtml,
     escapeAttribute,
     normalizeCountryLabel,
@@ -108,8 +108,7 @@ export function createMetaDetailsScreenMethods07() {
         meta,
         playLabel: nextEpisodeLabel,
         creditLine,
-        creditPrefix,
-        showWatchedButton: false
+        creditPrefix
       });
     },
     getSeriesHeroPlayLabel() {
@@ -140,8 +139,7 @@ export function createMetaDetailsScreenMethods07() {
         meta,
         playLabel: this.getMovieHeroPlayLabel(),
         creditLine: directorLine,
-        creditPrefix: t("detail.director", {}, "Director"),
-        showWatchedButton: playableType !== "tv"
+        creditPrefix: t("detail.director", {}, "Director")
       });
     },
     getTrailerShellStateClasses() {
@@ -220,7 +218,7 @@ export function createMetaDetailsScreenMethods07() {
       };
       this.updateRenderedDetailSections(this.meta);
     },
-    renderHeroSection({ meta, playLabel, creditLine = "", creditPrefix = "", showWatchedButton = false }) {
+    renderHeroSection({ meta, playLabel, creditLine = "", creditPrefix = "" }) {
       const shuffleSettings = LayoutPreferences.get().randomEpisodeEnabled ? detailShuffleSettings(this) : null;
       const showShuffleButton = Boolean(shuffleSettings && canShuffleDetailEpisodes(this, shuffleSettings));
       const heroTitle = meta.name || "Untitled";
@@ -261,17 +259,16 @@ export function createMetaDetailsScreenMethods07() {
                   <span class="series-btn-icon">${renderPlayGlyph()}</span>
                   <span>${escapeHtml(playLabel)}</span>
                 </button>
-                ${castDetailButtonMarkup()}
                 ${showShuffleButton ? `<button class="series-secondary-btn focusable" data-action="shuffleEpisodes" aria-label="${escapeAttribute(t("random_episode_title"))}">${escapeHtml(t(shuffleSettings.enabled ? (shuffleSettings.includeWatched ? "shuffle_enabled_all" : "shuffle_enabled_unwatched") : "random_episode_title"))}</button>` : ""}
                 ${this.getActiveResumeProgress() ? `<button class="series-secondary-btn focusable" data-action="playFromBeginning">${escapeHtml(t("detail.playFromBeginning", {}, "Play from Beginning"))}</button>` : ""}
                 <button class="series-secondary-btn focusable" data-action="playManually">${escapeHtml(t("detail.chooseSource", {}, "Choose source"))}</button>
                 <button class="series-circle-btn focusable${this.isSavedInLibrary ? " is-library-selected" : ""}" data-action="toggleLibrary">
                   ${renderLibraryGlyph(this.isSavedInLibrary)}
                 </button>
-                ${showWatchedButton ? `<button class="series-circle-btn focusable${this.isMarkedWatched ? " is-selected" : ""}" data-action="toggleWatched" aria-label="${escapeAttribute(this.isMarkedWatched ? t("common.markUnwatched", {}, "Mark Unwatched") : t("common.markWatched", {}, "Mark Watched"))}">${renderWatchedGlyph(this.isMarkedWatched)}</button>` : ""}
                 ${this.renderRatingButton()}
                 ${trailerButton}
                 ${phoneButtonsMarkup()}
+                ${castDetailButtonMarkup()}
               </div>
               ${smartPlayMarkup({ id: this.params?.itemId || meta?.id, isSeries: String(meta?.type || this.params?.itemType || "").toLowerCase() !== "movie", name: meta?.name, runtime: meta?.runtime, startAt: Number(this.getResumeParamsForProgress?.()?.resumePositionMs || 0) / 1000 })}
               ${this.renderResumeIndicator()}

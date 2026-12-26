@@ -2603,3 +2603,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Pedido:** tirar "Transmitindo para TV" e mostrar a resolução.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir o controle com um filme na TV.
+
+## B387 — Tela do filme: olho, espelhar no meio e trailer sozinho [auto + manual]
+
+- **Pedido:** tirar o botão de marcar como visto, espelhar à direita, trailer só pelo botão.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir um filme e esperar 20 segundos.

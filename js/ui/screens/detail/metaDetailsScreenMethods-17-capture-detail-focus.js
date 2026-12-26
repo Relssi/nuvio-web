@@ -1,16 +1,13 @@
-import { isPlayGated } from "./smartPlayDetail.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods17() {
   const {
-    PlayerSettingsStore,
     getTvRuntimePerformanceProfile,
     DETAIL_SCROLL_STIFFNESS,
     DETAIL_SCROLL_DAMPING_RATIO,
     DETAIL_SCROLL_MAX_FRAME_SECONDS,
-    escapeSelectorValue,
-    buildYoutubeEmbedUrl
+    escapeSelectorValue
   } = internals;
 
   return {
@@ -333,65 +330,14 @@ export function createMetaDetailsScreenMethods17() {
       existing[key] = state;
       springMap.set(container, existing);
     },
+    // B387: the trailer never starts by itself here, only from its button. The
+    // callers keep using this to cancel anything pending.
     restartTrailerAutoplayTimer() {
       if (this.trailerAutoplayTimer) {
         clearTimeout(this.trailerAutoplayTimer);
         this.trailerAutoplayTimer = null;
       }
-      // On phones the trailer only plays when asked for, over the title page.
-      if (
-        globalThis.document?.documentElement?.getAttribute?.("data-layout") === "mobile" ||
-        this.isTrailerPlaying ||
-        this.params?.autoOpenContinueWatching ||
-        this.pendingEpisodeSelection ||
-        this.pendingMovieSelection ||
-        this.shouldSuppressTrailerAutoplay()
-      ) {
-        return;
-      }
-      const handoff = this.trailerHandoff && (this.trailerHandoff.url || this.trailerHandoff.ytId) ? this.trailerHandoff : null;
-      if (handoff) {
-        const startAtSeconds = Math.max(0, Number(handoff.currentTime || 0));
-        this.trailerHandoff = null;
-        if (handoff.url) {
-          if (this.trailerSource?.kind !== "video" || this.trailerSource.url !== handoff.url) {
-            this.trailerSource = {
-              kind: "video",
-              url: String(handoff.url),
-              ytId: String(handoff.ytId || this.trailerSource?.ytId || "")
-            };
-          }
-        } else if (handoff.ytId && (!this.trailerSource || String(this.trailerSource.ytId || "") !== String(handoff.ytId))) {
-          const embedUrl = typeof buildYoutubeEmbedUrl === "function" ? buildYoutubeEmbedUrl(handoff.ytId) : "";
-          this.trailerSource = {
-            kind: "youtube",
-            ytId: String(handoff.ytId),
-            embedUrl
-          };
-        }
-        this.playTrailer({
-          muted: handoff.muted === true,
-          restart: true,
-          initiatedByUser: false,
-          preserveSource: true,
-          startAtSeconds
-        });
-        return;
-      }
-      if (!this.trailerSource || !PlayerSettingsStore.get().trailerAutoplay) {
-        return;
-      }
-      this.trailerAutoplayTimer = setTimeout(
-        () => {
-          // Not over the "getting ready" countdown under Play (B207).
-          if (isPlayGated(this.params?.itemId || this.meta?.id)) {
-            this.restartTrailerAutoplayTimer();
-            return;
-          }
-          this.playTrailer({ muted: false, restart: true, initiatedByUser: false });
-        },
-        Math.min(15, Math.max(0, Number(PlayerSettingsStore.get().trailerDelaySeconds ?? 7))) * 1000
-      );
+      this.trailerHandoff = null;
     },
     detachTrailerMediaListeners() {
       if (this.trailerUnmuteFallbackTimer) {

@@ -2596,3 +2596,8 @@ html[data-tv-browser="1"] .home-screen-shell.home-layout-modern .home-hero-logo 
     animation: none !important;
   }
 }
+
+/* B387: mirroring sits at the right end of the title page's buttons. */
+html:not([data-layout="mobile"]) .series-detail-actions .nv-cast-detail {
+  margin-left: auto;
+}
