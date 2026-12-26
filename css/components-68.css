@@ -1542,9 +1542,6 @@ html.nv-on-profiles #nv-cast-btn {
   text-decoration: none;
 }
 
-.nv-rm-fullscreen {
-  width: 100%;
-}
 .nv-rm-fullscreen-status {
   color: #fff;
   text-align: center;
@@ -1765,18 +1762,10 @@ html.nv-on-profiles #nv-cast-btn {
 
 /* B354: the phone bar is Início, the remote and Buscar; the rest is in the
    profile menu. The remote sits in the exact middle, red while paired. */
-html[data-layout="mobile"][data-nv-profile-menu]
-  .home-sidebar
-  .home-nav-item[data-action="gotoLibrary"],
-html[data-layout="mobile"][data-nv-profile-menu]
-  .home-sidebar
-  .home-nav-item[data-action="gotoSettings"],
-html[data-layout="mobile"][data-nv-profile-menu]
-  .home-sidebar
-  .home-nav-item[data-action="gotoAddons"],
-html[data-layout="mobile"][data-nv-profile-menu]
-  .home-sidebar
-  .home-nav-item[data-action="gotoDiscover"] {
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item[data-action="gotoLibrary"],
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item[data-action="gotoSettings"],
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item[data-action="gotoAddons"],
+html[data-layout="mobile"]:root .home-sidebar .home-nav-item[data-action="gotoDiscover"] {
   display: none;
 }
 /* B356: outranks mobile.css ".home-nav-item.focused", or a tapped button slides off the bar. */
@@ -1807,26 +1796,24 @@ html[data-layout="mobile"] .home-sidebar .nv-nav-cast .home-nav-label {
 }
 
 /* B358: with the remote in the middle, each side of the bar has the same width. */
-html[data-layout="mobile"][data-nv-profile-menu]
-  .home-sidebar
-  .home-nav-list:has(.nv-nav-cast)::after {
+html[data-layout="mobile"]:root .home-sidebar .home-nav-list:has(.nv-nav-cast)::after {
   content: "";
   order: 1;
   flex: 0 0 96px;
 }
-html[data-layout="mobile"][data-nv-profile-menu]
+html[data-layout="mobile"]:root
   .home-sidebar
   .home-nav-list:has(.nv-nav-cast)
   .home-nav-item[data-action="gotoHome"] {
   flex-grow: 2;
 }
-html[data-layout="mobile"][data-nv-profile-menu]
+html[data-layout="mobile"]:root
   .home-sidebar
   .home-nav-list:has(.nv-nav-cast)
   .home-nav-item[data-action="gotoSearch"] {
   order: 2;
 }
-html[data-layout="mobile"][data-nv-profile-menu]
+html[data-layout="mobile"]:root
   .home-sidebar
   .home-nav-list:has(.nv-nav-cast)
   .home-nav-item.nv-nav-dl {
@@ -1877,4 +1864,38 @@ html[data-layout="mobile"][data-nv-profile-menu]
 /* B354: the list row is a phone thing; css/mobile.css shows it there. */
 .home-phone-library {
   display: none;
+}
+
+/* B364: time over the knob while dragging, and the volume percentage. */
+.nv-rm-seekwrap {
+  position: relative;
+}
+
+.nv-rm-bubble {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nv-rm-bubble[hidden] {
+  display: none;
+}
+
+.nv-rm-volpct {
+  flex: none;
+  min-width: 46px;
+  margin-left: 10px;
+  text-align: right;
+  color: #b9b9c8;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }

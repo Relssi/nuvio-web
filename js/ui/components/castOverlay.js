@@ -280,6 +280,7 @@ function buildBar() {
           <p data-r="episode"></p>
         </div>
         <div class="nv-rm-seekwrap">
+          <output class="nv-rm-bubble" data-r="bubble" hidden></output>
           <input type="range" id="nv-rm-seek" min="0" max="1" step="1" value="0" disabled aria-label="Progresso">
           <div class="nv-rm-times"><span data-r="cur">0:00</span><span data-r="dur">--:--</span></div>
         </div>
@@ -303,6 +304,7 @@ function buildBar() {
             <span class="ico-vol">${ICON.vol}</span><span class="ico-mute">${ICON.mute}</span>
           </button>
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="100" aria-label="Volume">
+          <span class="nv-rm-volpct" data-r="volpct">100%</span>
         </div>
         <div class="nv-rm-dub" id="nv-rm-dub" hidden>
           <button type="button" class="nv-rm-switch" data-extra="dub" role="switch" aria-checked="false">
@@ -323,8 +325,8 @@ function buildBar() {
           <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
           <button type="button" class="nv-rm-ep" data-opt="episodes" hidden>${ICON.episodes}<span>Episódios</span></button>
           <button type="button" class="nv-rm-ep" data-opt="chapters" hidden>${ICON.chapters}<span>Capítulos</span></button>
+          <button type="button" class="nv-rm-ep" id="nv-cb-fullscreen" aria-label="Tela cheia na TV">${ICON.fullscreen}<span>Tela cheia</span></button>
         </div>
-        <button type="button" class="nv-rm-stop nv-rm-fullscreen" id="nv-cb-fullscreen">${ICON.fullscreen}<span>Tela cheia na TV</span></button>
         <div class="nv-rm-fullscreen-status" data-r="fullscreenStatus" role="status"></div>
         <div class="nv-rm-actions">
           <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
@@ -367,6 +369,8 @@ function buildBar() {
     nextBtn: q("#nv-cb-next"),
     skipText: q('[data-r="skip"]'),
     seek: q("#nv-rm-seek"),
+    bubble: q('[data-r="bubble"]'),
+    volpct: q('[data-r="volpct"]'),
     vol: q("#nv-rm-vol"),
     text: {
       device: q('[data-r="device"]'),
@@ -678,12 +682,13 @@ function renderBar(st) {
   const volume = Math.round((pb?.volume ?? 1) * 100);
   const muted = Boolean(pb?.muted) || volume === 0;
   panel.classList.toggle("is-muted", muted);
-  setText(text.cur, fmtTime(cur));
+  if (!remoteDragging) setText(text.cur, fmtTime(cur));
   setText(text.dur, dur > 0 ? fmtTime(dur) : "--:--");
   // Never move a slider under the finger.
   if (!remoteDragging) {
     setRange(seek, dur > 0 ? Math.min(cur, dur) : 0, dur > 0 ? Math.floor(dur) : 1, dur > 0);
     setRange(vol, pb?.muted ? 0 : volume, 100, true);
+    setText(barRefs.volpct, `${pb?.muted ? 0 : volume}%`);
   }
 }
 
@@ -988,18 +993,20 @@ export function installCastOverlay() {
   };
   const sliderUp = () => {
     remoteDragging = false;
+    if (barRefs?.bubble) barRefs.bubble.hidden = true;
   };
   document.addEventListener("pointerdown", sliderDown, true);
   document.addEventListener("touchstart", sliderDown, { capture: true, passive: true });
   document.addEventListener("pointerup", sliderUp, true);
   document.addEventListener("touchend", sliderUp, true);
   document.addEventListener("pointercancel", sliderUp, true);
+  document.addEventListener("touchcancel", sliderUp, true);
   document.addEventListener("change", (ev) => {
     const el = ev.target;
     if (!(el instanceof HTMLInputElement)) return;
     if (el.id === "nv-rm-seek") {
       void CastManager.sendCommand("seekTo", Number(el.value));
-      remoteDragging = false;
+      sliderUp();
     } else if (el.id === "nv-rm-vol") {
       void CastManager.sendCommand("volume", Number(el.value) / 100);
       remoteDragging = false;
@@ -1009,7 +1016,20 @@ export function installCastOverlay() {
     const el = ev.target;
     if (el instanceof HTMLInputElement && (el.id === "nv-rm-seek" || el.id === "nv-rm-vol")) {
       const max = Number(el.max) || 100;
-      el.style.setProperty("--pct", `${(Number(el.value) / max) * 100}%`);
+      const pct = (Number(el.value) / max) * 100;
+      el.style.setProperty("--pct", `${pct}%`);
+      // B364: while the finger moves, say where it is.
+      remoteDragging = true;
+      if (el.id === "nv-rm-vol") {
+        setText(barRefs.volpct, `${el.value}%`);
+        return;
+      }
+      const at = fmtTime(el.value);
+      setText(barRefs.text.cur, at);
+      setText(barRefs.bubble, at);
+      barRefs.bubble.style.left = `${pct}%`;
+      barRefs.bubble.style.transform = `translateX(-${pct}%)`;
+      barRefs.bubble.hidden = false;
     }
   });
 

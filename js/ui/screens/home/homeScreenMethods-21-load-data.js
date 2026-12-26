@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { isPhoneHome } from "./homePhone.js";
 import { startHomeContinueWatchingLoad } from "./homeContinueWatchingLoad.js";
 import { HomeCatalogSnapshotStore, buildHomeCatalogSnapshotKey } from "../../../data/local/homeCatalogSnapshotStore.js";
 import { rtListsAddons } from "../../../core/rt/rtLists.js";
@@ -81,7 +82,7 @@ export function createHomeScreenMethods21() {
       // Async catalog/progress refreshes must not collapse a focused sidebar.
       // Android keeps this presentation state outside the Home data flow.
       this.sidebarExpanded = Boolean(this.sidebarExpanded);
-      this.layoutMode = String(prefs.homeLayout || "classic").toLowerCase();
+      this.layoutMode = isPhoneHome() ? "modern" : String(prefs.homeLayout || "classic").toLowerCase();
       const nextUpSeedOptions = getContinueWatchingNextUpSeedOptions();
       const watchedItemsPromise = watchedItemsRepository.getAll(2000).catch(() => []);
       watchedItemsPromise.then((watchedItems) => {

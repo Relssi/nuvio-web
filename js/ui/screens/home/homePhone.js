@@ -148,9 +148,6 @@ async function refreshLibraryRow(screen) {
 
 export function syncPhoneHero(screen) {
   if (!isPhoneHome()) return;
-  // Only a Home with the avatar may take buttons off the bar: the menu is there.
-  if (screen?.container?.querySelector?.(".home-phone-avatar"))
-    document.documentElement.dataset.nvProfileMenu = "1";
   void refreshLibraryRow(screen);
   const hero = screen?.heroItem;
   const genres = screen?.container?.querySelector?.(".home-phone-genres");

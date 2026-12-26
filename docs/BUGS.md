@@ -2478,3 +2478,14 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** botão "Renomear" em cada TV da lista, na TV conectada e no próprio aparelho.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B364 — Controle não mostrava o tempo ao arrastar nem o volume [auto]
+
+- **Correção:** o tempo aparece grande acima da bolinha enquanto arrasta, e o volume mostra a porcentagem.
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B365 — Ajustes e Biblioteca voltavam a aparecer na barra do celular [auto]
+
+- **Causa:** só sumiam depois que a tela inicial marcava o menu do perfil, o que não acontecia em todas as telas ou estilos.
+- **Correção:** sempre escondidos no celular, e a tela inicial do celular usa sempre o estilo com o ícone do perfil.
+- **Verificar:** `node scripts/check-regressions.mjs`.

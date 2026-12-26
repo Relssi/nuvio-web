@@ -2074,7 +2074,8 @@ async function main() {
         const css = await source("css/components-68.css");
         if (!menu.includes('id: "settings"') || menu.includes('id: "downloads"'))
           return "the profile menu lost settings, or downloads left the bar again";
-        if (!css.includes("[data-nv-profile-menu]"))
+        const mount = await source("js/ui/screens/home/homeScreenMethods-20-mount.js");
+        if (!mount.includes("isPhoneHome()"))
           return "the bar hides buttons with no menu to replace them";
       }
     );
@@ -2129,6 +2130,17 @@ async function main() {
       const cast = await source("js/core/cast/castManager.js");
       if (!cast.includes("async renameTv(") || !cast.includes('type === "rename"'))
         return "renaming is gone";
+    });
+
+    await check("B364", "The remote shows the time while dragging and the volume", async () => {
+      const overlay = await source("js/ui/components/castOverlay.js");
+      if (!overlay.includes("nv-rm-bubble") || !overlay.includes("nv-rm-volpct"))
+        return "dragging is blind again";
+    });
+
+    await check("B365", "Library and settings never show in the phone bar", async () => {
+      const css = await source("css/components-68.css");
+      if (css.includes("[data-nv-profile-menu]")) return "hiding waits for the Home again";
     });
   } finally {
     app?.child.kill();

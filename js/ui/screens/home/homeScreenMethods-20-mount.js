@@ -1,5 +1,6 @@
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
 import * as internals from "./homeScreenContext.js";
+import { isPhoneHome } from "./homePhone.js";
 
 export function createHomeScreenMethods20() {
   const {
@@ -219,7 +220,7 @@ export function createHomeScreenMethods20() {
       this.ensureStartupSyncSubscription();
       this.layoutPrefs = LayoutPreferences.get();
       this.renderedSyncSensitiveSignature = this.buildSyncSensitiveHomeSignature();
-      this.layoutMode = String(this.layoutPrefs.homeLayout || "classic").toLowerCase();
+      this.layoutMode = isPhoneHome() ? "modern" : String(this.layoutPrefs.homeLayout || "classic").toLowerCase();
       this.rows = [];
       this.watchedItems = [];
       this.watchedTitleIds = new Set();

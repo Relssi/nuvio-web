@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Tempo e volume no controle (B364)
+
+- **O que mudou para quem usa:** ao arrastar a barra aparece o tempo acima da bolinha; o volume mostra a porcentagem; "Tela cheia" virou um botão quadrado junto dos outros. Ajustes e Biblioteca saíram de vez da barra de baixo (B365); ficam no perfil.
+- **Como foi feito:** o controle atualiza o número a cada movimento do dedo.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade.
+
 ## 26/12/2026 — Renomear aparelhos (B363)
 
 - **O que mudou para quem usa:** dá para renomear as TVs e o próprio aparelho na janela de Controle.
