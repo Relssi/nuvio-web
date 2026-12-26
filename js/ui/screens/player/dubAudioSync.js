@@ -3,7 +3,7 @@ import { logProblem } from "../../../core/diagnostics/problemLog.js";
 import { judgeDubEstimate } from "./dubOffsetMemory.js";
 import { followVolume, soundOutput } from "./soundLeveler.js";
 import { requestDubOffset } from "./remuxDubClient.js";
-import { takePreparedDub } from "./dubPrepared.js";
+import { dubElementTag, takePreparedDub } from "./dubPrepared.js";
 // Dubbed audio from another source (B37, beta, browser only).
 //
 // The main <video> keeps playing the best picture; a hidden second <video>
@@ -466,7 +466,7 @@ export class DubAudioSync {
     // The voice may already be open and loaded from the movie's page (B207).
     const prepared = takePreparedDub(url);
     if (prepared) mediaElement?.remove?.();
-    const dub = prepared?.element || mediaElement || document.createElement("video");
+    const dub = prepared?.element || mediaElement || document.createElement(dubElementTag());
     dub.playsInline = true;
     dub.preload = "auto";
     dub.muted = true;

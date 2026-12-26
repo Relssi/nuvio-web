@@ -6,7 +6,7 @@ import {
   ticketVoiceLink,
   ticketVoiceScore
 } from "../../../core/streams/playTicket.js";
-import { isDubPrepared } from "./dubPrepared.js";
+import { dubElementTag, isDubPrepared } from "./dubPrepared.js";
 import { dubPairKey, recallDubOffset, rememberDubOffset } from "./dubOffsetMemory.js";
 // Player side of "dubbed audio from another source" (B37, beta, browser).
 // The "Dub β" button shows when the playing source is not known to be dubbed
@@ -552,7 +552,7 @@ export function stopDubAudio(screen, { notify = false, byPerson = notify } = {})
 export function primeDubMediaElement() {
   const doc = globalThis.document;
   if (!doc?.createElement || !doc?.body) return null;
-  const dub = doc.createElement("video");
+  const dub = doc.createElement(dubElementTag());
   dub.playsInline = true;
   dub.preload = "auto";
   dub.muted = true;

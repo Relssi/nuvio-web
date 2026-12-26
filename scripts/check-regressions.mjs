@@ -2353,6 +2353,19 @@ async function main() {
         if (!player.includes('state === "stuck"')) return "nothing answers a frozen movie";
       });
     }
+    {
+      const files = await Promise.all(
+        ["dubPrepared", "dubAudioSync", "playerDubAudio"].map((name) =>
+          readFile(`js/ui/screens/player/${name}.js`, "utf8")
+        )
+      );
+      await check("B391", "on a TV the dubbed voice is not a second video", () => {
+        if (!files[0].includes('return isTvBrowser(win) ? "audio" : "video"'))
+          return "the TV does not get an audio element";
+        if (files.some((text) => !text.includes("createElement(dubElementTag())")))
+          return "one of the three places still makes a video for the voice";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

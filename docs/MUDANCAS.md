@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Voz em português na TV como som, não como segundo vídeo (B391)
+
+- **O que mudou para quem usa:** a dublagem na TV não deve mais parar aos poucos segundos nem travar o filme.
+- **Como foi feito:** a voz era carregada num segundo vídeo escondido; TV costuma ter um só tocador de vídeo. Agora é um elemento de áudio.
+- **O que alguém precisa fazer:** recarregar o site na TV e testar a dublagem.
+- **O que ainda não foi testado:** na TV de verdade.
+
 ## 27/12/2026 — TV não fica travada com a dublagem (B390)
 
 - **O que mudou para quem usa:** se o filme congelar na TV com a dublagem ligada, em 8 segundos a voz é desligada, o som original volta e o filme continua.

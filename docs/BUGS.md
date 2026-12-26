@@ -2626,3 +2626,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa provável:** a TV não aguenta carregar o filme e a voz juntos. Não reproduzido aqui.
 - **Correção:** na TV, filme 8s sem andar com a dublagem: desliga a voz e dá play.
 - **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV.
+
+## B391 — Dublagem na TV parava aos segundos (segundo <video>) [auto + manual]
+
+- **Visto no log:** "a voz parou sozinha" e "a voz parou de carregar" aos 8s, com 932s prontos no servidor.
+- **Causa provável:** a TV tem um só tocador de vídeo; a voz era um segundo <video>. Não reproduzido aqui.
+- **Correção:** na TV a voz usa <audio>.
+- **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV.

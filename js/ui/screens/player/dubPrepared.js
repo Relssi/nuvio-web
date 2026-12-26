@@ -1,7 +1,7 @@
 // The dubbed sound loaded before Play is pressed (B207): a hidden, silent
 // <video> holds the voice already open and buffered, and the player takes it
 // instead of loading the file again.
-import { isLiteMode } from "../../../core/diagnostics/liteMode.js";
+import { isLiteMode, isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 import { loadStreamingLibs } from "../../../runtime/loadStreamingLibs.js";
 
 const READY_AHEAD_S = 3;
@@ -10,6 +10,12 @@ const TIMEOUT_MS = 28000;
 const POLL_MS = 300;
 
 let held = null;
+
+// B391: a TV has one video decoder. A second <video> for the voice stops it, or
+// the movie; an <audio> element only takes the sound.
+export function dubElementTag(win = globalThis) {
+  return isTvBrowser(win) ? "audio" : "video";
+}
 
 function discard(entry) {
   if (!entry) return;
@@ -115,7 +121,7 @@ export async function holdDub(url, startAt = 0, doc = globalThis.document) {
     return false;
   }
   dropPreparedDub();
-  const element = doc.createElement("video");
+  const element = doc.createElement(dubElementTag());
   const entry = { url, element, hls: null, ready: false };
   held = entry;
   element.playsInline = true;
