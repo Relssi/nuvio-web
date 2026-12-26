@@ -1997,6 +1997,11 @@ async function main() {
       if (!app.includes("error?.status === 404")) return "the lost-TV retry is gone";
       if (!server.includes("closeCastStreams()")) return "streams stay on the old server";
     });
+
+    await check("B349", "quality window styles work without :has() and :is()", async () => {
+      const css = await source("css/player-quality-menu.css");
+      if (/:(has|is|where)\(/.test(css)) return "a selector the TV browser drops is back";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

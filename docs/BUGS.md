@@ -2371,6 +2371,12 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** `remoteLog.js` envia sozinho (erro, a cada minuto de filme e na visita seguinte a uma queda); `scripts/logServer.mjs` recebe em `/api/log` e mostra em `/logs`.
 - **Verificar:** `node --test js/core/diagnostics/remoteLog.test.mjs`.
 
+## B349 — Janela "Qualidade e idioma" quebrada na TV [auto + manual na TV]
+
+- **Causa:** o visual da janela usava `:has()` e `:is()`; o navegador da TV (Chrome 63) descarta essas regras inteiras.
+- **Correção:** classe `has-sound` no painel e seletores escritos por extenso.
+- **Verificar:** `node scripts/check-regressions.mjs`; na TV, abrir Qualidade e idioma.
+
 ## B347 — Player torto na TV: barra curta e botões no lugar errado [auto + manual na TV]
 
 - **Causa:** o navegador da TV (Chrome 63) não tem `display: contents`, usado pela grade do player.

@@ -407,8 +407,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel {
   backdrop-filter: blur(30px) saturate(1.6);
 }
 
-html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-streams),
-html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-streams) {
+html.desktop-web #playerSourcesPanel.player-sources-panel.has-streams,
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.has-streams {
   width: min(960px, calc(100% - 32px));
 }
 
@@ -1085,15 +1085,15 @@ html[data-layout="mobile"] #playerUiRoot .player-skip-intro-btn.focused {
 
 /* Quality tab (B218): resolutions in a row, the sources under them, then the
    audio. One column, like the mock-up. */
-html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-sound),
-html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+html.desktop-web #playerSourcesPanel.player-sources-panel.has-sound,
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.has-sound {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto minmax(0, 1fr);
   width: min(900px, calc(100% - 32px));
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters {
   grid-column: 1;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1102,13 +1102,13 @@ html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-fi
   margin-bottom: 14px;
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters::before,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters::before {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters::before {
   flex: 0 0 100%;
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filter {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter {
   flex: 1 1 0;
   min-height: 52px;
   display: flex;
@@ -1210,8 +1210,8 @@ html[data-layout="mobile"] #playerSourcesPanel .friendly-source-details summary 
 
 /* Quality window (B220): a centred window the size of its content, like the
    mock-up, not a column down the side. The sources scroll inside it. */
-html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-sound),
-html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+html.desktop-web #playerSourcesPanel.player-sources-panel.has-sound,
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.has-sound {
   inset: 0;
   margin: auto;
   width: min(920px, calc(100% - 48px));
@@ -1222,21 +1222,21 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-header,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-header {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-header,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-header {
   padding: 26px 30px 0;
   margin: 0;
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-source-current-meta,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-source-current-meta {
+html.desktop-web #playerSourcesPanel.has-sound .player-source-current-meta,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-source-current-meta {
   margin: 0;
   padding: 0 30px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters {
   padding: 18px 30px 0;
   margin: 0;
   flex-wrap: nowrap;
@@ -1279,20 +1279,20 @@ html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-title {
 
 /* B221: the chips were still 88px tall with 40px of padding (sizes meant for
    the TV), and the card text was the small side-panel size. */
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters {
   display: flex;
   gap: 12px;
   overflow: visible;
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filters::before,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filters::before {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters::before {
   display: none;
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filter {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter {
   height: 54px;
   min-width: 0;
   padding: 0 12px;
@@ -1301,8 +1301,8 @@ html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-fi
   font-size: 19px;
 }
 
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter.selected,
-html[data-layout="mobile"] #playerSourcesPanel:has(.is-sound) .player-sources-filter.selected {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter.selected,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter.selected {
   border-color: #ffffff;
   background: #ffffff;
   color: #101218;
@@ -1328,8 +1328,8 @@ html.desktop-web #playerSourcesPanel .player-sound-source {
 
 /* B222: glass like the player bar, thin glass scrollbars, and a ring for the
    control the arrow keys / remote are on. */
-html.desktop-web #playerSourcesPanel.player-sources-panel:has(.is-sound),
-html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+html.desktop-web #playerSourcesPanel.player-sources-panel.has-sound,
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.has-sound {
   background: rgba(24, 24, 28, 0.62);
   -webkit-backdrop-filter: blur(30px) saturate(1.6);
   backdrop-filter: blur(30px) saturate(1.6);
@@ -1341,7 +1341,7 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
 
 .player-sound-source,
 .is-sound .player-level-btn,
-html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter:not(.selected) {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter:not(.selected) {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -1386,8 +1386,8 @@ html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter:not(.
 /* B223: the quality window as in the approved mock-up: segmented picture
    choice, add-on chips, source cards with the add-on as a tag, segmented
    volume, audio pills. --qs scales it on the phone canvas (drawn at half size). */
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+html.desktop-web #playerSourcesPanel.player-sources-panel.has-sound,
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.has-sound {
   --qs: 1;
   display: flex;
   flex-direction: column;
@@ -1402,27 +1402,24 @@ html.desktop-web #playerSourcesPanel:has(.is-sound) .player-sources-filter:not(.
   border-radius: calc(26px * var(--qs));
 }
 
-html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-sound) {
+html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel.has-sound {
   --qs: 1.5;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-header {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-header,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-header {
   flex: 0 0 auto;
   padding: calc(22px * var(--qs)) calc(26px * var(--qs)) 0;
   margin: 0;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-title {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-title,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-title {
   font-size: calc(24px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-source-current-meta {
+html.desktop-web #playerSourcesPanel.has-sound .player-source-current-meta,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-source-current-meta {
   flex: 0 0 auto;
   margin: 0;
   padding: 0 calc(26px * var(--qs)) calc(16px * var(--qs));
@@ -1430,9 +1427,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sound-label {
+html.desktop-web #playerSourcesPanel.has-sound .player-sound-label,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sound-label {
   margin: calc(18px * var(--qs)) calc(26px * var(--qs)) calc(8px * var(--qs));
   font-size: calc(12px * var(--qs));
   font-weight: 700;
@@ -1441,19 +1437,17 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   color: rgba(255, 255, 255, 0.55);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-list
-  .player-sound-label {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-list .player-sound-label,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-list .player-sound-label {
   margin-left: 0;
   margin-right: 0;
 }
 
 /* Segmented controls: picture choice and volume. */
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filters,
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .is-sound .player-level-row {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters,
+html.desktop-web #playerSourcesPanel .is-sound .player-level-row,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-level-row {
   display: flex;
   flex: 0 0 auto;
   gap: 0;
@@ -1465,20 +1459,20 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   overflow: visible;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filters::before {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters::before,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters::before {
   display: none;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .is-sound .player-level-row {
+html.desktop-web #playerSourcesPanel .is-sound .player-level-row,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-level-row {
   margin: 0 0 calc(12px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter,
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .is-sound .player-level-btn {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter,
+html.desktop-web #playerSourcesPanel .is-sound .player-level-btn,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-level-btn {
   flex: 1 1 0;
   min-width: 0;
   height: calc(42px * var(--qs));
@@ -1493,20 +1487,16 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   font-weight: 600;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter.selected,
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .is-sound
-  .player-level-btn.selected {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter.selected,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter.selected,
+html.desktop-web #playerSourcesPanel .is-sound .player-level-btn.selected,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-level-btn.selected {
   background: #ffffff;
   color: #101218;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sources-list.is-sound {
+html.desktop-web #playerSourcesPanel .player-sources-list.is-sound,
+html[data-layout="mobile"] #playerSourcesPanel .player-sources-list.is-sound {
   display: block;
   flex: 1 1 auto;
   min-height: 0;
@@ -1556,7 +1546,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
 }
 
 /* Source cards. */
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-sources {
+html.desktop-web #playerSourcesPanel .player-sound-sources,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-sources {
   display: flex;
   flex-direction: column;
   gap: calc(10px * var(--qs));
@@ -1564,7 +1555,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   padding: 0 4px 0 0;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-source {
+html.desktop-web #playerSourcesPanel .player-sound-source,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source {
   flex: 0 0 auto;
   margin: 0;
   padding: calc(14px * var(--qs)) calc(16px * var(--qs));
@@ -1573,61 +1565,51 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   background: rgba(255, 255, 255, 0.06);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source.selected {
+html.desktop-web #playerSourcesPanel .player-sound-source.selected,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source.selected {
   border-color: rgba(120, 220, 150, 0.55);
   background: rgba(255, 255, 255, 0.1);
   box-shadow: inset calc(3px * var(--qs)) 0 0 #5ed58b;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-info {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-info,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-info {
   display: flex;
   flex-direction: column;
   gap: calc(6px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-head {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-head,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: calc(4px * var(--qs)) calc(10px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-quality {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-quality,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-quality {
   font-size: calc(18px * var(--qs));
   font-weight: 700;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-audio {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-audio,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-audio {
   font-size: calc(14px * var(--qs));
   font-weight: 600;
   color: rgba(255, 255, 255, 0.7);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-audio.is-portuguese,
+html[data-layout="mobile"]
   #playerSourcesPanel
   .player-sound-source
   .friendly-source-audio.is-portuguese {
   color: #6fe09a;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-addon {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-addon,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-addon {
   margin-left: auto;
   padding: calc(3px * var(--qs)) calc(10px * var(--qs));
   border-radius: 999px;
@@ -1637,22 +1619,16 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   color: rgba(255, 255, 255, 0.85);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-meta,
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-availability {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-meta,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-meta,
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-availability,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-availability {
   font-size: calc(14px * var(--qs));
   color: rgba(255, 255, 255, 0.62);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-chips {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-chips,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1661,11 +1637,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   font-size: calc(14px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .player-sound-source
-  .friendly-source-chips
-  b {
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-chips b,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source .friendly-source-chips b {
   padding: calc(3px * var(--qs)) calc(12px * var(--qs));
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
@@ -1674,7 +1647,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   font-size: calc(13px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-chips b.is-first,
+html[data-layout="mobile"]
   #playerSourcesPanel
   .player-sound-source
   .friendly-source-chips
@@ -1684,7 +1658,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   color: #101218;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
+html.desktop-web #playerSourcesPanel .player-sound-source .friendly-source-details summary,
+html[data-layout="mobile"]
   #playerSourcesPanel
   .player-sound-source
   .friendly-source-details
@@ -1695,40 +1670,33 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
 }
 
 /* Audio tracks as pills. */
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .is-sound
-  .player-audio-section {
+html.desktop-web #playerSourcesPanel .is-sound .player-audio-section,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-section {
   margin: calc(6px * var(--qs)) 0 calc(8px * var(--qs));
   font-size: calc(14px * var(--qs));
   color: rgba(255, 255, 255, 0.62);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .is-sound .player-audio-row {
+html.desktop-web #playerSourcesPanel .is-sound .player-audio-row,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-row {
   padding: calc(8px * var(--qs)) calc(16px * var(--qs)) !important;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: transparent;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .is-sound
-  .player-audio-row.selected {
+html.desktop-web #playerSourcesPanel .is-sound .player-audio-row.selected,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-row.selected {
   background: #ffffff;
   border-color: #ffffff;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .is-sound
-  .player-audio-title {
+html.desktop-web #playerSourcesPanel .is-sound .player-audio-title,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-audio-title {
   font-size: calc(14px * var(--qs));
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .is-sound
-  .player-level-state {
+html.desktop-web #playerSourcesPanel .is-sound .player-level-state,
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-level-state {
   margin: 0 0 calc(10px * var(--qs));
   font-size: calc(14px * var(--qs));
   font-weight: 400;
@@ -1736,26 +1704,23 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
 }
 
 /* One scrollbar only: the window's list scrolls, the sources do not. */
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-sources {
+html.desktop-web #playerSourcesPanel .player-sound-sources,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-sources {
   max-height: none;
   overflow: visible;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filters {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters {
   align-self: stretch;
   width: auto;
   margin-bottom: 0;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter:not(.selected),
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel
-  .is-sound
-  .player-level-btn:not(.selected) {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter:not(.selected),
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter:not(.selected),
+html.desktop-web #playerSourcesPanel .is-sound .player-level-btn:not(.selected),
+html[data-layout="mobile"] #playerSourcesPanel .is-sound .player-level-btn:not(.selected) {
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -1788,15 +1753,13 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   animation: qs-open 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filters {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters {
   position: relative;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filters::after {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters::after,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters::after {
   content: "";
   position: absolute;
   top: calc(4px * var(--qs));
@@ -1810,16 +1773,14 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
   pointer-events: none;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter {
   position: relative;
   z-index: 1;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter.selected {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter.selected,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter.selected {
   background: transparent;
   color: #101218;
 }
@@ -1870,31 +1831,27 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
 @media (prefers-reduced-motion: reduce) {
   #playerSourcesPanel.qs-opening,
   .player-sound-swap.is-swap *,
-  :is(html.desktop-web, html[data-layout="mobile"])
-    #playerSourcesPanel:has(.is-sound)
-    .player-sources-filters::after {
+  html.desktop-web #playerSourcesPanel.has-sound .player-sources-filters::after,
+  html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filters::after {
     animation: none !important;
   }
 }
 
 /* B229: the focus mark lives on the control itself, in the theme colour. */
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .focused:not(.selected) {
+html.desktop-web #playerSourcesPanel.has-sound .focused:not(.selected),
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .focused:not(.selected) {
   box-shadow: none;
   outline: none;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter.focused {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter.focused,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter.focused {
   border-color: transparent;
   background: transparent;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-filter.focused.selected {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-filter.focused.selected,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-filter.focused.selected {
   background: transparent;
   color: #101218;
 }
@@ -1920,9 +1877,8 @@ html[data-layout="mobile"] #playerSourcesPanel.player-sources-panel:has(.is-soun
     border-color 0.2s ease;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"])
-  #playerSourcesPanel:has(.is-sound)
-  .player-sources-list.is-sound {
+html.desktop-web #playerSourcesPanel.has-sound .player-sources-list.is-sound,
+html[data-layout="mobile"] #playerSourcesPanel.has-sound .player-sources-list.is-sound {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -2022,7 +1978,8 @@ html[data-layout="mobile"] .addon-avatar {
   padding-right: 12px;
 }
 
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-sources {
+html.desktop-web #playerSourcesPanel .player-sound-sources,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-sources {
   max-height: min(30vh, calc(250px * var(--qs, 1)));
   overflow-y: auto;
   overflow-x: hidden;
@@ -2080,7 +2037,8 @@ html[data-layout="mobile"] .addon-avatar {
 
 #playerSourcesPanel .player-sound-source.focused,
 #playerSourcesPanel .player-sound-source.selected.focused,
-:is(html.desktop-web, html[data-layout="mobile"]) #playerSourcesPanel .player-sound-source.selected,
+html.desktop-web #playerSourcesPanel .player-sound-source.selected,
+html[data-layout="mobile"] #playerSourcesPanel .player-sound-source.selected,
 #playerSourcesPanel .player-sound-source.kb-focus {
   transform: none;
   border-width: 1px;

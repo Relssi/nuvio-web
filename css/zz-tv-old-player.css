@@ -68,3 +68,8 @@ html.no-display-contents
   flex: 0 0 auto;
   justify-content: flex-end;
 }
+
+/* B349: the black theme of the window uses :is(), unknown to this browser. */
+html.no-display-contents #player #playerUiRoot #playerSourcesPanel.has-sound {
+  background: #06070b;
+}

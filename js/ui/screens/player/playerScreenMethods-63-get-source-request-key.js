@@ -256,6 +256,8 @@ export function createPlayerScreenMethods63() {
       void (AUTO_DUB_ENABLED && lacksPortuguese(filtered) && searchPortuguese(this, resolutionId(filtered[0])));
       // Website: picture on the left, every usable sound on the right (B80).
       const soundMenu = isAudioMenuOn();
+      // B349: the styles hang on a class; the TV browser (Chrome 63) has no :has().
+      panel.classList?.toggle("has-sound", soundMenu);
       if (soundMenu) inspectVisibleSources(filtered, this, streamRepository);
       const segIndex = Math.max(
         0,
