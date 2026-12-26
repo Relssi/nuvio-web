@@ -18,7 +18,7 @@ function dubState(screen) {
   const markup = autoDubSwitchFor(screen);
   if (!markup) return null;
   if (!markup.includes("data-auto-dub-switch")) return { series: true };
-  return { on: isAutoDubOn(), always: isAutoDubAlways() };
+  return { on: isAutoDubOn(), always: isAutoDubAlways(), failed: screen.dubStartFailed || "" };
 }
 
 function row(id, title, extra) {

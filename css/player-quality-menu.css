@@ -2340,3 +2340,20 @@ html.no-flex-gap .nv-dub-start-step > * + * {
 html.no-flex-gap .nv-dub-start-steps > * + * {
   margin-top: 11px;
 }
+
+/* B355: the dub did not get in. */
+.nv-dub-start-notice.is-failed {
+  pointer-events: auto;
+}
+.nv-dub-start-retry {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}

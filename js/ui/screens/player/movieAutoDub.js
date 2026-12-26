@@ -23,6 +23,7 @@ import { waitForRemuxServer, wakeRemuxServer } from "./remuxDubClient.js";
 import { showDubStartNotice } from "./dubStartNotice.js";
 import { DUB_STEP_LABELS } from "./dubStages.js";
 import { logProblem } from "../../../core/diagnostics/problemLog.js";
+import { isTvBrowser } from "../../../core/diagnostics/liteMode.js";
 
 const WAIT_STEP_MS = 500;
 const WAIT_STEPS = 40;
@@ -59,6 +60,8 @@ function startAutoDubNow(screen) {
   // The track picked by hand stays; "original" would keep the voice away.
   if (screen.audioIntent?.kind === "original") screen.audioIntent = null;
   screen.movieDubRun = null;
+  screen.dubStartFailed = "";
+  screen.dubOutcomeReason = "";
   wakeRemuxServer();
   // The window closes and a message in the middle says the dub is starting.
   // Where the sync server is needed (iPhone) it waits for the server to wake (B283).
@@ -68,6 +71,8 @@ function startAutoDubNow(screen) {
   screen.dubStartRun = run;
   const cancelled = () =>
     screen.dubStartRun !== run || !isAutoDubOn() || Router.getCurrent() !== "player";
+  // B355: every attempt ends said on the screen: the voice is on, or why not.
+  let failure = "";
   void (async () => {
     try {
       const picture = PlayerController.video;
@@ -92,23 +97,55 @@ function startAutoDubNow(screen) {
         if (cancelled()) return;
         if (!up) {
           screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
-          setAutoDubOn(false);
-          screen.renderSourcesPanel?.();
+          failure = "O servidor de dublagem não respondeu.";
           return;
         }
         if (waited) notice.keep({ key: "server", label: DUB_STEP_LABELS.server.done });
       }
-      await startMovieDub(screen, { manual: true });
+      const pending = startMovieDub(screen, { manual: true });
+      const attempt = screen.movieDubRun;
+      await pending;
       // Stays until the voice is on or the attempt is over.
       const until = Date.now() + NOTICE_MAX_MS;
       while (!cancelled() && screen.dubAudioLoading && Date.now() < until)
         await new Promise((resolve) => setTimeout(resolve, 500));
+      // Another source or sound track picked meanwhile is not a failure.
+      const superseded =
+        attempt &&
+        (screen.audioChoiceToken !== attempt.choice || screen.sourceSwitchToken !== attempt.source);
+      if (cancelled() || superseded || screen.dubAudio || screen.remuxDub) return;
+      if (screen.dubAudioLoading) {
+        screen.showAspectToast?.("A dublagem ainda está carregando", 5000);
+      } else if (nativePortuguese(screen).index < 0) {
+        const playing = screen.getCurrentStreamCandidate?.();
+        if (playing && !nativePortuguese(screen).explicit && dubRank(playing) <= 1)
+          screen.showAspectToast?.("Este vídeo já vem em português", 4000);
+        else
+          failure =
+            screen.dubOutcomeReason || "Não achei uma fonte dublada em português que carregasse.";
+      }
     } catch (error) {
       // B351: a failure is said on the screen, never just a notice that vanishes.
       logProblem("dublagem", String(error?.message || error));
       screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
+      failure = "Deu um erro ao preparar a dublagem.";
     } finally {
-      notice.close();
+      if (!failure || cancelled()) notice.close();
+      else {
+        screen.dubStartFailed = failure;
+        // The switch goes back off so one press tries again ("Sempre" stays).
+        if (!isAutoDubAlways()) setAutoDubOn(false);
+        screen.renderSourcesPanel?.();
+        notice.fail(failure, {
+          onRetry: isTvBrowser
+            ? null
+            : () => {
+                setAutoDubOn(true);
+                startAutoDubNow(screen);
+                screen.renderSourcesPanel?.();
+              }
+        });
+      }
     }
   })();
 }
@@ -116,6 +153,7 @@ function startAutoDubNow(screen) {
 export function toggleAutoDub(screen) {
   const on = !isAutoDubOn();
   setAutoDubOn(on);
+  screen.dubStartFailed = "";
   if (on) startAutoDubNow(screen);
   else {
     screen.movieDubRun = null;
@@ -248,7 +286,7 @@ export async function startMovieDub(screen, { manual = false } = {}) {
     }
   }
   // Asked by hand and no Portuguese source showed up in time: say so (B351).
-  if (manual && current() && !screen.dubAudio && !screen.dubAudioLoading)
+  if ((manual || playReady()) && current() && !screen.dubAudio && !screen.dubAudioLoading)
     screen.showAspectToast?.(AUTO_DUB_UNAVAILABLE, 5000);
   // A start without metadata can try again when the picture becomes ready.
   if (current() && (manual ? picture.readyState < 1 : !playReady())) screen.movieDubRun = null;

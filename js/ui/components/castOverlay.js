@@ -625,9 +625,11 @@ function renderBar(st) {
       barRefs.dubNote,
       dub.series
         ? "Por enquanto, só em filmes."
-        : dub.on
-          ? "O filme ganha a voz em português sozinho."
-          : "Nada é dublado sozinho."
+        : dub.failed
+          ? `Não entrou. ${dub.failed} Toque para tentar de novo.`
+          : dub.on
+            ? "O filme ganha a voz em português sozinho."
+            : "Nada é dublado sozinho."
     );
   }
   barRefs.episodesBtn.hidden = !pb?.hasEpisodes;

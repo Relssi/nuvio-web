@@ -523,6 +523,8 @@ export function stopDubAudio(screen, { notify = false, byPerson = notify } = {})
       saveSeriesChoice(screen.params.itemId, { audio: "original" });
   }
   const panel = globalThis.document?.getElementById?.(PANEL_ID);
+  // B355: stopped by the person: no "did not get in" message afterwards.
+  if (screen && (notify || byPerson)) screen.dubStartRun = null;
   panel?.__observer?.disconnect?.();
   if (panel) clearTimeout(panel.__pinTimer);
   removePanel();

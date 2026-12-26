@@ -2075,6 +2075,11 @@ async function main() {
           return "the bar hides buttons with no menu to replace them";
       }
     );
+
+    await check("B355", "An automatic dub that does not get in says so", async () => {
+      const dub = await source("js/ui/screens/player/movieAutoDub.js");
+      if (!dub.includes("notice.fail(failure")) return "the failure is silent again";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

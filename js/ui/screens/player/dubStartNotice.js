@@ -38,7 +38,7 @@ function fillStep(doc, line, step) {
 
 export function showDubStartNotice(text) {
   const doc = globalThis.document;
-  const noop = { update() {}, stages() {}, keep() {}, close() {} };
+  const noop = { update() {}, stages() {}, keep() {}, fail() {}, close() {} };
   if (!doc?.body) return noop;
   doc.getElementById(ID)?.remove();
   const node = doc.createElement("div");
@@ -106,6 +106,31 @@ export function showDubStartNotice(text) {
       before = [...before.filter((item) => item.key !== step.key), { ...step, state: "done" }];
       const steps = (last.steps || []).filter((item) => item.key !== step.key);
       if (node.isConnected) draw({ ...last, steps });
+    },
+    // B355: it did not get in: say why and how to try again, then leave.
+    fail(reason, { onRetry = null } = {}) {
+      if (!doc.body) return;
+      title.textContent = "A dublagem não entrou";
+      note.textContent = `${reason} O som original continua. Para tentar de novo, ligue a Dublagem automática outra vez.`;
+      note.hidden = false;
+      list.hidden = true;
+      spinner.hidden = true;
+      node.className = "nv-dub-start-notice is-failed";
+      if (onRetry) {
+        const retry = doc.createElement("button");
+        retry.type = "button";
+        retry.className = "nv-dub-start-retry";
+        retry.setAttribute("data-native-click", "");
+        retry.textContent = "Tentar de novo";
+        retry.addEventListener("click", (event) => {
+          event.stopPropagation();
+          node.remove();
+          onRetry();
+        });
+        node.append(retry);
+      }
+      if (!node.isConnected) (doc.getElementById("player") || doc.body).appendChild(node);
+      setTimeout(() => node.remove(), 12000);
     },
     close() {
       node.remove();

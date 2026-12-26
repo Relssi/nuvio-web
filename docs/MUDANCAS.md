@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Dublagem sempre avisa o resultado (B355)
+
+- **O que mudou para quem usa:** se a dublagem não entrar, aparece "A dublagem não entrou" com o motivo e como tentar de novo; no celular tem um botão, e o controle remoto também mostra.
+- **Como foi feito:** ao fim de cada pedido o player confere se a voz ligou.
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** na TV e no celular de verdade.
+
 ## 26/12/2026 — Barra do celular e menu do perfil (B354)
 
 - **O que mudou para quem usa:** a barra de baixo tem Início, o controle no centro (vermelho quando conectado) e Buscar. Tocar no avatar abre Trocar de perfil, Minha biblioteca, Downloads, Addons (só João) e Ajustes. A Home ganhou o carrossel "Minha lista".

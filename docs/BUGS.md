@@ -2433,3 +2433,8 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** no celular a barra fica com Início, controle (no centro, vermelho quando conectado) e Buscar; Biblioteca, Downloads, Ajustes e Addons vão para o menu do avatar; "Minha lista" vira carrossel na Home.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B355 — Dublagem desistia sem dizer [auto]
+
+- **Correção:** todo pedido manual termina dizendo que entrou ou por que não entrou; a chave volta para desligada (menos com "Sempre").
+- **Verificar:** `node scripts/check-regressions.mjs`.
