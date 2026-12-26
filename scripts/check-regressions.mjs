@@ -2007,7 +2007,10 @@ async function main() {
       const phone = await source("js/ui/components/castOverlay.js");
       for (const hook of ['data-extra="dub"', 'data-extra="dubAlways"', 'data-opt="episodes"'])
         if (!phone.includes(hook)) return `missing on the phone: ${hook}`;
-      for (const kind of ["tune", "image", "chapters"])
+      // B356: the subtitle adjustments moved inside "Legendas".
+      if (!phone.includes('optKind === "subs" ? "tune"'))
+        return "missing on the phone: subtitle adjust";
+      for (const kind of ["image", "chapters"])
         if (!phone.includes(`data-opt="${kind}"`)) return `missing on the phone: ${kind}`;
     });
 
@@ -2079,6 +2082,22 @@ async function main() {
     await check("B355", "An automatic dub that does not get in says so", async () => {
       const dub = await source("js/ui/screens/player/movieAutoDub.js");
       if (!dub.includes("notice.fail(failure")) return "the failure is silent again";
+    });
+
+    await check(
+      "B356",
+      "Remote: subtitle adjustments sit inside Legendas; the dub switch always shows",
+      async () => {
+        const remote = await source("js/ui/components/castOverlay.js");
+        if (remote.includes('data-opt="tune"')) return "the separate adjust button is back";
+        if (!remote.includes("barRefs.dub.hidden = !pb;")) return "the dub switch can vanish again";
+      }
+    );
+
+    await check("B357", "The middle remote button stays put after being tapped", async () => {
+      const css = await source("css/components-68.css");
+      if (!css.includes(".home-sidebar .home-nav-list .home-nav-item.nv-nav-cast {"))
+        return "a tapped remote button slides off the bar again";
     });
   } finally {
     app?.child.kill();

@@ -1762,8 +1762,10 @@ html[data-layout="mobile"][data-nv-profile-menu]
   .home-nav-item[data-action="gotoDiscover"] {
   display: none;
 }
-html[data-layout="mobile"] .home-sidebar .home-nav-item.nv-nav-cast {
+/* B356: outranks mobile.css ".home-nav-item.focused", or a tapped button slides off the bar. */
+html[data-layout="mobile"] .home-sidebar .home-nav-list .home-nav-item.nv-nav-cast {
   position: absolute;
+  z-index: 3;
   left: 50%;
   top: 0;
   width: 96px;

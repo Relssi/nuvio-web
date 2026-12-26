@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Controle do celular mais claro (B356)
+
+- **O que mudou para quem usa:** o ajuste de legenda fica dentro de "Legendas"; "Imagem" agora se chama "Formato"; a chave de dublagem aparece sempre; tocar no botão do meio da barra abre o controle (antes abria a busca), agora chamado "Controle".
+- **Como foi feito:** a lista de legendas pede também os ajustes à TV.
+- **O que alguém precisa fazer:** recarregar o site no celular e na TV.
+- **O que ainda não foi testado:** com a TV de verdade.
+
 ## 26/12/2026 — Dublagem sempre avisa o resultado (B355)
 
 - **O que mudou para quem usa:** se a dublagem não entrar, aparece "A dublagem não entrou" com o motivo e como tentar de novo; no celular tem um botão, e o controle remoto também mostra.

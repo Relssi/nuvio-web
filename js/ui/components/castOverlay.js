@@ -309,8 +309,7 @@ function buildBar() {
         <div class="nv-rm-tools">
           <button type="button" class="nv-rm-ep" data-opt="audio">${ICON.vol}<span>Áudio</span></button>
           <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
-          <button type="button" class="nv-rm-ep" data-opt="tune">${ICON.sync}<span>Ajustar</span></button>
-          <button type="button" class="nv-rm-ep" data-opt="image">${ICON.image}<span>Imagem</span></button>
+          <button type="button" class="nv-rm-ep" data-opt="image">${ICON.image}<span>Formato</span></button>
           <button type="button" class="nv-rm-ep" data-opt="level">${ICON.level}<span>Nivelar</span></button>
           <button type="button" class="nv-rm-ep" data-opt="speed">${ICON.speed}<span data-r="speedLabel">1x</span></button>
           <button type="button" class="nv-rm-ep" data-opt="episodes" hidden>${ICON.episodes}<span>Episódios</span></button>
@@ -434,8 +433,7 @@ const OPT_TITLES = {
   level: "Nivelar o volume",
   subs: "Legendas",
   speed: "Velocidade",
-  tune: "Ajustar legenda",
-  image: "Imagem",
+  image: "Formato da tela",
   episodes: "Episódios",
   chapters: "Capítulos"
 };
@@ -443,7 +441,7 @@ const OPT_EMPTY = {
   audio: "Este vídeo só tem uma faixa de áudio.",
   level: "Esta tela não consegue nivelar o som (o navegador dela não deixa).",
   subs: "Nenhuma legenda disponível ainda.",
-  image: "Este vídeo não tem ajuste de imagem.",
+  image: "Este vídeo não tem ajuste de formato.",
   episodes: "Nenhum outro episódio encontrado.",
   chapters: "Este vídeo não tem capítulos."
 };
@@ -452,7 +450,7 @@ function optionRows(pb) {
   if (optKind === "audio") return pb?.audio;
   if (optKind === "level") return pb?.levels;
   if (optKind === "subs") return pb?.subs;
-  if (["tune", "image", "episodes", "chapters"].includes(optKind)) return pb?.[optKind];
+  if (["image", "episodes", "chapters"].includes(optKind)) return pb?.[optKind];
   if (optKind === "speed") {
     const cur = Number(pb?.speed || 1);
     return (pb?.speeds || []).map((value) => ({
@@ -469,20 +467,22 @@ function optionRows(pb) {
 function renderOptionList(pb) {
   if (!optKind || !barRefs) return;
   const rows = optionRows(pb);
-  const sig = `${optKind}|${rows ? JSON.stringify(rows.map((r) => [r.id, r.selected, r.value])) : "-"}`;
+  // B356: the subtitle's own adjustments sit on top of the subtitle list.
+  const tune = optKind === "subs" ? pb?.tune || [] : [];
+  const sig = `${optKind}|${rows ? JSON.stringify([...tune, ...rows].map((r) => [r.id, r.selected, r.value])) : "-"}`;
   if (sig === optSig) return;
   const first = optSig === "" || optSig.endsWith("|-");
   optSig = sig;
   const list = barRefs.auList;
   const keep = list.scrollTop;
-  list.innerHTML = !rows
+  list.innerHTML = tune.map(stepperMarkup).join("");
+  list.innerHTML += !rows
     ? `<div class="nv-sp-empty"><div class="nv-cs-spin" aria-hidden="true"></div><p>Carregando…</p></div>`
     : rows.length
       ? rows
-          .map((row, index) =>
-            optKind === "tune"
-              ? stepperMarkup(row)
-              : `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
+          .map(
+            (row, index) =>
+              `${row.section && row.section !== rows[index - 1]?.section ? `<div class="nv-au-sec">${esc(row.section)}</div>` : ""}
         <button type="button" class="nv-sp-row${row.selected ? " is-on" : ""}" data-opt-id="${esc(row.id)}">
           <span class="nv-sp-line"><span class="nv-sp-head">${esc(row.title)}</span>${row.selected ? "<i>Ativo</i>" : ""}</span>
           ${row.detail ? `<span class="nv-sp-desc">${esc(row.detail)}</span>` : ""}
@@ -505,6 +505,9 @@ function stepperMarkup(row) {
   </div>`;
 }
 
+// The TV sends the subtitle list with any request; "tune" adds the adjustments.
+const optionsAsk = () => (optKind === "subs" ? "tune" : optKind);
+
 // The TV answers a second after "options"; if nothing came back, ask again
 // instead of spinning forever, and say so after a while.
 let optTimer = 0;
@@ -519,10 +522,10 @@ function watchOptionsLoad() {
     waited += 1;
     if (optionRows(CastManager.getState().playback)) {
       // Keep the TV sending the list while the sheet stays open (it stops after a minute).
-      if (waited % 10 === 0) void CastManager.sendCommand("options", optKind);
+      if (waited % 10 === 0) void CastManager.sendCommand("options", optionsAsk());
       return;
     }
-    void CastManager.sendCommand("options", optKind);
+    void CastManager.sendCommand("options", optionsAsk());
     if (waited >= 4 && barRefs.auList.querySelector(".nv-cs-spin")) {
       optSig = "stalled";
       barRefs.auList.innerHTML = `<div class="nv-sp-empty"><p>A TV não respondeu. Confira se o vídeo está tocando e recarregue o site na TV.</p><button type="button" class="nv-rm-chip" data-opt-retry>Tentar de novo</button></div>`;
@@ -536,7 +539,7 @@ function openOptions(kind) {
   watchOptionsLoad();
   barRefs.auTitle.textContent = OPT_TITLES[kind] || "";
   barRefs.au.hidden = false;
-  void CastManager.sendCommand("options", optKind);
+  void CastManager.sendCommand("options", optionsAsk());
   renderOptionList(CastManager.getState().playback);
 }
 
@@ -615,7 +618,13 @@ function renderBar(st) {
   renderOptionList(pb);
   setText(barRefs.speedLabel, `${Number(pb?.speed || 1)}x`);
   const dub = pb?.dub;
-  barRefs.dub.hidden = !dub;
+  barRefs.dub.hidden = !pb;
+  if (pb && !dub) {
+    barRefs.dubSwitch.disabled = true;
+    barRefs.dubSwitch.setAttribute("aria-checked", "false");
+    barRefs.dubAlways.hidden = true;
+    setText(barRefs.dubNote, "A TV não informou. Recarregue o site na TV.");
+  }
   if (dub) {
     barRefs.dubSwitch.disabled = Boolean(dub.series);
     barRefs.dubSwitch.setAttribute("aria-checked", String(Boolean(dub.on)));
@@ -1496,7 +1505,7 @@ function syncNavCast() {
     btn.className = `home-nav-item nv-nav-cast${navCastShown ? "" : " is-entering"}`;
     navCastShown = true;
     btn.setAttribute("aria-label", "Abrir controle remoto");
-    btn.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-blob">${ICON.tv}</span></span><span class="home-nav-label">Conectado</span>`;
+    btn.innerHTML = `<span class="home-nav-icon-wrap"><span class="nv-nav-blob">${ICON.tv}</span></span><span class="home-nav-label">Controle</span>`;
     btn.addEventListener("click", () => {
       if (CastManager.getState().now) {
         remoteMin = false;

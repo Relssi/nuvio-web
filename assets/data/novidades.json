@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-26-i",
+    "date": "26 dez 2026",
+    "title": "Controle mais claro",
+    "items": [
+      "O botão Controle, no meio da barra, abre o controle de novo.",
+      "O ajuste de legenda fica dentro de Legendas, e Imagem agora se chama Formato."
+    ]
+  },
+  {
     "id": "2026-12-26-h",
     "date": "26 dez 2026",
     "title": "Dublagem avisa",

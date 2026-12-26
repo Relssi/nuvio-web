@@ -2438,3 +2438,13 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 
 - **Correção:** todo pedido manual termina dizendo que entrou ou por que não entrou; a chave volta para desligada (menos com "Sempre").
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B356 — Controle do celular: botões confusos e dublagem sumida [auto]
+
+- **Correção:** ajustes de legenda dentro de "Legendas"; "Imagem" virou "Formato"; a chave de dublagem aparece sempre, com o motivo quando a TV não informa. O botão do meio voltou a receber o toque (a lupa ficava por cima) e se chama "Controle".
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B357 — Botão do controle pulava para a borda depois de tocado [auto]
+
+- **Correção:** a posição central vale também quando o botão fica marcado.
+- **Verificar:** `node scripts/check-regressions.mjs`.
