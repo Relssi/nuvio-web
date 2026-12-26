@@ -18,6 +18,7 @@ import {
 import { dubProbeKey, getDubProbe, setDubProbe } from "./torboxDubProbeStore.js";
 import { isStreamPtBrAvailable } from "../streams/streamOrdering.js";
 import { isAppleMobileAgent } from "../player/torboxStreamAccess.js";
+import { isTvBrowser } from "../diagnostics/liteMode.js";
 
 const HLS_MIME_TYPE = "application/vnd.apple.mpegurl";
 // Set once TorBox says this account cannot use web streaming (not Pro), so
@@ -26,13 +27,16 @@ let torboxWebStreamUnavailable = false;
 const torboxStreamMetaCache = new Map();
 let pendingPreferSecondaryForDual = false;
 
-// Dolby / DTS sound the browser would drop. Edge and Safari play Dolby.
-export function hasUnplayableAudio(audio, canPlayType = browserCanPlayType) {
+// Dolby / DTS sound the browser would drop. Edge and Safari play Dolby; a TV's
+// browser is left alone with it, even when it says it cannot (B366).
+export function hasUnplayableAudio(audio, canPlayType = browserCanPlayType, isTv = isTvBrowser()) {
   const text = [audio?.codec, audio?.codec_name, audio?.format, audio?.title]
     .map((value) => String(value || "").toLowerCase())
     .join(" ");
   if (/\b(dts|truehd)/.test(text)) return true;
-  if (/\b(e-?ac-?3|ec-3|dd\+|ddp|ac-?3|dolby)/.test(text)) return false;
+  if (isTv) return false;
+  if (/\b(e-?ac-?3|ec-3|dd\+|ddp)/.test(text)) return !canPlayType('audio/mp4; codecs="ec-3"');
+  if (/\b(ac-?3|dolby)/.test(text)) return !canPlayType('audio/mp4; codecs="ac-3"');
   return false;
 }
 
@@ -128,7 +132,8 @@ export async function requestTorboxWebStream(
     (!appleCannotOpen &&
       /\b(e-?ac-?3|ec-3|dd\+|ddp|ac-?3|dolby)/i.test(
         [audios[0]?.codec, audios[0]?.codec_name, audios[0]?.format, audios[0]?.title].join(" ")
-      )) ||
+      ) &&
+      !hasUnplayableAudio(audios[0])) ||
     (data.needs_transcoding === false && !hasUnplayableAudio(audios[0]) && !appleCannotOpen);
   torboxStreamMetaCache.set(`${torrentId}:${fileId}`, {
     torrentId,

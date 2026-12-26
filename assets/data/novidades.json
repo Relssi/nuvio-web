@@ -1,5 +1,17 @@
 [
   {
+    "id": "2026-12-26-p",
+    "date": "26 dez 2026",
+    "title": "Controle mais suave",
+    "items": ["As barras deslizam sem piscar, e dublagem e conversão viraram botões quadrados."]
+  },
+  {
+    "id": "2026-12-26-o",
+    "date": "26 dez 2026",
+    "title": "Som de volta",
+    "items": ["Filmes com som Dolby voltam a tocar com som no computador e no Android."]
+  },
+  {
     "id": "2026-12-26-n",
     "date": "26 dez 2026",
     "title": "Controle mais preciso",

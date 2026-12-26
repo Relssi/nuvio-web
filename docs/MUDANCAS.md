@@ -8,6 +8,20 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 26/12/2026 — Controle mais suave e botões novos (B367–B368)
+
+- **O que mudou para quem usa:** as barras de tempo e volume não piscam mais; "Dublar", "Converter" e "Trocar fonte" são botões quadrados (vermelho = ligado); o botão "Parar" saiu; minimizar e desconectar viraram ícones. O nome novo da TV aparece na hora e o "Renomear" virou um lápis (B370).
+- **Como foi feito:** o controle segura a posição escolhida até a TV confirmar.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** no iPhone de verdade.
+
+## 26/12/2026 — Som Dolby no computador e Android (B366)
+
+- **O que mudou para quem usa:** filmes com som Dolby voltam a ter som no Chrome, Brave e Android. Na TV nada muda.
+- **Como foi feito:** o site pede ao TorBox o áudio convertido quando o navegador não toca Dolby.
+- **O que alguém precisa fazer:** recarregar o site. Precisa do plano Pro do TorBox.
+- **O que ainda não foi testado:** com um filme Dolby real na sua conta.
+
 ## 26/12/2026 — Tempo e volume no controle (B364)
 
 - **O que mudou para quem usa:** ao arrastar a barra aparece o tempo acima da bolinha; o volume mostra a porcentagem; "Tela cheia" virou um botão quadrado junto dos outros. Ajustes e Biblioteca saíram de vez da barra de baixo (B365); ficam no perfil.

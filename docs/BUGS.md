@@ -2489,3 +2489,30 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** só sumiam depois que a tela inicial marcava o menu do perfil, o que não acontecia em todas as telas ou estilos.
 - **Correção:** sempre escondidos no celular, e a tela inicial do celular usa sempre o estilo com o ícone do perfil.
 - **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B366 — Áudio Dolby ficava mudo no Chrome, Brave e Android [auto + manual]
+
+- **Causa:** o app pulava a conversão do TorBox sempre que o primeiro áudio era Dolby.
+- **Correção:** converte quando o navegador diz que não toca. Na TV nada muda.
+- **Verificar:** `node scripts/check-regressions.mjs`; tocar um filme Dolby no Chrome.
+
+## B367 — Barras do controle piscavam ao soltar [auto + manual]
+
+- **Causa:** a barra voltava à posição antiga da TV antes de ir à nova, e o preenchimento atrasava 1 segundo.
+- **Correção:** a barra fica onde o dedo soltou até a TV chegar lá; a página não rouba o arraste.
+- **Verificar:** `node scripts/check-regressions.mjs`; arrastar no iPhone.
+
+## B368 — Dublagem e conversão como botões quadrados [auto]
+
+- **Correção:** botões na grade, vermelhos quando ligados.
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B369 — Controle com botões demais e largos [auto]
+
+- **Correção:** sem "Parar"; "Trocar fonte" é um botão quadrado; minimizar e desconectar são ícones redondos.
+- **Verificar:** `node scripts/check-regressions.mjs`.
+
+## B370 — Nome novo da TV não aparecia e botão Renomear sobreposto [auto + manual]
+
+- **Correção:** o celular guarda o nome escolhido e mostra na hora; "Renomear" virou um lápis redondo.
+- **Verificar:** `node scripts/check-regressions.mjs`; renomear com a TV ligada.

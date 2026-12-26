@@ -2142,6 +2142,39 @@ async function main() {
       const css = await source("css/components-68.css");
       if (css.includes("[data-nv-profile-menu]")) return "hiding waits for the Home again";
     });
+
+    await check(
+      "B366",
+      "Dolby is converted where the browser cannot play it, except on a TV",
+      async () => {
+        const resolver = await source("js/core/debrid/directDebridResolver.js");
+        if (
+          !resolver.includes("!hasUnplayableAudio(audios[0])) ||") ||
+          !resolver.includes("if (isTv) return false;")
+        )
+          return "Dolby is mute in Chrome again, or the TV lost its direct sound";
+      }
+    );
+
+    await check("B367", "A slider stays where the finger left it", async () => {
+      const overlay = await source("js/ui/components/castOverlay.js");
+      if (!overlay.includes("heldSeek = {")) return "the knob jumps back again";
+    });
+    await check("B368", "Dub and convert are square keys on the remote", async () => {
+      const overlay = await source("js/ui/components/castOverlay.js");
+      if (!overlay.includes('nv-rm-toggle" data-extra="dub"')) return "the dub key is gone";
+    });
+
+    await check("B369", "The remote keeps its keys minimal", async () => {
+      const overlay = await source("js/ui/components/castOverlay.js");
+      if (overlay.includes('id="nv-cb-stop"') || overlay.includes("<span>Minimizar</span>"))
+        return "the old wide buttons are back";
+    });
+
+    await check("B370", "A renamed TV shows the new name on the phone at once", async () => {
+      const cast = await source("js/core/cast/castManager.js");
+      if (!cast.includes("function withAliases")) return "the old name is back";
+    });
   } finally {
     app?.child.kill();
     echo.server.close();

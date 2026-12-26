@@ -12,6 +12,7 @@ const TV_CODE_KEY = "nuvioCastTvCodeV1";
 // TV turns itself on again, and a phone reconnects to the last TV by itself.
 const ROLE_KEY = "nuvioCastRoleV1";
 const LAST_TV_KEY = "nuvioCastLastTvV1";
+const ALIAS_KEY = "nuvioCastTvNamesV1";
 const TV_OFF_SESSION_KEY = "nuvioCastTvOffSessionV1";
 
 // The phone side: once paired it stays paired, on every visit, until the person
@@ -55,6 +56,28 @@ function lsSet(key, value) {
     if (value) globalThis.localStorage?.setItem(key, value);
     else globalThis.localStorage?.removeItem(key);
   } catch {}
+}
+
+function readAliases() {
+  try {
+    return JSON.parse(lsGet(ALIAS_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+// B370: the name chosen on this phone shows at once, even while the TV still says
+// the old one (asleep, or an older page). A newer name from the TV wins.
+function withAliases(snapshot) {
+  const aliases = readAliases();
+  const named = (code, name) => {
+    const alias = aliases[code];
+    if (!alias) return name;
+    return !name || name === `TV ${code}` || alias.was.includes(name) ? alias.name : name;
+  };
+  snapshot.devices = snapshot.devices.map((d) => ({ ...d, name: named(d.code, d.name) }));
+  if (snapshot.mode === "ctrl") snapshot.peerName = named(snapshot.code, snapshot.peerName);
+  return snapshot;
 }
 
 function readLastTv() {
@@ -240,7 +263,7 @@ function clearDropTimer() {
 }
 
 function emit() {
-  const snapshot = { ...state, devices: [...state.devices] };
+  const snapshot = withAliases({ ...state, devices: [...state.devices] });
   for (const listener of [...listeners]) {
     try {
       listener(snapshot);
@@ -995,7 +1018,7 @@ export const CastManager = {
   },
 
   getState() {
-    return { ...state, devices: [...state.devices] };
+    return withAliases({ ...state, devices: [...state.devices] });
   },
 
   subscribe(listener) {
@@ -1340,24 +1363,27 @@ export const CastManager = {
       .trim()
       .slice(0, 40);
     if (!clean || !code) return false;
+    const aliases = readAliases();
+    const before = aliases[code];
+    const real =
+      state.devices.find((d) => d.code === code)?.name ||
+      (state.code === code ? state.peerName : "");
+    aliases[code] = {
+      name: clean,
+      was: [...new Set([...(before?.was || []), before?.name, real].filter(Boolean))].slice(-8)
+    };
+    lsSet(ALIAS_KEY, JSON.stringify(aliases));
+    emit();
     try {
-      const res = await apiPost("/api/cast/send", {
+      await apiPost("/api/cast/send", {
         code,
         fromDeviceId: state.deviceId,
         type: "rename",
         payload: { name: clean }
       });
-      if (!res?.delivered) return false;
     } catch (error) {
       console.warn("[cast] rename failed", error);
-      return false;
     }
-    state.devices = state.devices.map((d) => (d.code === code ? { ...d, name: clean } : d));
-    if (state.code === code) {
-      state.peerName = clean;
-      saveLastTv(code, clean);
-    }
-    emit();
     return true;
   },
 

@@ -46,6 +46,12 @@ const svg = (body, size = 22) =>
 const solid = (body, size = 22) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${body}</svg>`;
 const ICON = {
+  pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', 18),
+  power: svg('<path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
+  dub: svg(
+    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'
+  ),
+  convert: svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
   fullscreen: svg('<path d="M4 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/>', 20),
   tv: svg('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/>', 18),
   play: (n = 30) =>
@@ -111,6 +117,13 @@ let devicePollTimer = null;
 let tvPeerSeen = false;
 let remoteMin = false;
 let remoteDragging = false;
+let heldSeek = null;
+let heldVol = null;
+// The TV's next states still tell the old place: keep the chosen one meanwhile.
+function held(hold, real, near) {
+  if (!hold || Date.now() > hold.until || Math.abs(real - hold.value) <= near) return null;
+  return hold;
+}
 let lastNowKey = "";
 
 function ensureElements() {
@@ -212,7 +225,7 @@ function renderModal(st) {
         </span>
         <span class="nv-cast-go">Conectar</span>
       </button>
-      <button type="button" class="nv-cast-link-btn nv-cast-rename" data-code="${esc(d.code)}" data-name="${esc(d.name)}">Renomear</button>
+      <button type="button" class="nv-cast-rename" data-code="${esc(d.code)}" data-name="${esc(d.name)}" aria-label="Renomear" title="Renomear">${ICON.pencil}</button>
       </div>`
         )
         .join("")
@@ -225,7 +238,7 @@ function renderModal(st) {
             <h4>Conectado agora</h4>
             <div class="nv-cast-row" style="justify-content:space-between">
               <b>${esc(st.peerName || "TV")} (${esc(st.code)})</b>
-              <button type="button" class="nv-cast-link-btn nv-cast-rename" data-code="${esc(st.code)}" data-name="${esc(st.peerName || "TV")}">Renomear</button>
+              <button type="button" class="nv-cast-rename" data-code="${esc(st.code)}" data-name="${esc(st.peerName || "TV")}" aria-label="Renomear" title="Renomear">${ICON.pencil}</button>
               <button type="button" class="nv-cast-btn-sec" id="nv-cast-disc">Desconectar</button>
             </div>
           </div>`
@@ -271,8 +284,8 @@ function buildBar() {
       <div class="nv-rm-bg"></div>
       <div class="nv-rm">
         <div class="nv-rm-top">
-          <button type="button" class="nv-rm-chip" id="nv-rm-min">${ICON.down}<span>Minimizar</span></button>
-          <button type="button" class="nv-rm-chip" id="nv-cb-disc">Desconectar</button>
+          <button type="button" class="nv-rm-chip is-icon" id="nv-rm-min" aria-label="Minimizar" title="Minimizar">${ICON.down}</button>
+          <button type="button" class="nv-rm-chip is-icon" id="nv-cb-disc" aria-label="Desconectar da TV" title="Desconectar">${ICON.power}</button>
         </div>
         <div class="nv-rm-info">
           <div class="nv-rm-device">${ICON.tv}<span data-r="device"></span></div>
@@ -306,17 +319,6 @@ function buildBar() {
           <input type="range" id="nv-rm-vol" min="0" max="100" step="2" value="100" aria-label="Volume">
           <span class="nv-rm-volpct" data-r="volpct">100%</span>
         </div>
-        <div class="nv-rm-dub" id="nv-rm-dub" hidden>
-          <button type="button" class="nv-rm-switch" data-extra="dub" role="switch" aria-checked="false">
-            <span>Dublagem automática<small data-r="dubNote"></small></span><i aria-hidden="true"></i>
-          </button>
-          <button type="button" class="nv-rm-switch is-sub" data-extra="dubAlways" role="switch" aria-checked="false">
-            <span>Ligar sempre, em todos os filmes</span><i aria-hidden="true"></i>
-          </button>
-          <button type="button" class="nv-rm-switch" data-extra="convert" role="switch" aria-checked="false">
-            <span>Converter áudio (Dolby, DTS)<small data-r="convertNote"></small></span><i aria-hidden="true"></i>
-          </button>
-        </div>
         <div class="nv-rm-tools">
           <button type="button" class="nv-rm-ep" data-opt="audio">${ICON.vol}<span>Áudio</span></button>
           <button type="button" class="nv-rm-ep" data-opt="subs">${ICON.subs}<span>Legendas</span></button>
@@ -326,12 +328,18 @@ function buildBar() {
           <button type="button" class="nv-rm-ep" data-opt="episodes" hidden>${ICON.episodes}<span>Episódios</span></button>
           <button type="button" class="nv-rm-ep" data-opt="chapters" hidden>${ICON.chapters}<span>Capítulos</span></button>
           <button type="button" class="nv-rm-ep" id="nv-cb-fullscreen" aria-label="Tela cheia na TV">${ICON.fullscreen}<span>Tela cheia</span></button>
+          <button type="button" class="nv-rm-ep nv-rm-toggle" data-extra="dub" role="switch" aria-checked="false">${ICON.dub}<span>Dublar</span></button>
+          <button type="button" class="nv-rm-ep nv-rm-toggle" data-extra="convert" role="switch" aria-checked="false">${ICON.convert}<span>Converter</span></button>
+          <button type="button" class="nv-rm-ep" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
+        </div>
+        <div class="nv-rm-dub" id="nv-rm-dub" hidden>
+          <button type="button" class="nv-rm-switch is-sub" data-extra="dubAlways" role="switch" aria-checked="false">
+            <span>Dublar sempre, em todos os filmes</span><i aria-hidden="true"></i>
+          </button>
+          <small class="nv-rm-note" data-r="dubNote"></small>
+          <small class="nv-rm-note" data-r="convertNote"></small>
         </div>
         <div class="nv-rm-fullscreen-status" data-r="fullscreenStatus" role="status"></div>
-        <div class="nv-rm-actions">
-          <button type="button" class="nv-rm-stop" id="nv-cb-pick">${ICON.swap}<span>Trocar fonte</span></button>
-          <button type="button" class="nv-rm-stop is-quiet" id="nv-cb-stop">${ICON.stop}<span>Parar</span></button>
-        </div>
       </div>
     </div>
     <div class="nv-au" id="nv-au" hidden>
@@ -575,6 +583,7 @@ function renderBar(st) {
   if (nowKey !== lastNowKey) {
     remoteMin = false;
     lastNowKey = nowKey;
+    heldSeek = null;
   }
   const open = Boolean(now) && !remoteMin;
   barEl.hidden = false;
@@ -642,31 +651,29 @@ function renderBar(st) {
     !convert
       ? "A TV não informou. Recarregue o site na TV."
       : !convert.available
-        ? "O servidor de conversão não está ativo."
+        ? "Converter: o servidor não está ativo."
         : convert.active
           ? "O som está vindo do servidor."
-          : "Para vídeo sem som ou com áudio que a tela não toca."
+          : ""
   );
   if (pb && !dub) {
     barRefs.dubSwitch.disabled = true;
     barRefs.dubSwitch.setAttribute("aria-checked", "false");
     barRefs.dubAlways.hidden = true;
-    setText(barRefs.dubNote, "A TV não informou. Recarregue o site na TV.");
+    setText(barRefs.dubNote, "Dublar: a TV não informou. Recarregue o site nela.");
   }
   if (dub) {
     barRefs.dubSwitch.disabled = Boolean(dub.series);
     barRefs.dubSwitch.setAttribute("aria-checked", String(Boolean(dub.on)));
-    barRefs.dubAlways.hidden = Boolean(dub.series);
+    barRefs.dubAlways.hidden = Boolean(dub.series) || !(dub.on || dub.always);
     barRefs.dubAlways.setAttribute("aria-checked", String(Boolean(dub.always)));
     setText(
       barRefs.dubNote,
       dub.series
-        ? "Por enquanto, só em filmes."
+        ? "Dublar: por enquanto, só em filmes."
         : dub.failed
-          ? `Não entrou. ${dub.failed} Toque para tentar de novo.`
-          : dub.on
-            ? "O filme ganha a voz em português sozinho."
-            : "Nada é dublado sozinho."
+          ? `A dublagem não entrou. ${dub.failed} Toque em Dublar para tentar de novo.`
+          : ""
     );
   }
   barRefs.episodesBtn.hidden = !pb?.hasEpisodes;
@@ -682,13 +689,18 @@ function renderBar(st) {
   const volume = Math.round((pb?.volume ?? 1) * 100);
   const muted = Boolean(pb?.muted) || volume === 0;
   panel.classList.toggle("is-muted", muted);
-  if (!remoteDragging) setText(text.cur, fmtTime(cur));
   setText(text.dur, dur > 0 ? fmtTime(dur) : "--:--");
   // Never move a slider under the finger.
   if (!remoteDragging) {
-    setRange(seek, dur > 0 ? Math.min(cur, dur) : 0, dur > 0 ? Math.floor(dur) : 1, dur > 0);
-    setRange(vol, pb?.muted ? 0 : volume, 100, true);
-    setText(barRefs.volpct, `${pb?.muted ? 0 : volume}%`);
+    heldSeek = held(heldSeek, cur, 4);
+    const at = heldSeek ? heldSeek.value : cur;
+    const realVol = pb?.muted ? 0 : volume;
+    heldVol = held(heldVol, realVol, 2);
+    const vl = heldVol ? heldVol.value : realVol;
+    setText(text.cur, fmtTime(at));
+    setRange(seek, dur > 0 ? Math.min(at, dur) : 0, dur > 0 ? Math.floor(dur) : 1, dur > 0);
+    setRange(vol, vl, 100, true);
+    setText(barRefs.volpct, `${vl}%`);
   }
 }
 
@@ -799,9 +811,7 @@ export function installCastOverlay() {
       const before = renameBtn.getAttribute("data-name") || "";
       const name = prompt("Novo nome da TV:", before);
       if (name && name.trim() && name.trim() !== before) {
-        void CastManager.renameTv(renameBtn.getAttribute("data-code"), name).then((ok) => {
-          if (!ok) alert("A TV não respondeu. Deixe o site aberto nela e tente de novo.");
-        });
+        void CastManager.renameTv(renameBtn.getAttribute("data-code"), name);
       }
       return;
     }
@@ -981,9 +991,6 @@ export function installCastOverlay() {
       }
       return;
     }
-    if (target.closest("#nv-cb-stop")) {
-      void CastManager.sendCommand("stop");
-    }
   });
 
   const sliderDown = (ev) => {
@@ -1005,9 +1012,11 @@ export function installCastOverlay() {
     const el = ev.target;
     if (!(el instanceof HTMLInputElement)) return;
     if (el.id === "nv-rm-seek") {
+      heldSeek = { value: Number(el.value), until: Date.now() + 6000 };
       void CastManager.sendCommand("seekTo", Number(el.value));
       sliderUp();
     } else if (el.id === "nv-rm-vol") {
+      heldVol = { value: Number(el.value), until: Date.now() + 4000 };
       void CastManager.sendCommand("volume", Number(el.value) / 100);
       remoteDragging = false;
     }

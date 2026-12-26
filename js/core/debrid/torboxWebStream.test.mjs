@@ -127,23 +127,16 @@ test("converts anyway when TorBox says it plays but the sound is DTS", async () 
   );
 });
 
-test("Dolby is not automatically redirected based on browser codec detection", () => {
+test("Dolby is converted only where the browser cannot play it, never on a TV", () => {
+  const none = () => false;
+  assert.equal(hasUnplayableAudio({ codec: "eac3" }, none, false), true);
   assert.equal(
-    hasUnplayableAudio({ codec: "eac3" }, () => false),
+    hasUnplayableAudio({ codec: "eac3" }, () => true, false),
     false
   );
-  assert.equal(
-    hasUnplayableAudio({ codec: "eac3" }, () => true),
-    false
-  );
-  assert.equal(
-    hasUnplayableAudio({ codec: "ac3" }, () => false),
-    false
-  );
-  assert.equal(
-    hasUnplayableAudio({ codec: "aac" }, () => false),
-    false
-  );
+  assert.equal(hasUnplayableAudio({ codec: "ac3" }, none, false), true);
+  assert.equal(hasUnplayableAudio({ codec: "eac3" }, none, true), false);
+  assert.equal(hasUnplayableAudio({ codec: "aac" }, none, false), false);
   assert.equal(
     hasUnplayableAudio(undefined, () => false),
     false
