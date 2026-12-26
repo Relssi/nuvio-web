@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Nivelar sem TorBox (B383)
+
+- **O que mudou para quem usa:** Nivelar e Noite passam a funcionar também em fontes que o TorBox não converte. Leva alguns segundos para ligar.
+- **Como foi feito:** o servidor do site converte só o som; a imagem continua vindo direto da fonte.
+- **O que alguém precisa fazer:** recarregar o site e escolher o nível de novo em cada filme.
+- **O que ainda não foi testado:** na TV de verdade, um filme inteiro e o consumo de banda do plano grátis do Render. Nem toda fonte funciona.
+
 ## 27/12/2026 — TV maior e só como receptora (B381, B382)
 
 - **O que mudou para quem usa:** no navegador da TV tudo aparece 20% maior. O botão de espelhar na TV mostra só o código dela; a TV não vira mais controle.

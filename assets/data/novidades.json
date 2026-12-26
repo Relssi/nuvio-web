@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-27-k",
+    "date": "27 dez 2026",
+    "title": "Volume nivelado em mais fontes",
+    "items": ["Nivelar e Noite agora funcionam também sem TorBox. Leva alguns segundos para ligar."]
+  },
+  {
     "id": "2026-12-27-j",
     "date": "27 dez 2026",
     "title": "TV maior",

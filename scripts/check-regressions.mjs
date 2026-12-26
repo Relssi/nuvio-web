@@ -2266,6 +2266,14 @@ async function main() {
         if (!cast.includes("if (isTvBrowser()) return false;")) return "a TV can become a remote";
       });
     }
+    {
+      const level = await readFile("js/ui/screens/player/playerSoundLevel.js", "utf8");
+      const transcoder = await readFile("transcoder/server.mjs", "utf8");
+      await check("B383", "leveling falls back to the server's audio", () => {
+        if (!level.includes("levelThroughServer(screen)")) return "only TorBox can level again";
+        if (!transcoder.includes("if (!range.ok)")) return "add-on hosts are refused again";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

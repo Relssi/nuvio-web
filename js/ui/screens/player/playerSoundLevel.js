@@ -11,10 +11,16 @@ import {
 import { getSoundLevel, setSoundLevel, SOUND_LEVELS } from "./soundLeveler.js";
 import { listenablePicture, waitForPicture } from "./playerAudioMenu.js";
 
+// The sound of this film is coming converted by the server, leveled (B383).
+function serverLevelOn(screen) {
+  return Boolean(screen?.serverLevelSync && screen.dubAudio === screen.serverLevelSync);
+}
+
 // What really happened with this film, not just what was picked.
 export function soundLevelState(screen, level = getSoundLevel(), video = PlayerController.video) {
   if (level === "off") return "";
-  if (isRouted(video) && canAnalyse(video)) return "✓ Ligado neste vídeo";
+  if ((isRouted(video) && canAnalyse(video)) || serverLevelOn(screen))
+    return "✓ Ligado neste vídeo";
   if (screen?.soundLevelBusy) return "Ligando…";
   const source = String(video?.currentSrc || video?.src || "");
   if (screen?.soundLevelRefused && screen.soundLevelRefused === source) {
@@ -77,7 +83,8 @@ export function refusalMessage(screen) {
       "esta fonte não diz qual é o torrent, escolha uma fonte de torrent ou do seu TorBox",
     not_cached: "o TorBox não tem este arquivo pronto, escolha outra fonte",
     missing_api_key: "o TorBox não está conectado nas configurações do app",
-    error: "o TorBox não converteu este arquivo, tente outra qualidade"
+    error: "o TorBox não converteu este arquivo, tente outra qualidade",
+    server: "o servidor não conseguiu ler esta fonte, escolha outra"
   };
   const reason = reasons[screen.convertFailure] || "o navegador não deixa mexer neste som";
   return `Volume não ajustado: ${reason}`;
@@ -99,6 +106,7 @@ export async function applySoundLevel(screen, { allowReload = false } = {}) {
   if (!Environment.isBrowser() || !canUseAudioEngine()) return;
   if (getSoundLevel() === "off" && !isRouted(PlayerController.video)) return;
   if (screen.soundLevelBusy || screen.dubAudioLoading) return;
+  if (serverLevelOn(screen)) return;
   screen.soundLevelBusy = true;
   try {
     let video = await waitForPicture();
@@ -112,6 +120,16 @@ export async function applySoundLevel(screen, { allowReload = false } = {}) {
       video = await listenablePicture(screen, video, { addIfMissing: true });
     }
     if (!canAnalyse(video)) {
+      // TorBox could not: the site's server converts only the sound (B383).
+      if (allowReload) {
+        const { levelThroughServer } = await import("./playerServerLevel.js");
+        if (await levelThroughServer(screen)) {
+          screen.soundLevelRefused = "";
+          confirmLevel(screen);
+          return;
+        }
+        screen.convertFailure = "server";
+      }
       screen.soundLevelRefused = source;
       if (allowReload) {
         screen.showAspectToast?.(

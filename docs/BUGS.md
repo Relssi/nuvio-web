@@ -2582,3 +2582,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** a janela de espelhar era a mesma do celular.
 - **Correção:** na TV mostra só o código; ela não conecta em outro aparelho.
 - **Verificar:** `node scripts/check-regressions.mjs`; tocar em espelhar na TV.
+
+## B383 — Nivelar só funcionava com TorBox [auto + manual]
+
+- **Causa:** o navegador não pode mexer no som de um arquivo de outro site, e o único caminho era o TorBox, que precisa de torrent.
+- **Correção:** quando o TorBox não serve, o servidor do site converte só o áudio e ele passa pelo nivelador. A checagem de "range" do conversor recusava fontes que respondem 200.
+- **Verificar:** `node scripts/check-regressions.mjs`; num filme da FenixFlix, escolher Nivelado e pular no filme.

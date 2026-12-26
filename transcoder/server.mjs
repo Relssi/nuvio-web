@@ -188,11 +188,10 @@ async function probe(url, headers) {
         headers: { ...filterMediaHeaders(headers), Range: "bytes=0-0" },
         signal: AbortSignal.timeout(4000)
       });
-      const allowed =
-        range.status === 206 && /bytes\s+0-0\//i.test(range.headers.get("content-range") || "");
-      const adaptive = /mpegurl/i.test(range.headers.get("content-type") || "");
+      // Some add-on hosts answer a range with 200 and still let ffmpeg jump
+      // (B383), so only a refused link stops here.
       await range.body?.cancel();
-      if (!allowed && !adaptive)
+      if (!range.ok)
         return { ...parseAudioProbe(), status: "probe_failed", reason: "range_unavailable" };
     }
     // HTTP seeking lets ffprobe read the container headers and the MP4 index at
