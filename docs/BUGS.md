@@ -2646,3 +2646,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Pedido:** o celular é apenas controle; tablet e computador podem reproduzir.
 - **Correção:** `isPhoneBrowser()` bloqueia o Modo TV no celular e esconde o botão.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir Espelhar no celular.
+
+## B394 — TV: dublagem com um arquivo só, juntado no servidor [auto + manual]
+
+- **Pedido:** juntar vídeo e som no servidor, porque a TV não toca duas mídias.
+- **Correção:** na TV, `joinDubForTv` mede o atraso e pede o stream junto (imagem 1080p); se falhar, usa a versão dublada (B392).
+- **Risco conhecido:** o mesmo caminho travou no iPhone com 4K (B294).
+- **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV e ler o registro ("Dublagem pelo servidor: ligada").

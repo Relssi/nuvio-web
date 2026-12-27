@@ -2400,6 +2400,23 @@ async function main() {
         if (!overlay.includes("isPhoneBrowser()")) return "the phone still sees the TV mode button";
       });
     }
+    {
+      const player = await readFile("js/ui/screens/player/playerDubAudio.js", "utf8");
+      const cleanup = await readFile(
+        "js/ui/screens/player/playerScreenMethods-73-cleanup.js",
+        "utf8"
+      );
+      await check("B394", "the TV first asks the server for one joined file", () => {
+        if (!player.includes("await joinDubForTv(screen, sources)"))
+          return "the TV does not try the joined stream";
+        if (!player.includes('resolutionId(entry) === "res-1080"'))
+          return "a 4K picture would go through the server";
+        if (!player.includes("await switchToDubbedSource(screen, sources"))
+          return "no fallback when the server fails";
+        if (!cleanup.includes("void endRemuxDub(this)"))
+          return "the joined stream outlives the player";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

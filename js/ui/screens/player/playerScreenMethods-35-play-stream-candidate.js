@@ -1,3 +1,4 @@
+import { endRemuxDub } from "./remuxDubExperiment.js";
 import { PlayerController } from "../../../core/player/playerController.js";
 import { freshNativeFile, stalledNativeFile } from "./nativeFileRecovery.js";
 import { isFakeVideo } from "../../../core/streams/fakeVideo.js";
@@ -83,6 +84,8 @@ export function createPlayerScreenMethods35() {
       this.sourceFallbackInFlight = false;
       // A new source has its own sound: turn the borrowed dub off (B37).
       stopDubAudio(this);
+      // Another source: the joined stream is over (B394).
+      if (this.remuxDub) void endRemuxDub(this);
       this.dubRejected = null;
       // Voices refused because the previous picture was another film (B202).
       for (const key of this.dubMismatched || []) this.dubFailed?.delete(key);

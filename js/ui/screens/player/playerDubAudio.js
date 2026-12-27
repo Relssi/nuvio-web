@@ -42,7 +42,8 @@ import {
   stopRemuxSession,
   wakeRemuxServer
 } from "./remuxDubClient.js";
-import { remuxExperimentApplies } from "./remuxDubExperiment.js";
+import { endRemuxDub, remuxExperimentApplies, tryServerRemuxDub } from "./remuxDubExperiment.js";
+import { resolutionId } from "../../../core/streams/playerQualityMenu.js";
 import { ALIGNED_DUB_STEPS, DubStageTracker, NO_DUB_STAGE, PLAIN_DUB_STEPS } from "./dubStages.js";
 import { closeDubCutNotice, showDubCutNotice } from "./dubCutNotice.js";
 import { brokenStreamKey } from "../../../core/streams/brokenStreamStore.js";
@@ -616,6 +617,46 @@ export async function switchToDubbedSource(screen, sources, { auto = false } = {
   await screen.playStreamCandidate(source, { preservePlaybackState: true });
 }
 
+// B394: the server joins the picture and the Portuguese voice into one stream, so
+// the TV plays a single file. A 4K picture stalled the free server (B294), so it
+// takes a 1080p one. False: play the dubbed version instead (B392).
+async function joinDubForTv(screen, sources) {
+  let current = screen.getCurrentStreamCandidate?.() || null;
+  let video = PlayerController.video;
+  if (Number(video?.videoWidth || 0) > 2000) {
+    const smaller = (screen.streamCandidates || []).find(
+      (entry) =>
+        resolutionId(entry) === "res-1080" &&
+        !sources.some((source) => brokenStreamKey(source) === brokenStreamKey(entry))
+    );
+    if (!smaller) return false;
+    screen.showAspectToast?.("Trocando para 1080p para juntar o áudio…", 4000);
+    await screen.playStreamCandidate(smaller, { preservePlaybackState: true });
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline && !(PlayerController.video?.readyState >= 1)) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    current = screen.getCurrentStreamCandidate?.() || smaller;
+    video = PlayerController.video;
+  }
+  if (!video) return false;
+  const token = {};
+  screen.dubAudioLoading = token;
+  const stillLoading = () => screen.dubAudioLoading === token;
+  screen.showAspectToast?.("Juntando o áudio em português… pode levar 1 a 2 minutos", 8000);
+  wakeRemuxServer();
+  try {
+    const joined = await tryServerRemuxDub(screen, video, current, sources, { stillLoading });
+    // Cancelled by the person: nothing else starts.
+    return joined || !stillLoading();
+  } catch (error) {
+    logProblem("Dublagem na TV: a junção falhou", String(error?.message || error));
+    return false;
+  } finally {
+    if (stillLoading()) screen.dubAudioLoading = null;
+  }
+}
+
 export async function toggleDubAudio(
   screen,
   video,
@@ -630,6 +671,16 @@ export async function toggleDubAudio(
   if (screen?.dubAudio?.active || screen?.dubAudioLoading) {
     mediaElement?.remove?.();
     stopDubAudio(screen, { notify: true });
+    return;
+  }
+  // B394: asked again while the joined stream plays: back to the original.
+  if (screen?.remuxDub) {
+    mediaElement?.remove?.();
+    if (!movieAuto) {
+      screen.borrowedAudioKey = null;
+      screen.showAspectToast?.("Voltando para o áudio original", 3000);
+      await endRemuxDub(screen, { restore: true });
+    }
     return;
   }
   const testedMovieMode = movieAuto && movieDubEnabledFor(screen) && canSyncMovieDub(video);
@@ -679,6 +730,10 @@ export async function toggleDubAudio(
   }
   if (isTvBrowser()) {
     mediaElement?.remove?.();
+    if (movieAuto && current && dubRank(current) <= 1) return;
+    // Already on the dubbed version: asking again goes back (B392).
+    const onDubbed = current && screen.tvDub?.key === brokenStreamKey(current);
+    if (!onDubbed && (await joinDubForTv(screen, sources))) return;
     await switchToDubbedSource(screen, sources, { auto: movieAuto });
     return;
   }

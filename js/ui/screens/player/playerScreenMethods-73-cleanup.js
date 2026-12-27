@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { endRemuxDub } from "./remuxDubExperiment.js";
 import * as internals from "./playerScreenContext.js";
 import { stopDubAudio } from "./playerDubAudio.js";
 import { stopSilentAudioWatch } from "./silentAudioWatch.js";
@@ -33,6 +34,7 @@ export function createPlayerScreenMethods73() {
       this.volumeDragging = false;
       this.clearPendingPlaybackRestoreDeadline?.();
       stopDubAudio(this);
+      if (this.remuxDub) void endRemuxDub(this);
       this.dubRejected = null;
       stopSilentAudioWatch(this);
       this.silentSourceKeys = null;

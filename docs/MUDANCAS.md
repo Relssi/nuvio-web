@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Dublagem na TV: o servidor junta o filme e a voz (B394)
+
+- **O que mudou para quem usa:** na TV, pedir dublagem tenta mostrar o filme com o áudio em português num vídeo só. Filme em 4K passa para 1080p. Pode levar de 1 a 2 minutos para começar. Se não der, abre a versão dublada como antes.
+- **Como foi feito:** usa a junção que já existia no servidor do Hugging Face (B287–B292), abandonada no iPhone porque travava em 4K.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** na TV e com um filme de verdade. No meio do filme, pode demorar mais para chegar ao ponto. O Hugging Face pode limitar um servidor que repassa vídeo.
+
 ## 27/12/2026 — Celular vira só controle (B393)
 
 - **O que mudou para quem usa:** o celular não tem mais o botão "Usar este aparelho como TV". Tablet e computador continuam podendo receber o filme.

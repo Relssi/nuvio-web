@@ -1,3 +1,4 @@
+import { endRemuxDub } from "./remuxDubExperiment.js";
 import { movieDubEnabledFor } from "./autoDubEnabled.js";
 import {
   autoDubSeriesNoteMarkup,
@@ -186,7 +187,7 @@ export async function startMovieDub(screen, { manual = false } = {}) {
   // The server already joined the voice into the stream (B287): no second voice.
   if (screen.remuxDub) {
     if (manual) {
-      stopDubAudio(screen, { notify: true });
+      await endRemuxDub(screen, { restore: true });
       screen.renderSourcesPanel?.();
     }
     return;
