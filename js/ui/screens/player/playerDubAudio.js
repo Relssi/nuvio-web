@@ -618,25 +618,28 @@ export async function switchToDubbedSource(screen, sources, { auto = false } = {
 }
 
 // B394: the server joins the picture and the Portuguese voice into one stream, so
-// the TV plays a single file. A 4K picture stalled the free server (B294), so it
-// takes a 1080p one. False: play the dubbed version instead (B392).
+// the TV plays a single file, at the picture's own quality: never a smaller one
+// (B395). False: play the dubbed version instead (B392).
 async function joinDubForTv(screen, sources) {
   let current = screen.getCurrentStreamCandidate?.() || null;
   let video = PlayerController.video;
-  if (Number(video?.videoWidth || 0) > 2000) {
-    const smaller = (screen.streamCandidates || []).find(
-      (entry) =>
-        resolutionId(entry) === "res-1080" &&
-        !sources.some((source) => brokenStreamKey(source) === brokenStreamKey(entry))
-    );
-    if (!smaller) return false;
-    screen.showAspectToast?.("Trocando para 1080p para juntar o áudio…", 4000);
-    await screen.playStreamCandidate(smaller, { preservePlaybackState: true });
+  // The film is shown in 4K: a smaller picture gives way to a 4K one first.
+  const sharp =
+    Number(video?.videoWidth || 0) > 2000 || (current && resolutionId(current) === "res-2160")
+      ? null
+      : (screen.streamCandidates || []).find(
+          (entry) =>
+            resolutionId(entry) === "res-2160" &&
+            !sources.some((source) => brokenStreamKey(source) === brokenStreamKey(entry))
+        );
+  if (sharp) {
+    screen.showAspectToast?.("Abrindo o filme em 4K…", 4000);
+    await screen.playStreamCandidate(sharp, { preservePlaybackState: true });
     const deadline = Date.now() + 20000;
     while (Date.now() < deadline && !(PlayerController.video?.readyState >= 1)) {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    current = screen.getCurrentStreamCandidate?.() || smaller;
+    current = screen.getCurrentStreamCandidate?.() || sharp;
     video = PlayerController.video;
   }
   if (!video) return false;
@@ -734,7 +737,17 @@ export async function toggleDubAudio(
     // Already on the dubbed version: asking again goes back (B392).
     const onDubbed = current && screen.tvDub?.key === brokenStreamKey(current);
     if (!onDubbed && (await joinDubForTv(screen, sources))) return;
-    await switchToDubbedSource(screen, sources, { auto: movieAuto });
+    // A 4K film never gives way to a smaller dubbed version (B395).
+    const is4k =
+      Number(PlayerController.video?.videoWidth || 0) > 2000 ||
+      (current && resolutionId(current) === "res-2160");
+    const versions =
+      is4k && !onDubbed ? sources.filter((entry) => resolutionId(entry) === "res-2160") : sources;
+    if (!versions.length) {
+      screen.showAspectToast?.("Não deu para dublar em 4K. O filme segue como está.", 5000);
+      return;
+    }
+    await switchToDubbedSource(screen, versions, { auto: movieAuto });
     return;
   }
   const allowManualFallback = !testedMovieMode && !canAutoSyncDub(video);

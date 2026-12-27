@@ -2653,3 +2653,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** na TV, `joinDubForTv` mede o atraso e pede o stream junto (imagem 1080p); se falhar, usa a versão dublada (B392).
 - **Risco conhecido:** o mesmo caminho travou no iPhone com 4K (B294).
 - **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV e ler o registro ("Dublagem pelo servidor: ligada").
+
+## B395 — Dublagem na TV baixava a imagem para 1080p [auto + manual]
+
+- **Pedido:** a imagem precisa continuar em 4K.
+- **Correção:** removida a troca para 1080p; num filme 4K a versão dublada precisa ser 4K; havendo fonte 4K, a imagem usada é ela.
+- **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme 4K na TV.

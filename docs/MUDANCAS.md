@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Dublagem na TV mantém o 4K (B395)
+
+- **O que mudou para quem usa:** a dublagem na TV não passa mais para 1080p, e se o filme estiver abaixo de 4K e houver fonte 4K, abre a 4K. Se a junção falhar, só abre uma versão dublada em 4K; se não houver, o filme segue como está.
+- **Como foi feito:** o servidor junta a imagem original com a voz.
+- **O que alguém precisa fazer:** recarregar o site na TV.
+- **O que ainda não foi testado:** 4K passando pelo servidor gratuito (no iPhone travou, B294). Filme que não tem 4K é dublado na qualidade que está.
+
 ## 27/12/2026 — Dublagem na TV: o servidor junta o filme e a voz (B394)
 
 - **O que mudou para quem usa:** na TV, pedir dublagem tenta mostrar o filme com o áudio em português num vídeo só. Filme em 4K passa para 1080p. Pode levar de 1 a 2 minutos para começar. Se não der, abre a versão dublada como antes.

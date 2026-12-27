@@ -2371,7 +2371,7 @@ async function main() {
       const level = await readFile("js/ui/screens/player/playerServerLevel.js", "utf8");
       const sync = await readFile("js/ui/screens/player/dubAudioSync.js", "utf8");
       await check("B392", "a TV never plays a second sound beside the film", () => {
-        if (!player.includes("await switchToDubbedSource(screen, sources"))
+        if (!player.includes("await switchToDubbedSource(screen, versions"))
           return "the TV dub does not switch to the dubbed version";
         if (!level.includes("if (isTvBrowser()) return false;"))
           return "the TV still levels through a second element";
@@ -2409,9 +2409,10 @@ async function main() {
       await check("B394", "the TV first asks the server for one joined file", () => {
         if (!player.includes("await joinDubForTv(screen, sources)"))
           return "the TV does not try the joined stream";
-        if (!player.includes('resolutionId(entry) === "res-1080"'))
-          return "a 4K picture would go through the server";
-        if (!player.includes("await switchToDubbedSource(screen, sources"))
+        if (player.includes("res-1080")) return "the TV dub lowers the picture to 1080p";
+        if (!player.includes("Não deu para dublar em 4K"))
+          return "a 4K film can fall to a smaller dubbed version";
+        if (!player.includes("await switchToDubbedSource(screen, versions"))
           return "no fallback when the server fails";
         if (!cleanup.includes("void endRemuxDub(this)"))
           return "the joined stream outlives the player";
