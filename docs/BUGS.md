@@ -2640,3 +2640,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa provável:** a TV não toca dois mídias juntas. Não reproduzido aqui.
 - **Correção:** na TV a dublagem troca a fonte para a dublada; nivelar pelo servidor não é tentado; erro do playAskedAt corrigido.
 - **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme na TV.
+
+## B393 — O celular podia virar a tela que reproduz [auto + manual]
+
+- **Pedido:** o celular é apenas controle; tablet e computador podem reproduzir.
+- **Correção:** `isPhoneBrowser()` bloqueia o Modo TV no celular e esconde o botão.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir Espelhar no celular.

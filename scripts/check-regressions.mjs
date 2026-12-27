@@ -2379,6 +2379,27 @@ async function main() {
           return "play after the watchdog crashes";
       });
     }
+    {
+      const { isPhoneBrowser } = await import("../js/core/cast/castManager.js");
+      const overlay = await readFile("js/ui/components/castOverlay.js", "utf8");
+      const device = (userAgent, maxTouchPoints, width) => ({
+        navigator: { userAgent, maxTouchPoints },
+        screen: { width, height: 1000 }
+      });
+      await check("B393", "a phone only controls, tablets and computers may play", () => {
+        if (
+          !isPhoneBrowser(device("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile/15E148", 5, 390))
+        )
+          return "an iPhone can still be the screen";
+        if (!isPhoneBrowser(device("Mozilla/5.0 (Linux; Android 14) Mobile Safari", 5, 412)))
+          return "an Android phone can still be the screen";
+        if (isPhoneBrowser(device("Mozilla/5.0 (iPad; CPU OS 18_0) Mobile/15E148", 5, 820)))
+          return "an iPad was treated as a phone";
+        if (isPhoneBrowser(device("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 0, 1920)))
+          return "a computer was treated as a phone";
+        if (!overlay.includes("isPhoneBrowser()")) return "the phone still sees the TV mode button";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

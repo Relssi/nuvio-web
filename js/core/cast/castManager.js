@@ -163,6 +163,18 @@ function isMobileBrowser() {
   return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
 }
 
+// B393: a phone is only a remote, it never becomes the screen that plays.
+// Tablets (iPad, Android without "Mobile") and computers may.
+export function isPhoneBrowser(win = globalThis) {
+  if (isTvBrowser(win)) return false;
+  const ua = String(win.navigator?.userAgent || "");
+  if (/iPhone|iPod|Windows Phone/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua)))
+    return true;
+  // "Versão para computador" on a phone hides it from the user agent.
+  const side = Math.min(Number(win.screen?.width) || 0, Number(win.screen?.height) || 0);
+  return Number(win.navigator?.maxTouchPoints) > 1 && side > 0 && side < 600;
+}
+
 export function getCastDeviceName() {
   try {
     const saved = globalThis.localStorage?.getItem(DEVICE_NAME_KEY);
@@ -1080,6 +1092,7 @@ export const CastManager = {
   // A computer or TV is a receiver unless it was turned off by hand.
   isTvDevice() {
     if (isTvBrowser()) return true;
+    if (isPhoneBrowser()) return false;
     const saved = lsGet(ROLE_KEY);
     return saved === "tv" || (saved !== "ctrl" && !isMobileBrowser());
   },
@@ -1113,7 +1126,7 @@ export const CastManager = {
     const saved = lsGet(ROLE_KEY);
     // B382: a TV only receives; it has no "off".
     const onTv = isTvBrowser();
-    const isTv = onTv || saved === "tv" || !isMobileBrowser();
+    const isTv = onTv || (!isPhoneBrowser() && (saved === "tv" || !isMobileBrowser()));
     const tick = async (attempt = 0) => {
       if (state.mode) return;
       if (!isTv && attempt === 0 && (await backToLastTv())) return;
@@ -1301,6 +1314,7 @@ export const CastManager = {
   },
 
   async startTvMode(customName) {
+    if (isPhoneBrowser()) return null;
     if (state.tvStarting) return null;
     state.tvStarting = true;
     state.error = "";

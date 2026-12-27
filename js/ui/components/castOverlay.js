@@ -1,5 +1,10 @@
 import { isTvBrowser } from "../../core/diagnostics/liteMode.js";
-import { CastManager, getCastDeviceName, setCastDeviceName } from "../../core/cast/castManager.js";
+import {
+  CastManager,
+  getCastDeviceName,
+  isPhoneBrowser,
+  setCastDeviceName
+} from "../../core/cast/castManager.js";
 import { TmdbService } from "../../core/tmdb/tmdbService.js";
 import { TmdbMetadataService } from "../../core/tmdb/tmdbMetadataService.js";
 import { TmdbSettingsStore } from "../../data/local/tmdbSettingsStore.js";
@@ -297,12 +302,19 @@ function renderModal(st) {
       </div>
       ${st.error ? `<div class="nv-cast-err" role="alert">${esc(st.error)}</div>` : ""}
     </div>
-    <div class="nv-cast-card nv-cast-astv">
+    ${
+      // B393: a phone only controls.
+      isPhoneBrowser()
+        ? st.authRequired
+          ? '<a class="nv-cast-red nv-cast-login" href="/__login">Entrar no site</a>'
+          : ""
+        : `<div class="nv-cast-card nv-cast-astv">
       <b>Usar este aparelho como TV ou Laptop</b>
       <span>Ative para receber filmes escolhidos no celular.</span>
       <button type="button" class="nv-cast-wide" id="nv-cast-tvon"${st.tvStarting ? " disabled" : ""}>${SHEET_ICON.screen}<span>${st.tvStarting ? "Ativando…" : "Ativar Modo TV"}</span></button>
       ${st.authRequired ? '<a class="nv-cast-red nv-cast-login" href="/__login">Entrar no site</a>' : ""}
-    </div>
+    </div>`
+    }
     <div class="nv-cast-foot">Este aparelho: <b>${esc(getCastDeviceName())}</b> · <button type="button" id="nv-cast-selfname">Renomear</button></div>`;
   restoreFocus();
 }

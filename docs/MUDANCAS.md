@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 27/12/2026 — Celular vira só controle (B393)
+
+- **O que mudou para quem usa:** o celular não tem mais o botão "Usar este aparelho como TV". Tablet e computador continuam podendo receber o filme.
+- **Como foi feito:** o site reconhece o celular e não liga o Modo TV nele, mesmo que já tenha sido ligado antes.
+- **O que alguém precisa fazer:** recarregar o site no celular.
+- **O que ainda não foi testado:** em um iPhone e um tablet de verdade.
+
 ## 27/12/2026 — Na TV, dublagem troca para a versão dublada do filme (B392)
 
 - **O que mudou para quem usa:** na TV, pedir dublagem abre a versão em português do filme, do mesmo ponto. Pedir de novo volta para a anterior. A qualidade da imagem pode mudar. O nivelamento pelo servidor não é mais tentado na TV.
