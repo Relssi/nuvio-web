@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 29/12/2026 — FrostStream responde no site (B397)
+
+- **O que mudou para quem usa:** as fontes do FrostStream passam a aparecer.
+- **Como foi feito:** o site parou de mandar um cabeçalho extra nos pedidos aos addons.
+- **O que alguém precisa fazer:** recarregar o site.
+- **O que ainda não foi testado:** na TV.
+
 ## 29/12/2026 — FrostStream volta a mostrar fontes (B396)
 
 - **O que mudou para quem usa:** um pedido que falha não deixa mais o addon sem responder até recarregar o site.

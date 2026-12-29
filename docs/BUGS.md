@@ -2666,3 +2666,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** uma falha de CORS marcava o endereço para ir sempre pelo proxy, que o FrostStream bloqueia (403).
 - **Correção:** `fetchWithBrowserCorsFallback` só fixa o proxy quando ele responde; se o proxy falhar, tenta direto.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir as fontes do episódio.
+
+## B397 — FrostStream sem fontes no site [auto + manual]
+
+- **Sintoma:** depois do B396 o episódio continuava sem fontes.
+- **Causa:** o cabeçalho `X-User-Agent` fazia o FrostStream recusar o pedido; a repetição sem ele nunca acontecia porque o proxy devolvia 403 em vez de erro de rede.
+- **Correção:** no site (com proxy) o cabeçalho não é enviado.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir as fontes do episódio.

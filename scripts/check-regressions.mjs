@@ -2438,6 +2438,17 @@ async function main() {
         if (next.status !== 200) return "the addon stays on a proxy it blocks";
       });
     }
+    {
+      const { shouldSendNuvioUserAgentHeader } =
+        await import("../js/core/network/nuvioClientHeaders.js");
+      const before = globalThis.__NUVIO_WEB_PROXY__;
+      globalThis.__NUVIO_WEB_PROXY__ = "/__nuvio_proxy";
+      const sends = shouldSendNuvioUserAgentHeader("https://addon.invalid/stream/series/tt1.json");
+      globalThis.__NUVIO_WEB_PROXY__ = before;
+      await check("B397", "the website asks addons without the extra header", () => {
+        if (sends) return "the header triggers a preflight that addons refuse";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

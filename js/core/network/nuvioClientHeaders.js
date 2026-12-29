@@ -1,5 +1,5 @@
 /* global __NUVIO_APP_VERSION__ */
-import { isElfHostedUrl } from "./browserProxy.js";
+import { getBrowserProxyPath, isElfHostedUrl } from "./browserProxy.js";
 
 // Smart TV fetch cannot set User-Agent (browser forbidden header), so addon and
 // plugin requests carry the same identity in a custom header instead.
@@ -23,7 +23,14 @@ export function shouldSendNuvioUserAgentHeader(url) {
   const origin = originOf(url);
   // ElfHosted accepts simple cross-origin requests but excludes X-User-Agent
   // from Access-Control-Allow-Headers. Ordinary playback keeps the device's IP.
-  return Boolean(origin) && !isElfHostedUrl(url) && !nuvioHeaderUnsupportedOrigins.has(origin);
+  // On the website the browser has its own User-Agent. The extra header made
+  // FrostStream refuse the request, and the proxy it then went to is blocked (B397).
+  return (
+    Boolean(origin) &&
+    !getBrowserProxyPath() &&
+    !isElfHostedUrl(url) &&
+    !nuvioHeaderUnsupportedOrigins.has(origin)
+  );
 }
 
 export function markNuvioUserAgentHeaderUnsupported(url) {
