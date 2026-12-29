@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 29/12/2026 — FrostStream volta a mostrar fontes (B396)
+
+- **O que mudou para quem usa:** um pedido que falha não deixa mais o addon sem responder até recarregar o site.
+- **Como foi feito:** o site só manda um addon pelo nosso servidor se o servidor conseguir falar com ele.
+- **O que alguém precisa fazer:** recarregar o site. O FrostStream foi ligado no perfil.
+- **O que ainda não foi testado:** na TV.
+
 ## 27/12/2026 — Dublagem na TV mantém o 4K (B395)
 
 - **O que mudou para quem usa:** a dublagem na TV não passa mais para 1080p, e se o filme estiver abaixo de 4K e houver fonte 4K, abre a 4K. Se a junção falhar, só abre uma versão dublada em 4K; se não houver, o filme segue como está.

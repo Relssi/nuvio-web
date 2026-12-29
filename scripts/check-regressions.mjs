@@ -2418,6 +2418,26 @@ async function main() {
           return "the joined stream outlives the player";
       });
     }
+    {
+      const { fetchWithBrowserCorsFallback } = await import("../js/core/network/browserProxy.js");
+      const before = { fetch: globalThis.fetch, proxy: globalThis.__NUVIO_WEB_PROXY__ };
+      let failDirect = true;
+      globalThis.__NUVIO_WEB_PROXY__ = "/__nuvio_proxy";
+      globalThis.fetch = async (url) => {
+        if (String(url).startsWith("/__nuvio_proxy"))
+          return new Response("blocked", { status: 403 });
+        if (failDirect) throw new TypeError("Failed to fetch");
+        return new Response("{}", { status: 200 });
+      };
+      await fetchWithBrowserCorsFallback("https://addon.invalid/a.json");
+      failDirect = false;
+      const next = await fetchWithBrowserCorsFallback("https://addon.invalid/b.json");
+      globalThis.fetch = before.fetch;
+      globalThis.__NUVIO_WEB_PROXY__ = before.proxy;
+      await check("B396", "one failed request does not cut an addon off", () => {
+        if (next.status !== 200) return "the addon stays on a proxy it blocks";
+      });
+    }
   } finally {
     app?.child.kill();
     echo.server.close();

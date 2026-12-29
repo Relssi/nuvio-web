@@ -93,23 +93,43 @@ export function fetchViaBrowserProxy(url, init = {}) {
 }
 
 // Tries the request directly first (most Stremio addons and APIs send CORS
-// headers) and falls back to the dev proxy when the browser blocks it. Origins
-// that failed once go straight to the proxy afterwards.
+// headers) and falls back to the dev proxy when the browser blocks it. Only an
+// origin the proxy can actually reach goes straight to it afterwards: some
+// addons block the server, and one failed request must not cut them off (B396).
 export async function fetchWithBrowserCorsFallback(url, init = {}) {
   if (!isBrowserProxyable(url)) {
     return fetch(url, init);
   }
   const origin = parseUrl(url)?.origin || "";
+  const aborted = (error) => error?.name === "AbortError" || init?.signal?.aborted;
   if (!corsBlockedOrigins.has(origin)) {
     try {
       return await fetch(url, init);
     } catch (error) {
-      if (error?.name === "AbortError" || init?.signal?.aborted) {
+      if (aborted(error)) {
         throw error;
       }
-      corsBlockedOrigins.add(origin);
       console.info(`[Nuvio web] ${origin} blocked by CORS/network, using dev proxy`);
     }
+    const proxied = await fetchViaBrowserProxy(url, init);
+    if (proxied.ok) {
+      corsBlockedOrigins.add(origin);
+    }
+    return proxied;
   }
-  return fetchViaBrowserProxy(url, init);
+  const proxied = await fetchViaBrowserProxy(url, init);
+  const method = String(init.method || "GET").toUpperCase();
+  if (proxied.ok || (method !== "GET" && method !== "HEAD")) {
+    return proxied;
+  }
+  try {
+    const direct = await fetch(url, init);
+    corsBlockedOrigins.delete(origin);
+    return direct;
+  } catch (error) {
+    if (aborted(error)) {
+      throw error;
+    }
+    return proxied;
+  }
 }

@@ -2659,3 +2659,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Pedido:** a imagem precisa continuar em 4K.
 - **Correção:** removida a troca para 1080p; num filme 4K a versão dublada precisa ser 4K; havendo fonte 4K, a imagem usada é ela.
 - **Verificar:** `node scripts/check-regressions.mjs`; dublar um filme 4K na TV.
+
+## B396 — Addon sumia das fontes depois de uma falha [auto + manual]
+
+- **Sintoma:** Bake Off T12E6 sem fontes, mesmo com o FrostStream ligado e com link.
+- **Causa:** uma falha de CORS marcava o endereço para ir sempre pelo proxy, que o FrostStream bloqueia (403).
+- **Correção:** `fetchWithBrowserCorsFallback` só fixa o proxy quando ele responde; se o proxy falhar, tenta direto.
+- **Verificar:** `node scripts/check-regressions.mjs`; abrir as fontes do episódio.
