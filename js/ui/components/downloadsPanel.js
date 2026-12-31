@@ -7,6 +7,7 @@ import {
   autoCleanEnabled,
   getDownloadManager,
   getKeepAlive,
+  linkToSave,
   listWatchedDownloads,
   markInUse,
   setAutoClean,
@@ -21,6 +22,13 @@ import {
 } from "../../core/downloads/downloadExtras.js";
 import { readOpfsFile, requestStoragePersistence } from "../../core/downloads/opfsSink.js";
 import { downloadFilename } from "../../core/downloads/downloadFile.js";
+import {
+  canShareFile,
+  downloadFile,
+  isInstalledApp,
+  shareFile
+} from "../../core/downloads/saveToDevice.js";
+import { logProblem } from "../../core/diagnostics/problemLog.js";
 import { makeDownloadZip } from "../../core/downloads/exportZip.js";
 import {
   SORTS,
@@ -37,7 +45,6 @@ const CHECK = "✓";
 let ui = null;
 let pill = null;
 let unsubscribe = null;
-let objectUrls = [];
 let preparedZip = null;
 let zipPreparing = false;
 
@@ -224,27 +231,85 @@ function patchRow(parts, item) {
   }
 }
 
-function saveToDevice(item) {
+function noteSave(how, item, error = "") {
+  logProblem(
+    "Salvar no aparelho",
+    [
+      how,
+      item.title,
+      formatBytes(item.total || 0),
+      isInstalledApp() ? "app instalado" : "navegador",
+      error && `${error.name || ""} ${error.message || error}`.trim()
+    ]
+      .filter(Boolean)
+      .join(" · ")
+  );
+}
+
+async function saveToDevice(item) {
   const manager = getDownloadManager();
   const file = manager.fileFor(item.id);
   if (!file) return;
-  const url = URL.createObjectURL(file);
-  objectUrls.push(url);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = file.name || downloadFilename(item);
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  manager.markSaved(item.id);
-  // A big file keeps being written by the browser for a while after the click.
-  setTimeout(
-    () => {
-      URL.revokeObjectURL(url);
-      objectUrls = objectUrls.filter((value) => value !== url);
-    },
-    30 * 60 * 1000
+  if (!isAppleMobile()) {
+    downloadFile(file, file.name || downloadFilename(item));
+    return manager.markSaved(item.id);
+  }
+  // iPhone and iPad (B400): the regular download only blinks in the installed
+  // app. A small file goes through the share sheet, a film through Safari.
+  if (!canShareFile(file)) return showSaveHelp(item);
+  try {
+    if (await shareFile(file)) manager.markSaved(item.id);
+  } catch (error) {
+    noteSave("compartilhar falhou", item, error);
+    showSaveHelp(item);
+  }
+}
+
+function showSaveHelp(item) {
+  const row = ui?.rows.get(item.id)?.row;
+  if (!row) return;
+  const open = row.querySelector(".dl-save-help");
+  if (open) return open.remove();
+  const device = deviceName(navigator.userAgent, navigator.maxTouchPoints);
+  const box = el("div", "dl-save-help");
+  const safari = el("a", "dl-btn dl-btn-primary is-waiting", "Preparando o link…");
+  safari.target = "_blank";
+  safari.rel = "noopener noreferrer";
+  safari.addEventListener("click", () => noteSave("aberto no Safari", item));
+  const direct = el("button", "dl-btn", "Tentar direto do app");
+  direct.type = "button";
+  direct.addEventListener("click", () => {
+    const file = getDownloadManager().fileFor(item.id);
+    if (!file) return;
+    noteSave("direto do app", item);
+    downloadFile(file, file.name || downloadFilename(item));
+  });
+  const buttons = el("div", "dl-actions");
+  buttons.append(safari, direct);
+  box.append(
+    el(
+      "div",
+      "",
+      `O ${device} costuma recusar arquivos grandes vindos do app. O Safari baixa o vídeo de novo (precisa de internet) e guarda em Arquivos.`
+    ),
+    buttons,
+    el(
+      "div",
+      "",
+      "Se o vídeo abrir em vez de baixar, toque em Compartilhar e em Salvar em Arquivos. Para ver sem internet não precisa salvar: ▶ Assistir toca o vídeo guardado no app."
+    )
   );
+  row.append(box);
+  void linkToSave(item).then((url) => {
+    safari.classList.remove("is-waiting");
+    if (url) {
+      safari.href = url;
+      safari.textContent = "Baixar pelo Safari ↗";
+      return;
+    }
+    noteSave("sem link", item);
+    safari.replaceWith(el("div", "", "Não consegui o link deste vídeo agora."));
+  });
 }
 
 async function saveCaptions(item) {
@@ -253,14 +318,14 @@ async function saveCaptions(item) {
     const name = subtitleNameFor(
       getDownloadManager().fileFor(item.id)?.name || downloadFilename(item)
     );
-    const url = URL.createObjectURL(new File([file], name, { type: "application/x-subrip" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = name;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
+    // Plain text: Safari does not share a type it does not know.
+    const type = isAppleMobile() ? "text/plain" : "application/x-subrip";
+    const named = new File([file], name, { type });
+    if (canShareFile(named)) {
+      await shareFile(named).catch((error) => noteSave("legenda", item, error));
+      return;
+    }
+    downloadFile(named, name);
   } catch (_) {
     getDownloadManager().update(item.id, { captions: { state: "none" } });
   }
@@ -499,7 +564,7 @@ function onQueueClick(event) {
     getKeepAlive().ensure();
     manager.resume(item.id);
   } else if (action === "cancel") manager.cancel(item.id);
-  else if (action === "save") saveToDevice(item);
+  else if (action === "save") void saveToDevice(item);
   else if (action === "hide") manager.setHidden([item.id], true);
   else if (action === "unhide") manager.setHidden([item.id], false);
   else if (action === "watch") void watchDownload(item);
@@ -1071,7 +1136,8 @@ function render() {
   const ready = getDownloadManager()
     .list()
     .filter((item) => isFinished(item) && item.storedLocally !== false && isListed(item)).length;
-  parts.saveAll.hidden = !ready && !preparedZip;
+  // The installed app on iPhone/iPad cannot hand over a file this big (B400).
+  parts.saveAll.hidden = (!ready && !preparedZip) || (isAppleMobile() && isInstalledApp());
   if (!preparedZip && !zipPreparing)
     parts.saveAll.textContent = `Preparar ZIP com downloads (${ready})`;
 }

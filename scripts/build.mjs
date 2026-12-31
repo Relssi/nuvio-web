@@ -884,7 +884,8 @@ async function runBuild() {
         "js/core/downloads/downloadQueueStore.js",
         "js/core/downloads/opfsSink.js",
         "js/core/downloads/downloadFile.js",
-        "js/core/downloads/fileKind.js"
+        "js/core/downloads/fileKind.js",
+        "js/core/downloads/saveToDevice.js"
       ].map(async (file) => {
         const dest = path.join(distDir, file);
         await mkdir(path.dirname(dest), { recursive: true });

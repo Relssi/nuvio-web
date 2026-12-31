@@ -8,7 +8,8 @@ const OFFLINE_ASSETS = [
   "/js/core/downloads/downloadQueueStore.js",
   "/js/core/downloads/opfsSink.js",
   "/js/core/downloads/downloadFile.js",
-  "/js/core/downloads/fileKind.js"
+  "/js/core/downloads/fileKind.js",
+  "/js/core/downloads/saveToDevice.js"
 ];
 
 self.addEventListener("install", (event) => {

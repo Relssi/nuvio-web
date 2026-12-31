@@ -2689,3 +2689,11 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Pedido (31/12):** um botão para apagar os filmes baixados. Só havia "Apagar" / "Liberar espaço" em cada item, pouco claro, e nada na página offline.
 - **Feito:** "Apagar vídeo" em cada item e na página offline, e "Apagar os vídeos baixados (N · tamanho)" para todos os que aparecem na lista. Sempre pede confirmação. O que foi tirado da lista só entra se estiver sendo mostrado. A página offline avisa o app aberto em outra aba (`nuvio.downloads.deleted`), que senão gravaria a lista antiga de volta.
 - **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPad: apagar um e apagar todos.
+
+## B400 — iPad: "Salvar no aparelho" só pisca [auto + manual]
+
+- **Sintoma (31/12, iPad):** tocar em "Salvar no aparelho" pisca e nada é salvo.
+- **Causa provável (não confirmada no iPad; os registros tinham sido apagados pelo deploy):** o botão usava o download comum do navegador com um arquivo guardado no app, que é pouco confiável em app instalado na tela de início. A tela ainda marcava como salvo sem saber se salvou.
+- **Limite do iOS:** a folha de compartilhar carrega o arquivo inteiro na memória (WebKit, `ShareDataReader.cpp`), então não serve para filme de GB. E o Safari não enxerga os arquivos guardados no app instalado.
+- **Correção:** em iPhone/iPad, até 200 MB abre a folha de compartilhar (Salvar em Arquivos). Acima disso aparece uma caixa com "Baixar pelo Safari" (link novo do mesmo arquivo; baixa de novo) e "Tentar direto do app" (o jeito antigo). Só marca como salvo quando a folha confirma. O ZIP fica escondido no app instalado, pelo mesmo motivo. Cada tentativa vai para os registros ("Salvar no aparelho"). Computador e Android não mudam.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPad: salvar um filme pelo Safari e uma legenda.

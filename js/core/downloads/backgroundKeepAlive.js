@@ -1,3 +1,5 @@
+import { isAppleMobile } from "./saveToDevice.js";
+
 // Keeps a download going with the site minimized (B328). An iPhone stops a
 // page as soon as it leaves the screen, unless the page is playing sound; so,
 // while something downloads, a silent sound plays in a loop. The lock screen
@@ -37,13 +39,7 @@ export function isMobileDevice(nav = globalThis.navigator) {
   );
 }
 
-export function isAppleMobile(nav = globalThis.navigator) {
-  const agent = String(nav?.userAgent || "");
-  return (
-    /iPhone|iPad|iPod/i.test(agent) ||
-    (/Macintosh/i.test(agent) && Number(nav?.maxTouchPoints || 0) > 1)
-  );
-}
+export { isAppleMobile };
 
 export function createKeepAlive({
   nav = globalThis.navigator,

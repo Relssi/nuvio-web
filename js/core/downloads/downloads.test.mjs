@@ -8,6 +8,7 @@ import {
 } from "./downloadEngine.js";
 import { createDownloadManager } from "./downloadManager.js";
 import { forgetRecord, itemKey, loadItems, saveItems, takeDeleted } from "./downloadQueueStore.js";
+import { SHARE_LIMIT, canShareFile, shareFile } from "./saveToDevice.js";
 import { ChunkTracker, alignDown } from "./rangePlan.js";
 import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { createSpeedMeter, formatBytes, formatDuration, secondsLeft } from "./transferStats.js";
@@ -1142,6 +1143,28 @@ test("B398: a storage failure is reported, says so, and continues when the app i
   dead = false;
   manager.resumeInterrupted();
   await waitFor(() => item.status === "done", "done");
+});
+
+test("B400: iPad shares small files only and a closed sheet is not a save", async () => {
+  const shared = [];
+  const ipad = {
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605",
+    maxTouchPoints: 5,
+    canShare: () => true,
+    share: async ({ files }) => void shared.push(files[0])
+  };
+  const small = { size: 5 * 1024 * 1024 };
+  assert.equal(canShareFile(small, ipad), true);
+  assert.equal(canShareFile({ size: SHARE_LIMIT + 1 }, ipad), false);
+  assert.equal(canShareFile(small, { ...ipad, maxTouchPoints: 0 }), false);
+  assert.equal(await shareFile(small, ipad), true);
+  assert.deepEqual(shared, [small]);
+  const failing = (name) => ({
+    ...ipad,
+    share: () => Promise.reject(Object.assign(new Error(name), { name }))
+  });
+  assert.equal(await shareFile(small, failing("AbortError")), false);
+  await assert.rejects(shareFile(small, failing("NotAllowedError")));
 });
 
 test("B399: a video deleted on the offline page leaves the list once", () => {

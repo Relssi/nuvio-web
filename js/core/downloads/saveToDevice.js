@@ -1,0 +1,54 @@
+// Getting a finished download out of the app and into the device (B400).
+// Also cached for the offline page, so it imports nothing.
+
+export function isAppleMobile(nav = globalThis.navigator) {
+  const agent = String(nav?.userAgent || "");
+  return (
+    /iPhone|iPad|iPod/i.test(agent) ||
+    (/Macintosh/i.test(agent) && Number(nav?.maxTouchPoints || 0) > 1)
+  );
+}
+
+export function isInstalledApp(root = globalThis) {
+  return (
+    root.navigator?.standalone === true ||
+    Boolean(root.matchMedia?.("(display-mode: standalone)")?.matches)
+  );
+}
+
+// Safari copies the whole file into memory before it opens the share sheet
+// (WebKit's ShareDataReader), so a film of some GB would close the app.
+export const SHARE_LIMIT = 200 * 1024 * 1024;
+
+export function canShareFile(file, nav = globalThis.navigator) {
+  if (!isAppleMobile(nav) || !file || file.size > SHARE_LIMIT) return false;
+  try {
+    return Boolean(nav.share && nav.canShare?.({ files: [file] }));
+  } catch (_) {
+    return false;
+  }
+}
+
+// Call it straight from the tap. False when the person closed the sheet.
+export async function shareFile(file, nav = globalThis.navigator) {
+  try {
+    await nav.share({ files: [file] });
+    return true;
+  } catch (error) {
+    if (error?.name === "AbortError") return false;
+    throw error;
+  }
+}
+
+// The regular browser download. The browser goes on reading a big file for a
+// while after the click, so the address stays valid for half an hour.
+export function downloadFile(file, name) {
+  const url = URL.createObjectURL(file);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = name;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30 * 60 * 1000);
+}

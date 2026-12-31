@@ -26,7 +26,8 @@ const PUBLIC_PWA_ASSETS = new Set([
   "/js/core/downloads/downloadQueueStore.js",
   "/js/core/downloads/opfsSink.js",
   "/js/core/downloads/downloadFile.js",
-  "/js/core/downloads/fileKind.js"
+  "/js/core/downloads/fileKind.js",
+  "/js/core/downloads/saveToDevice.js"
 ]);
 
 const password = String(process.env.NUVIO_PASSWORD || "");

@@ -6,6 +6,12 @@ import {
   subtitleNameFor,
   srtToVtt
 } from "./js/core/downloads/downloadFile.js";
+import {
+  canShareFile,
+  downloadFile,
+  isAppleMobile,
+  shareFile
+} from "./js/core/downloads/saveToDevice.js";
 
 export async function localDownloads(records = readDownloadRecords(), readFile = readOpfsFile) {
   const available = await Promise.all(
@@ -42,15 +48,17 @@ async function start() {
     playUrls = [];
     player.hidden = true;
   }
-  function save(file, name) {
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30 * 60 * 1000);
+  async function save(file, name) {
+    if (!isAppleMobile()) return downloadFile(file, name);
+    if (canShareFile(file)) {
+      try {
+        return void (await shareFile(file));
+      } catch (_) {}
+    }
+    // A film is too big for the share sheet, and Safari needs the internet (B400).
+    alert(
+      "Este arquivo é grande demais para sair direto do app. Com internet, abra o app, vá em Downloads e toque em Salvar no aparelho. Sem internet, use ▶ Assistir."
+    );
   }
   const button = (text, action, primary = false) => {
     const el = document.createElement("button");
@@ -121,14 +129,16 @@ async function start() {
         true
       ),
       button("Salvar no aparelho", async () => {
-        const named = prepared;
-        save(named, named.name);
+        await save(prepared, prepared.name);
       })
     );
     if (caption)
       actions.append(
         button("Salvar legenda", async () =>
-          save(await readOpfsFile(caption), subtitleNameFor(name))
+          save(
+            new File([await readOpfsFile(caption)], subtitleNameFor(name), { type: "text/plain" }),
+            subtitleNameFor(name)
+          )
         )
       );
     const erase = button("Apagar vídeo", async () => {

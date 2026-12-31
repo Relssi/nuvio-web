@@ -1198,7 +1198,8 @@ async function main() {
           "/js/core/downloads/downloadQueueStore.js",
           "/js/core/downloads/opfsSink.js",
           "/js/core/downloads/downloadFile.js",
-          "/js/core/downloads/fileKind.js"
+          "/js/core/downloads/fileKind.js",
+          "/js/core/downloads/saveToDevice.js"
         ]) {
           const response = await fetch(app.base + resource, { redirect: "manual" });
           if (response.status !== 200) return `${resource} returned ${response.status}`;
@@ -1894,6 +1895,16 @@ async function main() {
         return "videos are deleted without asking";
       const offline = await source("offline-downloads.js");
       if (!offline.includes("forgetRecord(")) return "the offline page cannot delete a video";
+    });
+
+    await check("B400", "iPad: saving a video uses the share sheet or Safari", async () => {
+      const save = await source("js/core/downloads/saveToDevice.js");
+      if (!save.includes("file.size > SHARE_LIMIT")) return "a whole film goes to the share sheet";
+      const panel = await source("js/ui/components/downloadsPanel.js");
+      if (!panel.includes("if (!canShareFile(file)) return showSaveHelp(item)"))
+        return "saving on the iPad only blinks again";
+      const worker = await source("pwa-sw.js");
+      if (!worker.includes("saveToDevice.js")) return "the offline page misses a module";
     });
 
     await check("B328", "downloads keep going with the site minimized", async () => {

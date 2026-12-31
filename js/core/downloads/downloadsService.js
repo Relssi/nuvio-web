@@ -93,6 +93,17 @@ export function getDownloadManager() {
   return manager;
 }
 
+// A fresh address of the same file, for Safari to download by itself (B400).
+export async function linkToSave(item) {
+  if (!item?.source) return "";
+  try {
+    const result = await DirectDebridResolver.resolveDownloadUrl(item.source, item.context || {});
+    return result?.status === "success" && /^https?:/i.test(result.url || "") ? result.url : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 // An episode of a season download: its sources are looked up only now, so
 // the links are fresh, and the lightest one matching the choice is taken (B329).
 async function planSource(item, signal) {
