@@ -1912,6 +1912,11 @@ async function main() {
       "iPad: big films leave through Safari, and a full device says so",
       async () => {
         const panel = await source("js/ui/components/downloadsPanel.js");
+        if (
+          !/otherWays\(\s*option\.url/.test(panel) ||
+          !/otherWays\(\s*item\.nativeUrl/.test(panel)
+        )
+          return "B403: a source that opens the player has no other way to download";
         if (!panel.includes("safariAddress(url)") || !panel.includes("vlcAddress(url, name)"))
           return "the film opens in the app's inner browser again";
         if (!panel.includes('safariAddress(item.nativeUrl || "#")'))

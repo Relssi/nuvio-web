@@ -2714,3 +2714,10 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** `js/core/downloads/boundLink.js`. Para Safari, VLC e Copiar link, o app sempre consulta o addon de novo (sem o cache de 15 minutos) e acha o mesmo arquivo. No download pelo app, renova se o tamanho mostrar que é o aviso. Se ainda vier o aviso, não entrega o link: procura fonte de outro addon ou explica.
 - **Limite:** se o app e o VLC saírem por conexões diferentes (VPN só em um deles), o link ainda pode ser recusado.
 - **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPhone: apagar o aviso no VLC e tocar em "Baixar no VLC" de novo.
+
+## B403 — FrostStream abre o player e FenixFlix mostra o FenixShield ao baixar [auto + manual]
+
+- **Sintoma (31/12, iPhone):** o link do FrostStream abre o vídeo no Safari, sem opção de baixar. O do FenixFlix para na página do FenixShield.
+- **Causa provável (servidores não consultados):** o FrostStream entrega o arquivo como vídeo para tocar, e o Safari toca. A lista de fontes só oferecia o Safari, e a dica de tocar e segurar não serve para o endereço `x-safari-https://`. O FenixShield é a proteção do próprio FenixFlix.
+- **Correção:** "Baixar no VLC" e "Copiar link" também na lista de fontes e em "Esta fonte não baixa pelo app". O FenixFlix aparece com aviso, sem link para o Safari; "Baixar" procura outra fonte (B398). A proteção não é contornada.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPhone: baixar uma fonte do FrostStream no VLC.

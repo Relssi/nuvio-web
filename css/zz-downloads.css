@@ -541,6 +541,16 @@ html.nv-on-player .dl-pill {
 .dl-save-help .dl-actions {
   margin-top: 0;
 }
+.dl-opt-ways {
+  display: flex;
+  justify-content: center;
+}
+.dl-opt-ways .dl-opt-alt {
+  margin: 0 14px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+}
 .dl-opt-alt {
   display: block;
   margin-top: 10px;

@@ -49,6 +49,16 @@ export function safariAddress(url, root = globalThis) {
   return /^https:\/\//i.test(link) ? `x-safari-${link}` : link;
 }
 
+// FenixFlix answers a download with its own protection page (FenixShield), in the
+// app and in Safari. The site respects it and points to another source (B403).
+export function refusesDownload(source = {}, url = "") {
+  const link = String(url || source?.url || "");
+  return (
+    /^https?:\/\/([^/]+\.)?fenixhub\.online(?:[:/]|$)/i.test(link) ||
+    /fenix\s*flix/i.test(String(source?.addonName || ""))
+  );
+}
+
 // VLC downloads the file into its own library, any format.
 export function vlcAddress(url, name) {
   return `vlc-x-callback://x-callback-url/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(name)}`;

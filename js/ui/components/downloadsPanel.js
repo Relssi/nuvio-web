@@ -26,6 +26,7 @@ import {
   canShareFile,
   downloadFile,
   isInstalledApp,
+  refusesDownload,
   safariAddress,
   shareFile,
   vlcAddress
@@ -107,9 +108,11 @@ export function describeItem(item) {
       };
     case "native":
       return {
-        text: isAppleMobile()
-          ? "Esta fonte só baixa pelo Safari. Toque e segure o botão e escolha Baixar Arquivo Vinculado. Para baixar pelo app, escolha outra fonte."
-          : "Este servidor não deixa baixar pelo app. Baixe pelo navegador:",
+        text: refusesDownload(item.source, item.nativeUrl)
+          ? "Esta fonte bloqueia downloads (FenixShield). Escolha outra fonte para baixar."
+          : isAppleMobile()
+            ? "Esta fonte não baixa pelo app. Use o VLC (grátis). No Safari, se o vídeo abrir, toque em Compartilhar e em Salvar em Arquivos."
+            : "Este servidor não deixa baixar pelo app. Baixe pelo navegador:",
         percent: 0
       };
     default:
@@ -157,6 +160,7 @@ function actionsFor(item) {
         { id: "free", label: "Apagar vídeo", danger: true }
       ];
     case "native":
+      if (refusesDownload(item.source, item.nativeUrl)) return [{ id: "cancel", label: "Remover" }];
       return [
         { id: "native", label: "Baixar pelo navegador", primary: true },
         { id: "cancel", label: "Remover" }
@@ -207,6 +211,8 @@ function patchRow(parts, item) {
       link.download = downloadFilename(item);
       link.dataset.action = "native";
       parts.buttons.append(link);
+      if (isAppleMobile())
+        parts.buttons.append(...otherWays(item.nativeUrl, downloadFilename(item), item, "dl-btn"));
       continue;
     }
     const button = el(
@@ -267,6 +273,27 @@ async function saveToDevice(item) {
   }
 }
 
+// The ways out when Safari plays the video instead of downloading it: VLC
+// downloads it, and the address can be pasted in another app (B401, B403).
+function otherWays(url, name, item, className) {
+  const vlc = el("a", className, "Baixar no VLC ↗");
+  vlc.href = vlcAddress(url, name);
+  vlc.rel = "noopener noreferrer";
+  vlc.addEventListener("click", () => noteSave("aberto no VLC", item));
+  const copy = el("button", className, "Copiar link");
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      copy.textContent = "Link copiado ✓";
+    } catch (error) {
+      copy.textContent = "Não deu para copiar";
+      noteSave("copiar link falhou", item, error);
+    }
+  });
+  return [vlc, copy];
+}
+
 function showSaveHelp(item) {
   const row = ui?.rows.get(item.id)?.row;
   if (!row) return;
@@ -314,19 +341,7 @@ function showSaveHelp(item) {
     const safari = link("Baixar pelo Safari ↗", safariAddress(url), "aberto no Safari");
     safari.classList.add("dl-btn-primary");
     const name = getDownloadManager().fileFor(item.id)?.name || downloadFilename(item);
-    const vlc = link("Baixar no VLC ↗", vlcAddress(url, name), "aberto no VLC");
-    const copy = el("button", "dl-btn", "Copiar link");
-    copy.type = "button";
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(url);
-        copy.textContent = "Link copiado ✓";
-      } catch (error) {
-        copy.textContent = "Não deu para copiar";
-        noteSave("copiar link falhou", item, error);
-      }
-    });
-    buttons.replaceChildren(safari, vlc, copy);
+    buttons.replaceChildren(safari, ...otherWays(url, name, item, "dl-btn"));
   });
 }
 
@@ -912,7 +927,7 @@ function renderOptions() {
       el(
         "div",
         "dl-tip",
-        "Baixar: fica aqui com progresso, pausar e retomar. Pelo Safari: usa o download do próprio iPhone, que segue com o app fechado e vai direto para Arquivos. Se o vídeo abrir em vez de baixar, toque e segure o link e escolha Baixar Arquivo Vinculado."
+        "Baixar: fica aqui com progresso, pausar e retomar. Pelo Safari: usa o download do próprio iPhone, que segue com o app fechado e vai direto para Arquivos. Se o vídeo abrir em vez de baixar, use Baixar no VLC (app grátis), ou toque em Compartilhar e em Salvar em Arquivos."
       )
     );
   }
@@ -974,13 +989,31 @@ function renderOptions() {
     card.append(row);
     // The same player is moved into the new card, so it keeps playing.
     if (previewing) card.append(ui.preview.node);
-    if (apple && option.url && !state.done) {
+    if (refusesDownload(option.source, option.url)) {
+      card.append(
+        el(
+          "div",
+          "dl-opt-warn",
+          "Esta fonte bloqueia downloads (FenixShield). Ao tocar em Baixar, o app procura outra fonte."
+        )
+      );
+    } else if (apple && option.url && !state.done) {
       const safari = el("a", "dl-opt-alt", "Baixar em Arquivos pelo Safari (fora do app) ↗");
       safari.href = safariAddress(option.url);
       if (/^https?:/i.test(safari.href)) safari.target = "_blank";
       safari.rel = "noopener noreferrer";
-      safari.download = downloadFilename({ ...chooser, filename: option.filename });
-      card.append(safari);
+      const name = downloadFilename({ ...chooser, filename: option.filename });
+      safari.download = name;
+      const ways = el("div", "dl-opt-ways");
+      ways.append(
+        ...otherWays(
+          option.url,
+          name,
+          { title: chooser.title, total: option.sizeBytes },
+          "dl-opt-alt"
+        )
+      );
+      card.append(safari, ways);
     }
     box.append(card);
   });

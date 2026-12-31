@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — Baixar FrostStream pelo VLC e aviso no FenixFlix (B403)
+
+- **O que mudou para quem usa:** no iPhone e no iPad, cada fonte da lista também tem "Baixar no VLC" e "Copiar link". O FenixFlix avisa que bloqueia downloads.
+- **Como foi feito:** as mesmas saídas de "Salvar no aparelho" foram para a lista de fontes.
+- **O que alguém precisa fazer:** fechar o app e abrir de novo; ter o VLC instalado.
+- **O que ainda não foi testado:** num iPhone de verdade, com uma fonte do FrostStream.
+
 ## 31/12/2026 — "Baixar no VLC" baixava um aviso em vez do filme (B402)
 
 - **O que mudou para quem usa:** Safari, VLC e Copiar link recebem um link pedido na hora, na internet que você está usando. Se a fonte não aceitar, o app avisa em vez de entregar um vídeo de aviso.

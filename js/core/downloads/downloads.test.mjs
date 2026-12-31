@@ -10,7 +10,14 @@ import { createDownloadManager } from "./downloadManager.js";
 import { forgetRecord, itemKey, loadItems, saveItems, takeDeleted } from "./downloadQueueStore.js";
 import { ensureBoundLink, isNoticeSize } from "./boundLink.js";
 import { storageError } from "./opfsSink.js";
-import { SHARE_LIMIT, canShareFile, safariAddress, shareFile, vlcAddress } from "./saveToDevice.js";
+import {
+  SHARE_LIMIT,
+  canShareFile,
+  refusesDownload,
+  safariAddress,
+  shareFile,
+  vlcAddress
+} from "./saveToDevice.js";
 import { ChunkTracker, alignDown } from "./rangePlan.js";
 import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { createSpeedMeter, formatBytes, formatDuration, secondsLeft } from "./transferStats.js";
@@ -1252,6 +1259,14 @@ test("B402: a source tied to another connection is swapped for another add-on", 
   await waitFor(() => ["done", "failed"].includes(item.status), "finished");
   assert.equal(item.status, "done");
   assert.deepEqual(asked, [true]);
+});
+
+test("B403: only FenixFlix is marked as refusing downloads", () => {
+  assert.equal(refusesDownload({ addonName: "FenixFlix" }), true);
+  assert.equal(refusesDownload({}, "https://stream.fenixhub.online/a"), true);
+  assert.equal(refusesDownload({ addonName: "FrostStream", url: "https://cdn/f.mp4" }), false);
+  assert.equal(refusesDownload({}, "https://notfenixhub.online/a"), false);
+  assert.equal(refusesDownload(null), false);
 });
 
 test("B400: iPad shares small files only and a closed sheet is not a save", async () => {

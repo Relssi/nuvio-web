@@ -14,7 +14,7 @@ Se algo aqui discordar do código, vale o código: corrija este guia no mesmo en
 
 1. **Antes de mudar e de novo antes de enviar:** `git fetch` e veja se há commits novos. Integre-os. **Nunca use force-push.**
 2. **Antes de cada envio:** `node scripts/check-regressions.mjs`. Todas as checagens precisam passar.
-3. **Todo bug corrigido** entra no **fim** de `docs/BUGS.md` com o próximo número (o próximo é **B403**): sintoma, causa, correção, como verificar. Quando der, crie uma checagem em `scripts/check-regressions.mjs`.
+3. **Todo bug corrigido** entra no **fim** de `docs/BUGS.md` com o próximo número (o próximo é **B404**): sintoma, causa, correção, como verificar. Quando der, crie uma checagem em `scripts/check-regressions.mjs`.
 4. **Todo envio** ganha uma entrada no **topo** de `docs/MUDANCAS.md`: o que mudou para quem usa, como foi feito, o que alguém precisa fazer, o que não foi testado.
 5. **Mudança que o usuário percebe** ganha um aviso no topo de `assets/data/novidades.json`, com `id` novo (acende o sininho do site).
 6. **Pode publicar sem perguntar**, depois das checagens. Publicar = entrar na branch `main`.
