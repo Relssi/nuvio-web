@@ -1866,6 +1866,26 @@ async function main() {
       }
     );
 
+    await check(
+      "B398",
+      "downloads: blocked source, closed file, tablet filters, tidy list",
+      async () => {
+        const manager = await source("js/core/downloads/downloadManager.js");
+        for (const needle of ["avoidAddon: blocked", "MAX_REOPENS", "setHidden("])
+          if (!manager.includes(needle)) return `downloadManager.js lost ${needle}`;
+        const sink = await source("js/core/downloads/opfsSink.js");
+        if (!sink.includes("try { stale?.close(); }"))
+          return "a file the device closed can never be opened again";
+        const service = await source("js/core/downloads/downloadsService.js");
+        if (!service.includes('"Download falhou"')) return "download failures are not logged";
+        const css = await source("css/zz-downloads.css");
+        if (!css.includes(".dl-chip-row") || !css.includes(".dl-filter-group"))
+          return "the filters share one stretched row again";
+        const panel = await source("js/ui/components/downloadsPanel.js");
+        if (!panel.includes('"hide-all"')) return "finished downloads cannot leave the list";
+      }
+    );
+
     await check("B328", "downloads keep going with the site minimized", async () => {
       const service = await source("js/core/downloads/downloadsService.js");
       if (!service.includes("followKeepAlive(downloads)"))

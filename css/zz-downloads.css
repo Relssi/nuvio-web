@@ -245,14 +245,57 @@ html.nv-on-player .dl-pill {
 .dl-empty[hidden] {
   display: none;
 }
+/* B398: quick chips on one line, the other filters below, one group per line.
+   They were all children of the same scrolling row and stretched to its height. */
 .dl-chips {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
   padding: 14px 20px 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.dl-chips::-webkit-scrollbar {
+.dl-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dl-chip-row[hidden] {
+  display: none;
+}
+.dl-more-title {
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dl-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.dl-filter-label {
+  flex: 0 0 100%;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.dl-filter-group .dl-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.dl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px 0;
+}
+.dl-tools .dl-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  margin: 0;
+}
+.dl-tools .dl-btn[hidden] {
   display: none;
 }
 .dl-chip {
@@ -571,8 +614,8 @@ html.nv-on-player .dl-pill {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 18px;
-  padding-top: 14px;
+  margin-top: 4px;
+  padding: 14px 20px 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .dl-clean .dl-btn[hidden] {
@@ -621,4 +664,13 @@ html.nv-on-player .dl-pill {
 }
 .dl-saveall[hidden] {
   display: none;
+}
+
+/* A tablet lying down: a wider panel than a third of a small screen. */
+@media (min-width: 900px) {
+  html[data-layout="mobile"] .dl-sheet {
+    width: clamp(440px, 46vw, 600px);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
 }

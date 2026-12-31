@@ -11,12 +11,17 @@ const folder = async () => {
 };
 const ops = {
   async open({ name, truncateTo }) {
-    if (open.has(name)) { open.get(name).close(); open.delete(name); }
+    // B398: an iPad closes the file when the app goes to the background; closing
+    // that dead handle throws, and must not stop the file from opening again.
+    const stale = open.get(name);
+    open.delete(name);
+    try { stale?.close(); } catch (_) {}
     const dir = await folder();
     const handle = await dir.getFileHandle(name, { create: true });
     const access = await handle.createSyncAccessHandle();
-    if (typeof truncateTo === "number") access.truncate(truncateTo);
     open.set(name, access);
+    // Never grows the file: missing bytes would become a hole of zeros.
+    if (typeof truncateTo === "number" && access.getSize() > truncateTo) access.truncate(truncateTo);
     return access.getSize();
   },
   async write({ name, offset, buffer }) {
@@ -30,7 +35,8 @@ const ops = {
   async flush({ name }) { open.get(name)?.flush(); return true; },
   async close({ name }) {
     const access = open.get(name);
-    if (access) { access.flush(); access.close(); open.delete(name); }
+    open.delete(name);
+    if (access) { try { access.flush(); } finally { access.close(); } }
     return true;
   },
   async remove({ name }) {
@@ -64,6 +70,29 @@ export function isOpfsSupported(root = globalThis) {
 let sharedWorker = null;
 let nextId = 1;
 const waiting = new Map();
+const CALL_TIMEOUT_MS = 60000;
+
+// What went wrong with the device's storage, told apart from the connection.
+export function storageError(text) {
+  const detail = String(text || "worker error");
+  const full = /quota|short write|no space/i.test(detail);
+  const error = new Error(full ? "Sem espaço no aparelho" : detail);
+  error.code = full ? "no_space" : "storage";
+  error.detail = detail;
+  return error;
+}
+
+// A worker that died or hangs is dropped, which also frees its open files.
+function dropWorker(reason) {
+  const dead = sharedWorker;
+  sharedWorker = null;
+  try {
+    dead?.terminate();
+  } catch (_) {}
+  const pending = [...waiting.values()];
+  waiting.clear();
+  for (const call of pending) call.reject(storageError(reason));
+}
 
 function worker() {
   if (sharedWorker) return sharedWorker;
@@ -75,26 +104,26 @@ function worker() {
     if (!pending) return;
     waiting.delete(id);
     if (ok) pending.resolve(result);
-    else pending.reject(new Error(error));
+    else pending.reject(storageError(error));
   };
-  sharedWorker.onerror = (event) => {
-    for (const pending of waiting.values())
-      pending.reject(new Error(event.message || "worker error"));
-    waiting.clear();
-    sharedWorker = null;
-  };
+  sharedWorker.onerror = (event) => dropWorker(event.message);
   return sharedWorker;
 }
 
 function call(op, args, transfer = []) {
   return new Promise((resolve, reject) => {
     const id = nextId++;
-    waiting.set(id, { resolve, reject });
+    const timer = setTimeout(() => dropWorker(`${op}: no answer`), CALL_TIMEOUT_MS);
+    const settle = (done) => (value) => {
+      clearTimeout(timer);
+      done(value);
+    };
+    waiting.set(id, { resolve: settle(resolve), reject: settle(reject) });
     try {
       worker().postMessage({ id, op, args }, transfer);
     } catch (error) {
       waiting.delete(id);
-      reject(error);
+      settle(reject)(storageError(error?.message || error));
     }
   });
 }

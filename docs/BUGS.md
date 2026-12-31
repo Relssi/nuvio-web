@@ -2673,3 +2673,13 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Causa:** o cabeçalho `X-User-Agent` fazia o FrostStream recusar o pedido; a repetição sem ele nunca acontecia porque o proxy devolvia 403 em vez de erro de rede.
 - **Correção:** no site (com proxy) o cabeçalho não é enviado.
 - **Verificar:** `node scripts/check-regressions.mjs`; abrir as fontes do episódio.
+
+## B398 — Download falhava no iPad e a tela de downloads quebrada no tablet [auto + manual]
+
+- **Sintoma (31/12, iPad):** o download falhava. Na tela de downloads, os botões Todos/4K/1080p viravam pílulas gigantes e os outros filtros ficavam escondidos para o lado. Pedido junto: tirar da lista o que já baixou sem apagar o vídeo.
+- **Causas encontradas (o motivo exato no iPad do usuário não foi confirmado: downloads não iam para os registros):**
+  1. O servidor do FenixFlix não deixa a página ler o arquivo (CORS). O item caía em "Baixe pelo navegador", e no iPad esse link pode só abrir o vídeo. Reproduzido no site ao vivo.
+  2. Se o aparelho fecha o arquivo que está sendo gravado (app em segundo plano), fechar de novo esse arquivo dava erro e ele nunca mais abria: toda tentativa falhava até recarregar. Achado no código, não reproduzido num iPad.
+  3. Os grupos de filtros ficavam todos na mesma linha e não tinham CSS.
+- **Correção:** fonte bloqueada é trocada sozinha por outro addon (mesma resolução, dublada se a primeira era); sem outra, volta a oferecer o navegador. Falha de gravação reabre o arquivo até 3 vezes e continua do que está mesmo gravado, sem deixar buraco. A volta da internet retoma o download. Toda falha vai para os registros ("Download falhou", com código e detalhe). Filtros em linhas, os extras em "Mais filtros e ordem", painel mais largo no tablet deitado. "Tirar da lista" / "Tirar os baixados da lista" só marcam `hidden`; o arquivo fica.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs` (testes B398). [manual] no iPad: baixar, minimizar, voltar; tirar da lista e abrir "Mostrar os que tirei da lista".

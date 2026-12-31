@@ -19,6 +19,7 @@ export function rankAlternatives(
     current = null,
     plan = null,
     tried = [],
+    avoidAddon = false,
     describe = () => ({ quality: "", isPtBr: false }),
     sizeOf = () => 0,
     isReady = () => true
@@ -34,6 +35,7 @@ export function rankAlternatives(
   if (current) skip.add(sourceKey(current));
   const fits = (Array.isArray(streams) ? streams : []).filter((stream) => {
     if (!stream || !isReady(stream) || skip.has(sourceKey(stream))) return false;
+    if (avoidAddon && addon && addonOf(stream) === addon) return false;
     const found = describe(stream);
     if (requireDub && !found.isPtBr) return false;
     if (quality && found.quality !== quality) return false;

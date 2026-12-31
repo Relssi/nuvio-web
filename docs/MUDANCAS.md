@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — Downloads no iPad e lista mais organizada (B398)
+
+- **O que mudou para quem usa:** se a fonte não deixa baixar pelo app (caso do FenixFlix), o app procura outra sozinho, na mesma resolução. Um download interrompido ao minimizar o app continua de onde parou. A tela de downloads foi arrumada no tablet. Cada vídeo baixado tem "Tirar da lista", e há um botão para tirar todos de uma vez: o vídeo continua no aparelho e dá para mostrar de novo.
+- **Como foi feito:** troca de fonte quando o servidor bloqueia, arquivo reaberto quando o aparelho o fecha, e filtros em linhas.
+- **O que alguém precisa fazer:** fechar o app no iPad e abrir de novo.
+- **O que ainda não foi testado:** num iPad de verdade. Se falhar de novo, o motivo agora aparece nos registros.
+
 ## 29/12/2026 — FrostStream responde no site (B397)
 
 - **O que mudou para quem usa:** as fontes do FrostStream passam a aparecer.

@@ -1,5 +1,6 @@
 // The one download queue of the site, wired to the real TorBox links and to the
 // browser's private file storage.
+import { logProblem } from "../diagnostics/problemLog.js";
 import { DirectDebridResolver } from "../debrid/directDebridResolver.js";
 import { createKeepAlive } from "./backgroundKeepAlive.js";
 import { createDownloadManager } from "./downloadManager.js";
@@ -73,7 +74,21 @@ export function getDownloadManager() {
     // B329: a link that fails is swapped for another source of the same kind,
     // and anything under 5 MB is not a video.
     findAlternative,
-    minBytes: 5 * 1024 * 1024
+    minBytes: 5 * 1024 * 1024,
+    onProblem: (item, error) =>
+      logProblem(
+        "Download falhou",
+        [
+          item.title,
+          item.subtitle,
+          item.source?.addonName,
+          error?.code || error?.name,
+          error?.detail || error?.message,
+          `${item.offset || 0}/${item.total || 0}`
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      )
   });
   return manager;
 }
@@ -119,14 +134,15 @@ async function planSource(item, signal) {
   });
 }
 
-async function findAlternative(item, { tried = [] } = {}) {
+async function findAlternative(item, { tried = [], avoidAddon = false } = {}) {
   const { findAlternativeSource } = await import("../../ui/screens/player/downloadOptions.js");
   return findAlternativeSource({
     media: item.media || {},
     context: item.context || {},
     current: item.source,
     plan: item.plan,
-    tried
+    tried,
+    avoidAddon
   });
 }
 
@@ -339,6 +355,8 @@ export function startDownloadsService() {
     downloads.resumeInterrupted();
     void sweepWatched();
   }, 2500);
+  // The internet came back with the page still open.
+  globalThis.addEventListener?.("online", () => downloads.resumeInterrupted());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     downloads.resumeInterrupted();

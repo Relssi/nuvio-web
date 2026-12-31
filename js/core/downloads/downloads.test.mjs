@@ -1043,3 +1043,117 @@ test("names: episode identity is recovered from older download metadata", () => 
   );
   assert.equal(friendlyName({ title: "Série", subtitle: "T1 E3 · 1080p" }), "Série - S01E03");
 });
+
+test("B398: a source that blocks the app is swapped for another add-on", async () => {
+  const data = makeData(32 * KB);
+  const asked = [];
+  const { manager, sinks } = switchingManager(data, {
+    broken: (url) => (url.endsWith("/ep1.mkv") ? "throw" : null),
+    alternative: async (_item, options) => {
+      asked.push(options.avoidAddon);
+      return { source: { infoHash: "good" }, sameAddon: false, skipped: [] };
+    }
+  });
+  const { item } = manager.enqueue(episodeRequest(1));
+  await waitFor(() => ["done", "failed", "native"].includes(item.status), "finished");
+  assert.equal(item.status, "done");
+  assert.deepEqual(asked, [true]);
+  assert.match(item.switchNote, /não deixa baixar pelo app/);
+  assert.deepEqual(sinks.get(item.fileId).state.bytes, data);
+});
+
+test("B398: with no other source it still offers the browser, for the chosen source", async () => {
+  const data = makeData(32 * KB);
+  let calls = 0;
+  const { manager } = switchingManager(data, {
+    broken: (url) => (url.endsWith("/ep1.mkv") ? "throw" : 404),
+    alternative: async () =>
+      ++calls === 1
+        ? { source: { infoHash: "dead" }, sameAddon: false, skipped: [] }
+        : { source: null, skipped: [] }
+  });
+  const { item } = manager.enqueue(episodeRequest(1));
+  await waitFor(() => ["done", "failed", "native"].includes(item.status), "finished");
+  assert.equal(item.status, "native");
+  assert.equal(item.source.infoHash, "ep1");
+  assert.match(item.nativeUrl, /ep1\.mkv$/);
+});
+
+test("B398: a file closed by the device is opened again and never gets holes", async () => {
+  const data = makeData(96 * KB);
+  const made = memorySink();
+  let writes = 0;
+  let opens = 0;
+  const manager = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: fakeServer(data).fetchImpl,
+    resolveUrl: async () => ({ status: "success", url: "https://cdn/f.mkv" }),
+    openSink: async () => {
+      opens += 1;
+      // The device lost the last part it had said was written.
+      if (opens === 2) made.state.bytes = made.state.bytes.slice(0, 16 * KB);
+      return {
+        ...made.sink,
+        size: made.state.bytes.length,
+        write: async (offset, bytes) => {
+          writes += 1;
+          if (writes === 4) throw Object.assign(new Error("closed"), { code: "storage" });
+          return made.sink.write(offset, bytes);
+        }
+      };
+    },
+    removeFile: async () => {},
+    readFile: async () => made.state.bytes,
+    chunkSize: 16 * KB,
+    concurrency: 1,
+    retryDelayMs: 1
+  });
+  const { item } = manager.enqueue(request());
+  await waitFor(() => ["done", "failed"].includes(item.status), "finished");
+  assert.equal(item.status, "done", JSON.stringify(item.error));
+  assert.equal(opens, 2);
+  assert.deepEqual(made.state.bytes, data);
+});
+
+test("B398: a storage failure is reported, says so, and continues when the app is back", async () => {
+  const data = makeData(32 * KB);
+  const made = memorySink();
+  let dead = true;
+  const problems = [];
+  const manager = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: fakeServer(data).fetchImpl,
+    resolveUrl: async () => ({ status: "success", url: "https://cdn/f.mkv" }),
+    openSink: async () => {
+      if (dead) throw Object.assign(new Error("InvalidStateError"), { code: "storage" });
+      return made.sink;
+    },
+    removeFile: async () => {},
+    readFile: async () => made.state.bytes,
+    chunkSize: 16 * KB,
+    onProblem: (_item, error) => problems.push(error.code)
+  });
+  const { item } = manager.enqueue(request());
+  await waitFor(() => item.status === "failed", "failed");
+  assert.match(item.error.message, /interrompeu a gravação/);
+  assert.deepEqual(problems, ["storage"]);
+  dead = false;
+  manager.resumeInterrupted();
+  await waitFor(() => item.status === "done", "done");
+});
+
+test("B398: taking a finished download off the list keeps its file", async () => {
+  const data = makeData(32 * KB);
+  const { manager, removed, memory } = managerWith(data);
+  const { item } = manager.enqueue(request());
+  await waitFor(() => item.status === "done", "done");
+  manager.setHidden([item.id], true);
+  assert.equal(item.hidden, true);
+  assert.equal(loadItems({ getItem: (key) => memory.get(key) })[0].hidden, true);
+  assert.deepEqual(removed, []);
+  assert.deepEqual(await manager.loadFile(item.id), data);
+  manager.setHidden([item.id], false);
+  assert.equal(item.hidden, false);
+});

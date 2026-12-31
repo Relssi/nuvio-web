@@ -98,7 +98,9 @@ export function describeItem(item) {
       };
     case "native":
       return {
-        text: "Este servidor não deixa baixar em partes. Baixe pelo navegador:",
+        text: isAppleMobile()
+          ? "Esta fonte só baixa pelo Safari. Toque e segure o botão e escolha Baixar Arquivo Vinculado. Para baixar pelo app, escolha outra fonte."
+          : "Este servidor não deixa baixar pelo app. Baixe pelo navegador:",
         percent: 0
       };
     default:
@@ -140,6 +142,9 @@ function actionsFor(item) {
         { id: "watch", label: "▶ Assistir", primary: true },
         { id: "save", label: item.status === "done" ? "Salvar no aparelho" : "Salvar de novo" },
         ...(item.captions?.state === "ready" ? [{ id: "captions", label: "Salvar legenda" }] : []),
+        item.hidden
+          ? { id: "unhide", label: "Voltar para a lista" }
+          : { id: "hide", label: "Tirar da lista" },
         { id: "free", label: item.status === "done" ? "Apagar" : "Liberar espaço" }
       ];
     case "native":
@@ -180,7 +185,7 @@ function patchRow(parts, item) {
   parts.row.dataset.status = item.status;
   parts.status.textContent = text;
   // Buttons are rebuilt only when the state changes, so a tap is never lost.
-  const shape = `${item.status}|${item.nativeUrl || ""}|${item.captions?.state || ""}`;
+  const shape = `${item.status}|${item.nativeUrl || ""}|${item.captions?.state || ""}|${item.hidden ? 1 : 0}`;
   if (parts.shape === shape) return;
   parts.shape = shape;
   parts.buttons.replaceChildren();
@@ -375,6 +380,10 @@ async function cleanWatched() {
   void refreshWatched();
 }
 
+// Finished downloads can leave the list without losing the file (B398).
+const isFinished = (item) => ["done", "saved"].includes(item.status);
+const isListed = (item) => !item.hidden || !isFinished(item) || Boolean(ui?.showHidden);
+
 async function saveAll() {
   if (zipPreparing) return;
   const manager = getDownloadManager();
@@ -391,7 +400,7 @@ async function saveAll() {
   }
   const items = manager
     .list()
-    .filter((item) => ["done", "saved"].includes(item.status) && item.storedLocally !== false);
+    .filter((item) => isFinished(item) && item.storedLocally !== false && isListed(item));
   if (!items.length) return;
   zipPreparing = true;
   ui.parts.saveAll.disabled = true;
@@ -434,6 +443,19 @@ function onQueueClick(event) {
     render();
     return;
   }
+  if (button?.dataset.action === "hide-all") {
+    const downloads = getDownloadManager();
+    const ids = downloads
+      .list()
+      .filter((item) => isFinished(item) && !item.hidden)
+      .map((item) => item.id);
+    ui.showHidden = false;
+    return downloads.setHidden(ids, true);
+  }
+  if (button?.dataset.action === "show-hidden") {
+    ui.showHidden = !ui.showHidden;
+    return render();
+  }
   if (!button || !row) return;
   const manager = getDownloadManager();
   const item = manager.get(row.dataset.id);
@@ -445,6 +467,8 @@ function onQueueClick(event) {
     manager.resume(item.id);
   } else if (action === "cancel") manager.cancel(item.id);
   else if (action === "save") saveToDevice(item);
+  else if (action === "hide") manager.setHidden([item.id], true);
+  else if (action === "unhide") manager.setHidden([item.id], false);
   else if (action === "watch") void watchDownload(item);
   else if (action === "captions") void saveCaptions(item);
   else if (action === "native") manager.markSaved(item.id);
@@ -653,20 +677,31 @@ function renderChips() {
   const chips = ui.parts.chips;
   chips.replaceChildren();
   const items = chooser.items || [];
+  const quick = el("div", "dl-chip-row");
+  chips.append(quick);
   const defs = [{ id: "all", label: "Todos" }];
   for (const quality of DOWNLOAD_QUALITIES) {
     if (items.some((item) => item.quality === quality)) defs.push({ id: quality, label: quality });
   }
   if (items.some((item) => item.isPtBr)) defs.push({ id: "pt-br", label: "PT-BR" });
-  chips.hidden = defs.length < 3;
   for (const def of defs) {
     const chip = el("button", `dl-chip${chooser.filter === def.id ? " is-on" : ""}`, def.label);
     chip.type = "button";
     chip.dataset.filter = def.id;
-    chips.append(chip);
+    quick.append(chip);
   }
   const rows = items.map((item) => ({ source: item.source, item }));
   const filters = chooser.detailFilters || {};
+  // The other filters open on demand, so the list is not pushed off the screen.
+  const more = el("details", "dl-more");
+  more.open = Boolean(chooser.filtersOpen);
+  more.addEventListener("toggle", () => {
+    chooser.filtersOpen = more.open;
+  });
+  const chosen = Object.values(filters).filter(Boolean).length;
+  more.append(
+    el("summary", "dl-more-title", `Mais filtros e ordem${chosen ? ` (${chosen})` : ""}`)
+  );
   for (const group of [
     ...filterGroups(rows, filters),
     {
@@ -691,9 +726,11 @@ function renderChips() {
       button.setAttribute("aria-pressed", String((filters[group.id] || "") === option.value));
       line.append(button);
     }
-    chips.append(line);
+    more.append(line);
   }
-  chips.hidden = false;
+  if (items.length) chips.append(more);
+  quick.hidden = defs.length < 3;
+  chips.hidden = !items.length;
 }
 
 function renderOptions() {
@@ -961,12 +998,14 @@ function render() {
   }
 
   parts.heading.textContent = "Downloads";
-  parts.sub.textContent = count ? `Na lista (${count})` : "";
+  const listed = items.filter(isListed);
+  const hiddenCount = items.filter((item) => item.hidden && isFinished(item)).length;
+  parts.sub.textContent = listed.length ? `Na lista (${listed.length})` : "";
   parts.context.textContent = "";
   const list = parts.queueList;
   const seen = new Set();
   let before = null;
-  for (const item of [...items].reverse()) {
+  for (const item of [...listed].reverse()) {
     seen.add(item.id);
     let row = ui.rows.get(item.id);
     if (!row) {
@@ -983,12 +1022,20 @@ function render() {
       ui.rows.delete(id);
     }
   }
-  parts.queueEmpty.hidden = count > 0;
+  parts.queueEmpty.hidden = listed.length > 0;
+  parts.queueEmpty.textContent = hiddenCount
+    ? "A lista está limpa. Os vídeos que você tirou dela continuam no aparelho."
+    : "Nenhum download ainda. Toque em Baixar num filme ou episódio.";
+  const toHide = items.filter((item) => isFinished(item) && !item.hidden).length;
+  parts.hideAll.hidden = !toHide;
+  parts.hideAll.textContent = `Tirar os baixados da lista (${toHide})`;
+  parts.showHidden.hidden = !hiddenCount;
+  parts.showHidden.textContent = ui.showHidden
+    ? "Esconder os que tirei da lista"
+    : `Mostrar os que tirei da lista (${hiddenCount})`;
   const ready = getDownloadManager()
     .list()
-    .filter(
-      (item) => ["done", "saved"].includes(item.status) && item.storedLocally !== false
-    ).length;
+    .filter((item) => isFinished(item) && item.storedLocally !== false && isListed(item)).length;
   parts.saveAll.hidden = !ready && !preparedZip;
   if (!preparedZip && !zipPreparing)
     parts.saveAll.textContent = `Preparar ZIP com downloads (${ready})`;
@@ -1064,7 +1111,17 @@ function build() {
   offlineLibrary.href = "./offline-downloads.html";
   offlineLibrary.target = "_blank";
   offlineLibrary.rel = "noopener";
-  queueView.append(note, offlineLibrary, saveAllButton, queueList, queueEmpty, clean);
+  const hideAll = el("button", "dl-btn", "");
+  hideAll.type = "button";
+  hideAll.dataset.action = "hide-all";
+  hideAll.hidden = true;
+  const showHidden = el("button", "dl-btn", "");
+  showHidden.type = "button";
+  showHidden.dataset.action = "show-hidden";
+  showHidden.hidden = true;
+  const tools = el("div", "dl-tools");
+  tools.append(offlineLibrary, saveAllButton, hideAll, showHidden);
+  queueView.append(note, tools, queueList, queueEmpty, clean);
   body.append(chooseView, queueView);
 
   const foot = el("div", "dl-foot");
@@ -1113,6 +1170,7 @@ function build() {
     root,
     chooser: null,
     view: "queue",
+    showHidden: false,
     rows: new Map(),
     parts: {
       heading,
@@ -1129,6 +1187,8 @@ function build() {
       storageFill,
       manage,
       cleanButton,
+      hideAll,
+      showHidden,
       saveAll: saveAllButton
     }
   };

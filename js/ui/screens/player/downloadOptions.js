@@ -160,6 +160,7 @@ export async function findAlternativeSource({
   current = null,
   plan = null,
   tried = [],
+  avoidAddon = false,
   signal = null,
   maxTries = 4
 }) {
@@ -175,6 +176,7 @@ export async function findAlternativeSource({
     current,
     plan,
     tried,
+    avoidAddon,
     describe: describeSource,
     sizeOf: getStreamSizeBytes,
     isReady: isReadyOnDebrid

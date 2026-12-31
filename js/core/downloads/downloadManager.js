@@ -25,6 +25,7 @@ import { createSpeedMeter, formatBytes, secondsLeft } from "./transferStats.js";
 
 const SAFETY_ROOM = 150 * 1024 * 1024;
 const MAX_LINK_RENEWALS = 3;
+const MAX_REOPENS = 3;
 
 const MESSAGES = {
   expired: "O link venceu e não deu para renovar",
@@ -32,11 +33,12 @@ const MESSAGES = {
   network: "A conexão caiu. Toque em Tentar de novo",
   resolve: "Não consegui o link deste download",
   no_space: "Sem espaço no aparelho",
-  bad_file: "O link não entrega um vídeo"
+  bad_file: "O link não entrega um vídeo",
+  storage: "O aparelho interrompeu a gravação. Toque em Tentar de novo"
 };
 
 // Errors that mean this source is broken, so another one is tried (B329).
-const SWITCHABLE = new Set(["resolve", "missing", "expired", "bad_file"]);
+const SWITCHABLE = new Set(["resolve", "missing", "expired", "bad_file", "blocked"]);
 
 export function describeError(error) {
   if (["no_space", "quality_unavailable"].includes(error?.code)) return error.message;
@@ -62,7 +64,9 @@ export function createDownloadManager({
   // (item, { tried }) => { source, link, filename, sizeBytes, sameAddon, skipped }
   findAlternative = null,
   maxSwitches = 4,
-  minBytes = 0
+  minBytes = 0,
+  // (item, error) after a download fails or needs the browser (B398).
+  onProblem = () => {}
 } = {}) {
   const prepared = new Map();
   let items = loadItems(storage);
@@ -100,7 +104,14 @@ export function createDownloadManager({
     emit(options);
   };
 
+  const report = (item, error) => {
+    try {
+      onProblem(item, error);
+    } catch (_) {}
+  };
+
   const fail = (item, error, extra = "") => {
+    report(item, error);
     patch(item, {
       status: "failed",
       note: null,
@@ -117,10 +128,17 @@ export function createDownloadManager({
     if (!canSwitch(item, error) || (item.switches || 0) >= maxSwitches) return false;
     const tried = [...(item.tried || [])];
     if (item.source) tried.push(sourceKey(item.source));
-    patch(item, { status: "preparing", note: "O link falhou. Procurando outra fonte…" });
+    const blocked = error.code === "blocked";
+    patch(item, {
+      status: "preparing",
+      note: blocked
+        ? "Esta fonte não deixa baixar pelo app. Procurando outra…"
+        : "O link falhou. Procurando outra fonte…"
+    });
     let alt = null;
     try {
-      alt = await findAlternative(item, { tried });
+      // The other files of an add-on that blocks the app are blocked too.
+      alt = await findAlternative(item, { tried, avoidAddon: blocked });
     } catch (_) {}
     if (session.reason === "cancel" || !find(item.id)) return true;
     tried.push(...(alt?.skipped || []));
@@ -129,6 +147,13 @@ export function createDownloadManager({
       return false;
     }
     if (alt.link?.url) prepared.set(item.id, alt.link);
+    if (blocked && !item.browserOnly) {
+      item.browserOnly = {
+        source: item.source,
+        filename: item.filename,
+        sizeBytes: item.sizeBytes || 0
+      };
+    }
     patch(item, {
       status: session.reason ? "paused" : "queued",
       source: cloneSource(alt.source),
@@ -136,9 +161,11 @@ export function createDownloadManager({
       sizeBytes: alt.sizeBytes || item.sizeBytes || 0,
       tried,
       switches: (item.switches || 0) + 1,
-      switchNote: alt.sameAddon
-        ? "Fonte trocada por outra do mesmo addon: a anterior falhou"
-        : "Fonte trocada por outro addon: a anterior falhou",
+      switchNote: blocked
+        ? "Fonte trocada por outro addon: a anterior não deixa baixar pelo app"
+        : alt.sameAddon
+          ? "Fonte trocada por outra do mesmo addon: a anterior falhou"
+          : "Fonte trocada por outro addon: a anterior falhou",
       note: null,
       offset: 0,
       total: 0,
@@ -169,6 +196,22 @@ export function createDownloadManager({
     return prepareUrl(result, item, signal);
   }
 
+  // No source the app can read worked: back to the one the browser can fetch.
+  async function backToBrowserSource(item, session) {
+    const saved = item.browserOnly;
+    if (!saved) return false;
+    item.browserOnly = null;
+    Object.assign(item, saved, { switchNote: null });
+    try {
+      const link = await freshLink(item, session.controller.signal);
+      if (session.reason) return false;
+      goNative(item, link);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function goNative(item, link) {
     patch(item, {
       status: "native",
@@ -188,7 +231,7 @@ export function createDownloadManager({
     } catch (error) {
       if (signal.aborted) throw new DownloadError("aborted");
       if (globalThis.navigator?.onLine === false) throw new DownloadError("network");
-      return goNative(item, link);
+      throw new DownloadError("blocked", "", String(error?.message || error));
     }
     if (response.status === 401 || response.status === 403 || response.status === 410)
       throw new DownloadError("expired");
@@ -212,7 +255,13 @@ export function createDownloadManager({
       patch(item, { status: "downloading", offset: 0, loaded: 0, total });
       for (;;) {
         if (signal.aborted) throw new DownloadError("aborted");
-        const { done, value } = await reader.read();
+        let part;
+        try {
+          part = await reader.read();
+        } catch (error) {
+          throw new DownloadError("network", "", String(error?.message || error));
+        }
+        const { done, value } = part;
         if (done) break;
         if (!value.length) continue;
         if (!offset) validateFileStart(type, value);
@@ -261,8 +310,9 @@ export function createDownloadManager({
     active = session;
     keepAwake.acquire();
     patch(item, { status: "preparing", error: null, interrupted: false, loaded: item.offset || 0 });
+    let link = null;
     try {
-      let link = await freshLink(item, controller.signal);
+      link = await freshLink(item, controller.signal);
       if (link.sequential || !item.filename) {
         if (link.filename) item.filename = sanitizeFilename(link.filename);
       }
@@ -300,13 +350,23 @@ export function createDownloadManager({
         );
       }
 
-      const startAt = alignDown(item.offset || 0, chunkSize);
-      session.sink = await openSink(item.fileId, { truncateTo: startAt });
-      patch(item, { status: "downloading", offset: startAt, total: item.total, loaded: startAt });
-
       let renewals = 0;
-      let base = startAt;
+      let reopens = 0;
+      let base = 0;
       let received = 0;
+      // Continues from what is really in the file, never past it.
+      const openAt = async () => {
+        const wanted = alignDown(item.offset || 0, chunkSize);
+        session.sink = await openSink(item.fileId, { truncateTo: wanted });
+        const size = session.sink.size;
+        const startAt = Number.isFinite(size)
+          ? Math.min(wanted, alignDown(size, chunkSize))
+          : wanted;
+        base = startAt;
+        received = 0;
+        patch(item, { status: "downloading", offset: startAt, total: item.total, loaded: startAt });
+      };
+      await openAt();
       for (;;) {
         try {
           await downloadInChunks({
@@ -338,6 +398,16 @@ export function createDownloadManager({
           });
           break;
         } catch (error) {
+          if (error.code === "storage" && !controller.signal.aborted && reopens < MAX_REOPENS) {
+            // The device closed the file (app in the background): open it again.
+            reopens = item.offset > base ? 1 : reopens + 1;
+            try {
+              await session.sink?.close();
+            } catch (_) {}
+            session.sink = null;
+            await openAt();
+            continue;
+          }
           if (error.code !== "expired" || renewals >= MAX_LINK_RENEWALS) throw error;
           renewals += 1;
           link = await freshLink(item, controller.signal);
@@ -367,7 +437,14 @@ export function createDownloadManager({
           left: null,
           interrupted: session.reason === "system"
         });
-      } else if (!(await trySwitch(item, error, session))) {
+      } else if (await trySwitch(item, error, session)) {
+        // Another source took its place in the queue.
+      } else if (error?.code === "blocked" && link?.url) {
+        report(item, error);
+        goNative(item, link);
+      } else if (SWITCHABLE.has(error?.code) && (await backToBrowserSource(item, session))) {
+        report(item, error);
+      } else {
         fail(
           item,
           error,
@@ -513,7 +590,7 @@ export function createDownloadManager({
       for (const item of items) {
         if (item.status === "paused" && item.interrupted) {
           patch(item, { status: "queued", interrupted: false });
-        } else if (item.status === "failed" && item.error?.code === "network") {
+        } else if (item.status === "failed" && ["network", "storage"].includes(item.error?.code)) {
           patch(item, { status: "queued", error: null });
         }
       }
@@ -547,6 +624,16 @@ export function createDownloadManager({
       persist();
       emit();
       removeAll(item);
+    },
+
+    // Takes finished downloads off the list; the files stay (B398).
+    setHidden(ids, hidden) {
+      for (const id of ids) {
+        const item = find(id);
+        if (item && ["done", "saved"].includes(item.status)) item.hidden = Boolean(hidden);
+      }
+      persist();
+      emit();
     },
 
     // Fields kept with a download: its subtitle, where it was left when
