@@ -31,6 +31,12 @@ import {
   shareFile,
   vlcAddress
 } from "../../core/downloads/saveToDevice.js";
+import {
+  canSendToDrive,
+  describeSend,
+  getDriveSender,
+  isSending
+} from "../../core/downloads/driveSend.js";
 import { logProblem } from "../../core/diagnostics/problemLog.js";
 import { makeDownloadZip } from "../../core/downloads/exportZip.js";
 import {
@@ -46,6 +52,7 @@ import { formatBytes, formatDuration, formatSpeed } from "../../core/downloads/t
 const CHECK = "✓";
 
 let ui = null;
+let drive = { enabled: false, connected: false };
 let pill = null;
 let unsubscribe = null;
 let preparedZip = null;
@@ -861,6 +868,124 @@ function renderChips() {
   chips.hidden = !items.length;
 }
 
+// "Mandar pro Drive" (docs/GOOGLE-DRIVE.md): TorBox uploads the file by itself.
+const driveKey = (option) => itemKey(option.source, ui.chooser.context || {});
+
+function driveButton(option) {
+  if (!drive.enabled || !canSendToDrive(option.source)) return null;
+  const sender = getDriveSender();
+  const key = driveKey(option);
+  const send = sender.find(key);
+  const box = el("div", "dl-drive");
+  const busy = sender.isStarting(key);
+  const label = busy
+    ? "Falando com o TorBox…"
+    : isSending(send)
+      ? "Enviando pro Drive…"
+      : !drive.connected
+        ? "Conectar meu Google Drive"
+        : send?.status === "completed"
+          ? "Mandar pro Drive de novo"
+          : "Mandar pro Drive";
+  const button = el("button", "dl-opt-btn dl-drive-btn", label);
+  button.type = "button";
+  button.disabled = busy || isSending(send);
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!drive.connected) return void location.assign("/api/drive/connect");
+    void sendToDrive(option, key);
+  });
+  box.append(button);
+  const note = ui.chooser.driveErrors?.[key] || (send && !busy ? describeSend(send) : "");
+  if (note) box.append(el("div", "dl-opt-file", note));
+  return box;
+}
+
+async function sendToDrive(option, key) {
+  const chooser = ui.chooser;
+  chooser.driveErrors ||= {};
+  delete chooser.driveErrors[key];
+  const context = chooser.context || {};
+  const episode = context.season != null ? `T${context.season} E${context.episode}` : "";
+  const sending = getDriveSender().send({
+    key,
+    source: option.source,
+    context,
+    title: chooser.title || "Vídeo",
+    detail: [episode, option.quality, option.size].filter(Boolean).join(" · ")
+  });
+  redrawDrive();
+  try {
+    await sending;
+  } catch (error) {
+    chooser.driveErrors[key] = error.message;
+    drive = await getDriveSender().status();
+  }
+  redrawDrive();
+}
+
+// A progress step does not rebuild the list while a source is being tested.
+function driveShape() {
+  const sends = getDriveSender()
+    .list()
+    .map(
+      (send) => `${send.key}:${send.status}:${ui.preview ? "" : Math.floor(send.progress * 100)}`
+    );
+  return `${drive.enabled}:${drive.connected}:${sends.join(",")}`;
+}
+
+async function refreshDrive() {
+  drive = await getDriveSender().status();
+  if (ui) render();
+}
+
+function redrawDrive() {
+  if (!ui) return;
+  ui.optionsShape = "";
+  render();
+}
+
+function renderDriveSends() {
+  const box = ui.parts.driveList;
+  const sends = getDriveSender().list();
+  box.hidden = !sends.length;
+  box.replaceChildren(
+    ...sends.map((send) => {
+      const row = el("div", "dl-row");
+      row.dataset.status = send.status;
+      const bar = el("div", "dl-bar");
+      const fill = el("div", "dl-bar-fill");
+      fill.style.width = `${send.status === "completed" ? 100 : Math.floor(send.progress * 100)}%`;
+      bar.append(fill);
+      const actions = el("div", "dl-actions");
+      if (/^https:\/\/(drive|docs)\.google\.com\//i.test(send.url || "")) {
+        const open = el("a", "dl-btn dl-btn-primary", "Abrir no Drive ↗");
+        open.href = send.url;
+        open.target = "_blank";
+        open.rel = "noopener noreferrer";
+        actions.append(open);
+      }
+      if (!isSending(send)) {
+        const forget = el("button", "dl-btn", "Tirar da lista");
+        forget.type = "button";
+        forget.addEventListener("click", (event) => {
+          event.stopPropagation();
+          getDriveSender().forget(send.jobId);
+        });
+        actions.append(forget);
+      }
+      row.append(
+        el("div", "dl-row-title", send.title),
+        el("div", "dl-row-sub", ["Google Drive", send.info].filter(Boolean).join(" · ")),
+        bar,
+        el("div", "dl-row-status", describeSend(send)),
+        actions
+      );
+      return row;
+    })
+  );
+}
+
 function renderOptions() {
   const chooser = ui.chooser;
   const box = ui.parts.options;
@@ -877,6 +1002,7 @@ function renderOptions() {
       .map((option) => `${option.url}:${optionButtonState(option).label}`)
       .join("|"),
     ui.preview?.url || "",
+    driveShape(),
     seasonState() ? `${seasonState().queued}` : ""
   ].join("~");
   if (ui.optionsShape === shape) return;
@@ -989,6 +1115,8 @@ function renderOptions() {
     card.append(row);
     // The same player is moved into the new card, so it keeps playing.
     if (previewing) card.append(ui.preview.node);
+    const toDrive = driveButton(option);
+    if (toDrive) card.append(toDrive);
     if (refusesDownload(option.source, option.url)) {
       card.append(
         el(
@@ -1159,6 +1287,7 @@ function render() {
   const hiddenCount = items.filter((item) => item.hidden && isFinished(item)).length;
   parts.sub.textContent = listed.length ? `Na lista (${listed.length})` : "";
   parts.context.textContent = "";
+  renderDriveSends();
   const list = parts.queueList;
   const seen = new Set();
   let before = null;
@@ -1179,7 +1308,7 @@ function render() {
       ui.rows.delete(id);
     }
   }
-  parts.queueEmpty.hidden = listed.length > 0;
+  parts.queueEmpty.hidden = listed.length > 0 || getDriveSender().list().length > 0;
   parts.queueEmpty.textContent = hiddenCount
     ? "A lista está limpa. Os vídeos que você tirou dela continuam no aparelho."
     : "Nenhum download ainda. Toque em Baixar num filme ou episódio.";
@@ -1288,7 +1417,9 @@ function build() {
   deleteAll.hidden = true;
   const tools = el("div", "dl-tools");
   tools.append(offlineLibrary, saveAllButton, hideAll, showHidden, deleteAll);
-  queueView.append(note, tools, queueList, queueEmpty, clean);
+  const driveList = el("div", "dl-list dl-drive-list");
+  driveList.hidden = true;
+  queueView.append(note, tools, driveList, queueList, queueEmpty, clean);
   body.append(chooseView, queueView);
 
   const foot = el("div", "dl-foot");
@@ -1347,6 +1478,7 @@ function build() {
       options,
       chooseView,
       queueView,
+      driveList,
       queueList,
       queueEmpty,
       storage,
@@ -1373,6 +1505,7 @@ function mount() {
   document.addEventListener("keydown", onKey);
   requestAnimationFrame(() => ui?.backdrop.classList.add("is-open"));
   void renderStorage();
+  void refreshDrive();
 }
 
 // The queue, with progress.
@@ -1536,5 +1669,6 @@ export function installDownloadsPill() {
   }, 500);
   document.body.appendChild(pill);
   unsubscribe?.();
-  unsubscribe = getDownloadManager().subscribe(render);
+  const stops = [getDownloadManager().subscribe(render), getDriveSender().subscribe(render)];
+  unsubscribe = () => stops.forEach((stop) => stop?.());
 }

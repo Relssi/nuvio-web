@@ -701,3 +701,11 @@ html.nv-on-player .dl-pill {
     padding-right: env(safe-area-inset-right, 0px);
   }
 }
+.dl-drive-list[hidden] {
+  display: none;
+}
+.dl-opt.is-first .dl-drive-btn:not(.is-done) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.18);
+}

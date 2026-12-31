@@ -35,3 +35,9 @@ services:
       # account (scripts/householdSession.mjs). Only the server reads it.
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # "Mandar pro Drive" (docs/GOOGLE-DRIVE.md). The button only shows with both.
+      # The second one is SECRET: only the server reads it.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

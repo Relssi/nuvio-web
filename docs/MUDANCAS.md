@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — Botão "Mandar pro Drive"
+
+- **O que mudou para quem usa:** nada até a preparação ser feita. Depois, as fontes do TorBox ganham "Mandar pro Drive": o TorBox envia só aquele arquivo, com o app fechado, e o VLC baixa do Drive.
+- **Como foi feito:** `scripts/driveServer.mjs` conecta o Google e `js/core/downloads/driveSend.js` pede o envio ao TorBox e acompanha.
+- **O que alguém precisa fazer:** o dono segue `docs/GOOGLE-DRIVE.md` uma vez (cadastro no Google e duas variáveis no Render). Depois de testar, pôr o aviso nas novidades.
+- **O que ainda não foi testado:** nada com Google e TorBox de verdade; só com respostas simuladas. Falta também o login do Google dentro do app instalado no iPhone.
+
 ## 31/12/2026 — Baixar FrostStream pelo VLC e aviso no FenixFlix (B403)
 
 - **O que mudou para quem usa:** no iPhone e no iPad, cada fonte da lista também tem "Baixar no VLC" e "Copiar link". O FenixFlix avisa que bloqueia downloads.

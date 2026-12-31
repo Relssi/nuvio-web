@@ -208,6 +208,27 @@ export const DebridApi = {
     });
   },
 
+  // TorBox uploads one file to a Google Drive by itself and answers with a job.
+  async torboxSendToDrive(apiKey, { torrentId, fileId, googleToken }) {
+    return requestJson(TORBOX_BASE_URL, "v1/api/integration/googledrive", {
+      method: "POST",
+      headers: { ...authHeaders(apiKey), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: Number(torrentId),
+        file_id: Number(fileId),
+        zip: false,
+        type: "torrent",
+        google_token: googleToken
+      })
+    });
+  },
+
+  async torboxGetJob(apiKey, jobId) {
+    return requestJson(TORBOX_BASE_URL, `v1/api/integration/job/${encodeURIComponent(jobId)}`, {
+      headers: authHeaders(apiKey)
+    });
+  },
+
   async torboxListCloudItems(apiKey, path) {
     return requestJson(TORBOX_BASE_URL, path, { headers: authHeaders(apiKey) });
   },

@@ -734,7 +734,28 @@ export async function addToTorbox(
   return file ? { torrentId, fileId: file.id } : failure("not_cached");
 }
 
-function torboxApiKey() {
+// Where this exact file is in the person's TorBox, adding it when TorBox has it
+// ready. { torrentId, fileId } or { status } with the reason.
+export async function locateOnTorbox(
+  stream = {},
+  { season = null, episode = null } = {},
+  { api = DebridApi, apiKey = torboxApiKey() } = {}
+) {
+  if (!apiKey) return failure("missing_api_key");
+  const known = stream.torboxStreamMeta || stream.raw?.torboxStreamMeta;
+  if (known?.torrentId != null && known?.fileId != null)
+    return { torrentId: known.torrentId, fileId: known.fileId };
+  const list = await api
+    .torboxListCloudItems(apiKey, "v1/api/torrents/mylist?bypass_cache=true")
+    .catch(() => null);
+  const found = list?.ok ? findTorboxFile(list.data?.data, stream) : null;
+  if (found) return found;
+  const added = await addToTorbox(apiKey, stream, { season, episode, api });
+  // Without the list, "not on TorBox" would be a guess.
+  return !list?.ok && added.status === "no_torrent" ? failure("error") : added;
+}
+
+export function torboxApiKey() {
   const settings = DebridSettingsStore.get();
   if (!settings.enabled) return "";
   return DebridProviders.apiKeyFor(settings, DEBRID_PROVIDER_IDS.TORBOX) || "";

@@ -1934,6 +1934,19 @@ async function main() {
         return "the app can keep the notice video as the film";
     });
 
+    await check("DRIVE", "Mandar pro Drive sends one file and hides until set up", async () => {
+      const api = await source("js/data/remote/api/debridApi.js");
+      if (!/torboxSendToDrive[\s\S]{0,500}zip: false/.test(api))
+        return "the whole torrent would go to the Drive";
+      const server = await source("scripts/serve.mjs");
+      const auth = server.indexOf("await handleAuth(");
+      if (auth < 0 || server.indexOf("await handleDriveRequest(") < auth)
+        return "the Google login is open to people without the site password";
+      const panel = await source("js/ui/components/downloadsPanel.js");
+      if (!panel.includes("!drive.enabled || !canSendToDrive(option.source)"))
+        return "the button shows where it cannot work";
+    });
+
     await check("B328", "downloads keep going with the site minimized", async () => {
       const service = await source("js/core/downloads/downloadsService.js");
       if (!service.includes("followKeepAlive(downloads)"))

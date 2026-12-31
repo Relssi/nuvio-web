@@ -101,7 +101,7 @@ O vídeo toca **direto da fonte** para o aparelho. Passar vídeo pelo Render ou 
 | Tabelas do Supabase                      | `docs/supabase/*.sql` (rodadas à mão, em ordem)                                                 |
 | App para Windows (só uma janela do site) | `desktop/`                                                                                      |
 
-Variáveis configuradas no Render (só os nomes, ver `render.yaml`): `NUVIO_PASSWORD`, `NUVIO_SUPABASE_URL`, `NUVIO_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (secreta, só no servidor), `TMDB_API_KEY`, `AUDIO_PROBE_TOKEN`, `NUVIO_SERVER_MEDIA=1`, `NUVIO_DISABLE_MEDIA_RUNTIME=1`.
+Variáveis configuradas no Render (só os nomes, ver `render.yaml`): `NUVIO_PASSWORD`, `NUVIO_SUPABASE_URL`, `NUVIO_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (secreta, só no servidor), `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (secreta; botão "Mandar pro Drive", ver `docs/GOOGLE-DRIVE.md`), `TMDB_API_KEY`, `AUDIO_PROBE_TOKEN`, `NUVIO_SERVER_MEDIA=1`, `NUVIO_DISABLE_MEDIA_RUNTIME=1`.
 
 Depois de publicar, confira se o site já serve a versão nova. O plano é grátis: o servidor dorme e pode demorar a acordar. Cada publicação reinicia o servidor e derruba por instantes a ligação celular ⇄ TV.
 
