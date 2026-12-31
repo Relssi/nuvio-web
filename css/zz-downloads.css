@@ -541,10 +541,6 @@ html.nv-on-player .dl-pill {
 .dl-save-help .dl-actions {
   margin-top: 0;
 }
-.dl-save-help .is-waiting {
-  opacity: 0.55;
-  pointer-events: none;
-}
 .dl-opt-alt {
   display: block;
   margin-top: 10px;

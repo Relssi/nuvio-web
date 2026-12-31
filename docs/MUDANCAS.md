@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — Filmes grandes no iPad e iPhone (B401)
+
+- **O que mudou para quem usa:** "Salvar no aparelho" em filmes grandes agora abre o Safari de verdade e oferece também "Baixar no VLC" e "Copiar link". Quando o aparelho recusa a gravação, o app avisa que provavelmente falta espaço.
+- **Como foi feito:** o link abre fora do app instalado, e o erro de gravação do Safari passou a ser reconhecido.
+- **O que alguém precisa fazer:** fechar o app e abrir de novo; deixar livre o tamanho do filme.
+- **O que ainda não foi testado:** num iPad de verdade.
+
 ## 31/12/2026 — Salvar no aparelho no iPad e iPhone (B400)
 
 - **O que mudou para quem usa:** no iPad e no iPhone, "Salvar no aparelho" abre a folha de compartilhar em arquivos de até 200 MB. Em filmes maiores, aparece "Baixar pelo Safari", que baixa o vídeo de novo e guarda em Arquivos. O botão de ZIP some no app instalado.

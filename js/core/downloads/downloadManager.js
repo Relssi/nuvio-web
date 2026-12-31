@@ -34,6 +34,8 @@ const MESSAGES = {
   resolve: "Não consegui o link deste download",
   no_space: "Sem espaço no aparelho",
   bad_file: "O link não entrega um vídeo",
+  refused:
+    "O aparelho não deixou gravar mais, provavelmente por falta de espaço. Libere espaço e toque em Tentar de novo",
   storage: "O aparelho interrompeu a gravação. Toque em Tentar de novo"
 };
 
@@ -408,6 +410,10 @@ export function createDownloadManager({
             await openAt();
             continue;
           }
+          // Safari's words for the system refusing the bytes: its space estimate
+          // is not the free space, so a full device only shows here (B401).
+          if (/Failed to write/i.test(error?.detail || ""))
+            throw new DownloadError("no_space", MESSAGES.refused, error.detail);
           if (error.code !== "expired" || renewals >= MAX_LINK_RENEWALS) throw error;
           renewals += 1;
           link = await freshLink(item, controller.signal);

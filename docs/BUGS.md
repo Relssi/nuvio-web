@@ -2693,7 +2693,15 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 ## B400 — iPad: "Salvar no aparelho" só pisca [auto + manual]
 
 - **Sintoma (31/12, iPad):** tocar em "Salvar no aparelho" pisca e nada é salvo.
-- **Causa provável (não confirmada no iPad; os registros tinham sido apagados pelo deploy):** o botão usava o download comum do navegador com um arquivo guardado no app, que é pouco confiável em app instalado na tela de início. A tela ainda marcava como salvo sem saber se salvou.
+- **Causa provável (não confirmada no iPad; os registros existiam, mas foram lidos antes de a página `/logs` carregar):** o botão usava o download comum do navegador com um arquivo guardado no app, que é pouco confiável em app instalado na tela de início. A tela ainda marcava como salvo sem saber se salvou.
 - **Limite do iOS:** a folha de compartilhar carrega o arquivo inteiro na memória (WebKit, `ShareDataReader.cpp`), então não serve para filme de GB. E o Safari não enxerga os arquivos guardados no app instalado.
 - **Correção:** em iPhone/iPad, até 200 MB abre a folha de compartilhar (Salvar em Arquivos). Acima disso aparece uma caixa com "Baixar pelo Safari" (link novo do mesmo arquivo; baixa de novo) e "Tentar direto do app" (o jeito antigo). Só marca como salvo quando a folha confirma. O ZIP fica escondido no app instalado, pelo mesmo motivo. Cada tentativa vai para os registros ("Salvar no aparelho"). Computador e Android não mudam.
 - **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPad: salvar um filme pelo Safari e uma legenda.
+
+## B401 — iPad: Safari em loading infinito e gravação recusada [auto + manual]
+
+- **Sintoma:** o filme grande não salva direto do app, e "Baixar pelo Safari" fica carregando sem fim.
+- **Causa provável do loading (não reproduzida num iPad):** no app instalado, um link comum abre uma janela de navegador dentro do app, e não o Safari.
+- **Registros do iPad:** "O Grande Truque" falhou 3 vezes em 436.207.616 de 2.434.307.986 bytes e "Medo da Verdade" em 110.592, com `InvalidStateError: Failed to write to file`. No WebKit (`FileSystemSyncAccessHandle.cpp`) esse texto é o sistema recusando a gravação, depois de a cota passar; arquivo fechado tem outro texto. Aponta para aparelho cheio (não confirmado). O número "livres" da tela era a cota do site, não o espaço do aparelho.
+- **Correção:** no app instalado o link usa `x-safari-https://` (iOS 17+; a Apple não documenta). Mais duas saídas: "Baixar no VLC" e "Copiar link". "Tentar direto do app" saiu. A gravação recusada vira aviso de falta de espaço, depois de 3 tentativas de reabrir. No iPhone/iPad a tela mostra quanto está guardado no app, sem prometer espaço livre.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPad: os três botões.

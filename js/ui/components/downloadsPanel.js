@@ -26,7 +26,9 @@ import {
   canShareFile,
   downloadFile,
   isInstalledApp,
-  shareFile
+  safariAddress,
+  shareFile,
+  vlcAddress
 } from "../../core/downloads/saveToDevice.js";
 import { logProblem } from "../../core/diagnostics/problemLog.js";
 import { makeDownloadZip } from "../../core/downloads/exportZip.js";
@@ -272,43 +274,53 @@ function showSaveHelp(item) {
   if (open) return open.remove();
   const device = deviceName(navigator.userAgent, navigator.maxTouchPoints);
   const box = el("div", "dl-save-help");
-  const safari = el("a", "dl-btn dl-btn-primary is-waiting", "Preparando o link…");
-  safari.target = "_blank";
-  safari.rel = "noopener noreferrer";
-  safari.addEventListener("click", () => noteSave("aberto no Safari", item));
-  const direct = el("button", "dl-btn", "Tentar direto do app");
-  direct.type = "button";
-  direct.addEventListener("click", () => {
-    const file = getDownloadManager().fileFor(item.id);
-    if (!file) return;
-    noteSave("direto do app", item);
-    downloadFile(file, file.name || downloadFilename(item));
-  });
   const buttons = el("div", "dl-actions");
-  buttons.append(safari, direct);
+  buttons.append(el("div", "", "Preparando o link…"));
   box.append(
     el(
       "div",
       "",
-      `O ${device} costuma recusar arquivos grandes vindos do app. O Safari baixa o vídeo de novo (precisa de internet) e guarda em Arquivos.`
+      `Um arquivo grande não sai direto do app no ${device}. Escolha quem baixa o vídeo de novo: precisa de internet e de mais ${formatBytes(item.total || 0)} livres.`
     ),
     buttons,
     el(
       "div",
       "",
-      "Se o vídeo abrir em vez de baixar, toque em Compartilhar e em Salvar em Arquivos. Para ver sem internet não precisa salvar: ▶ Assistir toca o vídeo guardado no app."
+      "Safari: confirme em Baixar; se o vídeo abrir, toque em Compartilhar e em Salvar em Arquivos. VLC: precisa do app VLC (grátis) e toca qualquer formato. Copiar link: cole no Safari ou em outro app."
     )
   );
   row.append(box);
   void linkToSave(item).then((url) => {
-    safari.classList.remove("is-waiting");
-    if (url) {
-      safari.href = url;
-      safari.textContent = "Baixar pelo Safari ↗";
+    if (!url) {
+      noteSave("sem link", item);
+      buttons.replaceChildren(el("div", "", "Não consegui o link deste vídeo agora."));
       return;
     }
-    noteSave("sem link", item);
-    safari.replaceWith(el("div", "", "Não consegui o link deste vídeo agora."));
+    const link = (label, href, how) => {
+      const anchor = el("a", "dl-btn", label);
+      anchor.href = href;
+      // Another app opens by itself; a new window would stay behind, blank.
+      if (/^https?:/i.test(href)) anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.addEventListener("click", () => noteSave(how, item));
+      return anchor;
+    };
+    const safari = link("Baixar pelo Safari ↗", safariAddress(url), "aberto no Safari");
+    safari.classList.add("dl-btn-primary");
+    const name = getDownloadManager().fileFor(item.id)?.name || downloadFilename(item);
+    const vlc = link("Baixar no VLC ↗", vlcAddress(url, name), "aberto no VLC");
+    const copy = el("button", "dl-btn", "Copiar link");
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        copy.textContent = "Link copiado ✓";
+      } catch (error) {
+        copy.textContent = "Não deu para copiar";
+        noteSave("copiar link falhou", item, error);
+      }
+    });
+    buttons.replaceChildren(safari, vlc, copy);
   });
 }
 
@@ -958,8 +970,8 @@ function renderOptions() {
     if (previewing) card.append(ui.preview.node);
     if (apple && option.url && !state.done) {
       const safari = el("a", "dl-opt-alt", "Baixar em Arquivos pelo Safari (fora do app) ↗");
-      safari.href = option.url;
-      safari.target = "_blank";
+      safari.href = safariAddress(option.url);
+      if (/^https?:/i.test(safari.href)) safari.target = "_blank";
       safari.rel = "noopener noreferrer";
       safari.download = downloadFilename({ ...chooser, filename: option.filename });
       card.append(safari);
@@ -1040,6 +1052,17 @@ async function renderStorage() {
     const { quota = 0, usage = 0 } = (await navigator.storage?.estimate?.()) || {};
     if (!(quota > 0)) throw new Error("no estimate");
     if (!ui) return;
+    if (isAppleMobile()) {
+      // Safari tells what a site may use, not what is free on the device (B401).
+      text.replaceChildren(
+        document.createTextNode("Guardado no app: "),
+        el("strong", "", formatBytes(usage)),
+        document.createTextNode(" · Espaço livre: veja em Ajustes → Geral → Armazenamento")
+      );
+      ui.parts.storageFill.style.width = "0%";
+      ui.parts.storage.hidden = false;
+      return;
+    }
     text.replaceChildren(
       document.createTextNode(
         `Armazenamento do ${deviceName(undefined, navigator.maxTouchPoints)}: `

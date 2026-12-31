@@ -40,6 +40,20 @@ export async function shareFile(file, nav = globalThis.navigator) {
   }
 }
 
+// In the installed app a link opens a small browser inside it, where a film just
+// keeps loading. This scheme (iOS 17+) opens the real Safari, which asks to
+// download (B401).
+export function safariAddress(url, root = globalThis) {
+  const link = String(url || "");
+  if (!isAppleMobile(root.navigator) || !isInstalledApp(root)) return link;
+  return /^https:\/\//i.test(link) ? `x-safari-${link}` : link;
+}
+
+// VLC downloads the file into its own library, any format.
+export function vlcAddress(url, name) {
+  return `vlc-x-callback://x-callback-url/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(name)}`;
+}
+
 // The regular browser download. The browser goes on reading a big file for a
 // while after the click, so the address stays valid for half an hour.
 export function downloadFile(file, name) {

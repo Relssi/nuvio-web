@@ -1907,6 +1907,18 @@ async function main() {
       if (!worker.includes("saveToDevice.js")) return "the offline page misses a module";
     });
 
+    await check(
+      "B401",
+      "iPad: big films leave through Safari, and a full device says so",
+      async () => {
+        const panel = await source("js/ui/components/downloadsPanel.js");
+        if (!panel.includes("safariAddress(url)") || !panel.includes("vlcAddress(url, name)"))
+          return "the film opens in the app's inner browser again";
+        const manager = await source("js/core/downloads/downloadManager.js");
+        if (!manager.includes("MESSAGES.refused")) return "a full device is not explained";
+      }
+    );
+
     await check("B328", "downloads keep going with the site minimized", async () => {
       const service = await source("js/core/downloads/downloadsService.js");
       if (!service.includes("followKeepAlive(downloads)"))

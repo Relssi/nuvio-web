@@ -8,7 +8,8 @@ import {
 } from "./downloadEngine.js";
 import { createDownloadManager } from "./downloadManager.js";
 import { forgetRecord, itemKey, loadItems, saveItems, takeDeleted } from "./downloadQueueStore.js";
-import { SHARE_LIMIT, canShareFile, shareFile } from "./saveToDevice.js";
+import { storageError } from "./opfsSink.js";
+import { SHARE_LIMIT, canShareFile, safariAddress, shareFile, vlcAddress } from "./saveToDevice.js";
 import { ChunkTracker, alignDown } from "./rangePlan.js";
 import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { createSpeedMeter, formatBytes, formatDuration, secondsLeft } from "./transferStats.js";
@@ -1143,6 +1144,43 @@ test("B398: a storage failure is reported, says so, and continues when the app i
   dead = false;
   manager.resumeInterrupted();
   await waitFor(() => item.status === "done", "done");
+});
+
+test("B401: a device that refuses the bytes is told apart as lack of space", async () => {
+  const made = memorySink();
+  const manager = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: fakeServer(makeData(32 * KB)).fetchImpl,
+    resolveUrl: async () => ({ status: "success", url: "https://cdn/f.mkv" }),
+    openSink: async () => ({
+      ...made.sink,
+      write: async () => {
+        throw storageError("InvalidStateError: Failed to write to file");
+      }
+    }),
+    removeFile: async () => {},
+    readFile: async () => made.state.bytes,
+    chunkSize: 16 * KB,
+    retryDelayMs: 1
+  });
+  const { item } = manager.enqueue(request());
+  await waitFor(() => item.status === "failed", "failed");
+  assert.equal(item.error.code, "no_space");
+  assert.match(item.error.message, /falta de espaço/);
+  manager.resumeInterrupted();
+  assert.equal(item.status, "failed");
+});
+
+test("B401: the installed iPad app opens the real Safari", () => {
+  const navigator = { userAgent: "Mozilla/5.0 (Macintosh)", maxTouchPoints: 5, standalone: true };
+  const url = "https://cdn/f.mkv?a=1&b=2";
+  assert.equal(safariAddress(url, { navigator }), `x-safari-${url}`);
+  assert.equal(safariAddress(url, { navigator: { ...navigator, standalone: false } }), url);
+  assert.equal(safariAddress(url, { navigator: { ...navigator, maxTouchPoints: 0 } }), url);
+  const vlc = new URL(vlcAddress(url, "Filme (2006).mkv"));
+  assert.equal(vlc.searchParams.get("url"), url);
+  assert.equal(vlc.searchParams.get("filename"), "Filme (2006).mkv");
 });
 
 test("B400: iPad shares small files only and a closed sheet is not a save", async () => {
