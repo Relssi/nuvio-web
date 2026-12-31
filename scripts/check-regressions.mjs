@@ -1914,6 +1914,8 @@ async function main() {
         const panel = await source("js/ui/components/downloadsPanel.js");
         if (!panel.includes("safariAddress(url)") || !panel.includes("vlcAddress(url, name)"))
           return "the film opens in the app's inner browser again";
+        if (!panel.includes('safariAddress(item.nativeUrl || "#")'))
+          return "a source that only Safari can download opens in the inner browser";
         const manager = await source("js/core/downloads/downloadManager.js");
         if (!manager.includes("MESSAGES.refused")) return "a full device is not explained";
       }

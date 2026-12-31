@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — "Baixar pelo navegador" abre o Safari no iPad (B401)
+
+- **O que mudou para quem usa:** no app instalado no iPad e no iPhone, as fontes que só baixam pelo Safari agora abrem o Safari de verdade.
+- **Como foi feito:** o botão usa o mesmo endereço de "Baixar pelo Safari".
+- **O que alguém precisa fazer:** fechar o app e abrir de novo.
+- **O que ainda não foi testado:** num iPad de verdade.
+
 ## 31/12/2026 — Filmes grandes no iPad e iPhone (B401)
 
 - **O que mudou para quem usa:** "Salvar no aparelho" em filmes grandes agora abre o Safari de verdade e oferece também "Baixar no VLC" e "Copiar link". Quando o aparelho recusa a gravação, o app avisa que provavelmente falta espaço.

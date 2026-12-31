@@ -201,8 +201,8 @@ function patchRow(parts, item) {
   for (const action of actionsFor(item)) {
     if (action.id === "native") {
       const link = el("a", "dl-btn dl-btn-primary", action.label);
-      link.href = item.nativeUrl || "#";
-      link.target = "_blank";
+      link.href = safariAddress(item.nativeUrl || "#");
+      if (/^https?:/i.test(link.href)) link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.download = downloadFilename(item);
       link.dataset.action = "native";
