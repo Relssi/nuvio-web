@@ -2683,3 +2683,9 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
   3. Os grupos de filtros ficavam todos na mesma linha e não tinham CSS.
 - **Correção:** fonte bloqueada é trocada sozinha por outro addon (mesma resolução, dublada se a primeira era); sem outra, volta a oferecer o navegador. Falha de gravação reabre o arquivo até 3 vezes e continua do que está mesmo gravado, sem deixar buraco. A volta da internet retoma o download. Toda falha vai para os registros ("Download falhou", com código e detalhe). Filtros em linhas, os extras em "Mais filtros e ordem", painel mais largo no tablet deitado. "Tirar da lista" / "Tirar os baixados da lista" só marcam `hidden`; o arquivo fica.
 - **Verificar:** `node --test js/core/downloads/downloads.test.mjs` (testes B398). [manual] no iPad: baixar, minimizar, voltar; tirar da lista e abrir "Mostrar os que tirei da lista".
+
+## B399 — Apagar os vídeos baixados [auto + manual]
+
+- **Pedido (31/12):** um botão para apagar os filmes baixados. Só havia "Apagar" / "Liberar espaço" em cada item, pouco claro, e nada na página offline.
+- **Feito:** "Apagar vídeo" em cada item e na página offline, e "Apagar os vídeos baixados (N · tamanho)" para todos os que aparecem na lista. Sempre pede confirmação. O que foi tirado da lista só entra se estiver sendo mostrado. A página offline avisa o app aberto em outra aba (`nuvio.downloads.deleted`), que senão gravaria a lista antiga de volta.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPad: apagar um e apagar todos.

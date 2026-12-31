@@ -12,7 +12,7 @@ import {
   pickPtBrSubtitle,
   subtitleLanguageRank
 } from "./downloadExtras.js";
-import { cloneSource, sanitizeFilename } from "./downloadQueueStore.js";
+import { DELETED_KEY, cloneSource, sanitizeFilename, takeDeleted } from "./downloadQueueStore.js";
 import { formatSpeed } from "./transferStats.js";
 import {
   isOpfsSupported,
@@ -355,10 +355,18 @@ export function startDownloadsService() {
     downloads.resumeInterrupted();
     void sweepWatched();
   }, 2500);
+  const dropDeleted = () => {
+    for (const id of takeDeleted()) downloads.removeCopy(id);
+  };
+  dropDeleted();
+  globalThis.addEventListener?.("storage", (event) => {
+    if (event.key === DELETED_KEY && event.newValue) dropDeleted();
+  });
   // The internet came back with the page still open.
   globalThis.addEventListener?.("online", () => downloads.resumeInterrupted());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
+    dropDeleted();
     downloads.resumeInterrupted();
     void sweepWatched();
   });

@@ -31,6 +31,35 @@ export function readDownloadRecords(storage = globalThis.localStorage) {
   return list.filter((item) => item && typeof item.id === "string");
 }
 
+// Videos deleted on the offline page, for an app open in another tab (B399):
+// that tab still has the old list and would write it back.
+export const DELETED_KEY = "nuvio.downloads.deleted";
+
+function readDeleted(storage) {
+  try {
+    const list = JSON.parse(storage?.getItem(DELETED_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export function forgetRecord(id, storage = globalThis.localStorage) {
+  saveItems(
+    readDownloadRecords(storage).filter((item) => item.id !== id),
+    storage
+  );
+  try {
+    storage?.setItem(DELETED_KEY, JSON.stringify([...readDeleted(storage), id].slice(-200)));
+  } catch (_) {}
+}
+
+export function takeDeleted(storage = globalThis.localStorage) {
+  const ids = readDeleted(storage);
+  if (ids.length) storage?.removeItem(DELETED_KEY);
+  return ids;
+}
+
 export function loadItems(storage = globalThis.localStorage) {
   return readDownloadRecords(storage).map((item) => {
     // A page that closed in the middle leaves these states behind.

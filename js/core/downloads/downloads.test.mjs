@@ -7,7 +7,7 @@ import {
   totalFromContentRange
 } from "./downloadEngine.js";
 import { createDownloadManager } from "./downloadManager.js";
-import { itemKey, loadItems, saveItems } from "./downloadQueueStore.js";
+import { forgetRecord, itemKey, loadItems, saveItems, takeDeleted } from "./downloadQueueStore.js";
 import { ChunkTracker, alignDown } from "./rangePlan.js";
 import { mimeFor, nameWithExtension, sniffContainer } from "./fileKind.js";
 import { createSpeedMeter, formatBytes, formatDuration, secondsLeft } from "./transferStats.js";
@@ -1142,6 +1142,29 @@ test("B398: a storage failure is reported, says so, and continues when the app i
   dead = false;
   manager.resumeInterrupted();
   await waitFor(() => item.status === "done", "done");
+});
+
+test("B399: a video deleted on the offline page leaves the list once", () => {
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key)
+  };
+  saveItems(
+    [
+      { id: "a", status: "done" },
+      { id: "b", status: "done" }
+    ],
+    storage
+  );
+  forgetRecord("a", storage);
+  assert.deepEqual(
+    loadItems(storage).map((item) => item.id),
+    ["b"]
+  );
+  assert.deepEqual(takeDeleted(storage), ["a"]);
+  assert.deepEqual(takeDeleted(storage), []);
 });
 
 test("B398: taking a finished download off the list keeps its file", async () => {

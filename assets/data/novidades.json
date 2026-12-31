@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-31-b",
+    "date": "31 dez 2026",
+    "title": "Apagar vídeos baixados",
+    "items": ["Apague um vídeo ou todos de uma vez na tela de downloads. O app pergunta antes."]
+  },
+  {
     "id": "2026-12-31-a",
     "date": "31 dez 2026",
     "title": "Downloads mais organizados",

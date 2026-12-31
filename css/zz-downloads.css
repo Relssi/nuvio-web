@@ -479,6 +479,10 @@ html.nv-on-player .dl-pill {
   color: #0b0b0f;
   border-color: #fff;
 }
+.dl-btn-danger {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+}
 .dl-btn:disabled {
   opacity: 0.55;
 }

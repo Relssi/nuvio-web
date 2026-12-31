@@ -1886,6 +1886,16 @@ async function main() {
       }
     );
 
+    await check("B399", "downloaded videos can be deleted, after a confirmation", async () => {
+      const panel = await source("js/ui/components/downloadsPanel.js");
+      if (!panel.includes('"delete-all"') || !panel.includes("deleteVideos([item])"))
+        return "the delete buttons are gone";
+      if (!/function deleteVideos[\s\S]*?confirm\([\s\S]*?removeCopy/.test(panel))
+        return "videos are deleted without asking";
+      const offline = await source("offline-downloads.js");
+      if (!offline.includes("forgetRecord(")) return "the offline page cannot delete a video";
+    });
+
     await check("B328", "downloads keep going with the site minimized", async () => {
       const service = await source("js/core/downloads/downloadsService.js");
       if (!service.includes("followKeepAlive(downloads)"))

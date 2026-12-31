@@ -1,5 +1,5 @@
-import { readDownloadRecords } from "./js/core/downloads/downloadQueueStore.js";
-import { readOpfsFile } from "./js/core/downloads/opfsSink.js";
+import { forgetRecord, readDownloadRecords } from "./js/core/downloads/downloadQueueStore.js";
+import { readOpfsFile, removeOpfsFile } from "./js/core/downloads/opfsSink.js";
 import {
   downloadFilename,
   namedDownloadFile,
@@ -131,6 +131,25 @@ async function start() {
           save(await readOpfsFile(caption), subtitleNameFor(name))
         )
       );
+    const erase = button("Apagar vídeo", async () => {
+      if (
+        !confirm(
+          `Apagar "${name}" do app? Não dá para desfazer. O que você salvou em Arquivos continua lá.`
+        )
+      )
+        return;
+      if (active === item.id) closePlayer();
+      await removeOpfsFile(item.fileId);
+      if (item.captions?.fileId) await removeOpfsFile(item.captions.fileId).catch(() => {});
+      forgetRecord(item.id);
+      card.remove();
+      const left = list.childElementCount;
+      status.textContent = left
+        ? `${left} vídeo(s) disponíveis offline`
+        : "Nenhum vídeo concluído no armazenamento deste app.";
+    });
+    erase.className = "danger";
+    actions.append(erase);
     card.append(title, detail, actions);
     list.append(card);
   }

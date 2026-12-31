@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — Botão para apagar os vídeos baixados (B399)
+
+- **O que mudou para quem usa:** cada vídeo baixado tem "Apagar vídeo", e há um botão para apagar todos os da lista. Também dá para apagar na página de downloads offline. O app sempre pergunta antes.
+- **Como foi feito:** apaga a cópia guardada no app e a legenda. O que foi salvo em Arquivos continua lá.
+- **O que alguém precisa fazer:** fechar o app e abrir de novo.
+- **O que ainda não foi testado:** num iPad de verdade.
+
 ## 31/12/2026 — Downloads no iPad e lista mais organizada (B398)
 
 - **O que mudou para quem usa:** se a fonte não deixa baixar pelo app (caso do FenixFlix), o app procura outra sozinho, na mesma resolução. Um download interrompido ao minimizar o app continua de onde parou. A tela de downloads foi arrumada no tablet. Cada vídeo baixado tem "Tirar da lista", e há um botão para tirar todos de uma vez: o vídeo continua no aparelho e dá para mostrar de novo.

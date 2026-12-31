@@ -145,7 +145,7 @@ function actionsFor(item) {
         item.hidden
           ? { id: "unhide", label: "Voltar para a lista" }
           : { id: "hide", label: "Tirar da lista" },
-        { id: "free", label: item.status === "done" ? "Apagar" : "Liberar espaço" }
+        { id: "free", label: "Apagar vídeo", danger: true }
       ];
     case "native":
       return [
@@ -200,7 +200,11 @@ function patchRow(parts, item) {
       parts.buttons.append(link);
       continue;
     }
-    const button = el("button", `dl-btn${action.primary ? " dl-btn-primary" : ""}`, action.label);
+    const button = el(
+      "button",
+      `dl-btn${action.primary ? " dl-btn-primary" : ""}${action.danger ? " dl-btn-danger" : ""}`,
+      action.label
+    );
     button.type = "button";
     button.dataset.action = action.id;
     if (action.id === "save" && !getDownloadManager().fileFor(item.id)) {
@@ -384,6 +388,33 @@ async function cleanWatched() {
 const isFinished = (item) => ["done", "saved"].includes(item.status);
 const isListed = (item) => !item.hidden || !isFinished(item) || Boolean(ui?.showHidden);
 
+const deletable = () =>
+  getDownloadManager()
+    .list()
+    .filter((item) => isFinished(item) && item.storedLocally !== false && isListed(item));
+
+// Deletes the videos kept in the app, always after a confirmation (B399).
+function deleteVideos(items) {
+  if (!items.length) return;
+  const size = formatBytes(items.reduce((sum, item) => sum + (item.total || 0), 0));
+  const what =
+    items.length === 1 ? `"${items[0].title}" (${size})` : `${items.length} vídeos (${size})`;
+  if (
+    !confirm(
+      `Apagar ${what} do app? Não dá para desfazer. O que você salvou em Arquivos continua lá.`
+    )
+  )
+    return;
+  // A ZIP that was prepared reads the files being deleted.
+  if (preparedZip) {
+    URL.revokeObjectURL(preparedZip.url);
+    preparedZip = null;
+    if (ui) ui.parts.saveAll.dataset.action = "save-all";
+  }
+  for (const item of items) getDownloadManager().removeCopy(item.id);
+  setTimeout(() => void renderStorage(), 800);
+}
+
 async function saveAll() {
   if (zipPreparing) return;
   const manager = getDownloadManager();
@@ -452,6 +483,8 @@ function onQueueClick(event) {
     ui.showHidden = false;
     return downloads.setHidden(ids, true);
   }
+  if (button?.dataset.action === "delete-all")
+    return void (zipPreparing || deleteVideos(deletable()));
   if (button?.dataset.action === "show-hidden") {
     ui.showHidden = !ui.showHidden;
     return render();
@@ -472,10 +505,7 @@ function onQueueClick(event) {
   else if (action === "watch") void watchDownload(item);
   else if (action === "captions") void saveCaptions(item);
   else if (action === "native") manager.markSaved(item.id);
-  else if (action === "free") {
-    if (item.status === "done" && !confirm("Apagar este download sem salvar no aparelho?")) return;
-    manager.removeCopy(item.id);
-  }
+  else if (action === "free" && !zipPreparing) deleteVideos([item]);
 }
 
 // ---- choose view ----------------------------------------------------------
@@ -1029,6 +1059,11 @@ function render() {
   const toHide = items.filter((item) => isFinished(item) && !item.hidden).length;
   parts.hideAll.hidden = !toHide;
   parts.hideAll.textContent = `Tirar os baixados da lista (${toHide})`;
+  const erasable = deletable();
+  parts.deleteAll.hidden = !erasable.length;
+  parts.deleteAll.textContent = `Apagar os vídeos baixados (${erasable.length} · ${formatBytes(
+    erasable.reduce((sum, item) => sum + (item.total || 0), 0)
+  )})`;
   parts.showHidden.hidden = !hiddenCount;
   parts.showHidden.textContent = ui.showHidden
     ? "Esconder os que tirei da lista"
@@ -1119,8 +1154,12 @@ function build() {
   showHidden.type = "button";
   showHidden.dataset.action = "show-hidden";
   showHidden.hidden = true;
+  const deleteAll = el("button", "dl-btn dl-btn-danger", "");
+  deleteAll.type = "button";
+  deleteAll.dataset.action = "delete-all";
+  deleteAll.hidden = true;
   const tools = el("div", "dl-tools");
-  tools.append(offlineLibrary, saveAllButton, hideAll, showHidden);
+  tools.append(offlineLibrary, saveAllButton, hideAll, showHidden, deleteAll);
   queueView.append(note, tools, queueList, queueEmpty, clean);
   body.append(chooseView, queueView);
 
@@ -1189,6 +1228,7 @@ function build() {
       cleanButton,
       hideAll,
       showHidden,
+      deleteAll,
       saveAll: saveAllButton
     }
   };
