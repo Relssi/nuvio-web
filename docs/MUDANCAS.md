@@ -15,6 +15,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 - **O que alguém precisa fazer:** fechar o app e abrir de novo.
 - **O que ainda não foi testado:** num iPad de verdade.
 
+## 31/12/2026 — Guia do projeto para a IA na nuvem
+
+- **O que mudou para quem usa:** nada no site.
+- **Como foi feito:** o arquivo `CLAUDE.md` reúne regras, funcionamento, trabalho recente, assuntos abertos e armadilhas.
+- **O que alguém precisa fazer:** nada. O Claude lê o arquivo ao abrir o projeto.
+- **O que ainda não foi testado:** a instalação numa máquina Linux.
+
 ## 31/12/2026 — Filmes grandes no iPad e iPhone (B401)
 
 - **O que mudou para quem usa:** "Salvar no aparelho" em filmes grandes agora abre o Safari de verdade e oferece também "Baixar no VLC" e "Copiar link". Quando o aparelho recusa a gravação, o app avisa que provavelmente falta espaço.
