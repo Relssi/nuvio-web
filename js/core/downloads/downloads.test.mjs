@@ -8,6 +8,7 @@ import {
 } from "./downloadEngine.js";
 import { createDownloadManager } from "./downloadManager.js";
 import { forgetRecord, itemKey, loadItems, saveItems, takeDeleted } from "./downloadQueueStore.js";
+import { ensureBoundLink, isNoticeSize } from "./boundLink.js";
 import { storageError } from "./opfsSink.js";
 import { SHARE_LIMIT, canShareFile, safariAddress, shareFile, vlcAddress } from "./saveToDevice.js";
 import { ChunkTracker, alignDown } from "./rangePlan.js";
@@ -1181,6 +1182,76 @@ test("B401: the installed iPad app opens the real Safari", () => {
   const vlc = new URL(vlcAddress(url, "Filme (2006).mkv"));
   assert.equal(vlc.searchParams.get("url"), url);
   assert.equal(vlc.searchParams.get("filename"), "Filme (2006).mkv");
+});
+
+test("B402: a link tied to another connection is asked for again", async () => {
+  const MB = 1024 * 1024;
+  const make = (url) => ({
+    addonName: "AIO",
+    url,
+    behaviorHints: { filename: "Filme.2024.mkv" }
+  });
+  const link = (source) => ({ status: "success", url: source.url });
+  const old = make("https://aio.elfhosted.com/old");
+  const fresh = make("https://aio.elfhosted.com/new");
+  const item = { source: old, sizeBytes: 2000 * MB };
+  const sizes = { old: 8 * MB, new: 2000 * MB };
+  const fetchImpl = async (url) =>
+    new Response("x", {
+      status: 206,
+      headers: { "content-range": `bytes 0-0/${sizes[url.split("/").pop()]}` }
+    });
+  let searches = 0;
+  const run = (options = {}) =>
+    ensureBoundLink(link(old), item, {
+      fetchImpl,
+      resolve: async (source) => link(source),
+      search: async () => {
+        searches += 1;
+        return [{ ...make("https://x/other"), behaviorHints: { filename: "Outro.mkv" } }, fresh];
+      },
+      ...options
+    });
+  assert.equal((await run()).url, fresh.url);
+  await assert.rejects(run({ search: async () => [] }), { code: "other_connection" });
+  sizes.new = 8 * MB;
+  await assert.rejects(run(), { code: "other_connection" });
+  sizes.new = sizes.old = 2000 * MB;
+  searches = 0;
+  assert.equal((await run()).url, old.url);
+  assert.equal(searches, 0);
+  // Another app opens it: always a new one.
+  assert.equal((await run({ renew: true })).url, fresh.url);
+  const torbox = { status: "success", url: "https://cdn.torbox.app/f" };
+  assert.equal(await ensureBoundLink(torbox, item, { renew: true }), torbox);
+  assert.equal(isNoticeSize(300 * MB, 50000 * MB), false);
+});
+
+test("B402: a source tied to another connection is swapped for another add-on", async () => {
+  const data = makeData(16 * KB);
+  const asked = [];
+  const manager = createDownloadManager({
+    storage: { getItem: () => null, setItem() {} },
+    isSupported: () => true,
+    fetchImpl: fakeServer(data).fetchImpl,
+    resolveUrl: async () => ({ status: "success", url: "https://cdn/f.mkv" }),
+    prepareUrl: async (link, item) => {
+      if (item.source.infoHash === "h1") throw new DownloadError("other_connection");
+      return link;
+    },
+    findAlternative: async (_item, options) => {
+      asked.push(options.avoidAddon);
+      return { source: { infoHash: "h2" }, link: { status: "success", url: "https://cdn/g.mkv" } };
+    },
+    openSink: async () => memorySink().sink,
+    removeFile: async () => {},
+    readFile: async () => data,
+    chunkSize: 16 * KB
+  });
+  const { item } = manager.enqueue(request({ media: { itemId: "tt1" } }));
+  await waitFor(() => ["done", "failed"].includes(item.status), "finished");
+  assert.equal(item.status, "done");
+  assert.deepEqual(asked, [true]);
 });
 
 test("B400: iPad shares small files only and a closed sheet is not a save", async () => {

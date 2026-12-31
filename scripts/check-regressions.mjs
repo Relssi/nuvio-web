@@ -1921,6 +1921,14 @@ async function main() {
       }
     );
 
+    await check("B402", "a saved download never sends an old ElfHosted link", async () => {
+      const service = await source("js/core/downloads/downloadsService.js");
+      if (!service.includes("boundLink(saved, item, { renew: true })"))
+        return "Safari and VLC receive the notice video instead of the film";
+      if (!service.includes("prepareUrl: (link, item, signal) => boundLink"))
+        return "the app can keep the notice video as the film";
+    });
+
     await check("B328", "downloads keep going with the site minimized", async () => {
       const service = await source("js/core/downloads/downloadsService.js");
       if (!service.includes("followKeepAlive(downloads)"))

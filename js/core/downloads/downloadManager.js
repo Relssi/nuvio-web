@@ -33,6 +33,8 @@ const MESSAGES = {
   network: "A conexão caiu. Toque em Tentar de novo",
   resolve: "Não consegui o link deste download",
   no_space: "Sem espaço no aparelho",
+  other_connection:
+    "Esta fonte só funciona na internet que pediu o link. Desligue a VPN, se usar, e tente de novo ou escolha outra fonte",
   bad_file: "O link não entrega um vídeo",
   refused:
     "O aparelho não deixou gravar mais, provavelmente por falta de espaço. Libere espaço e toque em Tentar de novo",
@@ -40,7 +42,14 @@ const MESSAGES = {
 };
 
 // Errors that mean this source is broken, so another one is tried (B329).
-const SWITCHABLE = new Set(["resolve", "missing", "expired", "bad_file", "blocked"]);
+const SWITCHABLE = new Set([
+  "resolve",
+  "missing",
+  "expired",
+  "bad_file",
+  "blocked",
+  "other_connection"
+]);
 
 export function describeError(error) {
   if (["no_space", "quality_unavailable"].includes(error?.code)) return error.message;
@@ -140,7 +149,10 @@ export function createDownloadManager({
     let alt = null;
     try {
       // The other files of an add-on that blocks the app are blocked too.
-      alt = await findAlternative(item, { tried, avoidAddon: blocked });
+      alt = await findAlternative(item, {
+        tried,
+        avoidAddon: blocked || error.code === "other_connection"
+      });
     } catch (_) {}
     if (session.reason === "cancel" || !find(item.id)) return true;
     tried.push(...(alt?.skipped || []));

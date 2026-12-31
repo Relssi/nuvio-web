@@ -3,6 +3,7 @@
 import { logProblem } from "../diagnostics/problemLog.js";
 import { DirectDebridResolver } from "../debrid/directDebridResolver.js";
 import { createKeepAlive } from "./backgroundKeepAlive.js";
+import { ensureBoundLink } from "./boundLink.js";
 import { createDownloadManager } from "./downloadManager.js";
 import { DownloadError } from "./downloadEngine.js";
 import {
@@ -56,6 +57,31 @@ export function createScreenKeepAwake(nav = globalThis.navigator, doc = globalTh
   };
 }
 
+// B402: an ElfHosted link saved with the download may belong to another connection.
+function boundLink(link, item, { signal, renew = false } = {}) {
+  const media = item.media || {};
+  const context = item.context || {};
+  return ensureBoundLink(link, item, {
+    signal,
+    renew,
+    search: async () => {
+      if (!media.itemId) return [];
+      const { fetchTitleSources } = await import("../../ui/screens/player/downloadOptions.js");
+      return fetchTitleSources({
+        itemType: media.itemType,
+        itemId: media.itemId,
+        videoId: media.videoId,
+        season: context.season ?? null,
+        episode: context.episode ?? null,
+        signal,
+        forceRefresh: true
+      });
+    },
+    resolve: (source) => DirectDebridResolver.resolveDownloadUrl(source, context),
+    onSource: (source) => getDownloadManager().update(item.id, { source: cloneSource(source) })
+  });
+}
+
 let manager = null;
 
 export function getDownloadManager() {
@@ -65,6 +91,7 @@ export function getDownloadManager() {
       if (!item.source && item.plan) await planSource(item, signal);
       return DirectDebridResolver.resolveDownloadUrl(item.source, item.context);
     },
+    prepareUrl: (link, item, signal) => boundLink(link, item, { signal }),
     openSink: openOpfsSink,
     removeFile: removeOpfsFile,
     readFile: readOpfsFile,
@@ -97,7 +124,8 @@ export function getDownloadManager() {
 export async function linkToSave(item) {
   if (!item?.source) return "";
   try {
-    const result = await DirectDebridResolver.resolveDownloadUrl(item.source, item.context || {});
+    const saved = await DirectDebridResolver.resolveDownloadUrl(item.source, item.context || {});
+    const result = await boundLink(saved, item, { renew: true });
     return result?.status === "success" && /^https?:/i.test(result.url || "") ? result.url : "";
   } catch (_) {
     return "";

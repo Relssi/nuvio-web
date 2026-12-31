@@ -24,12 +24,14 @@ export async function fetchTitleSources({
   videoId,
   season = null,
   episode = null,
-  signal = null
+  signal = null,
+  // Asks the add-ons again instead of using the list of the last minutes.
+  forceRefresh = false
 }) {
   const result = await streamRepository.getStreamsFromAllAddons(
     itemType,
     String(videoId || itemId || ""),
-    { itemId: String(itemId || ""), season, episode, signal }
+    { itemId: String(itemId || ""), season, episode, signal, forceRefresh }
   );
   let groups = result?.status === "success" ? result.data || [] : [];
   groups = await LocalDebridAvailabilityService.annotateCachedAvailability(groups);

@@ -2706,3 +2706,11 @@ Os agentes do Antigravity acharam e o Claude conferiu e corrigiu:
 - **Correção:** no app instalado o link usa `x-safari-https://` (iOS 17+; a Apple não documenta). Mais duas saídas: "Baixar no VLC" e "Copiar link". "Tentar direto do app" saiu. A gravação recusada vira aviso de falta de espaço, depois de 3 tentativas de reabrir. No iPhone/iPad a tela mostra quanto está guardado no app, sem prometer espaço livre.
 - **Complemento:** "Baixar pelo navegador", nas fontes que só baixam pelo Safari, ainda abria o navegador de dentro do app. Agora usa o mesmo endereço.
 - **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPad: os três botões e "Baixar pelo navegador".
+
+## B402 — "Baixar no VLC" baixou um aviso do ElfHosted em vez do filme [auto + manual]
+
+- **Sintoma (31/12, iPhone):** o VLC recebeu um vídeo com "Opened on a different connection" no lugar do filme.
+- **Causa:** o ElfHosted prende o link à internet que o pediu (B332). `linkToSave` dizia pedir um link novo, mas em fonte com link pronto devolvia o endereço salvo no download. Se a conexão mudou (Wi-Fi, 4G, VPN), o servidor responde com um vídeo de aviso, sem erro. Retomar um download dentro do app tinha o mesmo risco.
+- **Correção:** `js/core/downloads/boundLink.js`. Para Safari, VLC e Copiar link, o app sempre consulta o addon de novo (sem o cache de 15 minutos) e acha o mesmo arquivo. No download pelo app, renova se o tamanho mostrar que é o aviso. Se ainda vier o aviso, não entrega o link: procura fonte de outro addon ou explica.
+- **Limite:** se o app e o VLC saírem por conexões diferentes (VPN só em um deles), o link ainda pode ser recusado.
+- **Verificar:** `node --test js/core/downloads/downloads.test.mjs`. [manual] no iPhone: apagar o aviso no VLC e tocar em "Baixar no VLC" de novo.

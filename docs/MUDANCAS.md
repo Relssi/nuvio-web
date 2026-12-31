@@ -8,6 +8,13 @@ Detalhes de bugs (causa e correção) ficam em [`BUGS.md`](BUGS.md).
 
 ---
 
+## 31/12/2026 — "Baixar no VLC" baixava um aviso em vez do filme (B402)
+
+- **O que mudou para quem usa:** Safari, VLC e Copiar link recebem um link pedido na hora, na internet que você está usando. Se a fonte não aceitar, o app avisa em vez de entregar um vídeo de aviso.
+- **Como foi feito:** o app consulta o addon de novo e confere o tamanho antes de entregar o link. Detalhes no B402.
+- **O que alguém precisa fazer:** fechar o app e abrir de novo; apagar o vídeo de aviso no VLC e baixar outra vez.
+- **O que ainda não foi testado:** num iPhone de verdade.
+
 ## 31/12/2026 — "Baixar pelo navegador" abre o Safari no iPad (B401)
 
 - **O que mudou para quem usa:** no app instalado no iPad e no iPhone, as fontes que só baixam pelo Safari agora abrem o Safari de verdade.

@@ -293,7 +293,13 @@ function showSaveHelp(item) {
   void linkToSave(item).then((url) => {
     if (!url) {
       noteSave("sem link", item);
-      buttons.replaceChildren(el("div", "", "Não consegui o link deste vídeo agora."));
+      buttons.replaceChildren(
+        el(
+          "div",
+          "",
+          "Não consegui um link que funcione nesta internet. Desligue a VPN, se usar, e tente de novo, ou baixe outra fonte."
+        )
+      );
       return;
     }
     const link = (label, href, how) => {
